@@ -1,0 +1,188 @@
+// lib/screens/warehouses/widgets/warehouse_quick_access.dart
+import 'package:flutter/material.dart';
+import '../warehouses_list_screen.dart';
+import '../../stock_movements/stock_movements_list_screen.dart';
+import '../../products/products_list_screen.dart';
+import '../../products/add_product_screen.dart';
+//import '../../reports/stock_report_screen.dart';
+//import '../../employees/employees_list_screen.dart';
+//import '../../transfers/transfers_list_screen.dart';
+//import '../../adjustments/adjustments_list_screen.dart';
+import 'package:provider/provider.dart';
+//import '../services/auth_service.dart';
+
+class WarehouseQuickAccess extends StatelessWidget {
+  final bool isMobile;
+  final bool isTablet;
+  final bool isDesktop;
+
+  const WarehouseQuickAccess({
+    super.key,
+    required this.isMobile,
+    required this.isTablet,
+    required this.isDesktop,
+  });
+
+  void _navigateTo(BuildContext context, Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    final bool verySmall = w < 400;
+
+    final items = _getItems(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Container(
+              width: 4,
+              height: 24,
+              decoration: const BoxDecoration(
+                  color: Color(0xFF1A237E),
+                  borderRadius: BorderRadius.all(Radius.circular(2)))),
+          const SizedBox(width: 12),
+          const Text('🏪 الوصول السريع - المخازن',
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1A237E))),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: verySmall ? 6 : 8,
+          runSpacing: verySmall ? 6 : 8,
+          children: items.map((item) {
+            return SizedBox(
+              width: verySmall
+                  ? (w / 3) - 14
+                  : (isMobile ? (w / 4) - 12 : (isTablet ? (w / 4) - 12 : 180)),
+              child: Card(
+                elevation: 1,
+                shadowColor: Colors.black12,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+                child: InkWell(
+                  onTap: item.onTap,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: verySmall ? 8 : 12,
+                        vertical: verySmall ? 8 : 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border:
+                          Border(left: BorderSide(color: item.color, width: 2)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(item.icon,
+                            color: item.color, size: verySmall ? 18 : 20),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            item.label,
+                            style: TextStyle(
+                                fontSize: verySmall ? 11 : 12,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF2C3E50)),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  List<QuickAccessItem> _getItems(BuildContext context) {
+    return [
+      QuickAccessItem(
+        icon: Icons.warehouse,
+        label: 'جميع المخازن',
+        color: const Color(0xFF1A237E),
+        onTap: () => _navigateTo(context, const WarehousesListScreen()),
+      ),
+      QuickAccessItem(
+        icon: Icons.inventory_2,
+        label: 'حركة المخزون',
+        color: const Color(0xFF4CAF50),
+        onTap: () => _navigateTo(context, const StockMovementsListScreen()),
+      ),
+      QuickAccessItem(
+        icon: Icons.production_quantity_limits,
+        label: 'المنتجات',
+        color: const Color(0xFF2196F3),
+        onTap: () => _navigateTo(context, const ProductsListScreen()),
+      ),
+      QuickAccessItem(
+        icon: Icons.add_shopping_cart,
+        label: 'منتج جديد',
+        color: const Color(0xFF00BCD4),
+        onTap: () => _navigateTo(context, const AddProductScreen()),
+      ),
+      // QuickAccessItem(
+      //icon: Icons.assessment,
+      //label: 'تقرير المخزون',
+      //color: const Color(0xFFFF9800),
+      //onTap: () => _navigateTo(context, const StockReportScreen()),
+      //),
+      //QuickAccessItem(
+      // icon: Icons.people,
+      // label: 'موظفوا المخازن',
+      // color: const Color(0xFF9C27B0),
+      //onTap: () => _navigateTo(context, const WarehouseEmployeesScreen()),
+      //),
+      //QuickAccessItem(
+      //icon: Icons.swap_horiz,
+      //label: 'تحويلات المخزون',
+      //color: const Color(0xFF795548),
+      //onTap: () => _navigateTo(context, const TransfersListScreen()),
+      // ),
+      //QuickAccessItem(
+      //icon: Icons.tune,
+      //label: 'تسوية الجرد',
+      //color: const Color(0xFF607D8B),
+      //onTap: () => _navigateTo(context, const AdjustmentsListScreen()),
+      //),
+      //QuickAccessItem(
+      //icon: Icons.qr_code_scanner,
+      //label: 'مسح الباركود',
+      //color: const Color(0xFF3F51B5),
+      //onTap: () => _navigateTo(context, const BarcodeScannerScreen()),
+      //),
+      //QuickAccessItem(
+      ///icon: Icons.low_priority,
+      //label: 'نفاذ المخزون',
+      //color: const Color(0xFFF44336),
+      //onTap: () => _navigateTo(context, const LowStockReportScreen()),
+      //),
+    ];
+  }
+}
+
+// نموذج عنصر الوصول السريع
+class QuickAccessItem {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  QuickAccessItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+}

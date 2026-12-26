@@ -1,0 +1,423 @@
+// lib/services/journal_service.dart
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import '../models/journal_entry_model.dart';
+import '../models/account_model.dart';
+
+class JournalService {
+  final SupabaseClient _supabase = SupabaseConfig.client;
+
+  // ============================================================
+  // 📋 جلب جميع القيود اليومية لشركة معينة
+  // ============================================================
+  Future<List<JournalEntryModel>> getJournalEntries(String companyId) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableJournalEntries)
+          .select()
+          .eq('company_id', companyId)
+          .order('date', ascending: false)
+          .order('entry_number', ascending: false);
+
+      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+    } catch (e) {
+      print('❌ Error fetching journal entries: $e');
+      return [];
+    }
+  }
+
+  // ============================================================
+  // 📋 جلب قيد معين مع تفاصيله
+  // ============================================================
+  Future<CompleteJournalEntry?> getJournalEntryWithDetails(
+      String entryId) async {
+    try {
+      final entryResponse = await _supabase
+          .from(SupabaseConfig.tableJournalEntries)
+          .select()
+          .eq('id', entryId)
+          .maybeSingle();
+
+      if (entryResponse == null) return null;
+      final entry = JournalEntryModel.fromJson(entryResponse);
+
+      final detailsResponse = await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .select('*, accounts:account_id(*)')
+          .eq('entry_id', entryId);
+
+      List<JournalDetailModel> details = [];
+      for (var detail in detailsResponse) {
+        var journalDetail = JournalDetailModel.fromJson(detail);
+        if (detail['accounts'] != null) {
+          journalDetail.account = AccountModel.fromJson(detail['accounts']);
+        }
+        details.add(journalDetail);
+      }
+
+      return CompleteJournalEntry(entry: entry, details: details);
+    } catch (e) {
+      print('❌ Error fetching journal entry details: $e');
+      return null;
+    }
+  }
+
+  // ============================================================
+  // 📋 جلب القيود حسب التاريخ
+  // ============================================================
+  Future<List<JournalEntryModel>> getJournalEntriesByDateRange({
+    required String companyId,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableJournalEntries)
+          .select()
+          .eq('company_id', companyId)
+          .gte('date', startDate.toIso8601String().split('T').first)
+          .lte('date', endDate.toIso8601String().split('T').first)
+          .order('date', ascending: false)
+          .order('entry_number', ascending: false);
+
+      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+    } catch (e) {
+      print('❌ Error fetching journal entries by date: $e');
+      return [];
+    }
+  }
+
+  // ============================================================
+  // ➕ إنشاء قيد يومي جديد
+  // ============================================================
+  Future<CompleteJournalEntry?> createJournalEntry({
+    required String companyId,
+    required DateTime date,
+    required String description,
+    required List<JournalDetailModel> details,
+    String? reference,
+    String? userId,
+  }) async {
+    try {
+      double totalDebit = details.fold(0, (sum, d) => sum + d.debit);
+      double totalCredit = details.fold(0, (sum, d) => sum + d.credit);
+
+      if ((totalDebit - totalCredit).abs() > 0.001) {
+        throw Exception(
+            'القيد غير متوازن: المدين $totalDebit ≠ الدائن $totalCredit');
+      }
+
+      final entry = JournalEntryModel(
+        date: date,
+        description: description,
+        reference: reference,
+        companyId: companyId,
+        createdBy: userId,
+      );
+
+      final entryResponse = await _supabase
+          .from(SupabaseConfig.tableJournalEntries)
+          .insert(entry.toJson())
+          .select()
+          .single();
+
+      final createdEntry = JournalEntryModel.fromJson(entryResponse);
+
+      List<JournalDetailModel> createdDetails = [];
+      for (var detail in details) {
+        final detailWithEntryId = JournalDetailModel(
+          entryId: createdEntry.id!,
+          accountId: detail.accountId,
+          debit: detail.debit,
+          credit: detail.credit,
+          description: detail.description,
+        );
+
+        final detailResponse = await _supabase
+            .from(SupabaseConfig.tableJournalDetails)
+            .insert(detailWithEntryId.toJson())
+            .select()
+            .single();
+
+        createdDetails.add(JournalDetailModel.fromJson(detailResponse));
+        await _updateAccountBalance(detail.accountId);
+      }
+
+      return CompleteJournalEntry(entry: createdEntry, details: createdDetails);
+    } catch (e) {
+      print('❌ Error creating journal entry: $e');
+      return null;
+    }
+  }
+
+  // ============================================================
+  // ✏️ تحديث قيد موجود
+  // ============================================================
+  Future<bool> updateJournalEntry({
+    required String entryId,
+    required DateTime date,
+    required String description,
+    required List<JournalDetailModel> details,
+    String? reference,
+  }) async {
+    try {
+      double totalDebit = details.fold(0, (sum, d) => sum + d.debit);
+      double totalCredit = details.fold(0, (sum, d) => sum + d.credit);
+
+      if ((totalDebit - totalCredit).abs() > 0.001) {
+        throw Exception('القيد غير متوازن');
+      }
+
+      final oldDetails = await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .select('account_id')
+          .eq('entry_id', entryId);
+
+      await _supabase.from(SupabaseConfig.tableJournalEntries).update({
+        'date': date.toIso8601String().split('T').first,
+        'description': description,
+        'reference': reference,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', entryId);
+
+      await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .delete()
+          .eq('entry_id', entryId);
+
+      for (var detail in details) {
+        await _supabase.from(SupabaseConfig.tableJournalDetails).insert({
+          'entry_id': entryId,
+          'account_id': detail.accountId,
+          'debit': detail.debit,
+          'credit': detail.credit,
+          'description': detail.description,
+        });
+      }
+
+      final allAccountIds = <String>{};
+      for (var detail in details) {
+        allAccountIds.add(detail.accountId);
+      }
+      for (var old in oldDetails) {
+        allAccountIds.add(old['account_id']);
+      }
+      for (var accountId in allAccountIds) {
+        await _updateAccountBalance(accountId);
+      }
+
+      return true;
+    } catch (e) {
+      print('❌ Error updating journal entry: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ✅ ترحيل قيد
+  // ============================================================
+  Future<bool> postJournalEntry(String entryId, String userId) async {
+    try {
+      await _supabase.from(SupabaseConfig.tableJournalEntries).update({
+        'is_posted': true,
+        'posted_at': DateTime.now().toIso8601String(),
+        'posted_by': userId,
+      }).eq('id', entryId);
+      return true;
+    } catch (e) {
+      print('❌ Error posting journal entry: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ❌ حذف قيد
+  // ============================================================
+  Future<bool> deleteJournalEntry(String entryId) async {
+    try {
+      final details = await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .select('account_id')
+          .eq('entry_id', entryId);
+
+      await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .delete()
+          .eq('entry_id', entryId);
+
+      await _supabase
+          .from(SupabaseConfig.tableJournalEntries)
+          .delete()
+          .eq('id', entryId);
+
+      for (var detail in details) {
+        await _updateAccountBalance(detail['account_id']);
+      }
+
+      return true;
+    } catch (e) {
+      print('❌ Error deleting journal entry: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 🔄 تحديث رصيد حساب
+  // ============================================================
+  Future<void> _updateAccountBalance(String accountId) async {
+    try {
+      final details = await _supabase
+          .from(SupabaseConfig.tableJournalDetails)
+          .select('debit, credit')
+          .eq('account_id', accountId);
+
+      double balance = 0;
+      for (var detail in details) {
+        balance += (detail['debit'] ?? 0).toDouble();
+        balance -= (detail['credit'] ?? 0).toDouble();
+      }
+
+      await _supabase
+          .from(SupabaseConfig.tableChartOfAccounts)
+          .update({'balance': balance}).eq('id', accountId);
+    } catch (e) {
+      print('❌ Error updating account balance: $e');
+    }
+  }
+
+  // ============================================================
+  // 📊 دفتر الأستاذ - جلب حركات حساب محدد (باستخدام RPC)
+  // ============================================================
+  Future<List<JournalDetailModel>> getAccountLedger({
+    required String accountId,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    try {
+      final response = await _supabase.rpc(
+        'get_account_ledger',
+        params: {
+          'p_account_id': accountId,
+          'p_start_date': startDate?.toIso8601String(),
+          'p_end_date': endDate?.toIso8601String(),
+        },
+      );
+
+      if (response == null) return [];
+
+      List<JournalDetailModel> entries = [];
+      for (var json in response) {
+        final entry = JournalDetailModel(
+          id: json['id'],
+          entryId: json['entry_id'],
+          accountId: json['account_id'],
+          debit: (json['debit'] ?? 0).toDouble(),
+          credit: (json['credit'] ?? 0).toDouble(),
+          description: json['description'],
+          createdAt: json['created_at'] != null
+              ? DateTime.tryParse(json['created_at'])
+              : null,
+        );
+        entries.add(entry);
+      }
+
+      return entries;
+    } catch (e) {
+      print('❌ Error fetching account ledger: $e');
+      return [];
+    }
+  }
+
+  // ============================================================
+  // 📊 دفتر الأستاذ - جلب الرصيد قبل تاريخ معين (باستخدام RPC)
+  // ============================================================
+  Future<double> getAccountBalanceBeforeDate({
+    required String accountId,
+    required DateTime beforeDate,
+  }) async {
+    try {
+      final response = await _supabase.rpc(
+        'get_account_balance_before_date',
+        params: {
+          'p_account_id': accountId,
+          'p_before_date': beforeDate.toIso8601String(),
+        },
+      );
+
+      return (response ?? 0).toDouble();
+    } catch (e) {
+      print('❌ Error fetching account balance: $e');
+      return 0;
+    }
+  }
+
+  // ============================================================
+  // 📊 دفتر الأستاذ - جلب حركات حساب مع الرصيد التراكمي
+  // ============================================================
+  Future<List<Map<String, dynamic>>> getAccountLedgerWithBalance({
+    required String accountId,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    try {
+      final entries = await getAccountLedger(
+        accountId: accountId,
+        startDate: startDate,
+        endDate: endDate,
+      );
+
+      final openingBalance = await getAccountBalanceBeforeDate(
+        accountId: accountId,
+        beforeDate: startDate ?? DateTime.now(),
+      );
+
+      List<Map<String, dynamic>> ledgerWithBalance = [];
+      double runningBalance = openingBalance;
+
+      for (var entry in entries) {
+        runningBalance = runningBalance + entry.debit - entry.credit;
+        ledgerWithBalance.add({
+          'entry': entry,
+          'running_balance': runningBalance,
+        });
+      }
+
+      return ledgerWithBalance;
+    } catch (e) {
+      print('❌ Error fetching ledger with balance: $e');
+      return [];
+    }
+  }
+
+  // ============================================================
+  // 📊 إحصائيات القيود
+  // ============================================================
+  Future<Map<String, dynamic>> getJournalStats(String companyId) async {
+    try {
+      final entries = await getJournalEntries(companyId);
+
+      int totalEntries = entries.length;
+      int postedEntries = entries.where((e) => e.isPosted).length;
+      int draftEntries = totalEntries - postedEntries;
+
+      final now = DateTime.now();
+      final thisMonth = entries.where((e) {
+        return e.date.year == now.year && e.date.month == now.month;
+      }).length;
+
+      return {
+        'total': totalEntries,
+        'posted': postedEntries,
+        'draft': draftEntries,
+        'thisMonth': thisMonth,
+      };
+    } catch (e) {
+      return {
+        'total': 0,
+        'posted': 0,
+        'draft': 0,
+        'thisMonth': 0,
+      };
+    }
+  }
+}

@@ -1,0 +1,482 @@
+// lib/screens/integrations/webhook_screen.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+
+import '../../services/webhook_service.dart';
+import '../../models/webhook_model.dart';
+import '../../utils/app_colors.dart';
+import '../../widgets/integrations/webhook_card.dart';
+import '../../providers/permission_provider.dart';
+
+class WebhookScreen extends StatefulWidget {
+  const WebhookScreen({super.key});
+
+  @override
+  State<WebhookScreen> createState() => _WebhookScreenState();
+}
+
+class _WebhookScreenState extends State<WebhookScreen> {
+  final WebhookService _webhookService = WebhookService.instance;
+
+  List<Webhook> _webhooks = [];
+  bool _isLoading = true;
+
+  final List<String> _availableEvents = [
+    'invoice.created',
+    'invoice.paid',
+    'invoice.overdue',
+    'customer.created',
+    'product.low_stock',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeAndLoad();
+  }
+
+  Future<void> _initializeAndLoad() async {
+    await _webhookService.initialize();
+    await _loadWebhooks();
+  }
+
+  Future<void> _loadWebhooks() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _webhooks = _webhookService.getAllWebhooks();
+
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  void _showAddWebhookDialog() {
+    final nameController = TextEditingController();
+    final urlController = TextEditingController();
+    final secretController = TextEditingController();
+    List<String> selectedEvents = [];
+    int retryCount = 3;
+    int timeout = 30;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return AlertDialog(
+            title: const Text('إضافة Webhook جديد'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'الاسم *',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  TextField(
+                    controller: urlController,
+                    decoration: const InputDecoration(
+                      labelText: 'URL *',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  TextField(
+                    controller: secretController,
+                    decoration: const InputDecoration(
+                      labelText: 'Secret Key (اختياري)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: retryCount.toString(),
+                          decoration: const InputDecoration(
+                            labelText: 'عدد محاولات إعادة الإرسال',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) {
+                            setModalState(() {
+                              retryCount = int.tryParse(value) ?? 3;
+                            });
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: timeout.toString(),
+                          decoration: const InputDecoration(
+                            labelText: 'مهلة الإنتظار (ثانية)',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) {
+                            setModalState(() {
+                              timeout = int.tryParse(value) ?? 30;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  const Text('الأحداث',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: 8.h),
+                  ..._availableEvents.map((event) {
+                    return CheckboxListTile(
+                      title: Text(_getEventName(event)),
+                      value: selectedEvents.contains(event),
+                      onChanged: (value) {
+                        setModalState(() {
+                          if (value == true) {
+                            selectedEvents.add(event);
+                          } else {
+                            selectedEvents.remove(event);
+                          }
+                        });
+                      },
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                    );
+                  }).toList(),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('إلغاء')),
+              ElevatedButton(
+                onPressed: () async {
+                  if (nameController.text.isEmpty || urlController.text.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('الاسم و URL مطلوبان'),
+                          backgroundColor: AppColors.error),
+                    );
+                    return;
+                  }
+
+                  final webhook = Webhook(
+                    name: nameController.text,
+                    url: urlController.text,
+                    secret: secretController.text,
+                    events: selectedEvents,
+                    retryCount: retryCount,
+                    timeout: timeout,
+                    createdAt: DateTime.now(),
+                  );
+
+                  final success = await _webhookService.addWebhook(webhook);
+                  await _loadWebhooks();
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                        content: Text(success ? 'تم إضافة Webhook' : 'فشل إضافة Webhook'),
+                        backgroundColor: success ? AppColors.success : AppColors.error),
+                  );
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                child: const Text('إضافة'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditWebhookDialog(Webhook webhook) {
+    final nameController = TextEditingController(text: webhook.name);
+    final urlController = TextEditingController(text: webhook.url);
+    final secretController = TextEditingController(text: webhook.secret);
+    List<String> selectedEvents = List.from(webhook.events);
+    bool isActive = webhook.isActive;
+    int retryCount = webhook.retryCount ?? 3;
+    int timeout = webhook.timeout ?? 30;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return AlertDialog(
+            title: const Text('تعديل Webhook'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'الاسم',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  TextField(
+                    controller: urlController,
+                    decoration: const InputDecoration(
+                      labelText: 'URL',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  TextField(
+                    controller: secretController,
+                    decoration: const InputDecoration(
+                      labelText: 'Secret Key',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: retryCount.toString(),
+                          decoration: const InputDecoration(
+                            labelText: 'عدد محاولات إعادة الإرسال',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) {
+                            setModalState(() {
+                              retryCount = int.tryParse(value) ?? 3;
+                            });
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: timeout.toString(),
+                          decoration: const InputDecoration(
+                            labelText: 'مهلة الإنتظار (ثانية)',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) {
+                            setModalState(() {
+                              timeout = int.tryParse(value) ?? 30;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  SwitchListTile(
+                    title: const Text('مفعل'),
+                    value: isActive,
+                    onChanged: (value) {
+                      setModalState(() {
+                        isActive = value;
+                      });
+                    },
+                    activeColor: AppColors.primary,
+                  ),
+                  SizedBox(height: 12.h),
+                  const Text('الأحداث',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: 8.h),
+                  ..._availableEvents.map((event) {
+                    return CheckboxListTile(
+                      title: Text(_getEventName(event)),
+                      value: selectedEvents.contains(event),
+                      onChanged: (value) {
+                        setModalState(() {
+                          if (value == true) {
+                            selectedEvents.add(event);
+                          } else {
+                            selectedEvents.remove(event);
+                          }
+                        });
+                      },
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                    );
+                  }).toList(),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('إلغاء')),
+              ElevatedButton(
+                onPressed: () async {
+                  final updatedWebhook = Webhook(
+                    id: webhook.id,
+                    name: nameController.text,
+                    url: urlController.text,
+                    secret: secretController.text,
+                    events: selectedEvents,
+                    isActive: isActive,
+                    retryCount: retryCount,
+                    timeout: timeout,
+                    createdAt: webhook.createdAt,
+                    updatedAt: DateTime.now(),
+                  );
+
+                  final success = await _webhookService.updateWebhook(
+                      webhook.id!, updatedWebhook);
+                  await _loadWebhooks();
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                        content: Text(success ? 'تم تحديث Webhook' : 'فشل تحديث Webhook'),
+                        backgroundColor: success ? AppColors.success : AppColors.error),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary),
+                child: const Text('حفظ'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _deleteWebhook(Webhook webhook) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف Webhook'),
+        content: Text('هل أنت متأكد من حذف "${webhook.name}"؟'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final success = await _webhookService.deleteWebhook(webhook.id!);
+      await _loadWebhooks();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(success ? 'تم حذف Webhook' : 'فشل حذف Webhook'),
+            backgroundColor: success ? AppColors.success : AppColors.error),
+      );
+    }
+  }
+
+  Future<void> _testWebhook(Webhook webhook) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: Text('جاري اختبار Webhook...'),
+          duration: Duration(seconds: 1)),
+    );
+
+    final result = await _webhookService.triggerWebhook('test', {
+      'message': 'Test webhook from ALQASEMY Inventory',
+      'timestamp': DateTime.now().toIso8601String(),
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content:
+            Text(result ? 'تم إرسال الاختبار بنجاح' : 'فشل إرسال الاختبار'),
+        backgroundColor: result ? AppColors.success : AppColors.error,
+      ),
+    );
+  }
+
+  String _getEventName(String event) {
+    switch (event) {
+      case 'invoice.created':
+        return 'إنشاء فاتورة';
+      case 'invoice.paid':
+        return 'دفع فاتورة';
+      case 'invoice.overdue':
+        return 'فاتورة متأخرة';
+      case 'customer.created':
+        return 'إنشاء عميل';
+      case 'product.low_stock':
+        return 'مخزون منخفض';
+      default:
+        return event;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final permissionProvider = Provider.of<PermissionProvider>(context);
+    final canManageWebhooks = permissionProvider.hasPermission('integrations', 'manage') ||
+        permissionProvider.isAdmin;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Webhooks'),
+        centerTitle: true,
+        actions: [
+          if (canManageWebhooks)
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: _showAddWebhookDialog,
+              tooltip: 'إضافة Webhook',
+            ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _webhooks.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.webhook, size: 80.w, color: AppColors.grey),
+                      SizedBox(height: 16.h),
+                      Text('لا توجد Webhooks',
+                          style: TextStyle(color: AppColors.greyDark)),
+                      if (canManageWebhooks) ...[
+                        SizedBox(height: 16.h),
+                        ElevatedButton(
+                          onPressed: _showAddWebhookDialog,
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary),
+                          child: const Text('إضافة Webhook'),
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.all(16.w),
+                  itemCount: _webhooks.length,
+                  itemBuilder: (context, index) {
+                    final webhook = _webhooks[index];
+                    return WebhookCard(
+                      webhook: webhook,
+                      canEdit: canManageWebhooks,
+                      canDelete: canManageWebhooks,
+                      canTest: canManageWebhooks,
+                      onEdit: () => _showEditWebhookDialog(webhook),
+                      onDelete: () => _deleteWebhook(webhook),
+                      onTest: () => _testWebhook(webhook),
+                    );
+                  },
+                ),
+    );
+  }
+}

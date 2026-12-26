@@ -1,0 +1,648 @@
+// lib/screens/parties/add_party_screen.dart
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+import '../../providers/settings_provider.dart';
+import '../../providers/permission_provider.dart';
+import '../../services/auth_service.dart';
+import '../../services/party_service.dart';
+import '../../models/party_model.dart';
+import '../../utils/theme_helper.dart';
+
+class AddPartyScreen extends StatefulWidget {
+  final String? initialRole;
+  final bool showOpeningBalance;
+
+  const AddPartyScreen({
+    super.key,
+    this.initialRole,
+    this.showOpeningBalance = false,
+  });
+
+  @override
+  State<AddPartyScreen> createState() => _AddPartyScreenState();
+}
+
+class _AddPartyScreenState extends State<AddPartyScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _taxNumberController = TextEditingController();
+  final _creditLimitController = TextEditingController();
+  final _openingBalanceController = TextEditingController();
+
+  String? _companyId;
+  bool _isLoading = false;
+  bool _isSaving = false;
+  String? _error;
+  String? _generatedCode;
+
+  final List<Map<String, dynamic>> _availableRoles = [
+    {
+      'value': 'customer',
+      'label': 'customer',
+      'icon': Icons.person,
+      'color': Colors.blue
+    },
+    {
+      'value': 'supplier',
+      'label': 'supplier',
+      'icon': Icons.business,
+      'color': Colors.orange
+    },
+    {
+      'value': 'employee',
+      'label': 'employee',
+      'icon': Icons.badge,
+      'color': Colors.teal
+    },
+  ];
+
+  List<String> _selectedRoles = [];
+  final PartyService _partyService = PartyService();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCompanyId();
+    _generatePartyCode();
+
+    if (widget.initialRole != null &&
+        _availableRoles.any((r) => r['value'] == widget.initialRole)) {
+      _selectedRoles = [widget.initialRole!];
+    } else {
+      _selectedRoles = ['customer'];
+    }
+  }
+
+  Future<void> _loadCompanyId() async {
+    setState(() => _isLoading = true);
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      _companyId = await authService.getCurrentCompanyId();
+    } catch (e) {
+      debugPrint('Error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _generatePartyCode() async {
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      final companyId = await authService.getCurrentCompanyId();
+      if (companyId == null) return;
+
+      final parties = await _partyService.getPartiesForSales(companyId);
+
+      int lastNumber = 0;
+      for (var party in parties) {
+        final code = party.code;
+        if (code.startsWith('PRT-')) {
+          final numberStr = code.replaceFirst('PRT-', '');
+          final number = int.tryParse(numberStr);
+          if (number != null && number > lastNumber) lastNumber = number;
+        }
+      }
+
+      final nextNumber = lastNumber + 1;
+      _generatedCode = 'PRT-${nextNumber.toString().padLeft(4, '0')}';
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('❌ خطأ في توليد الكود: $e');
+      _generatedCode = 'PRT-${DateTime.now().millisecondsSinceEpoch}';
+      if (mounted) setState(() {});
+    }
+  }
+
+  // ============================================================
+  // 🆕 استيراد من جهات الاتصال
+  // ============================================================
+  Future<void> _pickContact() async {
+    try {
+      if (!await FlutterContacts.requestPermission()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text('contact_permission_required'.tr()),
+                backgroundColor: Colors.orange),
+          );
+        }
+        return;
+      }
+
+      final contact = await FlutterContacts.openExternalPick();
+
+      if (contact != null && mounted) {
+        final displayName = contact.displayName;
+        if (displayName.isNotEmpty) {
+          _nameController.text = displayName;
+        }
+
+        if (contact.phones.isNotEmpty) {
+          _phoneController.text = contact.phones.first.number;
+        }
+
+        if (contact.emails.isNotEmpty) {
+          _emailController.text = contact.emails.first.address;
+        }
+
+        if (contact.addresses.isNotEmpty) {
+          final addr = contact.addresses.first;
+          final addressParts = <String>[];
+          if (addr.street.isNotEmpty) addressParts.add(addr.street);
+          if (addr.city.isNotEmpty) addressParts.add(addr.city);
+          if (addr.country.isNotEmpty) addressParts.add(addr.country);
+          _addressController.text = addressParts.join('، ');
+        }
+
+        setState(() {});
+      }
+    } catch (e) {
+      debugPrint('❌ خطأ في فتح جهات الاتصال: $e');
+    }
+  }
+
+  // ============================================================
+  // 💾 حفظ الجهة + إنشاء الحسابات الفرعية دائماً
+  // ============================================================
+  Future<void> _saveParty() async {
+    if (!_formKey.currentState!.validate()) return;
+    final pp = Provider.of<PermissionProvider>(context, listen: false);
+    if (!pp.hasPermission('parties.create')) {
+      _showPermissionDeniedMessage();
+      return;
+    }
+    if (_companyId == null) {
+      setState(() => _error = 'company_required'.tr());
+      return;
+    }
+    if (_selectedRoles.isEmpty) {
+      setState(() => _error = 'select_at_least_one_role'.tr());
+      return;
+    }
+    if (_generatedCode == null) {
+      setState(() => _error = 'code_generation_error'.tr());
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+
+    try {
+      String partyType =
+          _selectedRoles.length > 1 ? 'all' : _selectedRoles.first;
+
+      final party = PartyModel(
+        id: null,
+        companyId: _companyId!,
+        partyType: partyType,
+        roles: _selectedRoles,
+        code: _generatedCode!,
+        firstName: _nameController.text.trim(),
+        fullName: _nameController.text.trim(),
+        phone: _phoneController.text.trim().isNotEmpty
+            ? _phoneController.text.trim()
+            : null,
+        email: _emailController.text.trim().isNotEmpty
+            ? _emailController.text.trim()
+            : null,
+        address: _addressController.text.trim().isNotEmpty
+            ? _addressController.text.trim()
+            : null,
+        taxNumber: _taxNumberController.text.trim().isNotEmpty
+            ? _taxNumberController.text.trim()
+            : null,
+        creditLimit: double.tryParse(_creditLimitController.text) ?? 0,
+        isActive: true,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      // 1) أنشئ الجهة
+      final created = await _partyService.createParty(party);
+
+      if (created == null || !mounted) {
+        if (mounted) setState(() => _error = 'party_create_failed'.tr());
+        return;
+      }
+
+      // ============================================================
+      // 2) ✅ أنشئ الحسابات الفرعية دائماً (بغض النظر عن الرصيد)
+      // ============================================================
+      PartyModel updatedParty = created;
+
+      if (created.isCustomer && created.customerAccountId == null) {
+        final customerAccount =
+            await _partyService.createCustomerAccount(created);
+        if (customerAccount != null) {
+          debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
+        } else {
+          debugPrint('⚠️ فشل إنشاء حساب العميل الفرعي');
+        }
+      }
+
+      if (created.isSupplier && created.supplierAccountId == null) {
+        final supplierAccount =
+            await _partyService.createSupplierAccount(created);
+        if (supplierAccount != null) {
+          debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
+        } else {
+          debugPrint('⚠️ فشل إنشاء حساب المورد الفرعي');
+        }
+      }
+
+      // 3) أعد تحميل الجهة لقراءة الحسابات المُنشأة
+      final refreshed = await _partyService.getPartyById(created.id!);
+      if (refreshed != null) {
+        updatedParty = refreshed;
+      }
+
+      // ============================================================
+      // 4) الرصيد الافتتاحي (إن وُجد)
+      // ============================================================
+      final openingBalance =
+          double.tryParse(_openingBalanceController.text) ?? 0;
+
+      if (openingBalance != 0) {
+        if (updatedParty.isCustomer && updatedParty.customerAccountId != null) {
+          await _partyService.postCustomerOpeningBalance(
+              updatedParty, openingBalance);
+        } else if (updatedParty.isSupplier &&
+            updatedParty.supplierAccountId != null) {
+          await _partyService.postSupplierOpeningBalance(
+              updatedParty, openingBalance);
+        }
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${'party_created'.tr()} - ${updatedParty.code}'),
+          backgroundColor: Colors.green,
+        ));
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  void _showPermissionDeniedMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('permission_denied_create_party'.tr()),
+        backgroundColor: Colors.red));
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _addressController.dispose();
+    _taxNumberController.dispose();
+    _creditLimitController.dispose();
+    _openingBalanceController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildTextField(
+    TextEditingController controller,
+    String label,
+    IconData icon, {
+    String? hint,
+    String? suffix,
+    TextInputType? keyboardType,
+    int maxLines = 1,
+    String? Function(String?)? validator,
+    Widget? suffixIcon,
+    required bool isDark,
+    required Color primaryColor,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: isDark ? Colors.grey[400] : null),
+        hintText: hint,
+        hintStyle: TextStyle(color: isDark ? Colors.grey[600] : Colors.grey),
+        prefixIcon: Icon(icon, color: isDark ? Colors.grey[400] : null),
+        suffixIcon: suffixIcon,
+        suffixText: suffix,
+        suffixStyle:
+            TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+                color: isDark ? Colors.grey[700]! : Colors.grey[300]!)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: primaryColor, width: 2)),
+        filled: true,
+        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+      ),
+      validator: validator,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final pp = context.watch<PermissionProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pc = ThemeHelper.primaryColor;
+    final canCreate = pp.hasPermission('parties.create') || pp.isAdmin;
+
+    if (!canCreate) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+            title: Text('add_party'.tr()),
+            centerTitle: true,
+            backgroundColor: pc,
+            foregroundColor: Colors.white,
+            elevation: 0),
+        body: Center(
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.lock_outline,
+              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+          const SizedBox(height: 16),
+          Text('permission_denied_create_party'.tr(),
+              style:
+                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+          const SizedBox(height: 8),
+          Text('permission_denied_message'.tr(),
+              style: TextStyle(
+                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+        ])),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+          title: Text('add_party'.tr()),
+          centerTitle: true,
+          backgroundColor: pc,
+          foregroundColor: Colors.white,
+          elevation: 0),
+      body: Stack(children: [
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+              key: _formKey,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 🆕 زر استيراد من جهات الاتصال
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [
+                            Colors.blue.shade600,
+                            Colors.blue.shade400
+                          ]),
+                          borderRadius: BorderRadius.circular(12)),
+                      child: InkWell(
+                        onTap: _pickContact,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.contacts_outlined,
+                                    color: Colors.white, size: 22),
+                                const SizedBox(width: 8),
+                                Text('import_from_contacts'.tr(),
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold)),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.arrow_forward_ios,
+                                    color: Colors.white, size: 14),
+                              ]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // كود الجهة
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                          color: isDark ? Colors.grey[800] : Colors.grey[100],
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: isDark
+                                  ? Colors.grey[600]!
+                                  : Colors.grey[300]!)),
+                      child: Row(children: [
+                        Icon(Icons.numbers,
+                            color:
+                                isDark ? Colors.grey[400] : Colors.grey[600]),
+                        const SizedBox(width: 12),
+                        Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('party_code'.tr(),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? Colors.grey[400]
+                                          : Colors.grey[600])),
+                              Text(_generatedCode ?? 'tr_local_e8e6bd'.tr(),
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black87)),
+                            ]),
+                        const Spacer(),
+                        Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8)),
+                            child: Text('auto_generated'.tr(),
+                                style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold))),
+                      ]),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildTextField(
+                      _nameController,
+                      'party_name'.tr(),
+                      Icons.business,
+                      validator: (v) => v == null || v.isEmpty
+                          ? 'party_name_required'.tr()
+                          : null,
+                      isDark: isDark,
+                      primaryColor: pc,
+                      suffixIcon: IconButton(
+                          icon: Icon(Icons.contacts, color: pc),
+                          onPressed: _pickContact,
+                          tooltip: 'import_from_contacts'.tr()),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // اختيار الأدوار
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                          color:
+                              isDark ? const Color(0xFF2C2C2C) : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: isDark
+                                  ? Colors.grey[700]!
+                                  : Colors.grey[300]!)),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('select_roles'.tr(),
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87)),
+                            const SizedBox(height: 8),
+                            Text('select_at_least_one_role'.tr(),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600])),
+                            const SizedBox(height: 12),
+                            ..._availableRoles.map((role) {
+                              final value = role['value'] as String;
+                              final label = role['label'] as String;
+                              final icon = role['icon'] as IconData;
+                              final color = role['color'] as Color;
+                              final isSelected = _selectedRoles.contains(value);
+                              return CheckboxListTile(
+                                value: isSelected,
+                                onChanged: (bool? checked) {
+                                  setState(() {
+                                    if (checked == true) {
+                                      _selectedRoles.add(value);
+                                    } else {
+                                      _selectedRoles.remove(value);
+                                    }
+                                  });
+                                },
+                                title: Text(label.tr(),
+                                    style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87)),
+                                secondary: Icon(icon, color: color),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                dense: true,
+                                activeColor: color,
+                                contentPadding: EdgeInsets.zero,
+                              );
+                            }),
+                          ]),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildTextField(
+                      _phoneController,
+                      'phone'.tr(),
+                      Icons.phone,
+                      keyboardType: TextInputType.phone,
+                      isDark: isDark,
+                      primaryColor: pc,
+                      suffixIcon: IconButton(
+                          icon: Icon(Icons.contact_phone, color: pc),
+                          onPressed: _pickContact,
+                          tooltip: 'tr_local_a7d0bb'.tr()),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(_emailController, 'email'.tr(), Icons.email,
+                        keyboardType: TextInputType.emailAddress,
+                        isDark: isDark,
+                        primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                        _addressController, 'address'.tr(), Icons.location_on,
+                        maxLines: 2, isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                        _taxNumberController, 'tax_number'.tr(), Icons.receipt,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_creditLimitController, 'credit_limit'.tr(),
+                        Icons.credit_card,
+                        suffix: settings.currencySymbol,
+                        keyboardType: TextInputType.number,
+                        isDark: isDark,
+                        primaryColor: pc),
+                    const SizedBox(height: 16),
+                    if (widget.showOpeningBalance)
+                      _buildTextField(_openingBalanceController,
+                          'opening_balance'.tr(), Icons.money,
+                          suffix: settings.currencySymbol,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          isDark: isDark,
+                          primaryColor: pc),
+                    const SizedBox(height: 24),
+                    if (_error != null)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(_error!,
+                              style: const TextStyle(color: Colors.red),
+                              textAlign: TextAlign.center)),
+                    ElevatedButton(
+                      onPressed: _isSaving ? null : _saveParty,
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: pc,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: pc.withValues(alpha: 0.6),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          elevation: isDark ? 2 : 4),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : Text('save'.tr(),
+                              style: const TextStyle(
+                                  fontSize: 18, color: Colors.white)),
+                    ),
+                    const SizedBox(height: 16),
+                  ])),
+        ),
+        if (_isLoading)
+          Container(
+              color: Colors.black.withValues(alpha: 0.3),
+              child: Center(child: CircularProgressIndicator(color: pc))),
+      ]),
+    );
+  }
+}

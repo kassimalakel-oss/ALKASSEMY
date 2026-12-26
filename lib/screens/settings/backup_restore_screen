@@ -1,0 +1,346 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:file_picker/file_picker.dart';
+
+import '../../services/backup_service.dart';
+import '../../services/auth_service.dart';
+import '../../models/backup_model.dart';
+import '../../utils/app_colors.dart';
+import '../../widgets/common/custom_button.dart';
+import '../../widgets/backup/backup_card.dart';
+
+class BackupRestoreScreen extends StatefulWidget {
+  const BackupRestoreScreen({super.key});
+
+  @override
+  State<BackupRestoreScreen> createState() => _BackupRestoreScreenState();
+}
+
+class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
+  final BackupService _backupService = BackupService.instance;
+  final AuthService _authService = AuthService.instance;
+
+  List<Backup> _backups = [];
+  bool _isLoading = true;
+  bool _isCreatingBackup = false;
+  String? _selectedCloudProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBackups();
+  }
+
+  Future<void> _loadBackups() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _backups = _backupService.getAllBackups();
+
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  void _createBackup() async {
+    // ✅ تغيير إلى void
+    final backupName = 'Backup_${DateTime.now().millisecondsSinceEpoch}';
+
+    setState(() {
+      _isCreatingBackup = true;
+    });
+
+    final backup = await _backupService.createBackup(
+      backupName: backupName,
+      cloudProvider: _selectedCloudProvider,
+    );
+
+    setState(() {
+      _isCreatingBackup = false;
+    });
+
+    if (backup != null && mounted) {
+      await _loadBackups();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تم إنشاء النسخة الاحتياطية بنجاح'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('فشل إنشاء النسخة الاحتياطية'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(Backup backup) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('استعادة البيانات'),
+        content: Text(
+          'هل أنت متأكد من استعادة البيانات من النسخة "${backup.backupName}"؟\n\nملاحظة: سيتم استبدال جميع البيانات الحالية.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.warning),
+            child: const Text('استعادة'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      final success = await _backupService.restoreBackup(backup.filePath);
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم استعادة البيانات بنجاح'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('فشل استعادة البيانات'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteBackup(Backup backup) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف نسخة احتياطية'),
+        content: Text('هل أنت متأكد من حذف النسخة "${backup.backupName}"؟'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _backupService.deleteBackup(backup.id!);
+      await _loadBackups();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم حذف النسخة الاحتياطية'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+
+  void _importBackupFile() async {
+    // ✅ تغيير إلى void
+    var platform = FilePicker.platform;
+    final result = await platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+
+    if (result != null && result.files.single.path != null) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      final success =
+          await _backupService.restoreBackup(result.files.single.path!);
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم استعادة البيانات بنجاح'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        await _loadBackups();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('فشل استعادة البيانات'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = _authService.hasPermission('manage_backup');
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('النسخ الاحتياطي'),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // إنشاء نسخة احتياطية جديدة
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: _cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'إنشاء نسخة احتياطية جديدة',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  DropdownButtonFormField<String>(
+                    value: _selectedCloudProvider,
+                    decoration: const InputDecoration(
+                      labelText: 'مزود الخدمة السحابية',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                          value: null, child: Text('محلي فقط')),
+                      ...CloudProvider.values.map((provider) {
+                        return DropdownMenuItem(
+                          value: provider.value,
+                          child: Row(
+                            children: [
+                              Icon(provider.icon, size: 20),
+                              SizedBox(width: 8.w),
+                              Text(provider.arabicName),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedCloudProvider = value;
+                      });
+                    },
+                  ),
+                  SizedBox(height: 16.h),
+                  CustomButton(
+                    text: 'إنشاء نسخة احتياطية',
+                    onPressed: canManage ? _createBackup : null,
+                    isLoading: _isCreatingBackup,
+                    icon: Icons.backup,
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 16.h),
+
+            // استعادة من ملف
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: _cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'استعادة من ملف',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  CustomButton(
+                    text: 'اختيار ملف للاستعادة',
+                    onPressed: canManage ? _importBackupFile : null,
+                    isOutlined: true,
+                    icon: Icons.restore,
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 16.h),
+
+            // قائمة النسخ الاحتياطية
+            if (_backups.isNotEmpty) ...[
+              Text(
+                'النسخ الاحتياطية السابقة',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _backups.length,
+                      itemBuilder: (context, index) {
+                        final backup = _backups[index];
+                        return BackupCard(
+                          backup: backup,
+                          onRestore: () => _restoreBackup(backup),
+                          onDelete: () => _deleteBackup(backup),
+                        );
+                      },
+                    ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(16.r),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.grey.withOpacity(0.1),
+          blurRadius: 10,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+  }
+}

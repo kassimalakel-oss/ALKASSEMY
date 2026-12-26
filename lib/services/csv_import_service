@@ -1,0 +1,130 @@
+// lib/services/csv_import_service.dart
+import 'package:csv/csv.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import 'product_service.dart';
+
+class CsvImportService {
+  final SupabaseClient _supabase = SupabaseConfig.client;
+  final ProductService _productService = ProductService();
+
+  int _importedCount = 0;
+  int _skippedCount = 0;
+  int _errorCount = 0;
+  List<String> _errors = [];
+
+  int get importedCount => _importedCount;
+  int get skippedCount => _skippedCount;
+  int get errorCount => _errorCount;
+  List<String> get errors => _errors;
+
+  /// استيراد منتجات من CSV
+  Future<bool> importProducts({
+    required String csvContent,
+    required String companyId,
+    required String userId,
+    Function(double progress)? onProgress,
+  }) async {
+    _importedCount = 0;
+    _skippedCount = 0;
+    _errorCount = 0;
+    _errors = [];
+
+    try {
+      // تحليل CSV
+      final rows = const CsvToListConverter().convert(csvContent);
+      if (rows.isEmpty) {
+        _errors.add('الملف فارغ');
+        return false;
+      }
+
+      // تخطي الصف الأول (العناوين)
+      final dataRows = rows.skip(1).toList();
+      final totalRows = dataRows.length;
+
+      for (int i = 0; i < dataRows.length; i++) {
+        final row = dataRows[i];
+        if (row.length < 13) continue;
+
+        try {
+          final name = row[0]?.toString().trim() ?? '';
+          final nameAr = row[1]?.toString().trim() ?? '';
+          final category = row[3]?.toString().trim() ?? '';
+          final brand = row[4]?.toString().trim() ?? '';
+          final sku = row[6]?.toString().trim() ?? '';
+          final priceStr = row[7]?.toString().trim() ?? '';
+          final barcode = row[11]?.toString().trim() ?? '';
+
+          // تخطي إذا لم يكن هناك اسم أو SKU
+          if (name.isEmpty || sku.isEmpty) {
+            _skippedCount++;
+            continue;
+          }
+
+          // استخراج السعر من النص (مثال: SAR 65.00 → 65.00)
+          double sellingPrice = 0;
+          final priceMatch = RegExp(r'[\d.]+').firstMatch(priceStr);
+          if (priceMatch != null) {
+            sellingPrice = double.tryParse(priceMatch.group(0)!) ?? 0;
+          }
+
+          // تنظيف الباركود
+          final cleanBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+
+          // التحقق من عدم وجود المنتج مسبقاً
+          if (cleanBarcode.isNotEmpty && cleanBarcode.length >= 8) {
+            final existing = await _productService.quickSearchByBarcode(
+                companyId, cleanBarcode);
+            if (existing != null) {
+              _skippedCount++;
+              continue;
+            }
+          }
+
+          // التحقق من عدم وجود SKU مسبقاً
+          final existingCode =
+              await _productService.getProductByCode(companyId, sku);
+          if (existingCode != null) {
+            _skippedCount++;
+            continue;
+          }
+
+          // إدراج المنتج مباشرة في Supabase
+          await _supabase.from(SupabaseConfig.tableProducts).insert({
+            'code': sku,
+            'name': name.isNotEmpty ? name : nameAr,
+            'name_ar': nameAr.isNotEmpty ? nameAr : null,
+            'barcode': cleanBarcode.isNotEmpty ? cleanBarcode : null,
+            'category': category.isNotEmpty ? category : null,
+            'brand': brand.isNotEmpty ? brand : null,
+            'unit': 'piece',
+            'purchase_price': sellingPrice * 0.7, // سعر شراء تقديري 70%
+            'selling_price': sellingPrice,
+            'quantity': 100,
+            'min_quantity': 10,
+            'max_quantity': 500,
+            'company_id': companyId,
+            'is_active': true,
+            'created_at': DateTime.now().toIso8601String(),
+            'updated_at': DateTime.now().toIso8601String(),
+          });
+
+          _importedCount++;
+        } catch (e) {
+          _errorCount++;
+          _errors.add('خطأ في الصف ${i + 1}: $e');
+        }
+
+        // تحديث التقدم
+        if (onProgress != null && totalRows > 0) {
+          onProgress((i + 1) / totalRows);
+        }
+      }
+
+      return true;
+    } catch (e) {
+      _errors.add('خطأ عام: $e');
+      return false;
+    }
+  }
+}

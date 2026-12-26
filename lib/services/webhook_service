@@ -1,0 +1,881 @@
+// lib/services/webhook_service.dart
+import 'dart:convert';
+import 'dart:math';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import '../models/webhook_model.dart';
+import 'encryption_service.dart';
+import 'notification_service.dart';
+
+class WebhookService {
+  static final WebhookService _instance = WebhookService._internal();
+  static WebhookService get instance => _instance;
+
+  final SupabaseClient _supabase = SupabaseConfig.client;
+  final EncryptionService _encryption = EncryptionService();
+  final NotificationService _notification = NotificationService();
+
+  List<Webhook> _webhooks = [];
+  bool _isInitialized = false;
+
+  WebhookService._internal();
+
+  // ============================================================
+  // 📡 تهيئة الخدمة
+  // ============================================================
+  Future<void> initialize() async {
+    if (_isInitialized) return;
+    await _loadWebhooks();
+    _isInitialized = true;
+    debugPrint('✅ WebhookService initialized');
+  }
+
+  // ============================================================
+  // 📋 جلب جميع Webhooks من قاعدة البيانات
+  // ============================================================
+  Future<void> _loadWebhooks() async {
+    try {
+      final session = _supabase.auth.currentSession;
+      final companyId = session?.user.id; // ✅ استخدام company_id
+
+      if (companyId == null) {
+        debugPrint('⚠️ No company found, using local storage');
+        return;
+      }
+
+      final response = await _supabase
+          .from('webhooks')
+          .select()
+          .eq('company_id', companyId)
+          .order('created_at', ascending: false);
+
+      _webhooks = (response as List)
+          .map((json) => Webhook.fromJson(json))
+          .toList();
+
+      debugPrint('📡 Loaded ${_webhooks.length} webhooks from database');
+    } catch (e) {
+      debugPrint('❌ Error loading webhooks: $e');
+    }
+  }
+
+  // ============================================================
+  // 📋 جلب جميع Webhooks (من الذاكرة المؤقتة)
+  // ============================================================
+  List<Webhook> getAllWebhooks() {
+    return List.from(_webhooks);
+  }
+
+  // ============================================================
+  // 🔍 جلب Webhook بالمعرف
+  // ============================================================
+  Webhook? getWebhookById(String id) {
+    try {
+      return _webhooks.firstWhere((w) => w.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // ============================================================
+  // 📋 جلب Webhooks لحدث معين
+  // ============================================================
+  List<Webhook> getWebhooksForEvent(String event) {
+    return _webhooks.where((w) => w.isActive && w.events.contains(event)).toList();
+  }
+
+  // ============================================================
+  // ➕ إضافة Webhook جديد
+  // ============================================================
+  Future<bool> addWebhook(Webhook webhook) async {
+    try {
+      final session = _supabase.auth.currentSession;
+      final companyId = session?.user.id;
+
+      if (companyId == null) {
+        debugPrint('❌ No company found');
+        return false;
+      }
+
+      // ✅ تشفير الـ Secret قبل التخزين
+      String? encryptedSecret;
+      if (webhook.secret != null && webhook.secret!.isNotEmpty) {
+        encryptedSecret = _encryption.encrypt(webhook.secret!);
+      }
+
+      final newWebhook = webhook.copyWith(
+        companyId: companyId,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      final data = newWebhook.toJson();
+      data['secret'] = encryptedSecret;
+
+      final response = await _supabase
+          .from('webhooks')
+          .insert(data)
+          .select()
+          .single();
+
+      final inserted = Webhook.fromJson(response);
+      _webhooks.insert(0, inserted);
+
+      debugPrint('✅ Webhook added: ${webhook.name}');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error adding webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ✏️ تحديث Webhook
+  // ============================================================
+  Future<bool> updateWebhook(String id, Webhook webhook) async {
+    try {
+      final index = _webhooks.indexWhere((w) => w.id == id);
+      if (index == -1) return false;
+
+      // ✅ تشفير الـ Secret إذا تم تغييره
+      String? encryptedSecret;
+      if (webhook.secret != null && webhook.secret!.isNotEmpty) {
+        encryptedSecret = _encryption.encrypt(webhook.secret!);
+      } else {
+        // الحفاظ على الـ Secret القديم المشفر
+        final oldWebhook = _webhooks[index];
+        if (oldWebhook.secret != null && oldWebhook.secret!.isNotEmpty) {
+          encryptedSecret = _encryption.encrypt(oldWebhook.secret!);
+        }
+      }
+
+      final updatedWebhook = webhook.copyWith(
+        updatedAt: DateTime.now(),
+      );
+
+      final data = updatedWebhook.toJson();
+      data['secret'] = encryptedSecret;
+
+      await _supabase
+          .from('webhooks')
+          .update(data)
+          .eq('id', id);
+
+      _webhooks[index] = updatedWebhook;
+
+      debugPrint('✅ Webhook updated: ${webhook.name}');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error updating webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ❌ حذف Webhook
+  // ============================================================
+  Future<bool> deleteWebhook(String id) async {
+    try {
+      await _supabase.from('webhooks').delete().eq('id', id);
+
+      _webhooks.removeWhere((w) => w.id == id);
+
+      debugPrint('✅ Webhook deleted: $id');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error deleting webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 🔁 تفعيل/تعطيل Webhook
+  // ============================================================
+  Future<bool> toggleWebhook(String id, bool isActive) async {
+    try {
+      await _supabase
+          .from('webhooks')
+          .update({'is_active': isActive, 'updated_at': DateTime.now().toIso8601String()})
+          .eq('id', id);
+
+      final index = _webhooks.indexWhere((w) => w.id == id);
+      if (index != -1) {
+        _webhooks[index] = _webhooks[index].copyWith(isActive: isActive);
+      }
+
+      debugPrint('✅ Webhook ${isActive ? 'activated' : 'deactivated'}: $id');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error toggling webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 🚀 إرسال حدث إلى Webhooks المسجلة
+  // ============================================================
+  Future<Map<String, dynamic>> triggerEvent(String event, Map<String, dynamic> data) async {
+    final webhooks = getWebhooksForEvent(event);
+    
+    if (webhooks.isEmpty) {
+      debugPrint('📡 No webhooks registered for event: $event');
+      return {'success': true, 'sent': 0, 'failed': 0, 'results': []};
+    }
+
+    debugPrint('📡 Triggering event "$event" to ${webhooks.length} webhooks');
+
+    final results = <Map<String, dynamic>>[];
+    int successCount = 0;
+    int failCount = 0;
+
+    for (final webhook in webhooks) {
+      final result = await _sendToWebhook(webhook, event, data);
+      results.add(result);
+      if (result['success'] == true) {
+        successCount++;
+      } else {
+        failCount++;
+      }
+    }
+
+    // ✅ إشعار في حال وجود أخطاء
+    if (failCount > 0) {
+      await _notification.notifyAllCompanyUsers(
+        companyId: '',
+        type: 'webhook_failed',
+        title: '⚠️ فشل إرسال Webhook',
+        message: 'فشل إرسال $failCount من ${webhooks.length} Webhooks للحدث "$event"',
+        data: {'event': event, 'failed': failCount, 'total': webhooks.length},
+      );
+    }
+
+    return {
+      'success': failCount == 0,
+      'sent': successCount,
+      'failed': failCount,
+      'results': results,
+    };
+  }
+
+  // ============================================================
+  // 📤 إرسال إلى Webhook واحد
+  // ============================================================
+  Future<Map<String, dynamic>> _sendToWebhook(
+    Webhook webhook,
+    String event,
+    Map<String, dynamic> data,
+  ) async {
+    final startTime = DateTime.now();
+    
+    try {
+      final payload = {
+        'event': event,
+        'timestamp': DateTime.now().toIso8601String(),
+        'data': data,
+        'webhook_id': webhook.id,
+        'webhook_name': webhook.name,
+      };
+
+      // ✅ إضافة توقيع HMAC-SHA256 إذا كان هناك Secret
+      Map<String, String> headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ALQASEMYSOFT-Webhook/1.0',
+      };
+
+      if (webhook.secret != null && webhook.secret!.isNotEmpty) {
+        final signature = _generateSignature(payload, webhook.secret!);
+        headers['X-Webhook-Signature'] = signature;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse(webhook.url),
+            headers: headers,
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final duration = DateTime.now().difference(startTime);
+
+      // ✅ تسجيل المحاولة في قاعدة البيانات
+      await _logWebhookAttempt(
+        webhookId: webhook.id!,
+        event: event,
+        success: response.statusCode >= 200 && response.statusCode < 300,
+        statusCode: response.statusCode,
+        responseBody: response.body.length > 1000 ? 'Response too long' : response.body,
+        durationMs: duration.inMilliseconds,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        debugPrint('✅ Webhook sent: ${webhook.name} (${response.statusCode}) in ${duration.inMilliseconds}ms');
+        return {
+          'success': true,
+          'webhook_id': webhook.id,
+          'webhook_name': webhook.name,
+          'status_code': response.statusCode,
+          'duration_ms': duration.inMilliseconds,
+        };
+      } else {
+        debugPrint('⚠️ Webhook failed: ${webhook.name} - Status: ${response.statusCode}');
+        return {
+          'success': false,
+          'webhook_id': webhook.id,
+          'webhook_name': webhook.name,
+          'status_code': response.statusCode,
+          'error': 'HTTP ${response.statusCode}',
+          'duration_ms': duration.inMilliseconds,
+        };
+      }
+    } catch (e) {
+      final duration = DateTime.now().difference(startTime);
+      
+      debugPrint('❌ Webhook error: ${webhook.name} - $e');
+      
+      await _logWebhookAttempt(
+        webhookId: webhook.id!,
+        event: event,
+        success: false,
+        statusCode: null,
+        responseBody: e.toString(),
+        durationMs: duration.inMilliseconds,
+      );
+
+      return {
+        'success': false,
+        'webhook_id': webhook.id,
+        'webhook_name': webhook.name,
+        'error': e.toString(),
+        'duration_ms': duration.inMilliseconds,
+      };
+    }
+  }
+
+  // ============================================================
+  // 🔐 إنشاء توقيع HMAC-SHA256
+  // ============================================================
+  String _generateSignature(Map<String, dynamic> payload, String secret) {
+    final body = jsonEncode(payload);
+    final hmac = Hmac(sha256, utf8.encode(secret));
+    final digest = hmac.convert(utf8.encode(body));
+    return digest.toString();
+  }
+
+  // ============================================================
+  // 📝 تسجيل محاولة إرسال في قاعدة البيانات
+  // ============================================================
+  Future<void> _logWebhookAttempt({
+    required String webhookId,
+    required String event,
+    required bool success,
+    int? statusCode,
+    String? responseBody,
+    required int durationMs,
+  }) async {
+    try {
+      await _supabase.from('webhook_logs').insert({
+        'webhook_id': webhookId,
+        'event': event,
+        'success': success,
+        'status_code': statusCode,
+        'response_body': responseBody,
+        'duration_ms': durationMs,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('⚠️ Failed to log webhook attempt: $e');
+    }
+  }
+
+  // ============================================================
+  // 🧪 اختبار Webhook
+  // ============================================================
+  Future<bool> triggerWebhook(String event, Map<String, dynamic> data) async {
+    final result = await triggerEvent(event, data);
+    return result['success'] == true && result['failed'] == 0;
+  }
+
+  // ============================================================
+  // 📊 إحصائيات Webhooks
+  // ============================================================
+  Future<Map<String, dynamic>> getStatistics() async {
+    try {
+      final session = _supabase.auth.currentSession;
+      final companyId = session?.user.id;
+
+      if (companyId == null) {
+        return {
+          'total': _webhooks.length,
+          'active': _webhooks.where((w) => w.isActive).length,
+          'inactive': _webhooks.where((w) => !w.isActive).length,
+        };
+      }
+
+      // ✅ جلب إحصائيات المحاولات من قاعدة البيانات
+      final logs = await _supabase
+          .from('webhook_logs')
+          .select()
+          .eq('company_id', companyId)
+          .gte('created_at', DateTime.now().subtract(const Duration(days: 30)).toIso8601String());
+
+      final totalAttempts = logs.length;
+      final successfulAttempts = logs.where((l) => l['success'] == true).length;
+      final failedAttempts = totalAttempts - successfulAttempts;
+      final avgDuration = totalAttempts > 0
+          ? logs.fold<int>(0, (sum, l) => sum + (l['duration_ms'] as int)) ~/ totalAttempts
+          : 0;
+
+      return {
+        'total': _webhooks.length,
+        'active': _webhooks.where((w) => w.isActive).length,
+        'inactive': _webhooks.where((w) => !w.isActive).length,
+        'total_attempts': totalAttempts,
+        'successful_attempts': successfulAttempts,
+        'failed_attempts': failedAttempts,
+        'success_rate': totalAttempts > 0 ? (successfulAttempts / totalAttempts * 100).toStringAsFixed(1) : '0',
+        'avg_duration_ms': avgDuration,
+      };
+    } catch (e) {
+      debugPrint('❌ Error getting webhook statistics: $e');
+      return {
+        'total': _webhooks.length,
+        'active': _webhooks.where((w) => w.isActive).length,
+        'inactive': _webhooks.where((w) => !w.isActive).length,
+      };
+    }
+  }
+
+  // ============================================================
+  // 🔄 إعادة محاولة الإرسال الفاشلة
+  // ============================================================
+  Future<Map<String, dynamic>> retryFailedWebhooks() async {
+    try {
+      final failedLogs = await _supabase
+          .from('webhook_logs')
+          .select()
+          .eq('success', false)
+          .eq('retried', false)
+          .limit(50);
+
+      int successCount = 0;
+      int failCount = 0;
+
+      for (final log in failedLogs as List) {
+        final webhookId = log['webhook_id'];
+        final webhook = getWebhookById(webhookId);
+        
+        if (webhook != null && webhook.isActive) {
+          final event = log['event'];
+          final eventData = jsonDecode(log['event_data'] ?? '{}');
+          
+          final result = await _sendToWebhook(webhook, event, eventData);
+          
+          if (result['success'] == true) {
+            successCount++;
+            await _supabase
+                .from('webhook_logs')
+                .update({'retried': true, 'retried_at': DateTime.now().toIso8601String()})
+                .eq('id', log['id']);
+          } else {
+            failCount++;
+          }
+        }
+      }
+
+      return {'success': true, 'retried': successCount, 'failed': failCount};
+    } catch (e) {
+      debugPrint('❌ Error retrying webhooks: $e');
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+}
+
+// ✅ نحتاج إضافة هذه الـ imports في بداية الملف
+// import 'dart:convert';
+// import 'dart:math';
+// import 'package:http/http.dart' as http;
+// import 'package:supabase_flutter/supabase_flutter.dart';
+// import '../config/supabase_config.dart';
+// import '../models/webhook_model.dart';
+// import 'encryption_service.dart';
+// import 'notification_service.dart';      final data = newWebhook.toJson();
+      data['secret'] = encryptedSecret;
+
+      final response = await _supabase
+          .from('webhooks')
+          .insert(data)
+          .select()
+          .single();
+
+      final inserted = Webhook.fromJson(response);
+      _webhooks.insert(0, inserted);
+
+      debugPrint('✅ Webhook added: ${webhook.name}');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error adding webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ✏️ تحديث Webhook
+  // ============================================================
+  Future<bool> updateWebhook(String id, Webhook webhook) async {
+    try {
+      final index = _webhooks.indexWhere((w) => w.id == id);
+      if (index == -1) return false;
+
+      // ✅ تشفير الـ Secret إذا تم تغييره
+      String? encryptedSecret;
+      if (webhook.secret != null && webhook.secret!.isNotEmpty) {
+        encryptedSecret = _encryption.encrypt(webhook.secret!);
+      } else {
+        // الحفاظ على الـ Secret القديم المشفر
+        final oldWebhook = _webhooks[index];
+        if (oldWebhook.secret != null && oldWebhook.secret!.isNotEmpty) {
+          encryptedSecret = _encryption.encrypt(oldWebhook.secret!);
+        }
+      }
+
+      final updatedWebhook = webhook.copyWith(
+        updatedAt: DateTime.now(),
+      );
+
+      final data = updatedWebhook.toJson();
+      data['secret'] = encryptedSecret;
+
+      await _supabase
+          .from('webhooks')
+          .update(data)
+          .eq('id', id);
+
+      _webhooks[index] = updatedWebhook;
+
+      debugPrint('✅ Webhook updated: ${webhook.name}');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error updating webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // ❌ حذف Webhook
+  // ============================================================
+  Future<bool> deleteWebhook(String id) async {
+    try {
+      await _supabase.from('webhooks').delete().eq('id', id);
+
+      _webhooks.removeWhere((w) => w.id == id);
+
+      debugPrint('✅ Webhook deleted: $id');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error deleting webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 🔁 تفعيل/تعطيل Webhook
+  // ============================================================
+  Future<bool> toggleWebhook(String id, bool isActive) async {
+    try {
+      await _supabase
+          .from('webhooks')
+          .update({'is_active': isActive, 'updated_at': DateTime.now().toIso8601String()})
+          .eq('id', id);
+
+      final index = _webhooks.indexWhere((w) => w.id == id);
+      if (index != -1) {
+        _webhooks[index] = _webhooks[index].copyWith(isActive: isActive);
+      }
+
+      debugPrint('✅ Webhook ${isActive ? 'activated' : 'deactivated'}: $id');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error toggling webhook: $e');
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 🚀 إرسال حدث إلى Webhooks المسجلة
+  // ============================================================
+  Future<Map<String, dynamic>> triggerEvent(String event, Map<String, dynamic> data) async {
+    final webhooks = getWebhooksForEvent(event);
+    
+    if (webhooks.isEmpty) {
+      debugPrint('📡 No webhooks registered for event: $event');
+      return {'success': true, 'sent': 0, 'failed': 0, 'results': []};
+    }
+
+    debugPrint('📡 Triggering event "$event" to ${webhooks.length} webhooks');
+
+    final results = <Map<String, dynamic>>[];
+    int successCount = 0;
+    int failCount = 0;
+
+    for (final webhook in webhooks) {
+      final result = await _sendToWebhook(webhook, event, data);
+      results.add(result);
+      if (result['success'] == true) {
+        successCount++;
+      } else {
+        failCount++;
+      }
+    }
+
+    // ✅ إشعار في حال وجود أخطاء
+    if (failCount > 0) {
+      await _notification.notifyAllCompanyUsers(
+        companyId: '',
+        type: 'webhook_failed',
+        title: '⚠️ فشل إرسال Webhook',
+        message: 'فشل إرسال $failCount من ${webhooks.length} Webhooks للحدث "$event"',
+        data: {'event': event, 'failed': failCount, 'total': webhooks.length},
+      );
+    }
+
+    return {
+      'success': failCount == 0,
+      'sent': successCount,
+      'failed': failCount,
+      'results': results,
+    };
+  }
+
+  // ============================================================
+  // 📤 إرسال إلى Webhook واحد
+  // ============================================================
+  Future<Map<String, dynamic>> _sendToWebhook(
+    Webhook webhook,
+    String event,
+    Map<String, dynamic> data,
+  ) async {
+    final startTime = DateTime.now();
+    
+    try {
+      final payload = {
+        'event': event,
+        'timestamp': DateTime.now().toIso8601String(),
+        'data': data,
+        'webhook_id': webhook.id,
+        'webhook_name': webhook.name,
+      };
+
+      // ✅ إضافة توقيع HMAC-SHA256 إذا كان هناك Secret
+      Map<String, String> headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ALQASEMYSOFT-Webhook/1.0',
+      };
+
+      if (webhook.secret != null && webhook.secret!.isNotEmpty) {
+        final signature = _generateSignature(payload, webhook.secret!);
+        headers['X-Webhook-Signature'] = signature;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse(webhook.url),
+            headers: headers,
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final duration = DateTime.now().difference(startTime);
+
+      // ✅ تسجيل المحاولة في قاعدة البيانات
+      await _logWebhookAttempt(
+        webhookId: webhook.id!,
+        event: event,
+        success: response.statusCode >= 200 && response.statusCode < 300,
+        statusCode: response.statusCode,
+        responseBody: response.body.length > 1000 ? 'Response too long' : response.body,
+        durationMs: duration.inMilliseconds,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        debugPrint('✅ Webhook sent: ${webhook.name} (${response.statusCode}) in ${duration.inMilliseconds}ms');
+        return {
+          'success': true,
+          'webhook_id': webhook.id,
+          'webhook_name': webhook.name,
+          'status_code': response.statusCode,
+          'duration_ms': duration.inMilliseconds,
+        };
+      } else {
+        debugPrint('⚠️ Webhook failed: ${webhook.name} - Status: ${response.statusCode}');
+        return {
+          'success': false,
+          'webhook_id': webhook.id,
+          'webhook_name': webhook.name,
+          'status_code': response.statusCode,
+          'error': 'HTTP ${response.statusCode}',
+          'duration_ms': duration.inMilliseconds,
+        };
+      }
+    } catch (e) {
+      final duration = DateTime.now().difference(startTime);
+      
+      debugPrint('❌ Webhook error: ${webhook.name} - $e');
+      
+      await _logWebhookAttempt(
+        webhookId: webhook.id!,
+        event: event,
+        success: false,
+        statusCode: null,
+        responseBody: e.toString(),
+        durationMs: duration.inMilliseconds,
+      );
+
+      return {
+        'success': false,
+        'webhook_id': webhook.id,
+        'webhook_name': webhook.name,
+        'error': e.toString(),
+        'duration_ms': duration.inMilliseconds,
+      };
+    }
+  }
+
+  // ============================================================
+  // 🔐 إنشاء توقيع HMAC-SHA256
+  // ============================================================
+  String _generateSignature(Map<String, dynamic> payload, String secret) {
+    final body = jsonEncode(payload);
+    final hmac = Hmac(sha256, utf8.encode(secret));
+    final digest = hmac.convert(utf8.encode(body));
+    return digest.toString();
+  }
+
+  // ============================================================
+  // 📝 تسجيل محاولة إرسال في قاعدة البيانات
+  // ============================================================
+  Future<void> _logWebhookAttempt({
+    required String webhookId,
+    required String event,
+    required bool success,
+    int? statusCode,
+    String? responseBody,
+    required int durationMs,
+  }) async {
+    try {
+      await _supabase.from('webhook_logs').insert({
+        'webhook_id': webhookId,
+        'event': event,
+        'success': success,
+        'status_code': statusCode,
+        'response_body': responseBody,
+        'duration_ms': durationMs,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('⚠️ Failed to log webhook attempt: $e');
+    }
+  }
+
+  // ============================================================
+  // 🧪 اختبار Webhook
+  // ============================================================
+  Future<bool> triggerWebhook(String event, Map<String, dynamic> data) async {
+    final result = await triggerEvent(event, data);
+    return result['success'] == true && result['failed'] == 0;
+  }
+
+  // ============================================================
+  // 📊 إحصائيات Webhooks
+  // ============================================================
+  Future<Map<String, dynamic>> getStatistics() async {
+    try {
+      final session = _supabase.auth.currentSession;
+      final companyId = session?.user.id;
+
+      if (companyId == null) {
+        return {
+          'total': _webhooks.length,
+          'active': _webhooks.where((w) => w.isActive).length,
+          'inactive': _webhooks.where((w) => !w.isActive).length,
+        };
+      }
+
+      // ✅ جلب إحصائيات المحاولات من قاعدة البيانات
+      final logs = await _supabase
+          .from('webhook_logs')
+          .select()
+          .eq('company_id', companyId)
+          .gte('created_at', DateTime.now().subtract(const Duration(days: 30)).toIso8601String());
+
+      final totalAttempts = logs.length;
+      final successfulAttempts = logs.where((l) => l['success'] == true).length;
+      final failedAttempts = totalAttempts - successfulAttempts;
+      final avgDuration = totalAttempts > 0
+          ? logs.fold<int>(0, (sum, l) => sum + (l['duration_ms'] as int)) ~/ totalAttempts
+          : 0;
+
+      return {
+        'total': _webhooks.length,
+        'active': _webhooks.where((w) => w.isActive).length,
+        'inactive': _webhooks.where((w) => !w.isActive).length,
+        'total_attempts': totalAttempts,
+        'successful_attempts': successfulAttempts,
+        'failed_attempts': failedAttempts,
+        'success_rate': totalAttempts > 0 ? (successfulAttempts / totalAttempts * 100).toStringAsFixed(1) : '0',
+        'avg_duration_ms': avgDuration,
+      };
+    } catch (e) {
+      debugPrint('❌ Error getting webhook statistics: $e');
+      return {
+        'total': _webhooks.length,
+        'active': _webhooks.where((w) => w.isActive).length,
+        'inactive': _webhooks.where((w) => !w.isActive).length,
+      };
+    }
+  }
+
+  // ============================================================
+  // 🔄 إعادة محاولة الإرسال الفاشلة
+  // ============================================================
+  Future<Map<String, dynamic>> retryFailedWebhooks() async {
+    try {
+      final failedLogs = await _supabase
+          .from('webhook_logs')
+          .select()
+          .eq('success', false)
+          .eq('retried', false)
+          .limit(50);
+
+      int successCount = 0;
+      int failCount = 0;
+
+      for (final log in failedLogs as List) {
+        final webhookId = log['webhook_id'];
+        final webhook = getWebhookById(webhookId);
+        
+        if (webhook != null && webhook.isActive) {
+          final event = log['event'];
+          final eventData = jsonDecode(log['event_data'] ?? '{}');
+          
+          final result = await _sendToWebhook(webhook, event, eventData);
+          
+          if (result['success'] == true) {
+            successCount++;
+            await _supabase
+                .from('webhook_logs')
+                .update({'retried': true, 'retried_at': DateTime.now().toIso8601String()})
+                .eq('id', log['id']);
+          } else {
+            failCount++;
+          }
+        }
+      }
+
+      return {'success': true, 'retried': successCount, 'failed': failCount};
+    } catch (e) {
+      debugPrint('❌ Error retrying webhooks: $e');
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+}

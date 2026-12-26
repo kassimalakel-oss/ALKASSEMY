@@ -1,0 +1,370 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../config/supabase_config.dart';
+import '../data/offline/offline_document_repository.dart';
+import '../data/offline/sync_outbox_repository.dart';
+
+/// Classifies server errors without turning transient serialization/lock
+/// states into permanent conflicts. SQLSTATE 40001 is retryable unless the
+/// server explicitly marks the payload as a business conflict.
+bool isPermanentOfflineSyncFailure(String? code, String message) {
+  if (code == '40001') {
+    final normalized = message.toUpperCase();
+    return normalized.contains('CONFLICT:') ||
+        normalized.contains('STALE_DOCUMENT_VERSION:');
+  }
+  return const {
+    'P0001',
+    '22023',
+    '23502',
+    '23503',
+    '23505',
+    '23514',
+    '22001',
+    '42501',
+  }.contains(code);
+}
+
+class OfflineSyncDocumentBindingException implements Exception {
+  const OfflineSyncDocumentBindingException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Verifies that a claimed outbox event is still bound to its exact local
+/// document before its payload is sent to the server. This prevents a stale or
+/// corrupted document reference from being replayed under another operation ID.
+bool isOfflineSyncDocumentBindingValid({
+  required String expectedOperationId,
+  required String actualOperationId,
+  required String expectedCompanyId,
+  required String actualCompanyId,
+  required String? expectedBranchId,
+  required String? actualBranchId,
+  required String expectedUserId,
+  required String actualUserId,
+  required String expectedDocumentType,
+  required String actualDocumentType,
+  required OfflineDocumentStatus actualStatus,
+}) {
+  return expectedOperationId == actualOperationId &&
+      expectedCompanyId == actualCompanyId &&
+      expectedBranchId == actualBranchId &&
+      expectedUserId == actualUserId &&
+      expectedDocumentType == actualDocumentType &&
+      actualStatus == OfflineDocumentStatus.syncing;
+}
+
+/// RPC adapter used by integration tests and alternate transports.
+typedef OfflineSyncRpc = Future<dynamic> Function(
+  String functionName,
+  Map<String, dynamic> params,
+);
+
+/// Dispatches durable local outbox operations to server-side atomic handlers.
+/// The server is authoritative: local "synced" is set only after the RPC commits.
+class OfflineSyncService with WidgetsBindingObserver {
+  OfflineSyncService._({
+    SupabaseClient? supabase,
+    SyncOutboxRepository? outbox,
+    OfflineDocumentRepository? documents,
+    this.currentUserId,
+    this.companyIdResolver,
+    this.rpc,
+  })  : _supabase = supabase,
+        _outbox = outbox ?? SyncOutboxRepository(),
+        _documents = documents ?? OfflineDocumentRepository();
+
+  /// Runs the production sync worker against isolated repositories and a fake
+  /// RPC transport. Tests call syncPendingNow directly without auth listeners.
+  factory OfflineSyncService.testing({
+    required SyncOutboxRepository outbox,
+    required OfflineDocumentRepository documents,
+    required String? Function() currentUserId,
+    required Future<String?> Function(String userId) companyIdResolver,
+    required OfflineSyncRpc rpc,
+  }) =>
+      OfflineSyncService._(
+        outbox: outbox,
+        documents: documents,
+        currentUserId: currentUserId,
+        companyIdResolver: companyIdResolver,
+        rpc: rpc,
+      );
+
+  static final OfflineSyncService instance =
+      OfflineSyncService._(supabase: SupabaseConfig.client);
+
+  final SupabaseClient? _supabase;
+  final SyncOutboxRepository _outbox;
+  final OfflineDocumentRepository _documents;
+  final String? Function()? currentUserId;
+  final Future<String?> Function(String userId)? companyIdResolver;
+  final OfflineSyncRpc? rpc;
+
+  StreamSubscription<AuthState>? _authSubscription;
+  Timer? _retryTimer;
+  bool _initialized = false;
+  bool _running = false;
+  Future<void>? _initializing;
+
+  /// Concurrent callers share one initialization attempt. A failed recovery
+  /// leaves the service retryable instead of permanently marking it ready.
+  Future<void> initialize() => _initializing ??= _initializeOnce();
+
+  Future<void> _initializeOnce() async {
+    if (_initialized) return;
+
+    WidgetsBinding.instance.addObserver(this);
+    try {
+      // Recover durable work before accepting new sync cycles.
+      await _outbox.recoverInterruptedSyncs();
+
+      _authSubscription = _supabase!.auth.onAuthStateChange.listen((event) {
+        if (event.session != null) {
+          unawaited(syncPendingNow());
+        }
+      });
+
+      _retryTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          unawaited(syncPendingNow());
+        }
+      });
+
+      _initialized = true;
+      if (_supabase!.auth.currentSession != null) {
+        unawaited(syncPendingNow());
+      }
+    } catch (_) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      await _authSubscription?.cancel();
+      _authSubscription = null;
+      WidgetsBinding.instance.removeObserver(this);
+      rethrow;
+    } finally {
+      _initializing = null;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(syncPendingNow());
+    }
+  }
+
+  /// Safe to call after queuing a document or when connectivity returns.
+  Future<void> syncPendingNow() async {
+    if (_running) return;
+    final userId = currentUserId?.call() ?? _supabase?.auth.currentUser?.id;
+    if (userId == null) return;
+
+    _running = true;
+    try {
+      final companyId = companyIdResolver != null
+          ? await companyIdResolver!(userId)
+          : (await _supabase!
+                  .from('user_profiles')
+                  .select('company_id')
+                  .eq('id', userId)
+                  .maybeSingle())?['company_id']?.toString();
+      if (companyId == null || companyId.isEmpty) return;
+
+      final operations = await _outbox.claimPending(
+        companyId: companyId,
+        userId: userId,
+        limit: 20,
+      );
+
+      for (final operation in operations) {
+        if (operation.userId != userId) {
+          await _outbox.markFailed(
+            operation.operationId,
+            error: 'يلزم تسجيل الدخول بالمستخدم الذي أنشأ العملية لمزامنتها.',
+            retryAt: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+          );
+          continue;
+        }
+
+        if (operation.schemaVersion != 1) {
+          // Never reinterpret a payload created under an unknown contract.
+          // Keep it durable for a compatible app version instead of corrupting
+          // or permanently conflicting the business document.
+          await _outbox.markFailed(
+            operation.operationId,
+            error: 'إصدار بيانات العملية غير مدعوم: ${operation.schemaVersion}',
+            retryAt: DateTime.now().toUtc().add(const Duration(days: 30)),
+          );
+          continue;
+        }
+
+        const supportedOperations = {
+          'sales_invoice.create': ('sales_invoice', 'sync_sales_invoice_create_v1'),
+          'sales_invoice.update': ('sales_invoice_update', 'sync_sales_invoice_update_v1'),
+          'sales_invoice.cancel': ('sales_invoice_cancel', 'cancel_sales_invoice_v1'),
+          'purchase_invoice.create': ('purchase_invoice', 'sync_purchase_invoice_create_v1'),
+          'purchase_invoice.update': ('purchase_invoice_update', 'sync_purchase_invoice_create_v1'),
+          'purchase_invoice.cancel': ('purchase_invoice_cancel', 'cancel_purchase_invoice_v1'),
+          'sales_return.create': ('sales_return', 'sync_sales_return_create_v1'),
+          'sales_return.update': ('sales_return_update', 'sync_sales_return_update_v1'),
+          'sales_return.cancel': ('sales_return_cancel', 'cancel_return_v1'),
+          'purchase_return.create': ('purchase_return', 'sync_purchase_return_create_v1'),
+          'receipt_voucher.create': ('receipt_voucher', 'sync_receipt_voucher_create_v1'),
+          'payment_voucher.create': ('payment_voucher', 'sync_payment_voucher_create_v1'),
+          'invoice_payment.create': ('invoice_payment', 'sync_invoice_payment_create_v1'),
+        };
+        final operationContract = supportedOperations[operation.operationType];
+        if (operationContract == null) {
+          // Preserve unknown operations durably for a compatible app version.
+          await _outbox.markFailed(
+            operation.operationId,
+            error: 'نوع العملية غير مدعوم في إصدار المزامنة الحالي: ${operation.operationType}',
+            retryAt: DateTime.now().toUtc().add(const Duration(days: 30)),
+          );
+          continue;
+        }
+
+        try {
+          final documentId = operation.payload['document_id']?.toString();
+          if (documentId == null || documentId.isEmpty) {
+            throw const FormatException('معرّف المستند المحلي مفقود من سجل Outbox');
+          }
+
+          final document = await _documents.getById(
+            companyId: operation.companyId,
+            documentId: documentId,
+          );
+          if (document == null) {
+            throw FormatException(
+              'تعذر العثور على المستند المحلي المرتبط بالعملية: ${operationContract.$1}',
+            );
+          }
+          if (!isOfflineSyncDocumentBindingValid(
+            expectedOperationId: operation.operationId,
+            actualOperationId: document.operationId,
+            expectedCompanyId: operation.companyId,
+            actualCompanyId: document.companyId,
+            expectedBranchId: operation.branchId,
+            actualBranchId: document.branchId,
+            expectedUserId: operation.userId,
+            actualUserId: document.userId,
+            expectedDocumentType: operationContract.$1,
+            actualDocumentType: document.documentType,
+            actualStatus: document.status,
+          )) {
+            throw const OfflineSyncDocumentBindingException(
+              'تعارض في ربط سجل المزامنة بالمستند المحلي؛ أُوقفت العملية لحماية بيانات المستند.',
+            );
+          }
+
+          final params = switch (operation.operationType) {
+            'purchase_invoice.cancel' => <String, dynamic>{
+                'p_purchase_id': document.payload['purchase_id'],
+                'p_reason': document.payload['reason'],
+              },
+            'sales_invoice.cancel' => <String, dynamic>{
+                'p_invoice_id': document.payload['invoice_id'],
+                'p_reason': document.payload['reason'],
+              },
+            'sales_return.cancel' => <String, dynamic>{
+                'p_return_kind': 'sales',
+                'p_return_id': document.payload['return_id'],
+                'p_reason': document.payload['reason'],
+              },
+            _ => <String, dynamic>{
+                'p_operation_id': operation.operationId,
+                'p_payload': document.payload,
+              },
+          };
+          final response = rpc != null
+              ? await rpc!(operationContract.$2, params)
+              : await _supabase!.rpc(operationContract.$2, params: params);
+
+          if (response is! Map) {
+            throw StateError('استجابة خادم المزامنة ليست كائناً صالحاً');
+          }
+          final result = Map<String, dynamic>.from(response);
+          final isPurchase = operation.operationType.startsWith('purchase_invoice.');
+          final isReturn = operation.operationType.startsWith('sales_return.') ||
+              operation.operationType.startsWith('purchase_return.');
+          final isInvoicePayment = operation.operationType == 'invoice_payment.create';
+          final isVoucher = operation.operationType.endsWith('_voucher.create') || isInvoicePayment;
+          final serverId = isVoucher
+              ? result['voucher_id']
+              : isReturn
+                  ? result['return_id']
+                  : isPurchase
+                      ? result['purchase_id']
+                      : result['invoice_id'];
+          final serverNumber = isVoucher
+              ? result['voucher_number']
+              : isReturn
+                  ? result['return_number']
+                  : isPurchase
+                      ? result['purchase_number']
+                      : result['invoice_number'];
+          if (result['success'] != true ||
+              serverId == null ||
+              serverNumber == null) {
+            throw StateError(
+              result['message']?.toString() ??
+                  (isReturn
+                      ? 'لم يؤكد الخادم اعتماد المرتجع'
+                      : isPurchase
+                          ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
+                          : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+            );
+          }
+
+          await _outbox.markSynced(
+            operation.operationId,
+            serverResult: result,
+          );
+        } on OfflineSyncDocumentBindingException catch (error) {
+          await _outbox.markConflict(
+            operation.operationId,
+            error: error.message,
+          );
+        } on PostgrestException catch (error) {
+          final message = error.message;
+          if (isPermanentOfflineSyncFailure(error.code, error.message)) {
+            await _outbox.markConflict(
+              operation.operationId,
+              error: message,
+            );
+          } else {
+            await _outbox.markFailed(
+              operation.operationId,
+              error: message,
+            );
+          }
+        } catch (error) {
+          await _outbox.markFailed(
+            operation.operationId,
+            error: error.toString(),
+          );
+        }
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Offline sync cycle failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> dispose() async {
+    _retryTimer?.cancel();
+    await _authSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _initialized = false;
+  }
+}

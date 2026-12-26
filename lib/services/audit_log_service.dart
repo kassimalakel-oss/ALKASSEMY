@@ -1,0 +1,202 @@
+// lib/services/audit_log_service.dart
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import '../models/audit_log_model.dart';
+
+class AuditLogService {
+  final SupabaseClient _supabase = SupabaseConfig.client;
+
+  // تسجيل حدث في سجل التدقيق
+  Future<bool> logEvent({
+    required String tableName,
+    required String recordId,
+    required String action,
+    Map<String, dynamic>? oldData,
+    Map<String, dynamic>? newData,
+    String? ipAddress,
+    String? userAgent,
+  }) async {
+    try {
+      final user = _supabase.auth.currentUser;
+      final companyId = await _getCurrentCompanyId();
+
+      final log = AuditLogModel(
+        companyId: companyId,
+        tableName: tableName,
+        recordId: recordId,
+        action: action,
+        oldData: oldData,
+        newData: newData,
+        changedBy: user?.id,
+        changedAt: DateTime.now(),
+        ipAddress: ipAddress,
+        userAgent: userAgent,
+      );
+
+      await _supabase.from('audit_logs').insert(log.toJson());
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('Error logging audit event: $e');
+      return false;
+    }
+  }
+
+  // جلب جميع سجلات التدقيق لشركة معينة
+  Future<List<AuditLogModel>> getAuditLogs(String companyId) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .select()
+          .eq('company_id', companyId)
+          .order('changed_at', ascending: false);
+
+      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching audit logs: $e');
+      return [];
+    }
+  }
+
+  // جلب سجلات التدقيق حسب الجدول
+  Future<List<AuditLogModel>> getAuditLogsByTable(
+      String companyId, String tableName) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .select()
+          .eq('company_id', companyId)
+          .eq('table_name', tableName)
+          .order('changed_at', ascending: false);
+
+      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching audit logs by table: $e');
+      return [];
+    }
+  }
+
+  // جلب سجلات التدقيق حسب الإجراء
+  Future<List<AuditLogModel>> getAuditLogsByAction(
+      String companyId, String action) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .select()
+          .eq('company_id', companyId)
+          .eq('action', action)
+          .order('changed_at', ascending: false);
+
+      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching audit logs by action: $e');
+      return [];
+    }
+  }
+
+  // جلب سجلات التدقيق حسب التاريخ
+  Future<List<AuditLogModel>> getAuditLogsByDateRange(
+    String companyId,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .select()
+          .eq('company_id', companyId)
+          .gte('changed_at', startDate.toIso8601String())
+          .lte('changed_at', endDate.toIso8601String())
+          .order('changed_at', ascending: false);
+
+      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching audit logs by date range: $e');
+      return [];
+    }
+  }
+
+  // جلب سجلات التدقيق لسجل معين
+  Future<List<AuditLogModel>> getRecordAuditLogs(
+      String tableName, String recordId) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .select()
+          .eq('table_name', tableName)
+          .eq('record_id', recordId)
+          .order('changed_at', ascending: false);
+
+      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching record audit logs: $e');
+      return [];
+    }
+  }
+
+  // إحصائيات سجل التدقيق
+  Future<Map<String, dynamic>> getAuditStats(String companyId) async {
+    try {
+      final logs = await getAuditLogs(companyId);
+
+      int inserts =
+          logs.where((l) => l.action == AuditLogModel.actionInsert).length;
+      int updates =
+          logs.where((l) => l.action == AuditLogModel.actionUpdate).length;
+      int deletes =
+          logs.where((l) => l.action == AuditLogModel.actionDelete).length;
+
+      // آخر 7 أيام
+      final now = DateTime.now();
+      final last7Days = now.subtract(const Duration(days: 7));
+      final recentLogs =
+          logs.where((l) => l.changedAt.isAfter(last7Days)).length;
+
+      return {
+        'total': logs.length,
+        'inserts': inserts,
+        'updates': updates,
+        'deletes': deletes,
+        'recent7Days': recentLogs,
+      };
+    } catch (e) {
+      return {
+        'total': 0,
+        'inserts': 0,
+        'updates': 0,
+        'deletes': 0,
+        'recent7Days': 0,
+      };
+    }
+  }
+
+  // حذف سجلات قديمة (أقدم من تاريخ معين)
+  Future<int> deleteOldLogs(DateTime beforeDate) async {
+    try {
+      final response = await _supabase
+          .from('audit_logs')
+          .delete()
+          .lt('changed_at', beforeDate.toIso8601String())
+          .select();
+
+      return response.length;
+    } catch (e) {
+      if (kDebugMode) print('Error deleting old logs: $e');
+      return 0;
+    }
+  }
+
+  // الحصول على معرف الشركة الحالية
+  Future<String?> _getCurrentCompanyId() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return null;
+
+    final response = await _supabase
+        .from('user_profiles')
+        .select('company_id')
+        .eq('id', user.id)
+        .maybeSingle();
+
+    return response?['company_id'];
+  }
+}

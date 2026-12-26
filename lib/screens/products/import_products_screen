@@ -1,0 +1,253 @@
+// lib/screens/products/import_products_screen.dart
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:provider/provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../services/auth_service.dart';
+//import '../../services/csv_import_service.dart';
+
+class ImportProductsScreen extends StatefulWidget {
+  const ImportProductsScreen({super.key});
+
+  @override
+  State<ImportProductsScreen> createState() => _ImportProductsScreenState();
+}
+
+class _ImportProductsScreenState extends State<ImportProductsScreen> {
+  final CsvImportService _importService = CsvImportService();
+
+  String? _fileName;
+  String? _fileContent;
+  bool _isImporting = false;
+  double _progress = 0;
+  String? _status;
+  String? _error;
+
+  int _importedCount = 0;
+  int _skippedCount = 0;
+  int _errorCount = 0;
+
+  Future<void> _pickFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv'],
+        withData: true,
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        if (mounted) {
+          setState(() {
+            _fileName = file.name;
+            if (file.bytes != null) {
+              _fileContent = String.fromCharCodes(file.bytes!);
+            }
+            _status = 'تم اختيار الملف: ${file.name}';
+            _error = null;
+          });
+        }
+      }
+    } catch (e) {
+      setState(() => _error = 'خطأ في اختيار الملف: $e');
+    }
+  }
+
+  Future<void> _startImport() async {
+    if (_fileContent == null || _fileContent!.isEmpty) {
+      setState(() => _error = 'الرجاء اختيار ملف أولاً');
+      return;
+    }
+
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final companyId = await authService.getCurrentCompanyId();
+    final userId = authService.currentUser?.id;
+
+    if (companyId == null) {
+      setState(() => _error = 'لم يتم تحديد الشركة');
+      return;
+    }
+
+    setState(() {
+      _isImporting = true;
+      _progress = 0;
+      _status = 'جاري الاستيراد...';
+      _error = null;
+    });
+
+    final success = await _importService.importProducts(
+      csvContent: _fileContent!,
+      companyId: companyId,
+      userId: userId ?? '',
+      onProgress: (progress) {
+        if (mounted) {
+          setState(() {
+            _progress = progress;
+            _status =
+                'جاري الاستيراد... ${(progress * 100).toStringAsFixed(0)}%';
+          });
+        }
+      },
+    );
+
+    if (mounted) {
+      setState(() {
+        _isImporting = false;
+        _importedCount = _importService.importedCount;
+        _skippedCount = _importService.skippedCount;
+        _errorCount = _importService.errorCount;
+
+        if (success) {
+          _status = '✅ تم الاستيراد بنجاح!';
+        } else {
+          _error = _importService.errors.isNotEmpty
+              ? _importService.errors.first
+              : 'فشل الاستيراد';
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<SettingsProvider>(
+      builder: (context, sp, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('استيراد المنتجات من CSV'),
+            centerTitle: true,
+            backgroundColor: const Color(0xFF1A237E),
+            foregroundColor: Colors.white,
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // بطاقة التعليمات
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('📋 تعليمات الاستيراد',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
+                          const SizedBox(height: 8),
+                          const Text('• يجب أن يكون الملف بصيغة CSV'),
+                          const Text('• يجب أن يحتوي على الأعمدة التالية:'),
+                          const Text(
+                              '  Name_En, Name_Ar, Type_En, Type_Ar, Brand_En, SKU, Regular Price, Barcode'),
+                          const Text('• سيتم تخطي المنتجات المكررة تلقائياً'),
+                        ]),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // زر اختيار الملف
+                  OutlinedButton.icon(
+                    onPressed: _isImporting ? null : _pickFile,
+                    icon: const Icon(Icons.file_upload),
+                    label: Text(_fileName ?? 'اختر ملف CSV'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // شريط التقدم
+                  if (_isImporting)
+                    Column(children: [
+                      LinearProgressIndicator(value: _progress),
+                      const SizedBox(height: 8),
+                      Text(_status ?? '',
+                          style: const TextStyle(color: Colors.grey)),
+                    ]),
+
+                  // النتائج
+                  if (!_isImporting &&
+                      (_importedCount > 0 || _skippedCount > 0))
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      margin: const EdgeInsets.only(top: 16),
+                      decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(12)),
+                      child: Column(children: [
+                        Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _buildResultItem('✅ تم الاستيراد', _importedCount,
+                                  Colors.green),
+                              _buildResultItem(
+                                  '⏭️ تم التخطي', _skippedCount, Colors.orange),
+                              _buildResultItem(
+                                  '❌ أخطاء', _errorCount, Colors.red),
+                            ]),
+                      ]),
+                    ),
+
+                  if (_error != null)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(top: 16),
+                      decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(_error!,
+                          style: const TextStyle(color: Colors.red)),
+                    ),
+
+                  if (_status != null && !_isImporting)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(top: 16),
+                      decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(_status!,
+                          style: const TextStyle(color: Colors.green)),
+                    ),
+
+                  const SizedBox(height: 24),
+
+                  // زر البدء
+                  ElevatedButton.icon(
+                    onPressed: (_fileContent == null || _isImporting)
+                        ? null
+                        : _startImport,
+                    icon: const Icon(Icons.cloud_upload),
+                    label: Text(
+                        _isImporting ? 'جاري الاستيراد...' : 'بدء الاستيراد'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1A237E),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ]),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildResultItem(String label, int count, Color color) {
+    return Column(children: [
+      Text('$count',
+          style: TextStyle(
+              fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+      Text(label, style: TextStyle(color: color)),
+    ]);
+  }
+}

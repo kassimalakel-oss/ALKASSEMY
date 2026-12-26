@@ -1,0 +1,24 @@
+// lib/screens/dashboard/tabs/reports_placeholder.dart
+import 'package:flutter/material.dart';
+
+class ReportsPlaceholder extends StatelessWidget {
+  const ReportsPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.assessment, size: 80, color: Colors.grey.withOpacity(0.5)),
+          const SizedBox(height: 24),
+          const Text('التقارير المالية',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          const Text('قريباً - سيتم إضافة التقارير المالية',
+              style: TextStyle(fontSize: 16, color: Colors.grey)),
+        ],
+      ),
+    );
+  }
+}

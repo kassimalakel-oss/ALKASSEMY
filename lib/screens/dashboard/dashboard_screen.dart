@@ -1,0 +1,1122 @@
+// lib/screens/dashboard/dashboard_screen.dart
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../../providers/company_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../providers/permission_provider.dart';
+import '../../providers/subscription_provider.dart';
+import '../../providers/currency_provider.dart';
+import '../../providers/filter_provider.dart';
+import '../../services/auth_service.dart';
+import '../../services/notification_service.dart';
+import '../../utils/theme_helper.dart';
+import '../../screens/settings/appearance_screen.dart';
+import 'tabs/home_tab.dart';
+import 'tabs/profile_tab.dart';
+import '../../screens/reports/reports_hub_screen.dart';
+import 'widgets/dashboard_drawer.dart';
+import '../accounts/accounts_list_screen.dart';
+import '../journal/journal_entries_list_screen.dart';
+import '../customers/customers_list_screen.dart';
+import '../suppliers/suppliers_list_screen.dart';
+import '../products/products_list_screen.dart';
+import '../warehouses/warehouses_list_screen.dart';
+import '../employees/employees_list_screen.dart';
+import '../purchases/purchases_list_screen.dart';
+import '../sales/sales_invoices_list_screen.dart';
+import '../payments/payments_list_screen.dart';
+import '../pos/pos_screen.dart';
+import '../pos/open_session_screen.dart';
+import '../settings/settings_screen.dart';
+import '../notifications/notifications_screen.dart';
+// ✅ إضافة import للـ FilterDialog
+import '../../widgets/filters/filter_dialog.dart';
+
+// 🤖 استيراد شاشة الذكاء الاصطناعي
+import '../ai_chat/ai_chat_screen.dart';
+
+class NavigationItem {
+  final String title;
+  final IconData icon;
+  final IconData activeIcon;
+  final Widget screen;
+  final String module;
+  final String action;
+
+  NavigationItem({
+    required this.title,
+    required this.icon,
+    required this.activeIcon,
+    required this.screen,
+    required this.module,
+    required this.action,
+  });
+}
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int _selectedIndex = 0;
+  late NotificationService _notificationService;
+  late PermissionProvider _permissionProvider;
+  late CurrencyProvider _currencyProvider;
+
+  late List<NavigationItem> _navigationItems;
+
+  String? _currentBranchName;
+
+  // ✅ مفتاح للوصول إلى HomeTab
+  final GlobalKey<HomeTabState> _homeTabKey = GlobalKey<HomeTabState>();
+
+  // 🔥 نظام الشريط الجانبي الاحترافي
+  double _drawerWidth = 280;
+  double _lastExpandedWidth = 280;
+
+  static const double _collapsedWidth = 60;
+  static const double _minDrawerWidth = 60;
+
+  double get _maxDrawerWidth => MediaQuery.of(context).size.width * 0.40;
+
+  @override
+  void initState() {
+    super.initState();
+    _notificationService =
+        Provider.of<NotificationService>(context, listen: false);
+    _permissionProvider =
+        Provider.of<PermissionProvider>(context, listen: false);
+    _currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+
+    _initializeNavigationItems();
+    _initializeNotifications();
+    _loadCurrentBranch();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadUserPermissions();
+      _checkSubscription();
+      _initializeCurrency();
+      _initializeFilterProvider();
+    });
+  }
+
+  Future<void> _initializeCurrency() async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final companyId = await authService.getCurrentCompanyId();
+    if (companyId != null) {
+      await Provider.of<SettingsProvider>(context, listen: false)
+          .loadSettings(companyId);
+      await _currencyProvider.initialize(companyId: companyId);
+      if (mounted) {
+        _homeTabKey.currentState?.refreshDisplayCurrency();
+        setState(() {});
+      }
+    }
+  }
+
+  // ✅ تهيئة FilterProvider
+  Future<void> _initializeFilterProvider() async {
+    try {
+      final filterProvider =
+          Provider.of<FilterProvider>(context, listen: false);
+      final authService = Provider.of<AuthService>(context, listen: false);
+      final companyId = await authService.getCurrentCompanyId();
+
+      if (companyId != null) {
+        await filterProvider.initialize(companyId: companyId);
+        if (mounted) {
+          _updateHomeTabWithFilters();
+          setState(() {});
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ Error initializing FilterProvider: $e');
+    }
+  }
+
+  // ✅ تحديث HomeTab مع الفلاتر الحالية
+  void _updateHomeTabWithFilters() {
+    final filterProvider = Provider.of<FilterProvider>(context, listen: false);
+    final homeIndex =
+        _navigationItems.indexWhere((item) => item.module == 'dashboard');
+
+    if (homeIndex != -1) {
+      _navigationItems[homeIndex] = NavigationItem(
+        title: 'home'.tr(),
+        icon: Icons.dashboard_outlined,
+        activeIcon: Icons.dashboard,
+        screen: HomeTab(
+          key: _homeTabKey, // ✅ تمرير المفتاح
+          period: filterProvider.selectedPeriod,
+          cashBox: filterProvider.selectedCashBox,
+          branch: filterProvider.selectedBranch,
+          costCenter: filterProvider.selectedCostCenter,
+        ),
+        module: 'dashboard',
+        action: 'view',
+      );
+    }
+  }
+
+  // ✅ دالة لفتح نافذة الفلاتر
+  void _openFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => FilterDialog(
+        onApply: () {
+          // ✅ تحديث HomeTab بعد تطبيق الفلاتر
+          _homeTabKey.currentState?.refreshData();
+          // ✅ تحديث الـ NavigationItem ليعكس الفلاتر الجديدة
+          _updateHomeTabWithFilters();
+        },
+      ),
+    );
+  }
+
+  void _loadCurrentBranch() {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    setState(() {
+      _currentBranchName = authService.currentBranchName;
+    });
+  }
+
+  Future<void> _loadUserPermissions() async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final userId = authService.currentUser?.id;
+    if (userId != null) {
+      await _permissionProvider.loadUserPermissions(userId);
+      if (!mounted) return;
+      setState(() {});
+    }
+  }
+
+  Future<void> _checkSubscription() async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final companyId = await authService.getCurrentCompanyId();
+    if (companyId != null && mounted) {
+      Provider.of<SubscriptionProvider>(context, listen: false)
+          .checkSubscriptionAndLimits(companyId);
+    }
+  }
+
+  void _initializeNavigationItems() {
+    // ✅ استخدام Consumer للحصول على الفلاتر
+    final filterProvider = context.read<FilterProvider>();
+
+    _navigationItems = [
+      NavigationItem(
+          title: 'home'.tr(),
+          icon: Icons.dashboard_outlined,
+          activeIcon: Icons.dashboard,
+          screen: HomeTab(
+            key: _homeTabKey, // ✅ تمرير المفتاح
+            period: filterProvider.selectedPeriod,
+            cashBox: filterProvider.selectedCashBox,
+            branch: filterProvider.selectedBranch,
+            costCenter: filterProvider.selectedCostCenter,
+          ),
+          module: 'dashboard',
+          action: 'view'),
+      NavigationItem(
+          title: 'accounts'.tr(),
+          icon: Icons.account_balance_outlined,
+          activeIcon: Icons.account_balance,
+          screen: const AccountsListScreen(),
+          module: 'accounts',
+          action: 'view'),
+      NavigationItem(
+          title: 'journal_entries'.tr(),
+          icon: Icons.receipt_outlined,
+          activeIcon: Icons.receipt,
+          screen: const JournalEntriesListScreen(),
+          module: 'journals',
+          action: 'view'),
+      NavigationItem(
+          title: 'customers'.tr(),
+          icon: Icons.people_outline,
+          activeIcon: Icons.people,
+          screen: const CustomersListScreen(),
+          module: 'customers',
+          action: 'view'),
+      NavigationItem(
+          title: 'suppliers'.tr(),
+          icon: Icons.business_outlined,
+          activeIcon: Icons.business,
+          screen: const SuppliersListScreen(),
+          module: 'suppliers',
+          action: 'view'),
+      NavigationItem(
+          title: 'products'.tr(),
+          icon: Icons.inventory_outlined,
+          activeIcon: Icons.inventory,
+          screen: const ProductsListScreen(),
+          module: 'products',
+          action: 'view'),
+      NavigationItem(
+          title: 'warehouses'.tr(),
+          icon: Icons.warehouse_outlined,
+          activeIcon: Icons.warehouse,
+          screen: const WarehousesListScreen(),
+          module: 'inventory',
+          action: 'view'),
+      NavigationItem(
+          title: 'employees'.tr(),
+          icon: Icons.badge_outlined,
+          activeIcon: Icons.badge,
+          screen: const EmployeesListScreen(),
+          module: 'employees',
+          action: 'view'),
+      NavigationItem(
+          title: 'purchases'.tr(),
+          icon: Icons.shopping_cart_outlined,
+          activeIcon: Icons.shopping_cart,
+          screen: const PurchasesListScreen(),
+          module: 'purchases',
+          action: 'view'),
+      NavigationItem(
+          title: 'sales'.tr(),
+          icon: Icons.sell_outlined,
+          activeIcon: Icons.sell,
+          screen: const SalesInvoicesListScreen(),
+          module: 'sales',
+          action: 'view'),
+      NavigationItem(
+          title: 'payments'.tr(),
+          icon: Icons.payment_outlined,
+          activeIcon: Icons.payment,
+          screen: const PaymentsListScreen(),
+          module: 'payments',
+          action: 'view'),
+      NavigationItem(
+          title: 'reports'.tr(),
+          icon: Icons.assessment_outlined,
+          activeIcon: Icons.assessment,
+          screen: const ReportsHubScreen(),
+          module: 'reports',
+          action: 'view'),
+      // 🤖 الذكاء الاصطناعي
+      NavigationItem(
+          title: 'smart_assistant'.tr(),
+          icon: Icons.auto_awesome_outlined,
+          activeIcon: Icons.auto_awesome,
+          screen: const AIChatScreen(),
+          module: 'ai',
+          action: 'view'),
+      NavigationItem(
+          title: 'settings'.tr(),
+          icon: Icons.settings_outlined,
+          activeIcon: Icons.settings,
+          screen: const SettingsScreen(),
+          module: 'settings',
+          action: 'view'),
+      NavigationItem(
+          title: 'profile'.tr(),
+          icon: Icons.person_outline,
+          activeIcon: Icons.person,
+          screen: const ProfileTab(),
+          module: 'profile',
+          action: 'view'),
+    ];
+  }
+
+  void _initializeNotifications() {
+    _notificationService.subscribeToNotifications();
+    _notificationService.getUnreadCount();
+  }
+
+  List<Widget> get _filteredScreens => _navigationItems
+      .where((item) =>
+          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .map((item) => item.screen)
+      .toList();
+
+  List<String> get _filteredTitles => _navigationItems
+      .where((item) =>
+          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .map((item) => item.title)
+      .toList();
+
+  List<IconData> get _filteredIcons => _navigationItems
+      .where((item) =>
+          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .map((item) => item.icon)
+      .toList();
+
+  List<IconData> get _filteredActiveIcons => _navigationItems
+      .where((item) =>
+          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .map((item) => item.activeIcon)
+      .toList();
+
+  void _onItemSelected(int index) => setState(() => _selectedIndex = index);
+
+  void _toggleDrawer() {
+    setState(() {
+      if (_drawerWidth <= _collapsedWidth + 5) {
+        _drawerWidth = _lastExpandedWidth;
+      } else {
+        _lastExpandedWidth = _drawerWidth;
+        _drawerWidth = _collapsedWidth;
+      }
+    });
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      _drawerWidth = (_drawerWidth + details.delta.dx)
+          .clamp(_minDrawerWidth, _maxDrawerWidth);
+    });
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    setState(() {
+      if (_drawerWidth < 120) {
+        _drawerWidth = _collapsedWidth;
+      } else {
+        _lastExpandedWidth = _drawerWidth;
+      }
+    });
+  }
+
+  bool get _isCompact => _drawerWidth < 180;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 1200;
+    final isTablet = screenWidth >= 600 && screenWidth < 1200;
+    final isMobile = screenWidth < 600;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    if (_permissionProvider.isLoading) {
+      return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          body: Center(
+              child:
+                  CircularProgressIndicator(color: ThemeHelper.primaryColor)));
+    }
+
+    final filteredScreens = _filteredScreens;
+    final filteredTitles = _filteredTitles;
+
+    if (filteredScreens.isEmpty) {
+      return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: AppBar(
+            title: const Text('ALQASEMYSOFT'),
+            centerTitle: true,
+            backgroundColor: ThemeHelper.primaryColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            actions: [
+              _buildLanguageSwitcher(isDark),
+              IconButton(
+                  icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode,
+                      color: Colors.white),
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const AppearanceScreen())),
+                  tooltip: isDark ? 'light_mode'.tr() : 'dark_mode'.tr()),
+              IconButton(
+                  icon: const Icon(Icons.logout, color: Colors.white),
+                  onPressed: () => _showLogoutDialog(context),
+                  tooltip: 'logout'.tr()),
+            ]),
+        body: Center(
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.lock_outline,
+              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+          const SizedBox(height: 16),
+          Text('no_permission_access'.tr(),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(color: isDark ? Colors.white : Colors.black87)),
+          const SizedBox(height: 8),
+          Text('contact_admin'.tr(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                  color: isDark ? Colors.grey[400] : Colors.grey[600]))
+        ])),
+      );
+    }
+
+    return PopScope(
+      canPop: _selectedIndex == 0 && Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || !mounted) return;
+        if (_selectedIndex != 0) {
+          setState(() => _selectedIndex = 0);
+          return;
+        }
+        final shouldPop = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+            title: Text('exit_app'.tr()),
+            content: Text('confirm_exit_app'.tr()),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text('cancel'.tr()),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text('exit'.tr(),
+                    style: const TextStyle(color: Colors.red)),
+              ),
+            ],
+          ),
+        );
+        if (shouldPop == true && mounted) await SystemNavigator.pop();
+      },
+      child: Consumer<CompanyProvider>(
+        builder: (context, companyProvider, _) {
+          return Consumer<FilterProvider>(
+            builder: (context, filterProvider, _) {
+              // ✅ تحديث HomeTab عند تغيير الفلاتر
+              final homeIndex = _navigationItems
+                  .indexWhere((item) => item.module == 'dashboard');
+
+              if (homeIndex != -1) {
+                _navigationItems[homeIndex] = NavigationItem(
+                  title: 'home'.tr(),
+                  icon: Icons.dashboard_outlined,
+                  activeIcon: Icons.dashboard,
+                  screen: HomeTab(
+                    key: _homeTabKey,
+                    period: filterProvider.selectedPeriod,
+                    cashBox: filterProvider.selectedCashBox,
+                    branch: filterProvider.selectedBranch,
+                    costCenter: filterProvider.selectedCostCenter,
+                  ),
+                  module: 'dashboard',
+                  action: 'view',
+                );
+              }
+
+              return Scaffold(
+                backgroundColor: theme.scaffoldBackgroundColor,
+                appBar: _buildAppBar(
+                  context,
+                  isDesktop,
+                  isMobile,
+                  companyProvider,
+                  filteredTitles,
+                  isDark,
+                  isTablet,
+                ),
+                drawer: isMobile ? _buildDrawer(isDark) : null,
+                body: _buildBody(
+                  isDesktop,
+                  isMobile,
+                  isTablet,
+                  _filteredScreens,
+                  isDark,
+                ),
+                floatingActionButton: (!isDesktop && _selectedIndex == 0)
+                    ? FloatingActionButton.extended(
+                        onPressed: () => _navigateToPos(context),
+                        backgroundColor: ThemeHelper.successColor,
+                        icon: const Icon(Icons.point_of_sale,
+                            color: Colors.white),
+                        label: Text('pos'.tr(),
+                            style: const TextStyle(color: Colors.white)))
+                    : null,
+                bottomNavigationBar: _buildBottomNavigationBar(
+                  isMobile,
+                  isTablet,
+                  isDesktop,
+                  filteredTitles,
+                  _filteredIcons,
+                  _filteredActiveIcons,
+                  isDark,
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDrawer(bool isDark) => DashboardDrawer(
+        selectedIndex: _selectedIndex,
+        onItemSelected: _onItemSelected,
+        drawerWidth: _drawerWidth,
+        isCompact: false,
+      );
+
+  Widget _buildDesktopNavigationRail() {
+    return Row(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          width: _drawerWidth,
+          child: DashboardDrawer(
+            selectedIndex: _selectedIndex,
+            onItemSelected: _onItemSelected,
+            drawerWidth: _drawerWidth,
+            isCompact: _isCompact,
+          ).buildAsPermanentPanel(context),
+        ),
+        _buildDragHandle(),
+      ],
+    );
+  }
+
+  Widget _buildTabletNavigationRail() {
+    return Row(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          width: _drawerWidth,
+          child: DashboardDrawer(
+            selectedIndex: _selectedIndex,
+            onItemSelected: _onItemSelected,
+            drawerWidth: _drawerWidth,
+            isCompact: _isCompact,
+          ).buildAsPermanentPanel(context),
+        ),
+        _buildDragHandle(),
+      ],
+    );
+  }
+
+  Widget _buildDragHandle() {
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      child: GestureDetector(
+        onHorizontalDragUpdate: _onDragUpdate,
+        onHorizontalDragEnd: _onDragEnd,
+        child: Container(
+          width: 8,
+          color: Colors.transparent,
+          child: Center(
+            child: Container(
+              width: 3,
+              height: double.infinity,
+              color: Colors.grey.shade300,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    bool isDesktop,
+    bool isMobile,
+    bool isTablet,
+    List<Widget> screens,
+    bool isDark,
+  ) {
+    final currentScreen = _selectedIndex < screens.length
+        ? screens[_selectedIndex]
+        : screens.first;
+
+    if (isDesktop) {
+      return Row(
+        children: [
+          _buildDesktopNavigationRail(),
+          Container(
+            width: 1,
+            color: Colors.grey.withValues(alpha: 0.1),
+          ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: currentScreen,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (isTablet) {
+      return Row(
+        children: [
+          _buildTabletNavigationRail(),
+          Container(
+            width: 1,
+            color: Colors.grey.withValues(alpha: 0.1),
+          ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: currentScreen,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      child: currentScreen,
+    );
+  }
+
+  void _navigateToPos(BuildContext context) => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => const PosScreen()));
+
+  void _navigateToOpenSession() => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => const OpenSessionScreen()));
+
+  Widget _buildDisplayCurrencySwitcher() {
+    return Consumer<SettingsProvider>(
+      builder: (context, settings, _) {
+        final currencies = settings.getAvailableDisplayCurrencies();
+        final selectedCode = settings.displayCurrencyCode.isNotEmpty
+            ? settings.displayCurrencyCode
+            : settings.currencyCode;
+
+        return PopupMenuButton<String>(
+          tooltip: 'display_currency'.tr(),
+          onSelected: (code) async {
+            final changed = await settings.changeDisplayCurrency(code);
+            if (changed && mounted) {
+              _homeTabKey.currentState?.refreshData();
+            }
+            if (!changed && mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('no_exchange_rate_found'.tr()),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+            }
+          },
+          itemBuilder: (context) => currencies
+              .where((currency) => currency.isActive)
+              .map(
+                (currency) => PopupMenuItem<String>(
+                  value: currency.code,
+                  child: Row(
+                    children: [
+                      if (currency.code == selectedCode)
+                        const Icon(Icons.check, size: 18)
+                      else
+                        const SizedBox(width: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(currency.displayName)),
+                      const SizedBox(width: 8),
+                      Text(
+                        currency.code,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+              .toList(),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.currency_exchange,
+                    color: Colors.white, size: 18),
+                const SizedBox(width: 5),
+                Text(
+                  selectedCode,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down,
+                    color: Colors.white, size: 18),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(
+      BuildContext context,
+      bool isDesktop,
+      bool isMobile,
+      CompanyProvider companyProvider,
+      List<String> titles,
+      bool isDark,
+      bool isTablet) {
+    if (_selectedIndex == 0 && isMobile) {
+      return const PreferredSize(
+          preferredSize: Size.zero, child: SizedBox.shrink());
+    }
+
+    final currentTitle =
+        _selectedIndex < titles.length ? titles[_selectedIndex] : '';
+
+    List<Widget> actions = [];
+
+    if (!isMobile) {
+      final isCollapsed = _drawerWidth <= _collapsedWidth + 5;
+      actions.add(
+        IconButton(
+          icon: Icon(
+            isCollapsed ? Icons.chevron_right : Icons.chevron_left,
+            color: Colors.white,
+          ),
+          onPressed: _toggleDrawer,
+          tooltip: isCollapsed ? 'expand'.tr() : 'tr_local_cf4453'.tr(),
+        ),
+      );
+    }
+
+    // ✅ إضافة أيقونة الفلتر (تظهر في جميع الشاشات)
+    actions.add(
+      IconButton(
+        icon: const Icon(Icons.filter_alt, color: Colors.white),
+        onPressed: _openFilterDialog,
+        tooltip: 'filters'.tr(),
+      ),
+    );
+
+    // 🤖 إضافة زر الذكاء الاصطناعي في AppBar (للوصول السريع)
+    actions.add(
+      IconButton(
+        icon: const Icon(Icons.auto_awesome, color: Colors.white),
+        onPressed: () {
+          final aiIndex =
+              _navigationItems.indexWhere((item) => item.module == 'ai');
+          if (aiIndex != -1) {
+            setState(() => _selectedIndex = aiIndex);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AIChatScreen()),
+            );
+          }
+        },
+        tooltip: 'smart_assistant'.tr(),
+      ),
+    );
+
+    actions.addAll([
+      _buildLanguageSwitcher(isDark),
+      IconButton(
+          icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode,
+              color: Colors.white),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AppearanceScreen())),
+          tooltip: isDark ? 'light_mode'.tr() : 'dark_mode'.tr()),
+      if (isDesktop)
+        IconButton(
+            icon: const Icon(Icons.point_of_sale, color: Colors.white),
+            onPressed: () => _navigateToPos(context),
+            tooltip: 'pos'.tr()),
+      if (isDesktop)
+        IconButton(
+            icon: const Icon(Icons.login_outlined, color: Colors.white),
+            onPressed: _navigateToOpenSession,
+            tooltip: 'open_session'.tr()),
+      _buildDisplayCurrencySwitcher(),
+      _buildNotificationIcon(),
+      IconButton(
+          icon: const Icon(Icons.search, color: Colors.white),
+          onPressed: () {}),
+      IconButton(
+          icon: const Icon(Icons.logout, color: Colors.white),
+          onPressed: () => _showLogoutDialog(context),
+          tooltip: 'logout'.tr()),
+      if (isDesktop) ...[
+        const SizedBox(width: 16),
+        _buildUserAvatar(isDark),
+        const SizedBox(width: 24)
+      ],
+    ]);
+
+    return AppBar(
+      title: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(currentTitle, style: const TextStyle(color: Colors.white)),
+        if (companyProvider.companyName.isNotEmpty && _selectedIndex == 0) ...[
+          const SizedBox(width: 8),
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12)),
+              child: Text(companyProvider.companyName,
+                  style: const TextStyle(fontSize: 12, color: Colors.white70)))
+        ],
+        if (_currentBranchName != null &&
+            _currentBranchName!.isNotEmpty &&
+            _selectedIndex == 0) ...[
+          const SizedBox(width: 8),
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.store, size: 14, color: Colors.white70),
+                const SizedBox(width: 4),
+                Text(_currentBranchName!,
+                    style: const TextStyle(fontSize: 11, color: Colors.white70))
+              ]))
+        ],
+      ]),
+      centerTitle: true,
+      backgroundColor: ThemeHelper.primaryColor,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      actions: actions,
+    );
+  }
+
+  Widget _buildLanguageSwitcher(bool isDark) => PopupMenuButton<String>(
+        icon: const Icon(Icons.language, color: Colors.white),
+        offset: const Offset(0, 45),
+        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        tooltip: 'change_language'.tr(),
+        onSelected: (value) => context.setLocale(Locale(value)),
+        itemBuilder: (context) => [
+          PopupMenuItem<String>(
+              value: 'ar',
+              child: ListTile(
+                  leading: const Text('🇸🇦'),
+                  title: Text('arabic'.tr()),
+                  trailing: context.locale.languageCode == 'ar'
+                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      : null)),
+          PopupMenuItem<String>(
+              value: 'en',
+              child: ListTile(
+                  leading: const Text('🇬🇧'),
+                  title: Text('english'.tr()),
+                  trailing: context.locale.languageCode == 'en'
+                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      : null)),
+          PopupMenuItem<String>(
+              value: 'fr',
+              child: ListTile(
+                  leading: const Text('🇫🇷'),
+                  title: Text('french'.tr()),
+                  trailing: context.locale.languageCode == 'fr'
+                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      : null)),
+          PopupMenuItem<String>(
+              value: 'es',
+              child: ListTile(
+                  leading: const Text('🇪🇸'),
+                  title: Text('spanish'.tr()),
+                  trailing: context.locale.languageCode == 'es'
+                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      : null)),
+        ],
+      );
+
+  Widget _buildUserAvatar(bool isDark) {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final user = authService.currentUser;
+    final email = user?.email ?? 'user';
+    final firstLetter = email.isNotEmpty ? email[0].toUpperCase() : 'U';
+    return PopupMenuButton<String>(
+      offset: const Offset(0, 45),
+      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      child: CircleAvatar(
+          radius: 16,
+          backgroundColor: Colors.white24,
+          child: Text(firstLetter,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold))),
+      onSelected: (value) {
+        if (value == 'logout') {
+          _showLogoutDialog(context);
+        } else if (value == 'notifications') {
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+        } else if (value == 'profile') {
+          setState(() => _selectedIndex =
+              _navigationItems.indexWhere((item) => item.module == 'profile'));
+        } else if (value == 'settings') {
+          setState(() => _selectedIndex =
+              _navigationItems.indexWhere((item) => item.module == 'settings'));
+        } else if (value == 'appearance') {
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AppearanceScreen()));
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+            value: 'profile',
+            child: ListTile(
+                leading: const Icon(Icons.person, size: 20), title: Text('profile'.tr()))),
+        PopupMenuItem<String>(
+            value: 'notifications',
+            child: ListTile(
+                leading: const Icon(Icons.notifications, size: 20),
+                title: Text('notifications'.tr()))),
+        PopupMenuItem<String>(
+            value: 'settings',
+            child: ListTile(
+                leading: const Icon(Icons.settings, size: 20),
+                title: Text('settings'.tr()))),
+        PopupMenuItem<String>(
+            value: 'appearance',
+            child: ListTile(
+                leading:
+                    Icon(isDark ? Icons.light_mode : Icons.dark_mode, size: 20),
+                title: Text('appearance'.tr()))),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+            value: 'logout',
+            child: ListTile(
+                leading: const Icon(Icons.logout, size: 20, color: Colors.red),
+                title: Text('logout'.tr(), style: const TextStyle(color: Colors.red)))),
+      ],
+    );
+  }
+
+  Widget _buildNotificationIcon() {
+    return Consumer<NotificationService>(builder: (context, ns, _) {
+      final unreadCount = ns.unreadCount;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      return Stack(children: [
+        IconButton(
+          icon: Icon(
+              unreadCount > 0
+                  ? Icons.notifications_active
+                  : Icons.notifications_outlined,
+              color: unreadCount > 0
+                  ? Colors.yellow
+                  : (isDark ? Colors.white70 : Colors.white)),
+          onPressed: () {
+            Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const NotificationsScreen()))
+                .then((_) => ns.getUnreadCount());
+          },
+          tooltip: unreadCount > 0
+              ? 'unread_notifications'.tr(args: [unreadCount.toString()])
+              : 'notifications'.tr(),
+        ),
+        if (unreadCount > 0)
+          Positioned(
+              right: 6,
+              top: 6,
+              child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                      color: Colors.red, shape: BoxShape.circle),
+                  constraints:
+                      const BoxConstraints(minWidth: 18, minHeight: 18),
+                  child: Text(unreadCount > 99 ? '99+' : unreadCount.toString(),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center))),
+      ]);
+    });
+  }
+
+  void _showLogoutDialog(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        title: Text('logout'.tr(),
+            style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+        content: Text('confirm_logout'.tr(),
+            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('cancel'.tr(),
+                  style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54))),
+          TextButton(
+            onPressed: () async {
+              final authService =
+                  Provider.of<AuthService>(context, listen: false);
+              await authService.signOut();
+              if (context.mounted) {
+                Navigator.pushNamedAndRemoveUntil(
+                    context, '/login', (route) => false);
+              }
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text('logout'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _buildBottomNavigationBar(
+    bool isMobile,
+    bool isTablet,
+    bool isDesktop,
+    List<String> titles,
+    List<IconData> icons,
+    List<IconData> activeIcons,
+    bool isDark,
+  ) {
+    if (isDesktop || isTablet) {
+      return null;
+    }
+
+    List<int> visibleIndices = List.generate(titles.length, (i) => i)
+        .where((i) => [0, 1, 2, 9, 11, 12]
+            .contains(i)) // ✅ إضافة فهرس الذكاء الاصطناعي (11)
+        .where((i) => i < titles.length)
+        .toList();
+
+    if (visibleIndices.isEmpty) return null;
+
+    return BottomNavigationBar(
+      currentIndex: _getVisibleIndex(visibleIndices),
+      type: BottomNavigationBarType.fixed,
+      // Keep six navigation destinations compact on narrow phones and
+      // prevent multi-line localized labels from increasing bar height.
+      iconSize: 22,
+      selectedFontSize: 10,
+      unselectedFontSize: 9,
+      selectedLabelStyle: const TextStyle(height: 1.0),
+      unselectedLabelStyle: const TextStyle(height: 1.0),
+      selectedItemColor: ThemeHelper.primaryColor,
+      unselectedItemColor: isDark ? Colors.grey[500] : Colors.grey.shade600,
+      elevation: 8,
+      backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      onTap: (visibleIndex) =>
+          setState(() => _selectedIndex = visibleIndices[visibleIndex]),
+      items: visibleIndices
+          .map((index) => BottomNavigationBarItem(
+              icon: Icon(icons[index]),
+              activeIcon:
+                  Icon(activeIcons[index], color: ThemeHelper.primaryColor),
+              label: titles[index]))
+          .toList(),
+    );
+  }
+
+  int _getVisibleIndex(List<int> visibleIndices) {
+    final index = visibleIndices.indexOf(_selectedIndex);
+    return index >= 0 ? index : 0;
+  }
+}

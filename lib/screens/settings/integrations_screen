@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../services/integration_service.dart';
+import '../../services/auth_service.dart';
+import '../../models/integration_model.dart';
+import '../../utils/app_colors.dart';
+import '../../widgets/integrations/integration_card.dart';
+
+class IntegrationsScreen extends StatefulWidget {
+  const IntegrationsScreen({super.key});
+
+  @override
+  State<IntegrationsScreen> createState() => _IntegrationsScreenState();
+}
+
+class _IntegrationsScreenState extends State<IntegrationsScreen> {
+  final IntegrationService _integrationService = IntegrationService.instance;
+  final AuthService _authService = AuthService.instance;
+
+  List<Integration> _integrations = [];
+  List<Integration> _filteredIntegrations = [];
+  bool _isLoading = true;
+  String _selectedType = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadIntegrations();
+  }
+
+  Future<void> _loadIntegrations() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _integrations = _integrationService.getAllIntegrations();
+    _applyFilter();
+
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  void _applyFilter() {
+    if (_selectedType == 'all') {
+      setState(() {
+        _filteredIntegrations = _integrations;
+      });
+    } else {
+      setState(() {
+        _filteredIntegrations =
+            _integrations.where((i) => i.type == _selectedType).toList();
+      });
+    }
+  }
+
+  void _showIntegrationDialog(Integration integration) {
+    // ✅ استخدم متغير قابل للتغيير داخل StatefulBuilder
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          // ✅ إنشاء نسخة محلية من isEnabled داخل الـ StatefulBuilder
+          bool localIsEnabled = integration.isEnabled;
+          Map<String, dynamic> localSettings = Map.from(integration.settings);
+
+          return AlertDialog(
+            title: Text('إعدادات ${integration.nameAr}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    title: const Text('تفعيل التكامل'),
+                    value: localIsEnabled,
+                    onChanged: (value) {
+                      setModalState(() {
+                        localIsEnabled = value;
+                      });
+                    },
+                    activeColor: AppColors.primary,
+                  ),
+                  if (localIsEnabled) ...[
+                    Divider(),
+                    SizedBox(height: 8.h),
+                    if (integration.provider == 'google_drive') ...[
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'مجلد النسخ الاحتياطي',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) => localSettings['folder'] = value,
+                      ),
+                      SizedBox(height: 12.h),
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'API Key',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) => localSettings['apiKey'] = value,
+                      ),
+                    ],
+                    if (integration.provider == 'zatca') ...[
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'الرقم الضريبي',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) =>
+                            localSettings['taxNumber'] = value,
+                      ),
+                      SizedBox(height: 12.h),
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'شهادة التوقيع الإلكتروني',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) =>
+                            localSettings['certificate'] = value,
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('إلغاء'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (localIsEnabled) {
+                    await _integrationService.enableIntegration(
+                        integration.id!, localSettings);
+                  } else {
+                    await _integrationService
+                        .disableIntegration(integration.id!);
+                  }
+                  await _loadIntegrations();
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(localIsEnabled
+                          ? 'تم تفعيل ${integration.nameAr}'
+                          : 'تم إلغاء تفعيل ${integration.nameAr}'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary),
+                child: const Text('حفظ'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = _authService.hasPermission('manage_integrations');
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('التكامل مع الأنظمة الخارجية'),
+        centerTitle: true,
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.filter_list),
+            onSelected: (value) {
+              setState(() {
+                _selectedType = value;
+                _applyFilter();
+              });
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'all', child: Text('الكل')),
+              const PopupMenuItem(value: 'bank', child: Text('بنوك')),
+              const PopupMenuItem(
+                  value: 'payment', child: Text('بوابات الدفع')),
+              const PopupMenuItem(value: 'tax', child: Text('الضرائب')),
+              const PopupMenuItem(
+                  value: 'cloud', child: Text('التخزين السحابي')),
+            ],
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _filteredIntegrations.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.link_off, size: 80.w, color: AppColors.grey),
+                      SizedBox(height: 16.h),
+                      Text('لا توجد تكاملات',
+                          style: TextStyle(color: AppColors.greyDark)),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.all(16.w),
+                  itemCount: _filteredIntegrations.length,
+                  itemBuilder: (context, index) {
+                    final integration = _filteredIntegrations[index];
+                    return IntegrationCard(
+                      integration: integration,
+                      onTap: () => _showIntegrationDialog(integration),
+                      onConfigure: canManage
+                          ? () => _showIntegrationDialog(integration)
+                          : null,
+                    );
+                  },
+                ),
+    );
+  }
+}

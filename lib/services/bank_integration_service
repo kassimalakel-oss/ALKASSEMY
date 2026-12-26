@@ -1,0 +1,332 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class BankIntegrationService {
+  static final BankIntegrationService _instance =
+      BankIntegrationService._internal();
+  static BankIntegrationService get instance => _instance;
+
+  BankIntegrationService._internal();
+
+  // ✅ تهيئة الخدمة
+  Future<void> init() async {
+    print('🏦 Bank Integration Service initialized');
+  }
+
+  // ==================== ربط الحساب البنكي ====================
+
+  /// ✅ ربط حساب بنكي
+  Future<BankConnectionResult> connectBankAccount({
+    required String bankName,
+    required String accountNumber,
+    required String iban,
+    String? apiKey,
+    String? webhookUrl,
+  }) async {
+    try {
+      print('🏦 Connecting to bank: $bankName');
+
+      // محاكاة الاتصال بالبنك
+      await Future.delayed(const Duration(seconds: 1));
+
+      // في التطبيق الحقيقي، يتم استخدام API البنك
+      // final response = await http.post(
+      //   Uri.parse('https://api.bank.com/connect'),
+      //   body: jsonEncode({
+      //     'bankName': bankName,
+      //     'accountNumber': accountNumber,
+      //     'iban': iban,
+      //     'apiKey': apiKey,
+      //   }),
+      //   headers: {'Content-Type': 'application/json'},
+      // );
+
+      return BankConnectionResult(
+        success: true,
+        accountId: 'acc_${DateTime.now().millisecondsSinceEpoch}',
+        message: 'تم ربط الحساب البنكي بنجاح',
+      );
+    } catch (e) {
+      return BankConnectionResult(
+        success: false,
+        message: 'فشل ربط الحساب البنكي: $e',
+      );
+    }
+  }
+
+  /// ✅ فصل الحساب البنكي
+  Future<bool> disconnectBankAccount(String accountId) async {
+    try {
+      print('🏦 Disconnecting bank account: $accountId');
+      await Future.delayed(const Duration(seconds: 1));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ==================== استيراد الحركات البنكية ====================
+
+  /// ✅ استيراد الحركات البنكية
+  Future<List<BankTransaction>> importTransactions({
+    required String accountId,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    try {
+      print('🏦 Importing transactions for account: $accountId');
+
+      // محاكاة استيراد الحركات
+      await Future.delayed(const Duration(seconds: 2));
+
+      // بيانات وهمية
+      return [
+        BankTransaction(
+          id: 'tr_001',
+          date: DateTime.now(),
+          description: 'دفعة من عميل',
+          amount: 5000,
+          type: 'credit',
+          reference: 'INV-001',
+        ),
+        BankTransaction(
+          id: 'tr_002',
+          date: DateTime.now().subtract(const Duration(days: 1)),
+          description: 'دفع لمورد',
+          amount: 2000,
+          type: 'debit',
+          reference: 'PO-001',
+        ),
+        BankTransaction(
+          id: 'tr_003',
+          date: DateTime.now().subtract(const Duration(days: 2)),
+          description: 'رسوم بنكية',
+          amount: 50,
+          type: 'debit',
+          reference: 'FEE-001',
+        ),
+      ];
+    } catch (e) {
+      print('❌ Failed to import transactions: $e');
+      return [];
+    }
+  }
+
+  /// ✅ مزامنة الحركات البنكية تلقائياً
+  Future<SyncResult> syncTransactions(String accountId) async {
+    try {
+      print('🏦 Syncing transactions for account: $accountId');
+
+      final transactions = await importTransactions(accountId: accountId);
+
+      // حفظ الحركات في قاعدة البيانات المحلية
+      for (var transaction in transactions) {
+        await _saveTransaction(transaction);
+      }
+
+      return SyncResult(
+        success: true,
+        syncedCount: transactions.length,
+        message: 'تمت مزامنة ${transactions.length} حركة',
+      );
+    } catch (e) {
+      return SyncResult(
+        success: false,
+        syncedCount: 0,
+        message: 'فشل المزامنة: $e',
+      );
+    }
+  }
+
+  /// ✅ حفظ حركة بنكية محلياً
+  Future<void> _saveTransaction(BankTransaction transaction) async {
+    // في التطبيق الحقيقي، حفظ في Hive
+    print('💾 Saving transaction: ${transaction.id}');
+  }
+
+  // ==================== دفع الفواتير ====================
+
+  /// ✅ دفع فاتورة عبر التحويل البنكي
+  Future<PaymentResult> payInvoiceByBankTransfer({
+    required String invoiceNumber,
+    required double amount,
+    required String bankAccountId,
+    required String customerName,
+  }) async {
+    try {
+      print('🏦 Paying invoice $invoiceNumber via bank transfer');
+
+      // محاكاة عملية الدفع
+      await Future.delayed(const Duration(seconds: 2));
+
+      return PaymentResult(
+        success: true,
+        transactionId: 'pay_${DateTime.now().millisecondsSinceEpoch}',
+        message: 'تم دفع الفاتورة بنجاح',
+      );
+    } catch (e) {
+      return PaymentResult(
+        success: false,
+        message: 'فشل الدفع: $e',
+      );
+    }
+  }
+
+  /// ✅ إنشاء رابط دفع
+  Future<String> createPaymentLink({
+    required double amount,
+    required String invoiceNumber,
+    required String customerEmail,
+  }) async {
+    try {
+      print('🏦 Creating payment link for invoice $invoiceNumber');
+
+      // محاكاة إنشاء رابط دفع
+      await Future.delayed(const Duration(seconds: 1));
+
+      return 'https://payment.alqasemy.com/pay/${invoiceNumber}';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // ==================== كشف حساب ====================
+
+  /// ✅ إنشاء كشف حساب بنكي
+  Future<BankStatement> generateBankStatement({
+    required String accountId,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    try {
+      print('🏦 Generating bank statement for account: $accountId');
+
+      final transactions = await importTransactions(
+        accountId: accountId,
+        startDate: startDate,
+        endDate: endDate,
+      );
+
+      final totalCredits = transactions
+          .where((t) => t.type == 'credit')
+          .fold(0.0, (sum, t) => sum + t.amount);
+
+      final totalDebits = transactions
+          .where((t) => t.type == 'debit')
+          .fold(0.0, (sum, t) => sum + t.amount);
+
+      final closingBalance =
+          10000 + totalCredits - totalDebits; // رصيد افتتاحي افتراضي
+
+      return BankStatement(
+        accountId: accountId,
+        startDate: startDate,
+        endDate: endDate,
+        openingBalance: 10000,
+        closingBalance: closingBalance,
+        totalCredits: totalCredits,
+        totalDebits: totalDebits,
+        transactions: transactions,
+      );
+    } catch (e) {
+      return BankStatement(
+        accountId: accountId,
+        startDate: startDate,
+        endDate: endDate,
+        openingBalance: 0,
+        closingBalance: 0,
+        totalCredits: 0,
+        totalDebits: 0,
+        transactions: [],
+      );
+    }
+  }
+}
+
+// ==================== النماذج ====================
+
+class BankConnectionResult {
+  final bool success;
+  final String? accountId;
+  final String message;
+
+  BankConnectionResult({
+    required this.success,
+    this.accountId,
+    required this.message,
+  });
+}
+
+class BankTransaction {
+  final String id;
+  final DateTime date;
+  final String description;
+  final double amount;
+  final String type; // credit, debit
+  final String? reference;
+
+  BankTransaction({
+    required this.id,
+    required this.date,
+    required this.description,
+    required this.amount,
+    required this.type,
+    this.reference,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date.toIso8601String(),
+        'description': description,
+        'amount': amount,
+        'type': type,
+        'reference': reference,
+      };
+}
+
+class SyncResult {
+  final bool success;
+  final int syncedCount;
+  final String message;
+
+  SyncResult({
+    required this.success,
+    required this.syncedCount,
+    required this.message,
+  });
+}
+
+class PaymentResult {
+  final bool success;
+  final String? transactionId;
+  final String message;
+
+  PaymentResult({
+    required this.success,
+    this.transactionId,
+    required this.message,
+  });
+}
+
+class BankStatement {
+  final String accountId;
+  final DateTime startDate;
+  final DateTime endDate;
+  final double openingBalance;
+  final double closingBalance;
+  final double totalCredits;
+  final double totalDebits;
+  final List<BankTransaction> transactions;
+
+  BankStatement({
+    required this.accountId,
+    required this.startDate,
+    required this.endDate,
+    required this.openingBalance,
+    required this.closingBalance,
+    required this.totalCredits,
+    required this.totalDebits,
+    required this.transactions,
+  });
+}

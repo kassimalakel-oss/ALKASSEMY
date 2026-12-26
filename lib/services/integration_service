@@ -1,0 +1,135 @@
+import 'package:hive_flutter/hive_flutter.dart';
+import '../models/integration_model.dart';
+import '../utils/constants.dart';
+
+class IntegrationService {
+  static final IntegrationService _instance = IntegrationService._internal();
+  static IntegrationService get instance => _instance;
+
+  late Box _integrationBox;
+  bool _isInitialized = false;
+
+  IntegrationService._internal();
+
+  Future<void> init() async {
+    if (_isInitialized) return;
+    _integrationBox = await Hive.openBox(AppConstants.boxIntegrations);
+    _isInitialized = true;
+
+    if (_integrationBox.isEmpty) {
+      await _createDefaultIntegrations();
+    }
+  }
+
+  Future<void> _createDefaultIntegrations() async {
+    final integrations = [
+      Integration(
+        name: 'ZATCA',
+        nameAr: 'الزكاة والضريبة والدخل',
+        type: IntegrationType.tax.value,
+        provider: IntegrationProvider.zatca.value,
+        createdAt: DateTime.now(),
+      ),
+      Integration(
+        name: 'Google Drive',
+        nameAr: 'جوجل درايف',
+        type: IntegrationType.cloud.value,
+        provider: IntegrationProvider.googleDrive.value,
+        createdAt: DateTime.now(),
+      ),
+    ];
+
+    for (var integration in integrations) {
+      await addIntegration(integration);
+    }
+  }
+
+  Future<int> addIntegration(Integration integration) async {
+    final integrationMap = integration.toJson();
+    integrationMap['id'] = DateTime.now().millisecondsSinceEpoch;
+    return await _integrationBox.add(integrationMap);
+  }
+
+  Integration? getIntegration(int key) {
+    final data = _integrationBox.get(key);
+    if (data == null) return null;
+    return _mapToIntegration(data as Map<String, dynamic>, key);
+  }
+
+  List<Integration> getAllIntegrations() {
+    final List<Integration> integrations = [];
+    for (var key in _integrationBox.keys) {
+      final data = _integrationBox.get(key);
+      if (data != null) {
+        integrations.add(_mapToIntegration(data as Map<String, dynamic>, key));
+      }
+    }
+    return integrations;
+  }
+
+  List<Integration> getIntegrationsByType(String type) {
+    return getAllIntegrations().where((i) => i.type == type).toList();
+  }
+
+  List<Integration> getEnabledIntegrations() {
+    return getAllIntegrations().where((i) => i.isEnabled).toList();
+  }
+
+  Future<void> updateIntegration(int key, Integration integration) async {
+    final integrationMap = integration.toJson();
+    integrationMap['id'] = key;
+    integrationMap['updatedAt'] = DateTime.now().toIso8601String();
+    await _integrationBox.put(key, integrationMap);
+  }
+
+  Future<void> enableIntegration(int key, Map<String, dynamic> settings) async {
+    final integration = getIntegration(key);
+    if (integration != null) {
+      integration.isEnabled = true;
+      integration.settings = settings;
+      integration.updatedAt = DateTime.now();
+      await updateIntegration(key, integration);
+    }
+  }
+
+  Future<void> disableIntegration(int key) async {
+    final integration = getIntegration(key);
+    if (integration != null) {
+      integration.isEnabled = false;
+      integration.updatedAt = DateTime.now();
+      await updateIntegration(key, integration);
+    }
+  }
+
+  Future<void> updateSyncStatus(int key, String status, {String? error}) async {
+    final integration = getIntegration(key);
+    if (integration != null) {
+      integration.lastSyncAt = DateTime.now();
+      integration.lastSyncStatus = status;
+      integration.lastSyncError = error;
+      await updateIntegration(key, integration);
+    }
+  }
+
+  Integration _mapToIntegration(Map<String, dynamic> data, int key) {
+    return Integration(
+      id: key,
+      name: data['name'] ?? '',
+      nameAr: data['nameAr'] ?? '',
+      type: data['type'] ?? '',
+      provider: data['provider'] ?? '',
+      isEnabled: data['isEnabled'] ?? false,
+      settings: Map<String, dynamic>.from(data['settings'] ?? {}),
+      lastSyncAt: data['lastSyncAt'] != null
+          ? DateTime.parse(data['lastSyncAt'])
+          : null,
+      lastSyncStatus: data['lastSyncStatus'],
+      lastSyncError: data['lastSyncError'],
+      createdAt: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'])
+          : DateTime.now(),
+      updatedAt:
+          data['updatedAt'] != null ? DateTime.parse(data['updatedAt']) : null,
+    );
+  }
+}

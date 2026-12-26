@@ -1,0 +1,535 @@
+// lib/services/pdf/payment_pdf_generator.dart
+import 'dart:typed_data';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import '../../providers/settings_provider.dart';
+import '../../models/payment_model.dart';
+import 'base_pdf_generator.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+class PaymentPdfGenerator extends BasePdfGenerator {
+  /// إنشاء سند دفع (قبض/صرف) كملف PDF
+  Future<Uint8List> generatePaymentVoucher({
+    required PaymentModel payment,
+    required SettingsProvider settingsProvider,
+    Map<String, dynamic>? companyData,
+    Map<String, dynamic>? branchData,
+    Map<String, dynamic>? userData,
+  }) async {
+    // تحميل الخطوط العربية
+    await BasePdfGenerator.loadArabicFonts();
+
+    // جلب بيانات الشركة والفرع والمستخدم إذا لم تمرر
+    companyData ??= await fetchCompanyData();
+    branchData ??= await fetchBranchData();
+    userData ??= await fetchUserData();
+
+    // ✅ جلب الشعار الديناميكي
+    final logo = await loadCompanyLogo();
+
+    // الحصول على العملة المعروضة
+    final displayCurrency = settingsProvider.displayCurrencyCode;
+
+    // تحويل المبلغ إلى العملة المعروضة
+    final displayAmount =
+        settingsProvider.convertToDisplayCurrency(payment.amount);
+
+    // إنشاء PDF
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(20),
+        textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              // ✅ رأس التقرير مع الشعار
+              buildHeader(
+                title: payment.isReceipt ? 'سند قبض' : '_pdf_dynamic_label_0250'.tr(),
+                subtitle: payment.paymentNumber,
+                company: companyData,
+                branch: branchData,
+                logo: logo, // ✅ تمرير الشعار
+              ),
+              pw.SizedBox(height: 16),
+
+              // ✅ معلومات السند
+              _buildVoucherInfo(payment, settingsProvider, displayCurrency),
+              pw.SizedBox(height: 16),
+
+              // ✅ معلومات الجهة
+              _buildPartyInfo(payment),
+              pw.SizedBox(height: 16),
+
+              // ✅ تفاصيل الدفع
+              _buildPaymentDetails(
+                  payment, settingsProvider, displayCurrency, displayAmount),
+              pw.SizedBox(height: 16),
+
+              // ✅ المبالغ والملخص
+              _buildAmountSummary(
+                  payment, settingsProvider, displayCurrency, displayAmount),
+              pw.SizedBox(height: 16),
+
+              // ✅ الملاحظات
+              if (payment.notes != null && payment.notes!.isNotEmpty)
+                _buildNotes(payment.notes!),
+              pw.SizedBox(height: 16),
+
+              // ✅ التوقيعات
+              _buildSignatureSection(),
+
+              pw.Spacer(),
+
+              // ✅ تذييل التقرير
+              buildFooter(context, user: userData),
+            ],
+          );
+        },
+      ),
+    );
+
+    return await pdf.save();
+  }
+
+  /// ✅ معلومات السند
+  pw.Widget _buildVoucherInfo(
+      PaymentModel payment, SettingsProvider settings, String currency) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            '_pdf_dynamic_label_0334'.tr(),
+            style: getTextStyle(
+                fontSize: 14, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 8),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FlexColumnWidth(1),
+              1: const pw.FlexColumnWidth(2),
+              2: const pw.FlexColumnWidth(1),
+              3: const pw.FlexColumnWidth(2),
+            },
+            children: [
+              pw.TableRow(children: [
+                _buildInfoCell('_pdf_dynamic_label_0237'.tr(), payment.paymentNumber),
+                _buildInfoCell('_pdf_dynamic_label_0060'.tr(), payment.formattedDate),
+                _buildInfoCell('_pdf_dynamic_label_0152'.tr(), payment.paymentTypeName),
+                _buildInfoCell('_pdf_dynamic_label_0063'.tr(), _getStatusName(payment.paymentType)),
+              ]),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ معلومات الجهة
+  pw.Widget _buildPartyInfo(PaymentModel payment) {
+    final party = payment.party;
+    if (party == null) {
+      return pw.Container(
+        padding: const pw.EdgeInsets.all(12),
+        decoration: pw.BoxDecoration(
+          border: pw.Border.all(color: PdfColors.grey300),
+          borderRadius: pw.BorderRadius.circular(8),
+        ),
+        child: pw.Text(
+          '_pdf_fragment_0161'.tr(),
+          style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
+          textDirection: pdfTextDirection,
+        ),
+      );
+    }
+
+    final isCustomer = party.isCustomer;
+    final isSupplier = party.isSupplier;
+    final partyType = isCustomer && isSupplier
+        ? '_pdf_fragment_0149'.tr()
+        : (isCustomer ? 'عميل' : (isSupplier ? 'مورد' : '_pdf_fragment_0109'.tr()));
+
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            '_pdf_fragment_0177'.tr(),
+            style: getTextStyle(
+                fontSize: 14, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 8),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FlexColumnWidth(1),
+              1: const pw.FlexColumnWidth(2),
+              2: const pw.FlexColumnWidth(1),
+              3: const pw.FlexColumnWidth(2),
+            },
+            children: [
+              pw.TableRow(children: [
+                _buildInfoCell('_pdf_fragment_0032'.tr(), party.displayName),
+                _buildInfoCell('_pdf_dynamic_label_0152'.tr(), partyType),
+                _buildInfoCell('_pdf_fragment_0061'.tr(), party.code),
+                _buildInfoCell('_pdf_fragment_0076'.tr(), party.phone ?? '---'),
+              ]),
+            ],
+          ),
+          if (party.email != null && party.email!.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Row(
+                children: [
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      '_pdf_fragment_0035'.tr(),
+                      style: getTextStyle(fontSize: 10, bold: true),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      party.email!,
+                      style: getTextStyle(fontSize: 10),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (party.address != null && party.address!.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Row(
+                children: [
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      '_pdf_fragment_0055'.tr(),
+                      style: getTextStyle(fontSize: 10, bold: true),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      party.address!,
+                      style: getTextStyle(fontSize: 10),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ تفاصيل الدفع
+  pw.Widget _buildPaymentDetails(PaymentModel payment,
+      SettingsProvider settings, String currency, double displayAmount) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            '_pdf_fragment_0088'.tr(),
+            style: getTextStyle(
+                fontSize: 14, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 8),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FlexColumnWidth(1),
+              1: const pw.FlexColumnWidth(2),
+              2: const pw.FlexColumnWidth(1),
+              3: const pw.FlexColumnWidth(2),
+            },
+            children: [
+              pw.TableRow(children: [
+                _buildInfoCell(
+                    '_pdf_dynamic_label_0266'.tr(), getPaymentMethodName(payment.paymentMethod)),
+                _buildInfoCell('_pdf_dynamic_label_0124'.tr(),
+                    '${formatNumberDynamic(displayAmount)} $currency'),
+                _buildInfoCell('_pdf_dynamic_label_0099'.tr(), currency),
+                _buildInfoCell('_pdf_dynamic_label_0246'.tr(),
+                    payment.exchangeRate?.toStringAsFixed(4) ?? '1.0000'),
+              ]),
+            ],
+          ),
+          if (payment.referenceNumber != null &&
+              payment.referenceNumber!.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Row(
+                children: [
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      '_pdf_fragment_0133'.tr(),
+                      style: getTextStyle(fontSize: 10, bold: true),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      payment.referenceNumber!,
+                      style: getTextStyle(fontSize: 10),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (payment.bankName != null && payment.bankName!.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Row(
+                children: [
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      '_pdf_fragment_0022'.tr(),
+                      style: getTextStyle(fontSize: 10, bold: true),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      payment.bankName!,
+                      style: getTextStyle(fontSize: 10),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (payment.invoiceId != null || payment.purchaseId != null)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Row(
+                children: [
+                  pw.SizedBox(
+                    width: 80,
+                    child: pw.Text(
+                      '_pdf_fragment_0056'.tr(),
+                      style: getTextStyle(fontSize: 10, bold: true),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      payment.invoiceId != null
+                          ? 'فاتورة مبيعات: ${payment.invoice?.invoiceNumber ?? '---'}'
+                          : 'فاتورة شراء: ${payment.purchase?.purchaseNumber ?? '---'}',
+                      style: getTextStyle(fontSize: 10),
+                      textDirection: pdfTextDirection,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ ملخص المبالغ
+  pw.Widget _buildAmountSummary(PaymentModel payment, SettingsProvider settings,
+      String currency, double displayAmount) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(8),
+        color: PdfColors.grey100,
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            '_pdf_fragment_0188'.tr(),
+            style: getTextStyle(
+                fontSize: 14, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 8),
+          // ✅ صف المبلغ
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                payment.isReceipt ? 'المبلغ المقبوض' : '_pdf_dynamic_label_0126'.tr(),
+                style: getTextStyle(fontSize: 14, bold: true),
+                textDirection: pdfTextDirection,
+              ),
+              pw.Text(
+                '${formatNumberDynamic(displayAmount)} $currency',
+                style: getNumberStyle(
+                  fontSize: 16,
+                  bold: true,
+                  color: payment.isReceipt ? PdfColors.green : PdfColors.red,
+                ),
+                textDirection: pw.TextDirection.ltr,
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Divider(color: PdfColors.grey300),
+          pw.SizedBox(height: 4),
+          // ✅ معلومات إضافية - استخدام paymentType بدلاً من paymentStatus
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                '_pdf_fragment_0200'.tr(),
+                style: getTextStyle(fontSize: 11),
+                textDirection: pdfTextDirection,
+              ),
+              pw.Text(
+                payment.paymentTypeName,
+                style: getTextStyle(
+                  fontSize: 11,
+                  bold: true,
+                  color: payment.isReceipt ? PdfColors.green : PdfColors.red,
+                ),
+                textDirection: pdfTextDirection,
+              ),
+            ],
+          ),
+          if (payment.invoice != null) ...[
+            pw.SizedBox(height: 2),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  '_pdf_dynamic_label_0239'.tr(),
+                  style: getTextStyle(fontSize: 11),
+                  textDirection: pdfTextDirection,
+                ),
+                pw.Text(
+                  payment.invoice!.invoiceNumber,
+                  style: getTextStyle(fontSize: 11, bold: true),
+                  textDirection: pdfTextDirection,
+                ),
+              ],
+            ),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  '_pdf_dynamic_label_0125'.tr(),
+                  style: getTextStyle(fontSize: 11),
+                  textDirection: pdfTextDirection,
+                ),
+                pw.Text(
+                  '${formatNumberDynamic(settings.convertToDisplayCurrency(payment.invoice!.remainingAmount))} $currency',
+                  style: getNumberStyle(fontSize: 11, color: PdfColors.red),
+                  textDirection: pw.TextDirection.ltr,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// ✅ الملاحظات
+  pw.Widget _buildNotes(String notes) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            '_pdf_dynamic_label_0344'.tr(),
+            style: getTextStyle(
+                fontSize: 14, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            notes,
+            style: getTextStyle(fontSize: 11),
+            textDirection: pdfTextDirection,
+            softWrap: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ التوقيعات
+  pw.Widget _buildSignatureSection() {
+    return pw.Column(
+      children: [
+        pw.Divider(color: PdfColors.grey300),
+        pw.SizedBox(height: 8),
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            buildSignatureItem('_pdf_fragment_0066'.tr(), null),
+            buildSignatureItem('_pdf_fragment_0070'.tr(), null),
+            buildSignatureItem('_pdf_fragment_0069'.tr(), null),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// ✅ خلية معلومات (صف في الجدول)
+  pw.Widget _buildInfoCell(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            label,
+            style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
+            textDirection: pdfTextDirection,
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            value,
+            style: getTextStyle(fontSize: 11, bold: true),
+            textDirection: pdfTextDirection,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ✅ اسم الحالة
+  String _getStatusName(String? status) {
+    return getStatusName(status);
+  }
+}

@@ -1,0 +1,237 @@
+// lib/providers/permission_provider.dart
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import '../services/auth_service.dart';
+import '../services/permission_service.dart';
+import '../services/role_service.dart';
+
+class PermissionProvider extends ChangeNotifier {
+  final AuthService _authService;
+  final PermissionService _permissionService;
+  final RoleService _roleService;
+  final SupabaseClient _supabase = SupabaseConfig.client;
+
+  List<String> _userPermissions = [];
+  String? _currentUserId;
+  bool _isLoading = false;
+  String? _userRole;
+  String? _userRoleId;
+  String? _companyId;
+  bool _isSuperAdmin = false;  // ✅ متغير منفصل لتجنب الحلقات
+
+  List<String> get userPermissions => _userPermissions;
+  bool get isLoading => _isLoading;
+
+  String? get userRole => _authService.userRole ?? _userRole;
+  String? get userRoleId => _userRoleId;
+  String? get companyId => _companyId;
+
+  // ✅ isAdmin يتحقق مباشرة من القائمة (بدون استدعاء hasPermission)
+  bool get isAdmin {
+    return _userPermissions.contains('manage_users') &&
+           _userPermissions.contains('manage_roles') &&
+           _userPermissions.contains('manage_settings');
+  }
+
+  // ✅ isSuperAdmin يقرأ من المتغير
+  bool get isSuperAdmin => _isSuperAdmin;
+
+  // ✅ hasPermission لا يستدعي isSuperAdmin
+  bool hasPermission(String permissionKey) {
+    if (_userPermissions.contains('*')) return true;
+    if (_isSuperAdmin) return true;
+    return _userPermissions.contains(permissionKey);
+  }
+
+  bool hasScreenPermission(String module, String action) {
+    final key = '$module.$action';
+    return hasPermission(key);
+  }
+
+  // ✅ صلاحيات مخصصة (اختصارات)
+  bool get canViewDashboard => hasPermission('dashboard.view');
+  bool get canViewAccounts => hasPermission('accounts.view');
+  bool get canCreateAccount => hasPermission('accounts.create');
+  bool get canUpdateAccount => hasPermission('accounts.update');
+  bool get canDeleteAccount => hasPermission('accounts.delete');
+  bool get canViewJournal => hasPermission('journal.view');
+  bool get canCreateJournal => hasPermission('journal.create');
+  bool get canUpdateJournal => hasPermission('journal.update');
+  bool get canDeleteJournal => hasPermission('journal.delete');
+  bool get canApproveJournal => hasPermission('journal.approve');
+  bool get canViewSales => hasPermission('sales.view');
+  bool get canCreateSale => hasPermission('sales.create');
+  bool get canUpdateSale => hasPermission('sales.update');
+  bool get canDeleteSale => hasPermission('sales.delete');
+  bool get canViewPurchases => hasPermission('purchases.view');
+  bool get canCreatePurchase => hasPermission('purchases.create');
+  bool get canUpdatePurchase => hasPermission('purchases.update');
+  bool get canDeletePurchase => hasPermission('purchases.delete');
+  bool get canViewProducts => hasPermission('products.view');
+  bool get canCreateProduct => hasPermission('products.create');
+  bool get canUpdateProduct => hasPermission('products.update');
+  bool get canDeleteProduct => hasPermission('products.delete');
+  bool get canViewCustomers => hasPermission('customers.view');
+  bool get canCreateCustomer => hasPermission('customers.create');
+  bool get canUpdateCustomer => hasPermission('customers.update');
+  bool get canDeleteCustomer => hasPermission('customers.delete');
+  bool get canViewSuppliers => hasPermission('suppliers.view');
+  bool get canCreateSupplier => hasPermission('suppliers.create');
+  bool get canUpdateSupplier => hasPermission('suppliers.update');
+  bool get canDeleteSupplier => hasPermission('suppliers.delete');
+  bool get canViewWarehouses => hasPermission('warehouses.view');
+  bool get canCreateWarehouse => hasPermission('warehouses.create');
+  bool get canUpdateWarehouse => hasPermission('warehouses.update');
+  bool get canDeleteWarehouse => hasPermission('warehouses.delete');
+  bool get canViewReports => hasPermission('reports.view');
+  bool get canExportReports => hasPermission('reports.export');
+  bool get canViewSettings => hasPermission('settings.view');
+  bool get canUpdateSettings => hasPermission('settings.update');
+  bool get canManageUsers => hasPermission('settings.manage_users');
+  bool get canManageRoles => hasPermission('settings.manage_roles');
+  bool get canViewPayments => hasPermission('payments.view');
+  bool get canCreatePayment => hasPermission('payments.create');
+  bool get canEditPayment => hasPermission('payments.edit');
+  bool get canDeletePayment => hasPermission('payments.delete');
+  bool get canApprovePayment => hasPermission('payments.approve');
+  bool get canViewPOS => hasPermission('pos.view');
+  bool get canCreateSalePOS => hasPermission('pos.create');
+  bool get canEditSalePOS => hasPermission('pos.edit');
+  bool get canCancelSalePOS => hasPermission('pos.cancel');
+  bool get canOpenPOSSession => hasPermission('pos.open_session');
+  bool get canClosePOSSession => hasPermission('pos.close_session');
+  bool get canViewPOSReports => hasPermission('pos.reports');
+
+  PermissionProvider({
+    required AuthService authService,
+    required PermissionService permissionService,
+    required RoleService roleService,
+  })  : _authService = authService,
+        _permissionService = permissionService,
+        _roleService = roleService;
+
+  Future<void> loadUserPermissions(String userId) async {
+    _currentUserId = userId;
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final userProfile = await _supabase
+          .from('user_profiles')
+          .select('role_id, role, company_id')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (userProfile == null) {
+        debugPrint('⚠️ User profile not found for userId: $userId');
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      _userRoleId = userProfile['role_id'] as String?;
+      _userRole = userProfile['role'] as String? ?? 'user';
+      _companyId = userProfile['company_id'] as String?;
+
+      debugPrint('👤 User role: $_userRole');
+      debugPrint('👤 User role ID: $_userRoleId');
+      debugPrint('🏢 Company ID: $_companyId');
+
+      if (_userRoleId == null || _userRoleId!.isEmpty) {
+        debugPrint('⚠️ No role assigned to user');
+        _userPermissions = [];
+        _isSuperAdmin = false;
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final rolePermissions = await _supabase
+          .from('role_permissions')
+          .select('permission_id')
+          .eq('role_id', _userRoleId!);
+
+      if (rolePermissions.isEmpty) {
+        debugPrint('⚠️ No permissions found for role: $_userRole');
+        _userPermissions = [];
+        _isSuperAdmin = false;
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final permissionIds = <String>[];
+      for (var rp in rolePermissions) {
+        if (rp is Map<String, dynamic>) {
+          final permId = rp['permission_id'];
+          if (permId is String) {
+            permissionIds.add(permId);
+          }
+        }
+      }
+
+      debugPrint('📋 Found ${permissionIds.length} permission IDs');
+
+      if (permissionIds.isEmpty) {
+        _userPermissions = [];
+        _isSuperAdmin = false;
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final permissionsData = await _supabase
+          .from('permissions')
+          .select('name')
+          .inFilter('id', permissionIds);
+
+      final permissions = <String>[];
+      for (var p in permissionsData) {
+        if (p is Map<String, dynamic>) {
+          final name = p['name'] as String?;
+          if (name != null && name.isNotEmpty) {
+            permissions.add(name);
+          }
+        }
+      }
+
+      _userPermissions = permissions;
+      
+      // ✅ تعيين _isSuperAdmin بناءً على الصلاحيات المحملة
+      _isSuperAdmin = _userPermissions.contains('system_owner');
+
+      debugPrint('✅ Loaded ${_userPermissions.length} permissions from database');
+      if (_userPermissions.isNotEmpty) {
+        debugPrint('📋 Sample permissions: ${_userPermissions.take(5).toList()}');
+      }
+      debugPrint('👑 Is Super Admin: $_isSuperAdmin');
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('❌ Error loading permissions: $e');
+      _isLoading = false;
+      _userPermissions = [];
+      _isSuperAdmin = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshPermissions() async {
+    if (_currentUserId != null) {
+      await _authService.refreshPermissions();
+      await loadUserPermissions(_currentUserId!);
+    }
+  }
+
+  void clear() {
+    _userPermissions = [];
+    _currentUserId = null;
+    _userRole = null;
+    _userRoleId = null;
+    _companyId = null;
+    _isSuperAdmin = false;
+    notifyListeners();
+  }
+}

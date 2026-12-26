@@ -1,0 +1,556 @@
+// lib/ai/adapters/purchase_adapter.dart
+
+import '../../services/purchase_service.dart';
+import '../../services/party_service.dart';
+import '../../services/product_service.dart';
+import '../../services/period_service.dart';
+import '../../models/purchase_model.dart';
+import '../../models/purchase_item_model.dart';
+import '../../models/party_model.dart';
+import '../../models/product_model.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+/// ربط الذكاء الاصطناعي بخدمة المشتريات
+class PurchaseAdapter {
+  final PurchaseService _purchaseService;
+  final PartyService _partyService;
+  final ProductService _productService;
+
+  PurchaseAdapter({
+    PurchaseService? purchaseService,
+    PartyService? partyService,
+    ProductService? productService,
+    PeriodService? periodService,
+  })  : _purchaseService = purchaseService ?? PurchaseService(),
+        _partyService = partyService ?? PartyService(),
+        _productService = productService ?? ProductService();
+
+  // ============================================================
+  // 📄 إنشاء فاتورة شراء
+  // ============================================================
+  Future<Map<String, dynamic>> createPurchase(
+      Map<String, dynamic> params) async {
+    try {
+      // ✅ التحقق من companyId
+      final companyId = params['companyId'] as String?;
+      if (companyId == null || companyId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_1992df'.tr(),
+        };
+      }
+
+      final branchId = params['branchId'] as String?;
+      if (branchId == null || branchId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_0d0168'.tr(),
+        };
+      }
+
+      final warehouseId = params['warehouseId'] as String?;
+      if (warehouseId == null || warehouseId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_e90fae'.tr(),
+        };
+      }
+
+      final userId = params['userId'] as String?;
+      if (userId == null || userId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_92ba21'.tr(),
+        };
+      }
+
+      final supplierQuery = params['supplier'] as String?;
+      if (supplierQuery == null || supplierQuery.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_800f0a'.tr(),
+        };
+      }
+
+      final itemsData = params['items'] as List?;
+      if (itemsData == null || itemsData.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_7a8178'.tr(),
+        };
+      }
+
+      final discountPercent = params['discountPercent'] as double? ?? 0;
+      final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
+      final currency = params['currency'] as String? ?? 'YER';
+      final dueDate = params['dueDate'] as DateTime?;
+      final periodId = params['periodId'] as String?;
+      final cashBoxId = params['cashBoxId'] as String?;
+      final notes = params['notes'] as String?;
+
+      // 1. البحث عن المورد أو إنشاؤه
+      final supplier = await _getOrCreateSupplier(companyId, supplierQuery);
+
+      // 2. تجهيز الأصناف
+      final items = <PurchaseItemModel>[];
+      for (final itemData in itemsData) {
+        final productQuery = itemData['product'] as String?;
+        if (productQuery == null || productQuery.isEmpty) {
+          return {
+            'success': false,
+            'message': 'tr_local_5884a2'.tr(),
+          };
+        }
+
+        final quantity = (itemData['quantity'] as num?)?.toDouble();
+        if (quantity == null || quantity <= 0) {
+          return {
+            'success': false,
+            'message': 'tr_local_966f6f'.tr(),
+          };
+        }
+
+        final unitPrice = (itemData['unitPrice'] as num?)?.toDouble();
+        if (unitPrice == null || unitPrice < 0) {
+          return {
+            'success': false,
+            'message': '❌ سعر الوحدة مطلوب للمنتج $productQuery',
+          };
+        }
+
+        final product = await _getProduct(companyId, productQuery);
+        if (product == null) {
+          return {
+            'success': false,
+            'message': '❌ المنتج غير موجود: $productQuery',
+          };
+        }
+
+        items.add(PurchaseItemModel(
+          purchaseId: '', // سيتم تعيينه لاحقاً
+          productId: product.id,
+          productName: product.name,
+          quantity: quantity,
+          unitPrice: unitPrice,
+          discountPercent: 0,
+          taxRate: 0,
+          total: quantity * unitPrice,
+          createdAt: DateTime.now(),
+        ));
+      }
+
+      // 3. إنشاء الفاتورة
+      final purchase = await _purchaseService.createPurchase(
+        partyId: supplier.id!,
+        branchId: branchId,
+        warehouseId: warehouseId,
+        date: DateTime.now(),
+        dueDate: dueDate,
+        items: items,
+        discountPercent: discountPercent,
+        taxRate: 0,
+        bonusPercent: 0,
+        bonusAmount: 0,
+        currency: currency,
+        exchangeRate: 1.0,
+        paymentMethod: paymentMethod,
+        paidAmount: 0,
+        paymentStatus: PurchaseModel.paymentUnpaid,
+        notes: notes,
+        companyId: companyId,
+        userId: userId,
+        periodId: periodId,
+        cashBoxId: cashBoxId,
+      );
+
+      if (purchase == null) {
+        return {
+          'success': false,
+          'message': 'tr_local_d36e11'.tr(),
+        };
+      }
+
+      // ✅ حساب netAmount = totalAmount - discountAmount
+      final netAmount = purchase.totalAmount - purchase.discountAmount;
+
+      return {
+        'success': true,
+        'message': 'tr_local_cc7070'.tr(),
+        'data': {
+          'purchaseId': purchase.id,
+          'purchaseNumber': purchase.purchaseNumber,
+          'totalAmount': purchase.totalAmount,
+          'netAmount': netAmount,
+          'taxAmount': purchase.taxAmount,
+          'discountAmount': purchase.discountAmount,
+          'currency': purchase.currency,
+          'paymentMethod': purchase.paymentMethod,
+          'paymentStatus': purchase.paymentStatus,
+          'supplierName': supplier.displayName,
+          'supplierCode': supplier.code,
+          'itemsCount': items.length,
+          'periodId': purchase.periodId,
+          'cashBoxId': purchase.cashBoxId,
+        },
+        'command': 'create_purchase',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': '❌ خطأ في إنشاء فاتورة الشراء: $e',
+      };
+    }
+  }
+
+  // ============================================================
+  // 📋 جلب فواتير الشراء
+  // ============================================================
+  Future<Map<String, dynamic>> getPurchases(Map<String, dynamic> params) async {
+    try {
+      // ✅ التحقق من companyId
+      final companyId = params['companyId'] as String?;
+      if (companyId == null || companyId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_1992df'.tr(),
+          'data': {'purchases': []},
+        };
+      }
+
+      final supplierQuery = params['supplier'] as String?;
+      final limit = params['limit'] as int? ?? 20;
+      final status = params['status'] as String?;
+      final fromDate = params['fromDate'] as DateTime?;
+      final toDate = params['toDate'] as DateTime?;
+      final periodId = params['periodId'] as String?;
+      final cashBoxId = params['cashBoxId'] as String?;
+
+      String? partyId;
+      if (supplierQuery != null && supplierQuery.isNotEmpty) {
+        final parties = await _partyService.searchParties(
+          companyId,
+          supplierQuery,
+          role: 'supplier',
+        );
+        if (parties.isNotEmpty) {
+          partyId = parties.first.id;
+        }
+      }
+
+      List<PurchaseModel> purchases;
+
+      if (fromDate != null && toDate != null) {
+        purchases = await _purchaseService.getPurchasesByDateRange(
+          companyId: companyId,
+          startDate: fromDate,
+          endDate: toDate,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        );
+      } else if (partyId != null) {
+        purchases = await _purchaseService.getPurchasesByParty(
+          companyId: companyId,
+          partyId: partyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        );
+      } else {
+        purchases = await _purchaseService.getPurchases(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        );
+      }
+
+      // تطبيق الفلتر حسب الحالة
+      if (status != null) {
+        purchases = purchases.where((p) => p.paymentStatus == status).toList();
+      }
+
+      // تطبيق الحد
+      if (purchases.length > limit) {
+        purchases = purchases.take(limit).toList();
+      }
+
+      // حساب الإجماليات
+      double totalAmount = 0;
+      double totalPaid = 0;
+      double totalRemaining = 0;
+      for (final p in purchases) {
+        totalAmount += p.totalAmount;
+        totalPaid += p.paidAmount;
+        totalRemaining += p.remainingAmount;
+      }
+
+      return {
+        'success': true,
+        'message': '✅ تم جلب ${purchases.length} فاتورة شراء',
+        'data': {
+          'count': purchases.length,
+          'totalAmount': totalAmount,
+          'totalPaid': totalPaid,
+          'totalRemaining': totalRemaining,
+          'purchases': purchases
+              .map((p) => {
+                    'id': p.id,
+                    'number': p.purchaseNumber,
+                    'date': p.date.toString(),
+                    'supplier': p.party?.displayName ?? 'not_specified'.tr(),
+                    'total': p.totalAmount,
+                    'net': p.totalAmount - p.discountAmount,
+                    'tax': p.taxAmount,
+                    'discount': p.discountAmount,
+                    'currency': p.currency,
+                    'paymentStatus': p.paymentStatus,
+                    'paymentMethod': p.paymentMethod,
+                    'paidAmount': p.paidAmount,
+                    'remainingAmount': p.remainingAmount,
+                    'dueDate': p.dueDate?.toString(),
+                    'periodId': p.periodId,
+                    'cashBoxId': p.cashBoxId,
+                  })
+              .toList(),
+        },
+        'command': 'get_purchases',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': '❌ خطأ في جلب فواتير الشراء: $e',
+        'data': {'purchases': []},
+      };
+    }
+  }
+
+  // ============================================================
+  // 📊 إحصائيات المشتريات
+  // ============================================================
+  Future<Map<String, dynamic>> getPurchaseStats(
+      Map<String, dynamic> params) async {
+    try {
+      // ✅ التحقق من companyId
+      final companyId = params['companyId'] as String?;
+      if (companyId == null || companyId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_1992df'.tr(),
+        };
+      }
+
+      final periodId = params['periodId'] as String?;
+      final cashBoxId = params['cashBoxId'] as String?;
+      final supplierQuery = params['supplier'] as String?;
+      final fromDate = params['fromDate'] as DateTime?;
+      final toDate = params['toDate'] as DateTime?;
+
+      List<PurchaseModel> purchases;
+
+      if (fromDate != null && toDate != null) {
+        purchases = await _purchaseService.getPurchasesByDateRange(
+          companyId: companyId,
+          startDate: fromDate,
+          endDate: toDate,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        );
+      } else {
+        purchases = await _purchaseService.getPurchases(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        );
+      }
+
+      // تصفية حسب المورد
+      if (supplierQuery != null && supplierQuery.isNotEmpty) {
+        final parties = await _partyService.searchParties(
+          companyId,
+          supplierQuery,
+          role: 'supplier',
+        );
+        if (parties.isNotEmpty) {
+          final partyId = parties.first.id;
+          purchases = purchases.where((p) => p.partyId == partyId).toList();
+        }
+      }
+
+      double totalPurchases = 0;
+      double totalPaid = 0;
+      double totalRemaining = 0;
+      double totalTax = 0;
+      int totalCount = 0;
+
+      for (final p in purchases) {
+        if (p.status == PurchaseModel.statusConfirmed ||
+            p.status == PurchaseModel.statusCompleted) {
+          totalPurchases += p.totalAmount;
+          totalPaid += p.paidAmount;
+          totalRemaining += p.remainingAmount;
+          totalTax += p.taxAmount;
+          totalCount++;
+        }
+      }
+
+      return {
+        'success': true,
+        'message': 'tr_local_1514d8'.tr(),
+        'data': {
+          'totalPurchases': purchases.length,
+          'confirmedPurchases': totalCount,
+          'totalAmount': totalPurchases,
+          'totalPaid': totalPaid,
+          'totalRemaining': totalRemaining,
+          'totalTax': totalTax,
+          'averagePurchase': totalCount > 0 ? totalPurchases / totalCount : 0,
+          'periodId': periodId,
+          'cashBoxId': cashBoxId,
+        },
+        'command': 'get_purchase_stats',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': '❌ خطأ في جلب إحصائيات المشتريات: $e',
+      };
+    }
+  }
+
+  // ============================================================
+  // 📄 جلب فاتورة شراء محددة
+  // ============================================================
+  Future<Map<String, dynamic>> getPurchaseById(
+      Map<String, dynamic> params) async {
+    try {
+      // ✅ التحقق من companyId
+      final companyId = params['companyId'] as String?;
+      if (companyId == null || companyId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_1992df'.tr(),
+        };
+      }
+
+      final purchaseId = params['purchaseId'] as String?;
+      if (purchaseId == null || purchaseId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'tr_local_1a28ae'.tr(),
+        };
+      }
+
+      final cashBoxId = params['cashBoxId'] as String?;
+
+      final purchase = await _purchaseService.getPurchaseWithDetails(
+        purchaseId,
+        cashBoxId: cashBoxId,
+      );
+
+      if (purchase == null) {
+        return {
+          'success': false,
+          'message': 'tr_local_a84cc7'.tr(),
+        };
+      }
+
+      // جلب تفاصيل الفاتورة
+      final items = await _purchaseService.getPurchaseItems(purchaseId);
+
+      return {
+        'success': true,
+        'message': 'tr_local_f4f4e2'.tr(),
+        'data': {
+          'id': purchase.id,
+          'number': purchase.purchaseNumber,
+          'date': purchase.date.toString(),
+          'supplier': purchase.party?.displayName ?? 'not_specified'.tr(),
+          'supplierId': purchase.partyId,
+          'subtotal': purchase.subtotal,
+          'discountPercent': purchase.discountPercent,
+          'discountAmount': purchase.discountAmount,
+          'taxRate': purchase.taxRate,
+          'taxAmount': purchase.taxAmount,
+          'totalAmount': purchase.totalAmount,
+          'netAmount': purchase.totalAmount - purchase.discountAmount,
+          'currency': purchase.currency,
+          'paymentMethod': purchase.paymentMethod,
+          'paymentStatus': purchase.paymentStatus,
+          'paidAmount': purchase.paidAmount,
+          'remainingAmount': purchase.remainingAmount,
+          'dueDate': purchase.dueDate?.toString(),
+          'periodId': purchase.periodId,
+          'cashBoxId': purchase.cashBoxId,
+          'items': items
+              .map((item) => ({
+                    'productId': item.productId,
+                    'productName': item.productName,
+                    'quantity': item.quantity,
+                    'unitPrice': item.unitPrice,
+                    'discountPercent': item.discountPercent,
+                    'discountAmount': item.discountAmount,
+                    'taxRate': item.taxRate,
+                    'taxAmount': item.taxAmount,
+                    'total': item.total,
+                  }))
+              .toList(),
+        },
+        'command': 'get_purchase_by_id',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': '❌ خطأ في جلب فاتورة الشراء: $e',
+      };
+    }
+  }
+
+  // ============================================================
+  // 🏭 دوال مساعدة
+  // ============================================================
+  Future<PartyModel> _getOrCreateSupplier(
+      String companyId, String query) async {
+    final parties = await _partyService.searchParties(
+      companyId,
+      query,
+      role: 'supplier',
+    );
+
+    if (parties.isNotEmpty) {
+      return parties.first;
+    }
+
+    // إنشاء مورد جديد
+    final code = await _generatePartyCode(companyId, 'supplier');
+    final party = PartyModel(
+      companyId: companyId,
+      partyType: 'supplier',
+      roles: ['supplier'],
+      code: code,
+      firstName: query,
+      fullName: query,
+      isActive: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    final created = await _partyService.createParty(party);
+    if (created != null) {
+      await _partyService.createSupplierAccount(created);
+      return created;
+    }
+
+    throw Exception('tr_local_6ffb06'.tr());
+  }
+
+  Future<ProductModel?> _getProduct(String companyId, String query) async {
+    final products = await _productService.searchProducts(companyId, query);
+    return products.isNotEmpty ? products.first : null;
+  }
+
+  Future<String> _generatePartyCode(String companyId, String role) async {
+    final prefix = role == 'customer' ? 'CUST' : 'SUPP';
+    final parties =
+        await _partyService.searchParties(companyId, '', role: role);
+    final count = parties.length + 1;
+    return '$prefix-${count.toString().padLeft(5, '0')}';
+  }
+}

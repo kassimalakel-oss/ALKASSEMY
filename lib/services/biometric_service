@@ -1,0 +1,80 @@
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+class BiometricService {
+  static final BiometricService _instance = BiometricService._internal();
+  static BiometricService get instance => _instance;
+
+  final LocalAuthentication _localAuth = LocalAuthentication();
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+
+  BiometricService._internal();
+
+  /// ✅ التحقق من توفر البصمة/الوجه
+  Future<bool> isBiometricAvailable() async {
+    try {
+      final isAvailable = await _localAuth.canCheckBiometrics;
+      final isDeviceSupported = await _localAuth.isDeviceSupported();
+      return isAvailable && isDeviceSupported;
+    } on PlatformException catch (e) {
+      print('خطأ في التحقق من البصمة: $e');
+      return false;
+    }
+  }
+
+  /// ✅ الحصول على أنواع البصمة المتاحة
+  Future<List<BiometricType>> getAvailableBiometrics() async {
+    try {
+      return await _localAuth.getAvailableBiometrics();
+    } on PlatformException catch (e) {
+      print('خطأ في جلب أنواع البصمة: $e');
+      return [];
+    }
+  }
+
+  /// ✅ المصادقة باستخدام البصمة/الوجه
+  Future<bool> authenticate({
+    required String reason,
+    bool stickyAuth = true,
+    bool biometricOnly = true,
+  }) async {
+    try {
+      return await _localAuth.authenticate(
+        localizedReason: reason,
+        options: AuthenticationOptions(
+          stickyAuth: stickyAuth,
+          biometricOnly: biometricOnly,
+        ),
+      );
+    } on PlatformException catch (e) {
+      print('خطأ في المصادقة: $e');
+      return false;
+    }
+  }
+
+  /// ✅ تفعيل الدخول البيومتري للمستخدم
+  Future<bool> enableBiometricForUser(String userId) async {
+    final isAuthenticated = await authenticate(
+      reason: 'قم بتأكيد هويتك لتفعيل الدخول السريع',
+    );
+
+    if (isAuthenticated) {
+      await _secureStorage.write(
+          key: 'biometric_user_$userId', value: 'enabled');
+      return true;
+    }
+    return false;
+  }
+
+  /// ✅ تعطيل الدخول البيومتري
+  Future<void> disableBiometricForUser(String userId) async {
+    await _secureStorage.delete(key: 'biometric_user_$userId');
+  }
+
+  /// ✅ التحقق من تفعيل البصمة للمستخدم
+  Future<bool> isBiometricEnabledForUser(String userId) async {
+    final value = await _secureStorage.read(key: 'biometric_user_$userId');
+    return value == 'enabled';
+  }
+}

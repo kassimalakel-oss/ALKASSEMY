@@ -1,0 +1,550 @@
+// lib/ai/engine/command_engine.dart
+
+import 'dart:convert';
+import 'dart:async';
+
+import '../models/ai_capability.dart';
+import '../models/ai_parameter.dart';
+import '../models/ai_response.dart';
+import '../registry/command_registry.dart';
+
+// استيراد جميع الـ Adapters القديمة
+import '../adapters/party_adapter.dart';
+import '../adapters/product_adapter.dart';
+import '../adapters/sales_adapter.dart';
+import '../adapters/purchase_adapter.dart';
+import '../adapters/sales_return_adapter.dart';
+import '../adapters/purchase_return_adapter.dart';
+import '../adapters/voucher_adapter.dart';
+import '../adapters/payment_adapter.dart';
+import '../adapters/pos_adapter.dart';
+import '../adapters/accounting_adapter.dart';
+
+// ============================================================
+// 🆕 استيرادات الـ Adapters الجديدة
+// ============================================================
+import '../adapters/warehouse_adapter.dart';
+import '../adapters/inventory_report_adapter.dart';
+import '../adapters/stock_alert_adapter.dart';
+import '../adapters/financial_report_adapter.dart';
+import '../adapters/sales_report_adapter.dart';
+import '../adapters/purchase_report_adapter.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+/// محرك تنفيذ الأوامر
+class CommandEngine {
+  final CommandRegistry _registry;
+
+  // خريطة الـ Adapters
+  late final Map<String, dynamic> _adapters;
+
+  // سجل التنفيذ (للتتبع)
+  final List<Map<String, dynamic>> _executionLog = [];
+
+  // الحد الأقصى لسجل التنفيذ
+  static const int maxLogSize = 100;
+
+  CommandEngine({required CommandRegistry registry}) : _registry = registry {
+    _initializeAdapters();
+  }
+
+  // ============================================================
+  // 🔧 تهيئة الـ Adapters
+  // ============================================================
+
+  void _initializeAdapters() {
+    _adapters = {
+      // 📦 Adapters القديمة
+      'PartyAdapter': PartyAdapter(),
+      'ProductAdapter': ProductAdapter(),
+      'SalesAdapter': SalesAdapter(),
+      'PurchaseAdapter': PurchaseAdapter(),
+      'SalesReturnAdapter': SalesReturnAdapter(),
+      'PurchaseReturnAdapter': PurchaseReturnAdapter(),
+      'VoucherAdapter': VoucherAdapter(),
+      'PaymentAdapter': PaymentAdapter(),
+      'PosAdapter': PosAdapter(),
+      'AccountingAdapter': AccountingAdapter(),
+
+      // ============================================================
+      // 🆕 Adapters الجديدة
+      // ============================================================
+
+      // 🏚️ المخازن
+      'WarehouseAdapter': WarehouseAdapter(),
+
+      // 📊 تقارير المخزون
+      'InventoryReportAdapter': InventoryReportAdapter(),
+
+      // 🔔 تنبيهات المخزون
+      'StockAlertAdapter': StockAlertAdapter(),
+
+      // 📈 التقارير المالية
+      'FinancialReportAdapter': FinancialReportAdapter(),
+
+      // 📊 تقارير المبيعات
+      'SalesReportAdapter': SalesReportAdapter(),
+
+      // 📊 تقارير المشتريات
+      'PurchaseReportAdapter': PurchaseReportAdapter(),
+    };
+  }
+
+  // ============================================================
+  // 🚀 تنفيذ أمر واحد
+  // ============================================================
+
+  /// تنفيذ أمر من JSON
+  Future<AIResponse> executeCommand(Map<String, dynamic> command) async {
+    final stopwatch = Stopwatch()..start();
+
+    try {
+      // 1. استخراج اسم الأمر
+      final commandName = command['command'] as String?;
+      if (commandName == null || commandName.isEmpty) {
+        return AIResponse.error('tr_local_09b1d0'.tr());
+      }
+
+      // 2. البحث عن القدرة
+      final capability = _registry.find(commandName);
+      if (capability == null) {
+        return AIResponse.error('الأمر غير معروف: $commandName');
+      }
+
+      // 3. استخراج المعاملات
+      final params = command['parameters'] as Map<String, dynamic>? ?? {};
+
+      // ✅ إضافة companyId إذا كان موجوداً في الأمر
+      if (command.containsKey('companyId') && command['companyId'] != null) {
+        params['companyId'] = command['companyId'];
+      }
+
+      // 4. التحقق من المعاملات المطلوبة
+      final validationError = _validateParameters(capability, params);
+      if (validationError != null) {
+        return AIResponse.error(validationError, command: commandName);
+      }
+
+      // 5. التحقق من الموافقة المسبقة (إذا كان الأمر يتطلب موافقة)
+      if (capability.requiresApproval && command['confirmed'] != true) {
+        return AIResponse.confirmation(
+          message: 'tr_local_3e923a'.tr(),
+          command: commandName,
+          parameters: params,
+          confirmationMessage: 'tr_local_84423c'.tr(),
+        );
+      }
+
+      // 6. العثور على الـ Adapter المناسب
+      final adapter = _adapters[capability.adapter];
+      if (adapter == null) {
+        return AIResponse.error(
+          'الـ Adapter غير موجود: ${capability.adapter}',
+          command: commandName,
+        );
+      }
+
+      // 7. تنفيذ الأمر
+      final method = adapter[capability.method] as Function;
+
+      // ✅ تنفيذ الدالة مع أو بدون معاملات
+      dynamic result;
+      try {
+        // ✅ محاولة تنفيذ الدالة مع params
+        result = await method(params);
+      } on ArgumentError {
+        // ✅ إذا فشلت، جرب تنفيذها بدون params
+        result = await method();
+      } catch (e) {
+        // ✅ إذا كان خطأ آخر، أعده
+        rethrow;
+      }
+
+      // 8. تسجيل التنفيذ
+      _logExecution(commandName, params, result, stopwatch.elapsedMilliseconds);
+
+      // 9. إرجاع النتيجة
+      if (result is AIResponse) {
+        return result;
+      }
+
+      // إذا كانت النتيجة Map، نحولها إلى AIResponse
+      if (result is Map<String, dynamic>) {
+        return AIResponse.fromJson(result);
+      }
+
+      // إذا كانت النتيجة String
+      if (result is String) {
+        return AIResponse.success(
+          message: result,
+          command: commandName,
+          parameters: params,
+          executionTimeMs: stopwatch.elapsedMilliseconds,
+        );
+      }
+
+      // أي نوع آخر
+      return AIResponse.success(
+        message: 'tr_local_b65586'.tr(),
+        data: {'result': result},
+        command: commandName,
+        parameters: params,
+        executionTimeMs: stopwatch.elapsedMilliseconds,
+      );
+    } catch (e) {
+      return AIResponse.error(
+        'خطأ في التنفيذ: $e',
+        command: command['command'] as String?,
+      );
+    }
+  }
+
+  // ============================================================
+  // 🔍 تنفيذ أمر من نص (للاستخدام المباشر)
+  // ============================================================
+
+  /// تنفيذ أمر من JSON String
+  Future<AIResponse> executeCommandString(String commandJson) async {
+    try {
+      final command = jsonDecode(commandJson) as Map<String, dynamic>;
+      return await executeCommand(command);
+    } catch (e) {
+      return AIResponse.error('خطأ في تحليل الأمر: $e');
+    }
+  }
+
+  // ============================================================
+  // 📋 تنفيذ أوامر متعددة (دفعة واحدة)
+  // ============================================================
+
+  /// تنفيذ مجموعة أوامر
+  Future<List<AIResponse>> executeBatch(
+      List<Map<String, dynamic>> commands) async {
+    final results = <AIResponse>[];
+
+    for (final command in commands) {
+      final result = await executeCommand(command);
+      results.add(result);
+
+      // إذا فشل أمر، نوقف التنفيذ (يمكن تعديل هذا السلوك)
+      if (!result.success && !result.requiresConfirmation) {
+        break;
+      }
+    }
+
+    return results;
+  }
+
+  // ============================================================
+  // 🔧 التحقق من المعاملات
+  // ============================================================
+
+  String? _validateParameters(
+      AICapability capability, Map<String, dynamic> params) {
+    // التحقق من المعاملات المطلوبة
+    for (final param in capability.requiredParameters) {
+      if (!params.containsKey(param.name) || params[param.name] == null) {
+        return 'المعطى "${param.name}" مطلوب (${param.description})';
+      }
+
+      // التحقق من نوع المعامل (إذا كان له نوع محدد)
+      final value = params[param.name];
+      final validationError = _validateParameterType(param, value);
+      if (validationError != null) {
+        return validationError;
+      }
+    }
+
+    // التحقق من القيم المسموح بها (enumValues)
+    for (final param in capability.parameters) {
+      if (params.containsKey(param.name) && param.enumValues != null) {
+        final value = params[param.name];
+        if (value is String && !param.enumValues!.contains(value)) {
+          return 'القيمة "$value" ${'tr_local_e46c2c'.tr()} "${param.name}". القيم المسموحة: ${param.enumValues!.join(', ')}';
+        }
+      }
+    }
+
+    return null;
+  }
+
+  String? _validateParameterType(AIParameter param, dynamic value) {
+    switch (param.type) {
+      case ParameterType.string:
+        if (value is! String) {
+          return 'المعطى "${param.name}" يجب أن يكون نصاً';
+        }
+        break;
+
+      case ParameterType.number:
+        if (value is! num) {
+          return 'المعطى "${param.name}" يجب أن يكون رقماً';
+        }
+        break;
+
+      case ParameterType.boolean:
+        if (value is! bool) {
+          return 'المعطى "${param.name}" يجب أن يكون صح/خطأ (true/false)';
+        }
+        break;
+
+      case ParameterType.array:
+        if (value is! List) {
+          return 'المعطى "${param.name}" يجب أن يكون قائمة';
+        }
+        break;
+
+      case ParameterType.object:
+        if (value is! Map) {
+          return 'المعطى "${param.name}" يجب أن يكون كائناً';
+        }
+        break;
+
+      case ParameterType.date:
+        if (value is! String || !_isValidDate(value)) {
+          return 'المعطى "${param.name}" يجب أن يكون تاريخاً (YYYY-MM-DD)';
+        }
+        break;
+
+      case ParameterType.datetime:
+        if (value is! String || !_isValidDateTime(value)) {
+          return 'المعطى "${param.name}" يجب أن يكون تاريخاً ووقتاً (YYYY-MM-DDTHH:mm:ss)';
+        }
+        break;
+
+      case ParameterType.time:
+        if (value is! String || !_isValidTime(value)) {
+          return 'المعطى "${param.name}" يجب أن يكون وقتاً (HH:mm:ss)';
+        }
+        break;
+    }
+
+    return null;
+  }
+
+  // ============================================================
+  // 📝 دوال مساعدة للتحقق من التواريخ والأوقات
+  // ============================================================
+
+  bool _isValidDate(String date) {
+    try {
+      DateTime.parse(date);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isValidDateTime(String dateTime) {
+    try {
+      DateTime.parse(dateTime);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isValidTime(String time) {
+    try {
+      final parts = time.split(':');
+      if (parts.length != 3) return false;
+      final hour = int.parse(parts[0]);
+      final minute = int.parse(parts[1]);
+      final second = int.parse(parts[2]);
+      return hour >= 0 &&
+          hour < 24 &&
+          minute >= 0 &&
+          minute < 60 &&
+          second >= 0 &&
+          second < 60;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ============================================================
+  // 📊 سجل التنفيذ
+  // ============================================================
+
+  void _logExecution(
+    String command,
+    Map<String, dynamic> params,
+    dynamic result,
+    int durationMs,
+  ) {
+    _executionLog.add({
+      'timestamp': DateTime.now().toIso8601String(),
+      'command': command,
+      'parameters': params,
+      'success': result is AIResponse ? result.success : true,
+      'durationMs': durationMs,
+    });
+
+    // الحفاظ على حجم السجل
+    if (_executionLog.length > maxLogSize) {
+      _executionLog.removeAt(0);
+    }
+  }
+
+  /// الحصول على سجل التنفيذ
+  List<Map<String, dynamic>> getExecutionLog({int? limit}) {
+    final log = List<Map<String, dynamic>>.from(_executionLog.reversed);
+    if (limit != null && limit > 0) {
+      return log.take(limit).toList();
+    }
+    return log;
+  }
+
+  /// مسح سجل التنفيذ
+  void clearExecutionLog() {
+    _executionLog.clear();
+  }
+
+  // ============================================================
+  // 📊 إحصائيات التنفيذ
+  // ============================================================
+
+  Map<String, dynamic> getExecutionStats() {
+    if (_executionLog.isEmpty) {
+      return {
+        'totalExecutions': 0,
+        'successCount': 0,
+        'failureCount': 0,
+        'averageDurationMs': 0,
+      };
+    }
+
+    final total = _executionLog.length;
+    final successCount =
+        _executionLog.where((e) => e['success'] == true).length;
+    final failureCount = total - successCount;
+    final totalDuration = _executionLog.fold<int>(
+      0,
+      (sum, e) => sum + (e['durationMs'] as int),
+    );
+
+    // الأوامر الأكثر تنفيذاً
+    final commandCounts = <String, int>{};
+    for (final entry in _executionLog) {
+      final cmd = entry['command'] as String;
+      commandCounts[cmd] = (commandCounts[cmd] ?? 0) + 1;
+    }
+
+    final sortedCommands = commandCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return {
+      'totalExecutions': total,
+      'successCount': successCount,
+      'failureCount': failureCount,
+      'successRate':
+          total > 0 ? (successCount / total * 100).toStringAsFixed(1) : '0',
+      'averageDurationMs':
+          total > 0 ? (totalDuration / total).toStringAsFixed(0) : '0',
+      'mostUsedCommands': sortedCommands.take(5).toList(),
+    };
+  }
+
+  // ============================================================
+  // 🧪 أوامر مساعدة
+  // ============================================================
+
+  /// الحصول على معلومات عن أمر معين
+  Map<String, dynamic> getCommandInfo(String commandName) {
+    final capability = _registry.find(commandName);
+    if (capability == null) {
+      return {'exists': false, 'message': 'tr_local_f623a5'.tr()};
+    }
+
+    return {
+      'exists': true,
+      'command': capability.command,
+      'description': capability.description,
+      'category': capability.category,
+      'parameters': capability.parameters.map((p) => p.toJson()).toList(),
+      'requiresApproval': capability.requiresApproval,
+      'adapter': capability.adapter,
+      'method': capability.method,
+      'examples': capability.examples,
+    };
+  }
+
+  /// الحصول على قائمة الأوامر المتاحة
+  List<String> getAvailableCommands() {
+    return _registry.allCommandNames;
+  }
+
+  /// التحقق من صحة أمر (بدون تنفيذ)
+  AIResponse? validateCommand(Map<String, dynamic> command) {
+    try {
+      final commandName = command['command'] as String?;
+      if (commandName == null || commandName.isEmpty) {
+        return AIResponse.error('tr_local_09b1d0'.tr());
+      }
+
+      final capability = _registry.find(commandName);
+      if (capability == null) {
+        return AIResponse.error('الأمر غير معروف: $commandName');
+      }
+
+      final params = command['parameters'] as Map<String, dynamic>? ?? {};
+      final validationError = _validateParameters(capability, params);
+      if (validationError != null) {
+        return AIResponse.error(validationError, command: commandName);
+      }
+
+      return AIResponse.success(
+        message: 'tr_local_cd3ea0'.tr(),
+        command: commandName,
+        parameters: params,
+      );
+    } catch (e) {
+      return AIResponse.error('خطأ في التحقق: $e');
+    }
+  }
+
+  // ============================================================
+  // 🔧 دوال مساعدة لإعادة المحاولة
+  // ============================================================
+
+  /// تنفيذ أمر مع إعادة المحاولة عند الفشل
+  Future<AIResponse> executeWithRetry(
+    Map<String, dynamic> command, {
+    int maxRetries = 3,
+    Duration delay = const Duration(seconds: 1),
+  }) async {
+    int attempts = 0;
+    AIResponse? lastResponse;
+
+    while (attempts < maxRetries) {
+      attempts++;
+      final response = await executeCommand(command);
+
+      if (response.success || response.requiresConfirmation) {
+        return response;
+      }
+
+      lastResponse = response;
+
+      if (attempts < maxRetries) {
+        await Future.delayed(delay * attempts);
+      }
+    }
+
+    return lastResponse ??
+        AIResponse.error('فشل التنفيذ بعد $maxRetries محاولات');
+  }
+
+  // ============================================================
+  // 🗑️ التخلص من الموارد
+  // ============================================================
+
+  void dispose() {
+    _executionLog.clear();
+  }
+
+  @override
+  String toString() {
+    return 'CommandEngine(commands: ${_registry.totalCommands}, logSize: ${_executionLog.length})';
+  }
+}

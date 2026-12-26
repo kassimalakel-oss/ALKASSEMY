@@ -1,0 +1,502 @@
+// lib/ai/interface/ai_interface.dart
+
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import '../../ai/models/ai_response.dart';
+import 'generative_model.dart';
+import '../registry/command_registry.dart';
+import '../engine/command_engine.dart';
+import '../router/ai_router.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+/// واجهة الذكاء الاصطناعي - تربط بين النموذج اللغوي ونظام الأوامر
+class AIInterface {
+  final CommandRegistry _registry;
+  final CommandEngine _engine;
+  final AIRouter _router;
+
+  String _companyId;
+  String? _branchId;
+  String? _userId;
+
+  final Map<String, List<GMChatContent>> _chatHistoryMap = {};
+
+  static const int maxHistorySize = 50;
+
+  final double temperature;
+  final double topP;
+  final int maxOutputTokens;
+
+  // ============================================================
+  // ✅ المُنشئ
+  // ============================================================
+  AIInterface({
+    required CommandRegistry registry,
+    required CommandEngine engine,
+    required String apiKey,
+    required String companyId,
+    String? branchId,
+    String? userId,
+    this.temperature = 0.1,
+    this.topP = 0.95,
+    this.maxOutputTokens = 2048,
+  })  : _registry = registry,
+        _engine = engine,
+        _companyId = companyId,
+        _branchId = branchId,
+        _userId = userId,
+        _router = AIRouter(apiKey: apiKey);
+
+  // ============================================================
+  // ✅ Getters
+  // ============================================================
+  String get companyId => _companyId;
+  String? get branchId => _branchId;
+  String? get userId => _userId;
+
+  // ============================================================
+  // ✅ تحديث السياق
+  // ============================================================
+  void updateContext({
+    String? companyId,
+    String? branchId,
+    String? userId,
+  }) {
+    if (companyId != null && companyId.isNotEmpty) {
+      _companyId = companyId;
+    }
+    if (branchId != null) {
+      _branchId = branchId;
+    }
+    if (userId != null) {
+      _userId = userId;
+    }
+  }
+
+  // ============================================================
+  // 📋 الحصول على سجل المحادثة
+  // ============================================================
+  List<GMChatContent> get _chatHistory {
+    return _chatHistoryMap[_companyId] ?? [];
+  }
+
+  List<GMChatContent> getChatHistoryForCompany(String companyId) {
+    return _chatHistoryMap[companyId] ?? [];
+  }
+
+  // ============================================================
+  // 💬 المحادثة الأساسية
+  // ============================================================
+  Future<String> chat(
+    String userMessage, {
+    String? companyId,
+    String? branchId,
+    String? userId,
+    Map<String, dynamic>? additionalContext,
+  }) async {
+    try {
+      final effectiveCompanyId = companyId ?? _companyId;
+      final effectiveBranchId = branchId ?? _branchId;
+      final effectiveUserId = userId ?? _userId;
+
+      final context = <String, dynamic>{
+        'companyId': effectiveCompanyId,
+        if (effectiveBranchId != null) 'branchId': effectiveBranchId,
+        if (effectiveUserId != null) 'userId': effectiveUserId,
+        if (additionalContext != null) ...additionalContext,
+      };
+
+      return await _chatWithContextInternal(userMessage, context);
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ AIInterface.chat error: $e');
+      }
+      return '❌ عذراً، حدث خطأ: $e';
+    }
+  }
+
+  Future<String> _chatWithContextInternal(
+    String userMessage,
+    Map<String, dynamic> context,
+  ) async {
+    final contextText = _buildContextText(context);
+    final fullMessage = contextText.isNotEmpty
+        ? 'السياق: $contextText\n\nالمستخدم: $userMessage'
+        : userMessage;
+
+    final aiResponse = await _router.route(fullMessage);
+    _addToHistory(userMessage, aiResponse, context);
+
+    final executionResult = await _tryExecuteCommand(aiResponse, context);
+    if (executionResult != null) {
+      return executionResult;
+    }
+
+    return aiResponse;
+  }
+
+  // ============================================================
+  // 💬 المحادثة مع سياق محدد
+  // ============================================================
+  Future<String> chatWithContext({
+    required String userMessage,
+    Map<String, dynamic>? context,
+    bool executeCommands = true,
+  }) async {
+    try {
+      final fullContext = <String, dynamic>{
+        'companyId': _companyId,
+        if (_branchId != null) 'branchId': _branchId,
+        if (_userId != null) 'userId': _userId,
+        if (context != null) ...context,
+      };
+
+      return await _chatWithContextInternal(userMessage, fullContext);
+    } catch (e) {
+      return '❌ عذراً، حدث خطأ: $e';
+    }
+  }
+
+  // ============================================================
+  // 💬 إرسال مع فئة محددة
+  // ============================================================
+  Future<String> chatWithCategory({
+    required String userMessage,
+    required String category,
+    String? companyId,
+    String? branchId,
+    String? userId,
+  }) async {
+    try {
+      final effectiveCompanyId = companyId ?? _companyId;
+      final effectiveBranchId = branchId ?? _branchId;
+      final effectiveUserId = userId ?? _userId;
+
+      final context = <String, dynamic>{
+        'companyId': effectiveCompanyId,
+        if (effectiveBranchId != null) 'branchId': effectiveBranchId,
+        if (effectiveUserId != null) 'userId': effectiveUserId,
+      };
+
+      final aiResponse = await _router.routeWithCategory(userMessage, category);
+      _addToHistory(userMessage, aiResponse, context);
+
+      final executionResult = await _tryExecuteCommand(aiResponse, context);
+      if (executionResult != null) {
+        return executionResult;
+      }
+
+      return aiResponse;
+    } catch (e) {
+      return '❌ عذراً، حدث خطأ: $e';
+    }
+  }
+
+  // ============================================================
+  // 🔧 تنفيذ الأوامر
+  // ============================================================
+  Future<String?> _tryExecuteCommand(
+    String aiResponse,
+    Map<String, dynamic> context,
+  ) async {
+    try {
+      final jsonResponse = jsonDecode(aiResponse) as Map<String, dynamic>;
+
+      // ✅ التعامل مع طلب معلومات إضافية
+      if (jsonResponse['action'] == 'prompt_for_missing_info') {
+        final message = jsonResponse['message'] as String? ??
+            jsonResponse['prompt'] as String? ??
+            'tr_local_9bbeb2'.tr();
+        return 'ℹ️ $message';
+      }
+
+      if (jsonResponse['command'] != null &&
+          jsonResponse['command'] != 'unknown') {
+        final params =
+            jsonResponse['parameters'] as Map<String, dynamic>? ?? {};
+        params['companyId'] = context['companyId'] ?? _companyId;
+        if (context.containsKey('branchId')) {
+          params['branchId'] = context['branchId'];
+        }
+        if (context.containsKey('userId')) {
+          params['userId'] = context['userId'];
+        }
+
+        final result = await _engine.executeCommand({
+          'command': jsonResponse['command'],
+          'parameters': params,
+          'confirmed': jsonResponse['confirmed'] ?? false,
+        });
+
+        if (result.requiresConfirmation) {
+          return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
+        }
+
+        // ✅ استخدام التنسيق الجميل
+        return _formatExecutionResult(result);
+      }
+
+      if (jsonResponse['command'] == 'unknown') {
+        return jsonResponse['message'] as String? ?? 'لم أفهم الطلب';
+      }
+
+      return null;
+    } on FormatException {
+      return null;
+    } catch (e) {
+      if (kDebugMode) {
+        print('⚠️ Error executing command: $e');
+      }
+      return null;
+    }
+  }
+
+  // ============================================================
+  // ✅ تنسيق النتيجة للعرض بشكل جميل
+  // ============================================================
+  String _formatExecutionResult(AIResponse result) {
+    if (!result.success) {
+      return '❌ ${result.message}';
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln('✅ ${result.message}');
+
+    if (result.data != null && result.data!.isNotEmpty) {
+      buffer.writeln();
+      result.data!.forEach((key, value) {
+        if (value is List && value.isNotEmpty) {
+          buffer.writeln('📌 $key:');
+          for (final item in value) {
+            if (item is Map) {
+              // عرض حقول مهمة من الـ Map
+              final name = item['name'] ??
+                  item['fullName'] ??
+                  item['displayName'] ??
+                  item['id'] ??
+                  'tr_local_fbfdf0'.tr();
+              buffer.writeln('  • $name');
+            } else {
+              buffer.writeln('  • $item');
+            }
+          }
+        } else if (value is Map && value.isNotEmpty) {
+          buffer.writeln('📌 $key:');
+          value.forEach((subKey, subValue) {
+            buffer.writeln('  • $subKey: $subValue');
+          });
+        } else {
+          buffer.writeln('📌 $key: $value');
+        }
+      });
+    }
+
+    if (result.executionTimeMs != null) {
+      buffer.writeln();
+      buffer.writeln('⏱️ ${result.executionTimeMs}ms');
+    }
+
+    return buffer.toString();
+  }
+
+  // ============================================================
+  // ✅ تأكيد الأمر
+  // ============================================================
+  Future<String> confirmCommand(String userMessage) async {
+    try {
+      final lastCommand = _getLastUnconfirmedCommand();
+      if (lastCommand == null) {
+        return 'tr_local_30cf9f'.tr();
+      }
+
+      lastCommand['parameters']['companyId'] = _companyId;
+      if (_branchId != null) {
+        lastCommand['parameters']['branchId'] = _branchId;
+      }
+      if (_userId != null) {
+        lastCommand['parameters']['userId'] = _userId;
+      }
+      lastCommand['confirmed'] = true;
+
+      final result = await _engine.executeCommand(lastCommand);
+      return _formatExecutionResult(result);
+    } catch (e) {
+      return '❌ خطأ في تأكيد الأمر: $e';
+    }
+  }
+
+  // ============================================================
+  // ✅ دالة مساعدة للحصول على آخر أمر غير مؤكد
+  // ============================================================
+  Map<String, dynamic>? _getLastUnconfirmedCommand() {
+    final history = _chatHistory;
+
+    // نبحث في آخر 10 رسائل
+    final startIndex = history.length > 10 ? history.length - 10 : 0;
+
+    for (int i = history.length - 1; i >= startIndex; i--) {
+      final content = history[i];
+
+      if (content.role == 'user' && content.parts.isNotEmpty) {
+        try {
+          final text = content.parts.first.text;
+          if (text != null && text.contains('{') && text.contains('}')) {
+            final jsonMatch = RegExp(r'\{[^{}]*\}').firstMatch(text);
+            if (jsonMatch != null) {
+              final json =
+                  jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
+
+              if (json['command'] != null &&
+                  json['command'] != 'unknown' &&
+                  json['requiresApproval'] == true) {
+                return {
+                  'command': json['command'],
+                  'parameters':
+                      json['parameters'] as Map<String, dynamic>? ?? {},
+                  'confirmed': false,
+                };
+              }
+            }
+          }
+        } catch (_) {
+          // تجاهل
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // ============================================================
+  // 📝 إدارة المحادثة
+  // ============================================================
+  void _addToHistory(
+    String userMessage,
+    String aiResponse,
+    Map<String, dynamic> context,
+  ) {
+    final companyId = context['companyId'] as String? ?? _companyId;
+    final history = _chatHistoryMap[companyId] ?? [];
+
+    history.add(GMChatContent.text('المستخدم: $userMessage', role: 'user'));
+    history.add(GMChatContent.text('الذكاء: $aiResponse', role: 'model'));
+
+    while (history.length > maxHistorySize) {
+      history.removeAt(0);
+    }
+
+    _chatHistoryMap[companyId] = history;
+  }
+
+  void clearHistory() {
+    _chatHistoryMap.remove(_companyId);
+    _engine.clearExecutionLog();
+  }
+
+  void clearHistoryForCompany(String companyId) {
+    _chatHistoryMap.remove(companyId);
+  }
+
+  // ============================================================
+  // 📊 الحصول على السجل
+  // ============================================================
+  List<Map<String, dynamic>> getHistory() {
+    final history = _chatHistory;
+    return history.map((content) {
+      final text = content.parts.isNotEmpty ? content.parts.first.text : '';
+      return {
+        'role': content.role ?? 'unknown',
+        'text': text ?? '',
+      };
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> getHistoryForCompany(String companyId) {
+    final history = _chatHistoryMap[companyId] ?? [];
+    return history.map((content) {
+      final text = content.parts.isNotEmpty ? content.parts.first.text : '';
+      return {
+        'role': content.role ?? 'unknown',
+        'text': text ?? '',
+      };
+    }).toList();
+  }
+
+  // ============================================================
+  // 🏗️ دوال مساعدة
+  // ============================================================
+  String _buildContextText(Map<String, dynamic> context) {
+    if (context.isEmpty) return '';
+
+    final parts = <String>[];
+    context.forEach((key, value) {
+      parts.add('$key: $value');
+    });
+    return parts.join('، ');
+  }
+
+  Map<String, dynamic> getStatus() {
+    return {
+      'companyId': _companyId,
+      'branchId': _branchId,
+      'userId': _userId,
+      'model': 'gemini-3.5-flash',
+      'temperature': temperature,
+      'topP': topP,
+      'maxOutputTokens': maxOutputTokens,
+      'historySize': _chatHistory.length,
+      'maxHistorySize': maxHistorySize,
+      'commandsCount': _registry.totalCommands,
+      'executionLogSize': _engine.getExecutionLog().length,
+      'availableCommands': _registry.allCommandNames,
+    };
+  }
+
+  // ============================================================
+  // 🔧 دوال متقدمة
+  // ============================================================
+  Future<List<String>> chatBatch(List<String> messages) async {
+    final results = <String>[];
+    for (final message in messages) {
+      final result = await chat(message);
+      results.add(result);
+    }
+    return results;
+  }
+
+  Future<String> chatWithRetry(
+    String userMessage, {
+    int maxRetries = 2,
+  }) async {
+    int attempts = 0;
+    String? lastError;
+
+    while (attempts < maxRetries) {
+      try {
+        attempts++;
+        return await chat(userMessage);
+      } catch (e) {
+        lastError = e.toString();
+        if (attempts < maxRetries) {
+          await Future.delayed(Duration(seconds: attempts));
+        }
+      }
+    }
+
+    return '❌ فشل إرسال الرسالة بعد $maxRetries محاولات: $lastError';
+  }
+
+  // ============================================================
+  // 🗑️ التخلص من الموارد
+  // ============================================================
+  void dispose() {
+    _chatHistoryMap.clear();
+    _engine.dispose();
+  }
+
+  @override
+  String toString() {
+    return 'AIInterface(model: gemini-3.5-flash, companyId: $_companyId, branchId: $_branchId, historySize: ${_chatHistory.length}, commands: ${_registry.totalCommands})';
+  }
+}

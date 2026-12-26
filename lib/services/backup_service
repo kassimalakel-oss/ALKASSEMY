@@ -1,0 +1,351 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import '../models/backup_model.dart';
+import '../models/user_model.dart';
+import '../models/company_model.dart';
+import '../models/product_model.dart';
+import '../models/customer_model.dart';
+import '../models/supplier_model.dart';
+import '../models/warehouse_model.dart';
+import '../models/sales_invoice_model.dart';
+import '../models/purchase_invoice_model.dart';
+import '../utils/constants.dart';
+import 'cloud_storage_service.dart';
+import 'hive_service.dart';
+import 'auth_service.dart';
+
+class BackupService {
+  static final BackupService _instance = BackupService._internal();
+  static BackupService get instance => _instance;
+
+  late Box _backupBox;
+  bool _isInitialized = false;
+
+  BackupService._internal();
+
+  Future<void> init() async {
+    if (_isInitialized) return;
+    _backupBox = await Hive.openBox(AppConstants.boxBackups);
+    _isInitialized = true;
+  }
+
+  // ✅ إنشاء نسخة احتياطية
+  Future<Backup?> createBackup({
+    required String backupName,
+    String? cloudProvider,
+    bool isAuto = false,
+  }) async {
+    try {
+      final backup = Backup(
+        backupName: backupName,
+        backupDate: DateTime.now(),
+        fileSize: 0,
+        filePath: '',
+        cloudProvider: cloudProvider,
+        backupType: 'full',
+        status: 'in_progress',
+        createdBy: AuthService.instance.currentUser?.id ?? 0,
+        createdAt: DateTime.now(),
+      );
+
+      final backupId = await _addBackupRecord(backup);
+
+      // تصدير البيانات
+      final exportPath = await _exportAllData();
+
+      if (exportPath == null) {
+        await _updateBackupStatus(backupId, 'failed',
+            errorMessage: 'فشل في تصدير البيانات');
+        return null;
+      }
+
+      final fileSize = await _getFileSize(exportPath);
+
+      // رفع إلى السحابة إذا تم تحديدها
+      String? cloudFileId;
+      if (cloudProvider != null && cloudProvider != 'local') {
+        cloudFileId =
+            await _uploadToCloud(exportPath, backupName, cloudProvider);
+        if (cloudFileId == null) {
+          await _updateBackupStatus(backupId, 'failed',
+              errorMessage: 'فشل في الرفع إلى السحابة');
+          return null;
+        }
+      }
+
+      // تحديث سجل النسخ الاحتياطي
+      final updatedBackup = Backup(
+        id: backupId,
+        backupName: backupName,
+        backupDate: DateTime.now(),
+        fileSize: fileSize,
+        filePath: exportPath,
+        cloudProvider: cloudProvider,
+        cloudFileId: cloudFileId,
+        backupType: 'full',
+        status: 'success',
+        createdBy: AuthService.instance.currentUser?.id ?? 0,
+        createdAt: DateTime.now(),
+      );
+
+      await _updateBackup(backupId, updatedBackup);
+
+      // حذف الملف المحلي بعد الرفع للسحابة (اختياري)
+      if (cloudProvider != null && cloudProvider != 'local') {
+        await _deleteLocalFile(exportPath);
+      }
+
+      return updatedBackup;
+    } catch (e) {
+      print('❌ Backup failed: $e');
+      return null;
+    }
+  }
+
+  // ✅ تصدير جميع البيانات إلى ملف JSON
+  Future<String?> _exportAllData() async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final backupDir = Directory('${dir.path}/backups');
+      if (!await backupDir.exists()) {
+        await backupDir.create(recursive: true);
+      }
+
+      final fileName = 'backup_${DateTime.now().millisecondsSinceEpoch}.json';
+      final filePath = '${backupDir.path}/$fileName';
+
+      // جمع جميع البيانات
+      final allData = {
+        'version': AppConstants.appVersion,
+        'exportDate': DateTime.now().toIso8601String(),
+        'users':
+            HiveService.instance.getAllUsers().map((u) => u.toJson()).toList(),
+        'companies': HiveService.instance
+            .getAllCompanies()
+            .map((c) => c.toJson())
+            .toList(),
+        'products': HiveService.instance
+            .getAllProducts()
+            .map((p) => p.toJson())
+            .toList(),
+        'warehouses': HiveService.instance
+            .getAllWarehouses()
+            .map((w) => w.toJson())
+            .toList(),
+        'customers': HiveService.instance
+            .getAllCustomers()
+            .map((c) => c.toJson())
+            .toList(),
+        'suppliers': HiveService.instance
+            .getAllSuppliers()
+            .map((s) => s.toJson())
+            .toList(),
+        'salesInvoices': HiveService.instance
+            .getAllSalesInvoices()
+            .map((i) => i.toJson())
+            .toList(),
+        'purchaseInvoices': HiveService.instance
+            .getAllPurchaseInvoices()
+            .map((i) => i.toJson())
+            .toList(),
+        'accounts': [], // سيتم إضافة الحسابات لاحقاً
+        'journalEntries': [], // سيتم إضافة القيود لاحقاً
+      };
+
+      final jsonString = jsonEncode(allData);
+      final file = File(filePath);
+      await file.writeAsString(jsonString);
+
+      return filePath;
+    } catch (e) {
+      print('❌ Export failed: $e');
+      return null;
+    }
+  }
+
+  // ✅ استعادة البيانات من نسخة احتياطية
+  Future<bool> restoreBackup(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        return false;
+      }
+
+      final jsonString = await file.readAsString();
+      final allData = jsonDecode(jsonString) as Map<String, dynamic>;
+
+      // مسح البيانات الحالية
+      await HiveService.instance.clearAllData();
+
+      // استعادة المستخدمين
+      for (var userData in allData['users'] as List) {
+        final user = User.fromJson(userData as Map<String, dynamic>);
+        await HiveService.instance.addUser(user);
+      }
+
+      // استعادة الشركات
+      for (var companyData in allData['companies'] as List) {
+        final company = Company.fromJson(companyData as Map<String, dynamic>);
+        await HiveService.instance.addCompany(company);
+      }
+
+      // استعادة المنتجات
+      for (var productData in allData['products'] as List) {
+        final product = Product.fromJson(productData as Map<String, dynamic>);
+        await HiveService.instance.addProduct(product);
+      }
+
+      // استعادة المخازن
+      for (var warehouseData in allData['warehouses'] as List) {
+        final warehouse =
+            Warehouse.fromJson(warehouseData as Map<String, dynamic>);
+        await HiveService.instance.addWarehouse(warehouse);
+      }
+
+      // استعادة العملاء
+      for (var customerData in allData['customers'] as List) {
+        final customer =
+            Customer.fromJson(customerData as Map<String, dynamic>);
+        await HiveService.instance.addCustomer(customer);
+      }
+
+      // استعادة الموردين
+      for (var supplierData in allData['suppliers'] as List) {
+        final supplier =
+            Supplier.fromJson(supplierData as Map<String, dynamic>);
+        await HiveService.instance.addSupplier(supplier);
+      }
+
+      return true;
+    } catch (e) {
+      print('❌ Restore failed: $e');
+      return false;
+    }
+  }
+
+  // ✅ جلب جميع النسخ الاحتياطية
+  List<Backup> getAllBackups() {
+    final List<Backup> backups = [];
+    for (var key in _backupBox.keys) {
+      final data = _backupBox.get(key);
+      if (data != null) {
+        backups.add(_mapToBackup(data as Map<String, dynamic>, key));
+      }
+    }
+    backups.sort((a, b) => b.backupDate.compareTo(a.backupDate));
+    return backups;
+  }
+
+  // ✅ حذف نسخة احتياطية
+  Future<void> deleteBackup(int backupId) async {
+    final backup = getBackup(backupId);
+    if (backup != null) {
+      // حذف الملف المحلي
+      if (backup.filePath.isNotEmpty) {
+        await _deleteLocalFile(backup.filePath);
+      }
+      await _backupBox.delete(backupId);
+    }
+  }
+
+  // ✅ جلب نسخة احتياطية بالـ ID
+  Backup? getBackup(int key) {
+    final data = _backupBox.get(key);
+    if (data == null) return null;
+    return _mapToBackup(data as Map<String, dynamic>, key);
+  }
+
+  // ==================== دوال مساعدة ====================
+
+  Future<int> _addBackupRecord(Backup backup) async {
+    final backupMap = backup.toJson();
+    backupMap['id'] = DateTime.now().millisecondsSinceEpoch;
+    return await _backupBox.add(backupMap);
+  }
+
+  Future<void> _updateBackupStatus(int id, String status,
+      {String? errorMessage}) async {
+    final backup = getBackup(id);
+    if (backup != null) {
+      backup.status = status;
+      backup.errorMessage = errorMessage;
+      await _updateBackup(id, backup);
+    }
+  }
+
+  Future<void> _updateBackup(int key, Backup backup) async {
+    final backupMap = backup.toJson();
+    backupMap['id'] = key;
+    await _backupBox.put(key, backupMap);
+  }
+
+  Future<double> _getFileSize(String filePath) async {
+    try {
+      final file = File(filePath);
+      final size = await file.length();
+      return size / (1024 * 1024); // Convert to MB
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  Future<void> _deleteLocalFile(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      print('❌ Failed to delete file: $e');
+    }
+  }
+
+  Future<String?> _uploadToCloud(
+      String filePath, String fileName, String provider) async {
+    final cloudService = CloudStorageService.instance;
+
+    switch (provider) {
+      case 'google_drive':
+        final success =
+            await cloudService.uploadToGoogleDrive(filePath, fileName);
+        return success
+            ? 'google_${DateTime.now().millisecondsSinceEpoch}'
+            : null;
+      case 'dropbox':
+        final success = await cloudService.uploadToDropbox(filePath, fileName);
+        return success
+            ? 'dropbox_${DateTime.now().millisecondsSinceEpoch}'
+            : null;
+      case 'onedrive':
+        final success = await cloudService.uploadToOneDrive(filePath, fileName);
+        return success
+            ? 'onedrive_${DateTime.now().millisecondsSinceEpoch}'
+            : null;
+      default:
+        return null;
+    }
+  }
+
+  Backup _mapToBackup(Map<String, dynamic> data, int key) {
+    return Backup(
+      id: key,
+      backupName: data['backupName'] ?? '',
+      backupDate: data['backupDate'] != null
+          ? DateTime.parse(data['backupDate'])
+          : DateTime.now(),
+      fileSize: (data['fileSize'] ?? 0).toDouble(),
+      filePath: data['filePath'] ?? '',
+      cloudProvider: data['cloudProvider'],
+      cloudFileId: data['cloudFileId'],
+      backupType: data['backupType'] ?? 'full',
+      status: data['status'] ?? 'success',
+      errorMessage: data['errorMessage'],
+      createdBy: data['createdBy'] ?? 0,
+      createdAt: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'])
+          : DateTime.now(),
+    );
+  }
+}

@@ -1,0 +1,261 @@
+// lib/screens/dashboard/widgets/bank_accounts_card.dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/settings_provider.dart';
+import '../../../models/dashboard_data.dart';
+
+class BankAccountsCard extends StatelessWidget {
+  final Future<DashboardData> dashboardData;
+
+  const BankAccountsCard({super.key, required this.dashboardData});
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsProvider = Provider.of<SettingsProvider>(context);
+
+    return FutureBuilder<DashboardData>(
+      future: dashboardData,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return _buildLoadingCard();
+        }
+
+        final data = snapshot.data!;
+        final accounts = data.bankAccounts;
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: _buildDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(settingsProvider),
+              const SizedBox(height: 20),
+              if (accounts.isEmpty)
+                _buildEmptyState()
+              else ...[
+                ...accounts.map((account) => _buildAccountItem(account, settingsProvider)),
+                const SizedBox(height: 16),
+                const Divider(thickness: 1.5),
+                const SizedBox(height: 12),
+                _buildTotalBalance(accounts, settingsProvider),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLoadingCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _buildDecoration(),
+      child: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(strokeWidth: 2),
+            SizedBox(height: 12),
+            Text('جاري تحميل الحسابات البنكية...', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(SettingsProvider sp) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Colors.blue.shade400, Colors.blue.shade700],
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.account_balance, color: Colors.white, size: 20),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Text('الحسابات البنكية', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        ),
+        if (sp.currencyCode.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.blue.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(sp.currencyCode, style: TextStyle(fontSize: 11, color: Colors.blue.shade700, fontWeight: FontWeight.w500)),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.account_balance_outlined, size: 48, color: Colors.grey.shade300),
+            const SizedBox(height: 12),
+            const Text('لا توجد حسابات بنكية', style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const SizedBox(height: 4),
+            const Text('قم بإضافة حسابات بنكية من الإعدادات', style: TextStyle(color: Colors.grey, fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountItem(BankAccount account, SettingsProvider sp) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: InkWell(
+        onTap: () {
+          // يمكن إضافة navigation لتفاصيل الحساب
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              // مؤشر الحالة (أخضر = نشط)
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: account.balance >= 0 ? Colors.green : Colors.red,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: (account.balance >= 0 ? Colors.green : Colors.red).withValues(alpha: 0.4),
+                      blurRadius: 4,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(account.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (account.accountNumber != null && account.accountNumber!.isNotEmpty) ...[
+                          Icon(Icons.credit_card, size: 12, color: Colors.grey.shade500),
+                          const SizedBox(width: 4),
+                          Text(
+                            _maskAccountNumber(account.accountNumber!),
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        if (account.currency != null && account.currency!.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(account.currency!, style: TextStyle(fontSize: 10, color: Colors.blue.shade700)),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                sp.formatAmount(account.balance),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: account.balance >= 0 ? Colors.green.shade700 : Colors.red.shade700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // إخفاء جزء من رقم الحساب للأمان
+  String _maskAccountNumber(String number) {
+    if (number.length <= 4) return number;
+    return '****${number.substring(number.length - 4)}';
+  }
+
+  Widget _buildTotalBalance(List<BankAccount> accounts, SettingsProvider sp) {
+    final totalBalance = accounts.fold(0.0, (sum, account) => sum + account.balance);
+    final isPositive = totalBalance >= 0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            isPositive ? Colors.green.shade50 : Colors.red.shade50,
+            isPositive ? Colors.blue.shade50 : Colors.orange.shade50,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: isPositive ? Colors.green.shade200 : Colors.red.shade200),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isPositive ? Icons.trending_up : Icons.trending_down,
+                color: isPositive ? Colors.green.shade700 : Colors.red.shade700,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              const Text('إجمالي الأرصدة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            ],
+          ),
+          Text(
+            sp.formatAmount(totalBalance),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: isPositive ? Colors.green.shade700 : Colors.red.shade700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  BoxDecoration _buildDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.06),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    );
+  }
+}

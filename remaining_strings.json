@@ -1,0 +1,4840 @@
+{
+  "❌ companyId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:37",
+    "ai/adapters/purchase_return_adapter.dart:224",
+    "ai/adapters/purchase_return_adapter.dart:324",
+    "ai/adapters/sales_adapter.dart:41",
+    "ai/adapters/sales_adapter.dart:227",
+    "ai/adapters/sales_adapter.dart:348",
+    "ai/adapters/sales_adapter.dart:443",
+    "ai/adapters/sales_adapter.dart:512",
+    "ai/adapters/sales_report_adapter.dart:29",
+    "ai/adapters/sales_report_adapter.dart:107",
+    "ai/adapters/sales_report_adapter.dart:158",
+    "ai/adapters/sales_report_adapter.dart:219",
+    "ai/adapters/sales_report_adapter.dart:288",
+    "ai/adapters/sales_report_adapter.dart:340",
+    "ai/adapters/sales_report_adapter.dart:406",
+    "ai/adapters/sales_report_adapter.dart:485",
+    "ai/adapters/sales_return_adapter.dart:40",
+    "ai/adapters/sales_return_adapter.dart:226",
+    "ai/adapters/sales_return_adapter.dart:321",
+    "ai/adapters/sales_return_adapter.dart:403",
+    "ai/adapters/sales_return_adapter.dart:439",
+    "ai/adapters/stock_alert_adapter.dart:32",
+    "ai/adapters/stock_alert_adapter.dart:151",
+    "ai/adapters/stock_alert_adapter.dart:223",
+    "ai/adapters/stock_alert_adapter.dart:287",
+    "ai/adapters/stock_alert_adapter.dart:351",
+    "ai/adapters/stock_alert_adapter.dart:405",
+    "ai/adapters/stock_alert_adapter.dart:441",
+    "ai/adapters/voucher_adapter.dart:68",
+    "ai/adapters/voucher_adapter.dart:200",
+    "ai/adapters/voucher_adapter.dart:334",
+    "ai/adapters/voucher_adapter.dart:416"
+  ],
+  "✅ تقرير المخزون حسب الفئة": [
+    "services/inventory_report_service.dart:255"
+  ],
+  "✅ تقرير حركات المخزون": [
+    "services/inventory_report_service.dart:336"
+  ],
+  "✅ تقرير المنتجات منخفضة المخزون": [
+    "services/inventory_report_service.dart:453"
+  ],
+  "✅ تقييم المخزون": [
+    "services/inventory_report_service.dart:530"
+  ],
+  "✅ ملخص المخزون السريع": [
+    "services/inventory_report_service.dart:605"
+  ],
+  "❌ فشل إنشاء الجهة": [
+    "ai/adapters/party_adapter.dart:146"
+  ],
+  "✅ تم إنشاء الجهة بنجاح": [
+    "ai/adapters/party_adapter.dart:159"
+  ],
+  "❌ لم يتم العثور على جهة": [
+    "ai/adapters/party_adapter.dart:196"
+  ],
+  "✅ تم العثور على الجهة": [
+    "ai/adapters/party_adapter.dart:218"
+  ],
+  "❌ الجهة غير موجودة": [
+    "ai/adapters/party_adapter.dart:267"
+  ],
+  "✅ أرصدة الجهات": [
+    "ai/adapters/party_adapter.dart:321"
+  ],
+  "✅ إحصائيات الجهات": [
+    "ai/adapters/party_adapter.dart:362"
+  ],
+  "✅ إحصائيات العملاء والموردين": [
+    "ai/adapters/party_adapter.dart:390"
+  ],
+  "❌ فشل تحديث العملة المفضلة": [
+    "ai/adapters/party_adapter.dart:425"
+  ],
+  "✅ تم إلغاء تفعيل الجهة": [
+    "ai/adapters/party_adapter.dart:452"
+  ],
+  "❌ فشل تحديث حالة الجهة": [
+    "ai/adapters/party_adapter.dart:463"
+  ],
+  "❌ لا توجد بيانات للتحديث": [
+    "ai/adapters/party_adapter.dart:494",
+    "ai/adapters/warehouse_adapter.dart:175"
+  ],
+  "✅ تم تحديث معلومات الجهة": [
+    "ai/adapters/party_adapter.dart:503"
+  ],
+  "❌ فشل تحديث الجهة": [
+    "ai/adapters/party_adapter.dart:513"
+  ],
+  "❌ branchId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:45",
+    "ai/adapters/sales_adapter.dart:49",
+    "ai/adapters/sales_return_adapter.dart:48",
+    "ai/adapters/voucher_adapter.dart:76",
+    "ai/adapters/voucher_adapter.dart:208"
+  ],
+  "❌ userId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:61",
+    "ai/adapters/sales_adapter.dart:65",
+    "ai/adapters/sales_return_adapter.dart:64",
+    "ai/adapters/voucher_adapter.dart:84",
+    "ai/adapters/voucher_adapter.dart:216"
+  ],
+  "❌ المبلغ مطلوب ويجب أن يكون أكبر من صفر": [
+    "ai/adapters/voucher_adapter.dart:92",
+    "ai/adapters/voucher_adapter.dart:224"
+  ],
+  "❌ purchaseId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:71"
+  ],
+  "❌ warehouseId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:53",
+    "ai/adapters/sales_adapter.dart:57",
+    "ai/adapters/sales_return_adapter.dart:56"
+  ],
+  "❌ items مطلوب ويجب أن يحتوي على صنف واحد على الأقل": [
+    "ai/adapters/purchase_return_adapter.dart:79",
+    "ai/adapters/sales_adapter.dart:81",
+    "ai/adapters/sales_return_adapter.dart:80"
+  ],
+  "❌ productId مطلوب لكل صنف": [
+    "ai/adapters/purchase_return_adapter.dart:121",
+    "ai/adapters/sales_return_adapter.dart:122"
+  ],
+  "بدون سبب": [
+    "ai/adapters/sales_adapter.dart:489"
+  ],
+  "❌ productId مطلوب": [
+    "ai/adapters/stock_alert_adapter.dart:159",
+    "ai/adapters/stock_alert_adapter.dart:295"
+  ],
+  "❌ المنتج غير موجود": [
+    "ai/adapters/stock_alert_adapter.dart:167",
+    "ai/adapters/stock_alert_adapter.dart:311"
+  ],
+  "❌ product مطلوب لكل صنف": [
+    "ai/adapters/sales_adapter.dart:104"
+  ],
+  "❌ الكمية مطلوبة ويجب أن تكون أكبر من صفر": [
+    "ai/adapters/sales_adapter.dart:112"
+  ],
+  "❌ فاتورة الشراء الأصلية غير موجودة": [
+    "ai/adapters/purchase_return_adapter.dart:103"
+  ],
+  "❌ المورد غير محدد في فاتورة الشراء الأصلية": [
+    "ai/adapters/purchase_return_adapter.dart:110"
+  ],
+  "❌ فشل إنشاء مرتجع المشتريات": [
+    "ai/adapters/purchase_return_adapter.dart:187"
+  ],
+  "✅ تم إنشاء مرتجع المشتريات بنجاح": [
+    "ai/adapters/purchase_return_adapter.dart:193"
+  ],
+  "❌ returnId مطلوب": [
+    "ai/adapters/purchase_return_adapter.dart:332",
+    "ai/adapters/sales_return_adapter.dart:329",
+    "ai/adapters/sales_return_adapter.dart:447"
+  ],
+  "❌ مرتجع المشتريات غير موجود": [
+    "ai/adapters/purchase_return_adapter.dart:348"
+  ],
+  "✅ تم جلب مرتجع المشتريات": [
+    "ai/adapters/purchase_return_adapter.dart:374"
+  ],
+  "❌ customer مطلوب": [
+    "ai/adapters/sales_adapter.dart:73"
+  ],
+  "❌ فشل إنشاء الفاتورة": [
+    "ai/adapters/sales_adapter.dart:181"
+  ],
+  "✅ تم إنشاء الفاتورة بنجاح": [
+    "ai/adapters/sales_adapter.dart:190"
+  ],
+  "❌ invoiceNumber مطلوب": [
+    "ai/adapters/sales_adapter.dart:356",
+    "ai/adapters/sales_adapter.dart:451"
+  ],
+  "❌ الفاتورة غير موجودة": [
+    "ai/adapters/sales_adapter.dart:372",
+    "ai/adapters/sales_adapter.dart:469"
+  ],
+  "✅ تفاصيل الفاتورة": [
+    "ai/adapters/sales_adapter.dart:386"
+  ],
+  "❌ فشل إلغاء الفاتورة": [
+    "ai/adapters/sales_adapter.dart:480"
+  ],
+  "✅ إحصائيات المبيعات": [
+    "ai/adapters/sales_adapter.dart:572"
+  ],
+  "فشل إنشاء العميل": [
+    "ai/adapters/sales_adapter.dart:629"
+  ],
+  "✅ تقرير المبيعات": [
+    "ai/adapters/sales_report_adapter.dart:77"
+  ],
+  "✅ تقرير المبيعات حسب الجهة": [
+    "ai/adapters/sales_report_adapter.dart:131"
+  ],
+  "❌ لم يتم العثور على الجهة": [
+    "ai/adapters/sales_report_adapter.dart:182"
+  ],
+  "✅ كشف حساب الجهة": [
+    "ai/adapters/sales_report_adapter.dart:195"
+  ],
+  "✅ تقرير مرتجعات المبيعات": [
+    "ai/adapters/sales_report_adapter.dart:258"
+  ],
+  "✅ تقرير المبيعات اليومية": [
+    "ai/adapters/sales_report_adapter.dart:310"
+  ],
+  "✅ تقرير المبيعات الشهرية": [
+    "ai/adapters/sales_report_adapter.dart:377"
+  ],
+  "✅ تقرير المبيعات حسب المنتج": [
+    "ai/adapters/sales_report_adapter.dart:458"
+  ],
+  "✅ تقرير المبيعات حسب طريقة الدفع": [
+    "ai/adapters/sales_report_adapter.dart:540"
+  ],
+  "يناير": [
+    "ai/adapters/sales_report_adapter.dart:562",
+    "models/fiscal_period_model.dart:136",
+    "models/fiscal_period_model.dart:204",
+    "models/period_model.dart:145",
+    "models/period_model.dart:222",
+    "models/sales_invoice_model.dart:536",
+    "services/period_service.dart:992",
+    "utils/number_formatter.dart:194",
+    "utils/number_formatter.dart:234"
+  ],
+  "فبراير": [
+    "ai/adapters/sales_report_adapter.dart:563",
+    "models/fiscal_period_model.dart:137",
+    "models/fiscal_period_model.dart:205",
+    "models/period_model.dart:146",
+    "models/period_model.dart:223",
+    "models/sales_invoice_model.dart:537",
+    "services/period_service.dart:993",
+    "utils/number_formatter.dart:195",
+    "utils/number_formatter.dart:235"
+  ],
+  "مارس": [
+    "ai/adapters/sales_report_adapter.dart:564",
+    "models/fiscal_period_model.dart:138",
+    "models/fiscal_period_model.dart:206",
+    "models/period_model.dart:147",
+    "models/period_model.dart:224",
+    "models/sales_invoice_model.dart:538",
+    "services/period_service.dart:994",
+    "utils/number_formatter.dart:196",
+    "utils/number_formatter.dart:236"
+  ],
+  "أبريل": [
+    "ai/adapters/sales_report_adapter.dart:565",
+    "models/fiscal_period_model.dart:139",
+    "models/fiscal_period_model.dart:207",
+    "models/period_model.dart:148",
+    "models/period_model.dart:225",
+    "models/sales_invoice_model.dart:539",
+    "services/period_service.dart:995",
+    "utils/number_formatter.dart:197",
+    "utils/number_formatter.dart:237"
+  ],
+  "مايو": [
+    "ai/adapters/sales_report_adapter.dart:566",
+    "models/fiscal_period_model.dart:140",
+    "models/fiscal_period_model.dart:208",
+    "models/period_model.dart:149",
+    "models/period_model.dart:226",
+    "models/sales_invoice_model.dart:540",
+    "services/period_service.dart:996",
+    "utils/number_formatter.dart:198",
+    "utils/number_formatter.dart:238"
+  ],
+  "يونيو": [
+    "ai/adapters/sales_report_adapter.dart:567",
+    "models/fiscal_period_model.dart:141",
+    "models/fiscal_period_model.dart:209",
+    "models/period_model.dart:150",
+    "models/period_model.dart:227",
+    "models/sales_invoice_model.dart:541",
+    "services/period_service.dart:997",
+    "utils/number_formatter.dart:199",
+    "utils/number_formatter.dart:239"
+  ],
+  "يوليو": [
+    "ai/adapters/sales_report_adapter.dart:568",
+    "models/fiscal_period_model.dart:142",
+    "models/fiscal_period_model.dart:210",
+    "models/period_model.dart:151",
+    "models/period_model.dart:228",
+    "models/sales_invoice_model.dart:542",
+    "services/period_service.dart:998",
+    "utils/number_formatter.dart:200",
+    "utils/number_formatter.dart:240"
+  ],
+  "أغسطس": [
+    "ai/adapters/sales_report_adapter.dart:569",
+    "models/fiscal_period_model.dart:143",
+    "models/fiscal_period_model.dart:211",
+    "models/period_model.dart:152",
+    "models/period_model.dart:229",
+    "models/sales_invoice_model.dart:543",
+    "services/period_service.dart:999",
+    "utils/number_formatter.dart:201",
+    "utils/number_formatter.dart:241"
+  ],
+  "سبتمبر": [
+    "ai/adapters/sales_report_adapter.dart:570",
+    "models/fiscal_period_model.dart:144",
+    "models/fiscal_period_model.dart:212",
+    "models/period_model.dart:153",
+    "models/period_model.dart:230",
+    "models/sales_invoice_model.dart:544",
+    "services/period_service.dart:1000",
+    "utils/number_formatter.dart:202",
+    "utils/number_formatter.dart:242"
+  ],
+  "أكتوبر": [
+    "ai/adapters/sales_report_adapter.dart:571",
+    "models/fiscal_period_model.dart:145",
+    "models/fiscal_period_model.dart:213",
+    "models/period_model.dart:154",
+    "models/period_model.dart:231",
+    "models/sales_invoice_model.dart:545",
+    "services/period_service.dart:1001",
+    "utils/number_formatter.dart:203",
+    "utils/number_formatter.dart:243"
+  ],
+  "نوفمبر": [
+    "ai/adapters/sales_report_adapter.dart:572",
+    "models/fiscal_period_model.dart:146",
+    "models/fiscal_period_model.dart:214",
+    "models/period_model.dart:155",
+    "models/period_model.dart:232",
+    "models/sales_invoice_model.dart:546",
+    "services/period_service.dart:1002",
+    "utils/number_formatter.dart:204",
+    "utils/number_formatter.dart:244"
+  ],
+  "ديسمبر": [
+    "ai/adapters/sales_report_adapter.dart:573",
+    "models/fiscal_period_model.dart:147",
+    "models/fiscal_period_model.dart:215",
+    "models/period_model.dart:156",
+    "models/period_model.dart:233",
+    "models/sales_invoice_model.dart:547",
+    "services/period_service.dart:1003",
+    "utils/number_formatter.dart:205",
+    "utils/number_formatter.dart:245"
+  ],
+  "❌ originalInvoiceId مطلوب": [
+    "ai/adapters/sales_return_adapter.dart:72"
+  ],
+  "❌ الفاتورة الأصلية غير موجودة": [
+    "ai/adapters/sales_return_adapter.dart:104"
+  ],
+  "❌ العميل غير محدد في الفاتورة الأصلية": [
+    "ai/adapters/sales_return_adapter.dart:111"
+  ],
+  "❌ فشل إنشاء مرتجع المبيعات": [
+    "ai/adapters/sales_return_adapter.dart:190"
+  ],
+  "✅ تم إنشاء مرتجع المبيعات بنجاح": [
+    "ai/adapters/sales_return_adapter.dart:196"
+  ],
+  "❌ مرتجع المبيعات غير موجود": [
+    "ai/adapters/sales_return_adapter.dart:344",
+    "ai/adapters/sales_return_adapter.dart:459"
+  ],
+  "✅ تم جلب مرتجع المبيعات": [
+    "ai/adapters/sales_return_adapter.dart:368"
+  ],
+  "✅ إحصائيات مرتجعات المبيعات": [
+    "ai/adapters/sales_return_adapter.dart:418"
+  ],
+  "❌ فشل حذف مرتجع المبيعات": [
+    "ai/adapters/sales_return_adapter.dart:471"
+  ],
+  "❌ alertId مطلوب": [
+    "ai/adapters/stock_alert_adapter.dart:231"
+  ],
+  "❌ resolvedBy مطلوب": [
+    "ai/adapters/stock_alert_adapter.dart:239",
+    "ai/adapters/stock_alert_adapter.dart:303"
+  ],
+  "❌ فشل حل التنبيه": [
+    "ai/adapters/stock_alert_adapter.dart:254"
+  ],
+  "✅ تم حل التنبيه بنجاح": [
+    "ai/adapters/stock_alert_adapter.dart:260"
+  ],
+  "✅ إحصائيات تنبيهات المخزون": [
+    "ai/adapters/stock_alert_adapter.dart:418"
+  ],
+  "❌ فشل إنشاء سند القبض": [
+    "ai/adapters/voucher_adapter.dart:162"
+  ],
+  "❌ فشل إنشاء سند الصرف": [
+    "ai/adapters/voucher_adapter.dart:296"
+  ],
+  "✅ تم إنشاء سند الصرف بنجاح": [
+    "ai/adapters/voucher_adapter.dart:302"
+  ],
+  "عام": [
+    "ai/adapters/warehouse_adapter.dart:70",
+    "ai/models/ai_capability.dart:114"
+  ],
+  "❌ فشل إنشاء المخزن": [
+    "ai/adapters/warehouse_adapter.dart:128"
+  ],
+  "❌ فشل تحديث المخزن": [
+    "ai/adapters/warehouse_adapter.dart:185"
+  ],
+  "❌ المخزن غير موجود": [
+    "ai/adapters/warehouse_adapter.dart:221"
+  ],
+  "❌ فشل حذف المخزن": [
+    "ai/adapters/warehouse_adapter.dart:230"
+  ],
+  "✅ إحصائيات المخازن": [
+    "ai/adapters/warehouse_adapter.dart:266",
+    "ai/adapters/warehouse_adapter.dart:313"
+  ],
+  "⚠️ إحصائيات تجريبية (الخدمة غير متصلة)": [
+    "ai/adapters/warehouse_adapter.dart:281"
+  ],
+  "الحصول على ميزان المراجعة (الميزانية العمومية) للشركة": [
+    "ai/capabilities/accounting_capabilities.dart:17"
+  ],
+  "معرف الشركة": [
+    "ai/capabilities/accounting_capabilities.dart:26",
+    "ai/capabilities/accounting_capabilities.dart:76",
+    "ai/capabilities/accounting_capabilities.dart:125",
+    "ai/capabilities/accounting_capabilities.dart:173",
+    "ai/capabilities/accounting_capabilities.dart:223",
+    "ai/capabilities/accounting_capabilities.dart:267",
+    "ai/capabilities/accounting_capabilities.dart:310",
+    "ai/capabilities/accounting_capabilities.dart:368",
+    "ai/capabilities/accounting_capabilities.dart:416",
+    "ai/capabilities/financial_report_capabilities.dart:36",
+    "ai/capabilities/financial_report_capabilities.dart:85",
+    "ai/capabilities/financial_report_capabilities.dart:134",
+    "ai/capabilities/financial_report_capabilities.dart:185",
+    "ai/capabilities/financial_report_capabilities.dart:243",
+    "ai/capabilities/financial_report_capabilities.dart:297",
+    "ai/capabilities/financial_report_capabilities.dart:373",
+    "ai/capabilities/financial_report_capabilities.dart:416",
+    "ai/capabilities/inventory_report_capabilities.dart:35",
+    "ai/capabilities/inventory_report_capabilities.dart:97",
+    "ai/capabilities/inventory_report_capabilities.dart:146",
+    "ai/capabilities/inventory_report_capabilities.dart:213",
+    "ai/capabilities/inventory_report_capabilities.dart:263",
+    "ai/capabilities/inventory_report_capabilities.dart:319",
+    "ai/capabilities/party_capabilities.dart:26",
+    "ai/capabilities/party_capabilities.dart:74",
+    "ai/capabilities/party_capabilities.dart:134",
+    "ai/capabilities/party_capabilities.dart:173",
+    "ai/capabilities/party_capabilities.dart:217",
+    "ai/capabilities/party_capabilities.dart:243",
+    "ai/capabilities/payment_capabilities.dart:45",
+    "ai/capabilities/payment_capabilities.dart:162",
+    "ai/capabilities/payment_capabilities.dart:269",
+    "ai/capabilities/payment_capabilities.dart:331",
+    "ai/capabilities/payment_capabilities.dart:377",
+    "ai/capabilities/pos_capabilities.dart:39",
+    "ai/capabilities/pos_capabilities.dart:163",
+    "ai/capabilities/pos_capabilities.dart:299",
+    "ai/capabilities/pos_capabilities.dart:395",
+    "ai/capabilities/pos_capabilities.dart:479",
+    "ai/capabilities/product_capabilities.dart:37",
+    "ai/capabilities/product_capabilities.dart:97",
+    "ai/capabilities/product_capabilities.dart:190",
+    "ai/capabilities/product_capabilities.dart:256",
+    "ai/capabilities/product_capabilities.dart:298",
+    "ai/capabilities/product_capabilities.dart:342",
+    "ai/capabilities/purchase_capabilities.dart:44",
+    "ai/capabilities/purchase_capabilities.dart:180",
+    "ai/capabilities/purchase_capabilities.dart:257",
+    "ai/capabilities/purchase_report_capabilities.dart:34",
+    "ai/capabilities/purchase_report_capabilities.dart:97",
+    "ai/capabilities/purchase_report_capabilities.dart:147",
+    "ai/capabilities/purchase_report_capabilities.dart:201",
+    "ai/capabilities/purchase_report_capabilities.dart:255",
+    "ai/capabilities/purchase_return_capabilities.dart:45",
+    "ai/capabilities/purchase_return_capabilities.dart:142",
+    "ai/capabilities/purchase_return_capabilities.dart:200",
+    "ai/capabilities/purchase_return_capabilities.dart:244",
+    "ai/capabilities/sales_capabilities.dart:44",
+    "ai/capabilities/sales_capabilities.dart:197",
+    "ai/capabilities/sales_capabilities.dart:275",
+    "ai/capabilities/sales_capabilities.dart:321",
+    "ai/capabilities/sales_capabilities.dart:367",
+    "ai/capabilities/sales_report_capabilities.dart:38",
+    "ai/capabilities/sales_report_capabilities.dart:130",
+    "ai/capabilities/sales_report_capabilities.dart:192",
+    "ai/capabilities/sales_report_capabilities.dart:259",
+    "ai/capabilities/sales_report_capabilities.dart:333",
+    "ai/capabilities/sales_report_capabilities.dart:378",
+    "ai/capabilities/sales_report_capabilities.dart:424",
+    "ai/capabilities/sales_report_capabilities.dart:498",
+    "ai/capabilities/sales_return_capabilities.dart:46",
+    "ai/capabilities/sales_return_capabilities.dart:150",
+    "ai/capabilities/sales_return_capabilities.dart:208",
+    "ai/capabilities/sales_return_capabilities.dart:248",
+    "ai/capabilities/sales_return_capabilities.dart:292",
+    "ai/capabilities/stock_alert_capabilities.dart:33",
+    "ai/capabilities/stock_alert_capabilities.dart:80",
+    "ai/capabilities/stock_alert_capabilities.dart:118",
+    "ai/capabilities/stock_alert_capabilities.dart:165",
+    "ai/capabilities/stock_alert_capabilities.dart:208",
+    "ai/capabilities/stock_alert_capabilities.dart:256",
+    "ai/capabilities/stock_alert_capabilities.dart:295",
+    "ai/capabilities/voucher_capabilities.dart:39",
+    "ai/capabilities/voucher_capabilities.dart:152",
+    "ai/capabilities/voucher_capabilities.dart:267",
+    "ai/capabilities/voucher_capabilities.dart:325",
+    "ai/capabilities/voucher_capabilities.dart:383",
+    "ai/capabilities/voucher_capabilities.dart:417",
+    "ai/capabilities/warehouse_capabilities.dart:36",
+    "ai/capabilities/warehouse_capabilities.dart:78",
+    "ai/capabilities/warehouse_capabilities.dart:151",
+    "ai/capabilities/warehouse_capabilities.dart:224",
+    "ai/capabilities/warehouse_capabilities.dart:258",
+    "ai/capabilities/warehouse_capabilities.dart:292"
+  ],
+  "التاريخ (افتراضي: اليوم)": [
+    "ai/capabilities/accounting_capabilities.dart:32",
+    "ai/capabilities/accounting_capabilities.dart:374",
+    "ai/capabilities/financial_report_capabilities.dart:140",
+    "ai/capabilities/financial_report_capabilities.dart:379",
+    "ai/capabilities/financial_report_capabilities.dart:428",
+    "ai/capabilities/purchase_report_capabilities.dart:261",
+    "ai/capabilities/sales_report_capabilities.dart:339"
+  ],
+  "معرف الفترة المالية": [
+    "ai/capabilities/accounting_capabilities.dart:38",
+    "ai/capabilities/accounting_capabilities.dart:94",
+    "ai/capabilities/accounting_capabilities.dart:143",
+    "ai/capabilities/accounting_capabilities.dart:179",
+    "ai/capabilities/accounting_capabilities.dart:235",
+    "ai/capabilities/accounting_capabilities.dart:273",
+    "ai/capabilities/accounting_capabilities.dart:334",
+    "ai/capabilities/accounting_capabilities.dart:380",
+    "ai/capabilities/financial_report_capabilities.dart:42",
+    "ai/capabilities/financial_report_capabilities.dart:91",
+    "ai/capabilities/financial_report_capabilities.dart:146",
+    "ai/capabilities/financial_report_capabilities.dart:203",
+    "ai/capabilities/financial_report_capabilities.dart:249",
+    "ai/capabilities/financial_report_capabilities.dart:385",
+    "ai/capabilities/financial_report_capabilities.dart:422",
+    "ai/capabilities/inventory_report_capabilities.dart:61",
+    "ai/capabilities/inventory_report_capabilities.dart:109",
+    "ai/capabilities/inventory_report_capabilities.dart:176",
+    "ai/capabilities/inventory_report_capabilities.dart:225",
+    "ai/capabilities/inventory_report_capabilities.dart:281",
+    "ai/capabilities/inventory_report_capabilities.dart:331",
+    "ai/capabilities/payment_capabilities.dart:110",
+    "ai/capabilities/payment_capabilities.dart:227",
+    "ai/capabilities/pos_capabilities.dart:248",
+    "ai/capabilities/pos_capabilities.dart:364",
+    "ai/capabilities/purchase_capabilities.dart:136",
+    "ai/capabilities/purchase_capabilities.dart:219",
+    "ai/capabilities/purchase_capabilities.dart:263",
+    "ai/capabilities/purchase_return_capabilities.dart:108",
+    "ai/capabilities/purchase_return_capabilities.dart:166",
+    "ai/capabilities/sales_capabilities.dart:152",
+    "ai/capabilities/sales_capabilities.dart:238",
+    "ai/capabilities/sales_capabilities.dart:373",
+    "ai/capabilities/sales_return_capabilities.dart:115",
+    "ai/capabilities/sales_return_capabilities.dart:174",
+    "ai/capabilities/sales_return_capabilities.dart:214",
+    "ai/capabilities/stock_alert_capabilities.dart:45",
+    "ai/capabilities/stock_alert_capabilities.dart:220",
+    "ai/capabilities/voucher_capabilities.dart:113",
+    "ai/capabilities/voucher_capabilities.dart:226",
+    "ai/capabilities/voucher_capabilities.dart:291",
+    "ai/capabilities/voucher_capabilities.dart:349"
+  ],
+  "معرف الصندوق": [
+    "ai/capabilities/accounting_capabilities.dart:44",
+    "ai/capabilities/accounting_capabilities.dart:185",
+    "ai/capabilities/accounting_capabilities.dart:279",
+    "ai/capabilities/payment_capabilities.dart:116",
+    "ai/capabilities/payment_capabilities.dart:233",
+    "ai/capabilities/payment_capabilities.dart:300",
+    "ai/capabilities/payment_capabilities.dart:349",
+    "ai/capabilities/purchase_capabilities.dart:142",
+    "ai/capabilities/purchase_capabilities.dart:225",
+    "ai/capabilities/purchase_capabilities.dart:269",
+    "ai/capabilities/purchase_return_capabilities.dart:114",
+    "ai/capabilities/purchase_return_capabilities.dart:172",
+    "ai/capabilities/purchase_return_capabilities.dart:212",
+    "ai/capabilities/sales_capabilities.dart:158",
+    "ai/capabilities/sales_capabilities.dart:244",
+    "ai/capabilities/sales_capabilities.dart:379",
+    "ai/capabilities/sales_return_capabilities.dart:121",
+    "ai/capabilities/sales_return_capabilities.dart:180",
+    "ai/capabilities/sales_return_capabilities.dart:220",
+    "ai/capabilities/sales_return_capabilities.dart:260",
+    "ai/capabilities/voucher_capabilities.dart:119",
+    "ai/capabilities/voucher_capabilities.dart:232",
+    "ai/capabilities/voucher_capabilities.dart:297",
+    "ai/capabilities/voucher_capabilities.dart:355"
+  ],
+  "عرض الميزانية العمومية": [
+    "ai/capabilities/accounting_capabilities.dart:50",
+    "ai/capabilities/financial_report_capabilities.dart:127"
+  ],
+  "الوضع المالي للشركة": [
+    "ai/capabilities/accounting_capabilities.dart:52",
+    "ai/capabilities/financial_report_capabilities.dart:128"
+  ],
+  "عرض الميزانية": [
+    "ai/capabilities/accounting_capabilities.dart:53"
+  ],
+  "الحصول على قائمة الدخل (الأرباح والخسائر) لفترة محددة": [
+    "ai/capabilities/accounting_capabilities.dart:66"
+  ],
+  "من تاريخ": [
+    "ai/capabilities/accounting_capabilities.dart:82",
+    "ai/capabilities/accounting_capabilities.dart:131",
+    "ai/capabilities/accounting_capabilities.dart:322",
+    "ai/capabilities/financial_report_capabilities.dart:191",
+    "ai/capabilities/inventory_report_capabilities.dart:164",
+    "ai/capabilities/payment_capabilities.dart:281",
+    "ai/capabilities/payment_capabilities.dart:337",
+    "ai/capabilities/pos_capabilities.dart:407",
+    "ai/capabilities/pos_capabilities.dart:499",
+    "ai/capabilities/purchase_capabilities.dart:207",
+    "ai/capabilities/purchase_capabilities.dart:281",
+    "ai/capabilities/purchase_report_capabilities.dart:40",
+    "ai/capabilities/purchase_report_capabilities.dart:103",
+    "ai/capabilities/purchase_report_capabilities.dart:159",
+    "ai/capabilities/purchase_report_capabilities.dart:207",
+    "ai/capabilities/purchase_return_capabilities.dart:154",
+    "ai/capabilities/sales_capabilities.dart:392",
+    "ai/capabilities/sales_return_capabilities.dart:162",
+    "ai/capabilities/voucher_capabilities.dart:279",
+    "ai/capabilities/voucher_capabilities.dart:337"
+  ],
+  "إلى تاريخ": [
+    "ai/capabilities/accounting_capabilities.dart:88",
+    "ai/capabilities/accounting_capabilities.dart:137",
+    "ai/capabilities/accounting_capabilities.dart:328",
+    "ai/capabilities/financial_report_capabilities.dart:197",
+    "ai/capabilities/inventory_report_capabilities.dart:170",
+    "ai/capabilities/payment_capabilities.dart:287",
+    "ai/capabilities/payment_capabilities.dart:343",
+    "ai/capabilities/pos_capabilities.dart:413",
+    "ai/capabilities/pos_capabilities.dart:505",
+    "ai/capabilities/purchase_capabilities.dart:213",
+    "ai/capabilities/purchase_capabilities.dart:287",
+    "ai/capabilities/purchase_report_capabilities.dart:46",
+    "ai/capabilities/purchase_report_capabilities.dart:109",
+    "ai/capabilities/purchase_report_capabilities.dart:165",
+    "ai/capabilities/purchase_report_capabilities.dart:213",
+    "ai/capabilities/purchase_return_capabilities.dart:160",
+    "ai/capabilities/sales_capabilities.dart:398",
+    "ai/capabilities/sales_return_capabilities.dart:168",
+    "ai/capabilities/voucher_capabilities.dart:285",
+    "ai/capabilities/voucher_capabilities.dart:343"
+  ],
+  "قائمة الدخل للشهر الماضي": [
+    "ai/capabilities/accounting_capabilities.dart:100"
+  ],
+  "الأرباح والخسائر": [
+    "ai/capabilities/accounting_capabilities.dart:101"
+  ],
+  "تقرير الأرباح": [
+    "ai/capabilities/accounting_capabilities.dart:102",
+    "ai/capabilities/financial_report_capabilities.dart:80"
+  ],
+  "عرض قائمة الدخل": [
+    "ai/capabilities/accounting_capabilities.dart:103",
+    "ai/capabilities/financial_report_capabilities.dart:78"
+  ],
+  "الحصول على قائمة التدفقات النقدية لفترة محددة": [
+    "ai/capabilities/accounting_capabilities.dart:116"
+  ],
+  "التدفقات النقدية لشهر يناير": [
+    "ai/capabilities/accounting_capabilities.dart:149"
+  ],
+  "تقرير التدفق النقدي": [
+    "ai/capabilities/accounting_capabilities.dart:150"
+  ],
+  "عرض التدفقات النقدية": [
+    "ai/capabilities/accounting_capabilities.dart:151",
+    "ai/capabilities/financial_report_capabilities.dart:178"
+  ],
+  "الحصول على قائمة القيود المحاسبية مع إمكانية التصفية": [
+    "ai/capabilities/accounting_capabilities.dart:164"
+  ],
+  "عدد النتائج المطلوبة": [
+    "ai/capabilities/accounting_capabilities.dart:191",
+    "ai/capabilities/party_capabilities.dart:45"
+  ],
+  "عرض القيود المحاسبية": [
+    "ai/capabilities/accounting_capabilities.dart:198"
+  ],
+  "قيود اليوم": [
+    "ai/capabilities/accounting_capabilities.dart:199"
+  ],
+  "القيود المحاسبية للشهر": [
+    "ai/capabilities/accounting_capabilities.dart:200"
+  ],
+  "عرض جميع القيود": [
+    "ai/capabilities/accounting_capabilities.dart:201"
+  ],
+  "الحصول على رصيد حساب محدد من شجرة الحسابات": [
+    "ai/capabilities/accounting_capabilities.dart:214"
+  ],
+  "كود الحساب (مثل 1100 للصندوق)": [
+    "ai/capabilities/accounting_capabilities.dart:229",
+    "ai/capabilities/accounting_capabilities.dart:316"
+  ],
+  "رصيد حساب الصندوق": [
+    "ai/capabilities/accounting_capabilities.dart:241"
+  ],
+  "كم رصيد حساب البنك؟": [
+    "ai/capabilities/accounting_capabilities.dart:242"
+  ],
+  "رصيد حساب العملاء": [
+    "ai/capabilities/accounting_capabilities.dart:243"
+  ],
+  "عرض رصيد الحساب 1100": [
+    "ai/capabilities/accounting_capabilities.dart:244"
+  ],
+  "الحصول على ملخص مالي شامل (الأرصدة، المبيعات، المشتريات، الأرباح)": [
+    "ai/capabilities/accounting_capabilities.dart:258"
+  ],
+  "لوحة التحكم المالية": [
+    "ai/capabilities/accounting_capabilities.dart:285"
+  ],
+  "ملخص الوضع المالي": [
+    "ai/capabilities/accounting_capabilities.dart:286"
+  ],
+  "تقرير سريع": [
+    "ai/capabilities/accounting_capabilities.dart:287"
+  ],
+  "عرض الملخص المالي": [
+    "ai/capabilities/accounting_capabilities.dart:288",
+    "ai/capabilities/financial_report_capabilities.dart:236"
+  ],
+  "الحصول على حركات (أستاذ) حساب محدد خلال فترة زمنية": [
+    "ai/capabilities/accounting_capabilities.dart:301"
+  ],
+  "حركات حساب الصندوق": [
+    "ai/capabilities/accounting_capabilities.dart:340"
+  ],
+  "أستاذ حساب البنك": [
+    "ai/capabilities/accounting_capabilities.dart:341"
+  ],
+  "حركات حساب العملاء": [
+    "ai/capabilities/accounting_capabilities.dart:342"
+  ],
+  "دفتر أستاذ الحساب 1100": [
+    "ai/capabilities/accounting_capabilities.dart:343"
+  ],
+  "عرض حركات الحساب": [
+    "ai/capabilities/accounting_capabilities.dart:344"
+  ],
+  "الحصول على أرصدة الحسابات الرئيسية (الأصول، الخصوم، حقوق الملكية)": [
+    "ai/capabilities/accounting_capabilities.dart:358"
+  ],
+  "أرصدة الحسابات الرئيسية": [
+    "ai/capabilities/accounting_capabilities.dart:386"
+  ],
+  "عرض أرصدة الأصول والخصوم": [
+    "ai/capabilities/accounting_capabilities.dart:387"
+  ],
+  "ملخص أرصدة الحسابات": [
+    "ai/capabilities/accounting_capabilities.dart:388"
+  ],
+  "مقارنة الأداء المالي بين فترتين مختلفتين": [
+    "ai/capabilities/accounting_capabilities.dart:401",
+    "ai/dictionary/terms_dictionary.dart:178"
+  ],
+  "بداية الفترة الحالية": [
+    "ai/capabilities/accounting_capabilities.dart:422",
+    "ai/capabilities/financial_report_capabilities.dart:303"
+  ],
+  "نهاية الفترة الحالية": [
+    "ai/capabilities/accounting_capabilities.dart:428",
+    "ai/capabilities/financial_report_capabilities.dart:309"
+  ],
+  "بداية الفترة السابقة": [
+    "ai/capabilities/accounting_capabilities.dart:434",
+    "ai/capabilities/financial_report_capabilities.dart:315"
+  ],
+  "نهاية الفترة السابقة": [
+    "ai/capabilities/accounting_capabilities.dart:440",
+    "ai/capabilities/financial_report_capabilities.dart:321"
+  ],
+  "معرف الفترة الحالية": [
+    "ai/capabilities/accounting_capabilities.dart:446"
+  ],
+  "معرف الفترة السابقة": [
+    "ai/capabilities/accounting_capabilities.dart:452"
+  ],
+  "قارن بين هذا الشهر والشهر الماضي": [
+    "ai/capabilities/accounting_capabilities.dart:458"
+  ],
+  "مقارنة أرباح الربعين": [
+    "ai/capabilities/accounting_capabilities.dart:459"
+  ],
+  "تحليل مقارن للفترات المالية": [
+    "ai/capabilities/accounting_capabilities.dart:460"
+  ],
+  "الحصول على ميزان المراجعة (Trial Balance) لفترة محددة مع دعم العملات": [
+    "ai/capabilities/financial_report_capabilities.dart:18"
+  ],
+  "عرض ميزان المراجعة": [
+    "ai/capabilities/financial_report_capabilities.dart:29"
+  ],
+  "ميزان المراجعة لشهر يناير": [
+    "ai/capabilities/financial_report_capabilities.dart:30"
+  ],
+  "تقرير ميزان المراجعة": [
+    "ai/capabilities/financial_report_capabilities.dart:31"
+  ],
+  "من تاريخ (بديل عن periodId)": [
+    "ai/capabilities/financial_report_capabilities.dart:48",
+    "ai/capabilities/financial_report_capabilities.dart:97",
+    "ai/capabilities/financial_report_capabilities.dart:255"
+  ],
+  "إلى تاريخ (بديل عن periodId)": [
+    "ai/capabilities/financial_report_capabilities.dart:54",
+    "ai/capabilities/financial_report_capabilities.dart:103",
+    "ai/capabilities/financial_report_capabilities.dart:261"
+  ],
+  "الحصول على قائمة الدخل (الأرباح والخسائر) لفترة محددة مع دعم العملات": [
+    "ai/capabilities/financial_report_capabilities.dart:67"
+  ],
+  "الأرباح والخسائر لشهر يناير": [
+    "ai/capabilities/financial_report_capabilities.dart:79"
+  ],
+  "الحصول على الميزانية العمومية (Balance Sheet) في تاريخ محدد مع دعم العملات": [
+    "ai/capabilities/financial_report_capabilities.dart:116"
+  ],
+  "الميزانية العمومية لشهر يناير": [
+    "ai/capabilities/financial_report_capabilities.dart:129"
+  ],
+  "الحصول على قائمة التدفقات النقدية (Cash Flow) لفترة محددة مع دعم العملات": [
+    "ai/capabilities/financial_report_capabilities.dart:159"
+  ],
+  "تدفق": [
+    "ai/capabilities/financial_report_capabilities.dart:169"
+  ],
+  "سيولة": [
+    "ai/capabilities/financial_report_capabilities.dart:171"
+  ],
+  "نقد": [
+    "ai/capabilities/financial_report_capabilities.dart:172"
+  ],
+  "تشغيلي": [
+    "ai/capabilities/financial_report_capabilities.dart:173"
+  ],
+  "استثماري": [
+    "ai/capabilities/financial_report_capabilities.dart:174"
+  ],
+  "تمويلي": [
+    "ai/capabilities/financial_report_capabilities.dart:175"
+  ],
+  "التدفق النقدي لشهر يناير": [
+    "ai/capabilities/financial_report_capabilities.dart:179"
+  ],
+  "تقرير السيولة": [
+    "ai/capabilities/financial_report_capabilities.dart:180"
+  ],
+  "ملخص مالي شامل (الإيرادات، المصروفات، الأرباح، الأصول، الخصوم) مع دعم العملات": [
+    "ai/capabilities/financial_report_capabilities.dart:216"
+  ],
+  "مالي": [
+    "ai/capabilities/financial_report_capabilities.dart:227"
+  ],
+  "شامل": [
+    "ai/capabilities/financial_report_capabilities.dart:228"
+  ],
+  "إيرادات": [
+    "ai/capabilities/financial_report_capabilities.dart:229",
+    "models/financial_report_model.dart:167"
+  ],
+  "مصروفات": [
+    "ai/capabilities/financial_report_capabilities.dart:230",
+    "models/financial_report_model.dart:169"
+  ],
+  "أرباح": [
+    "ai/capabilities/financial_report_capabilities.dart:231"
+  ],
+  "أصول": [
+    "ai/capabilities/financial_report_capabilities.dart:232",
+    "models/financial_report_model.dart:161"
+  ],
+  "خصوم": [
+    "ai/capabilities/financial_report_capabilities.dart:233",
+    "models/financial_report_model.dart:163"
+  ],
+  "الوضع المالي العام": [
+    "ai/capabilities/financial_report_capabilities.dart:237"
+  ],
+  "تقرير مالي شامل": [
+    "ai/capabilities/financial_report_capabilities.dart:238"
+  ],
+  "مقارنة الأداء المالي بين فترتين (الإيرادات، المصروفات، الأرباح)": [
+    "ai/capabilities/financial_report_capabilities.dart:274"
+  ],
+  "قارن بين الشهر الحالي والشهر الماضي": [
+    "ai/capabilities/financial_report_capabilities.dart:291"
+  ],
+  "مقارنة أداء الربعين": [
+    "ai/capabilities/financial_report_capabilities.dart:292"
+  ],
+  "معرف الفترة الحالية (بديل عن التواريخ)": [
+    "ai/capabilities/financial_report_capabilities.dart:327"
+  ],
+  "معرف الفترة السابقة (بديل عن التواريخ)": [
+    "ai/capabilities/financial_report_capabilities.dart:333"
+  ],
+  "الحصول على أرصدة الحسابات الرئيسية (الصندوق، البنك، العملاء، الموردين، المخزون، رأس المال)": [
+    "ai/capabilities/financial_report_capabilities.dart:346"
+  ],
+  "أرصدة": [
+    "ai/capabilities/financial_report_capabilities.dart:356"
+  ],
+  "حسابات": [
+    "ai/capabilities/financial_report_capabilities.dart:357"
+  ],
+  "رئيسية": [
+    "ai/capabilities/financial_report_capabilities.dart:358"
+  ],
+  "صندوق": [
+    "ai/capabilities/financial_report_capabilities.dart:359"
+  ],
+  "بنك": [
+    "ai/capabilities/financial_report_capabilities.dart:360"
+  ],
+  "عملاء": [
+    "ai/capabilities/financial_report_capabilities.dart:361"
+  ],
+  "موردين": [
+    "ai/capabilities/financial_report_capabilities.dart:362"
+  ],
+  "مخزون": [
+    "ai/capabilities/financial_report_capabilities.dart:363",
+    "ai/router/ai_router.dart:178"
+  ],
+  "عرض أرصدة الحسابات الرئيسية": [
+    "ai/capabilities/financial_report_capabilities.dart:366"
+  ],
+  "كم رصيد الصندوق؟": [
+    "ai/capabilities/financial_report_capabilities.dart:367"
+  ],
+  "أرصدة البنك والعملاء": [
+    "ai/capabilities/financial_report_capabilities.dart:368"
+  ],
+  "الحصول على النسب المالية الرئيسية (السيولة، الربحية، المديونية)": [
+    "ai/capabilities/financial_report_capabilities.dart:398"
+  ],
+  "عرض النسب المالية": [
+    "ai/capabilities/financial_report_capabilities.dart:409"
+  ],
+  "تحليل النسب المالية": [
+    "ai/capabilities/financial_report_capabilities.dart:410"
+  ],
+  "نسب السيولة والربحية": [
+    "ai/capabilities/financial_report_capabilities.dart:411"
+  ],
+  "تقرير شامل عن المخزون في جميع المخازن مع القيم والإحصائيات": [
+    "ai/capabilities/inventory_report_capabilities.dart:17"
+  ],
+  "عرض تقرير المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:28"
+  ],
+  "تقرير المخزون الكامل": [
+    "ai/capabilities/inventory_report_capabilities.dart:29"
+  ],
+  "كم قيمة المخزون في الشركة؟": [
+    "ai/capabilities/inventory_report_capabilities.dart:30"
+  ],
+  "معرف المخزن (لتصفية تقرير مخزن معين)": [
+    "ai/capabilities/inventory_report_capabilities.dart:41"
+  ],
+  "فئة المنتج (لتصفية حسب الفئة)": [
+    "ai/capabilities/inventory_report_capabilities.dart:47"
+  ],
+  "مواد بناء": [
+    "ai/capabilities/inventory_report_capabilities.dart:50",
+    "ai/capabilities/product_capabilities.dart:53",
+    "ai/capabilities/product_capabilities.dart:127"
+  ],
+  "عرض المنتجات ذات المخزون صفر": [
+    "ai/capabilities/inventory_report_capabilities.dart:54",
+    "ai/capabilities/product_capabilities.dart:269"
+  ],
+  "العملة لعرض القيم": [
+    "ai/capabilities/inventory_report_capabilities.dart:67",
+    "ai/capabilities/inventory_report_capabilities.dart:115",
+    "ai/capabilities/inventory_report_capabilities.dart:231",
+    "ai/capabilities/inventory_report_capabilities.dart:287"
+  ],
+  "تقرير المخزون مقسماً حسب الفئات مع إحصائيات كل فئة": [
+    "ai/capabilities/inventory_report_capabilities.dart:80"
+  ],
+  "تقرير المخزون حسب الفئة": [
+    "ai/capabilities/inventory_report_capabilities.dart:91"
+  ],
+  "عرض المخزون مقسماً حسب الفئات": [
+    "ai/capabilities/inventory_report_capabilities.dart:92"
+  ],
+  "معرف المخزن (اختياري)": [
+    "ai/capabilities/inventory_report_capabilities.dart:103",
+    "ai/capabilities/inventory_report_capabilities.dart:219",
+    "ai/capabilities/inventory_report_capabilities.dart:269",
+    "ai/capabilities/inventory_report_capabilities.dart:325",
+    "ai/capabilities/stock_alert_capabilities.dart:214",
+    "ai/capabilities/stock_alert_capabilities.dart:262"
+  ],
+  "تقرير حركات المخزون (دخول وخروج) مع إمكانية التصفية": [
+    "ai/capabilities/inventory_report_capabilities.dart:128"
+  ],
+  "عرض حركات المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:139"
+  ],
+  "حركات المنتج اسمنت": [
+    "ai/capabilities/inventory_report_capabilities.dart:140"
+  ],
+  "حركات المخزون اليوم": [
+    "ai/capabilities/inventory_report_capabilities.dart:141"
+  ],
+  "معرف المنتج (لجلب حركات منتج معين)": [
+    "ai/capabilities/inventory_report_capabilities.dart:152"
+  ],
+  "معرف المخزن (لجلب حركات مخزن معين)": [
+    "ai/capabilities/inventory_report_capabilities.dart:158"
+  ],
+  "عدد النتائج": [
+    "ai/capabilities/inventory_report_capabilities.dart:182",
+    "ai/capabilities/pos_capabilities.dart:447",
+    "ai/capabilities/pos_capabilities.dart:511",
+    "ai/capabilities/product_capabilities.dart:64",
+    "ai/capabilities/product_capabilities.dart:311"
+  ],
+  "تقرير المنتجات التي وصلت للحد الأدنى من المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:195"
+  ],
+  "عرض المنتجات منخفضة المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:206",
+    "ai/capabilities/product_capabilities.dart:31",
+    "ai/capabilities/product_capabilities.dart:335"
+  ],
+  "ما هي المنتجات التي تحتاج طلب؟": [
+    "ai/capabilities/inventory_report_capabilities.dart:207",
+    "ai/capabilities/product_capabilities.dart:336"
+  ],
+  "تقرير المخزون المنخفض": [
+    "ai/capabilities/inventory_report_capabilities.dart:208"
+  ],
+  "تقييم المخزون (القيمة الإجمالية، الربح المتوقع، التوزيع حسب الفئات)": [
+    "ai/capabilities/inventory_report_capabilities.dart:245"
+  ],
+  "تقييم المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:256"
+  ],
+  "قيمة المخزون الإجمالية": [
+    "ai/capabilities/inventory_report_capabilities.dart:257"
+  ],
+  "كم تبلغ قيمة المخزون؟": [
+    "ai/capabilities/inventory_report_capabilities.dart:258"
+  ],
+  "فئة المنتج (اختياري)": [
+    "ai/capabilities/inventory_report_capabilities.dart:275"
+  ],
+  "ملخص سريع للمخزون (عدد المنتجات، المنخفض، النافذ، القيمة، حركات اليوم)": [
+    "ai/capabilities/inventory_report_capabilities.dart:301"
+  ],
+  "ملخص المخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:312"
+  ],
+  "حالة المخزون اليوم": [
+    "ai/capabilities/inventory_report_capabilities.dart:313"
+  ],
+  "تقرير سريع للمخزون": [
+    "ai/capabilities/inventory_report_capabilities.dart:314"
+  ],
+  "جلب قائمة الجهات (عملاء/موردين/موظفين)": [
+    "ai/capabilities/party_capabilities.dart:17"
+  ],
+  "دور الجهة: customer, supplier, employee": [
+    "ai/capabilities/party_capabilities.dart:32",
+    "ai/capabilities/party_capabilities.dart:86"
+  ],
+  "نص للبحث في اسم الجهة": [
+    "ai/capabilities/party_capabilities.dart:39"
+  ],
+  "إنشاء جهة جديدة (عميل/مورد/موظف)": [
+    "ai/capabilities/party_capabilities.dart:63"
+  ],
+  "هل أنت متأكد من إنشاء هذه الجهة؟": [
+    "ai/capabilities/party_capabilities.dart:70"
+  ],
+  "اسم الجهة": [
+    "ai/capabilities/party_capabilities.dart:80"
+  ],
+  "إنشاء عميل جديد اسمه أحمد محمد": [
+    "ai/capabilities/party_capabilities.dart:111"
+  ],
+  "إضافة مورد جديد شركة النور": [
+    "ai/capabilities/party_capabilities.dart:112"
+  ],
+  "البحث عن جهة محددة بالاسم أو الرقم": [
+    "ai/capabilities/party_capabilities.dart:125"
+  ],
+  "نص البحث (اسم، كود، هاتف)": [
+    "ai/capabilities/party_capabilities.dart:140"
+  ],
+  "دور الجهة": [
+    "ai/capabilities/party_capabilities.dart:146"
+  ],
+  "جلب أرصدة الجهات (عملاء/موردين)": [
+    "ai/capabilities/party_capabilities.dart:164"
+  ],
+  "نوع الجهة: customer, supplier": [
+    "ai/capabilities/party_capabilities.dart:179"
+  ],
+  "العملة المطلوبة للعرض": [
+    "ai/capabilities/party_capabilities.dart:186",
+    "ai/capabilities/party_capabilities.dart:249"
+  ],
+  "عرض أرصدة العملاء": [
+    "ai/capabilities/party_capabilities.dart:193"
+  ],
+  "عرض أرصدة جميع الجهات": [
+    "ai/capabilities/party_capabilities.dart:195"
+  ],
+  "الحصول على إحصائيات الجهات": [
+    "ai/capabilities/party_capabilities.dart:208"
+  ],
+  "الحصول على إحصائيات العملاء والموردين مع الأرصدة": [
+    "ai/capabilities/party_capabilities.dart:234"
+  ],
+  "تحديث العملة المفضلة لجهة معينة": [
+    "ai/capabilities/party_capabilities.dart:267"
+  ],
+  "هل أنت متأكد من تغيير العملة المفضلة؟": [
+    "ai/capabilities/party_capabilities.dart:274"
+  ],
+  "معرف الجهة": [
+    "ai/capabilities/party_capabilities.dart:278",
+    "ai/capabilities/party_capabilities.dart:312",
+    "ai/capabilities/party_capabilities.dart:346",
+    "ai/capabilities/purchase_report_capabilities.dart:153",
+    "ai/capabilities/sales_report_capabilities.dart:198"
+  ],
+  "رمز العملة الجديدة (مثل: USD, SAR, YER)": [
+    "ai/capabilities/party_capabilities.dart:284"
+  ],
+  "تفعيل أو إلغاء تفعيل جهة معينة": [
+    "ai/capabilities/party_capabilities.dart:301"
+  ],
+  "هل أنت متأكد من تغيير حالة الجهة؟": [
+    "ai/capabilities/party_capabilities.dart:308"
+  ],
+  "true للتفعيل، false لإلغاء التفعيل": [
+    "ai/capabilities/party_capabilities.dart:318"
+  ],
+  "تحديث معلومات جهة معينة": [
+    "ai/capabilities/party_capabilities.dart:335"
+  ],
+  "هل أنت متأكد من تحديث معلومات الجهة؟": [
+    "ai/capabilities/party_capabilities.dart:342"
+  ],
+  "الاسم الجديد": [
+    "ai/capabilities/party_capabilities.dart:352",
+    "ai/capabilities/warehouse_capabilities.dart:163"
+  ],
+  "رقم الهاتف الجديد": [
+    "ai/capabilities/party_capabilities.dart:358",
+    "ai/capabilities/warehouse_capabilities.dart:181"
+  ],
+  "البريد الإلكتروني الجديد": [
+    "ai/capabilities/party_capabilities.dart:364"
+  ],
+  "العنوان الجديد": [
+    "ai/capabilities/party_capabilities.dart:370",
+    "ai/capabilities/warehouse_capabilities.dart:169"
+  ],
+  "تسجيل دفعة مستلمة من عميل مقابل فاتورة مبيعات مع تحديث حالة الفاتورة": [
+    "ai/capabilities/payment_capabilities.dart:18"
+  ],
+  "هل أنت متأكد من تسجيل هذه الدفعة؟ سيتم تحديث حالة الفاتورة تلقائياً.": [
+    "ai/capabilities/payment_capabilities.dart:34",
+    "ai/capabilities/payment_capabilities.dart:151"
+  ],
+  "استلام دفعة من العميل أحمد 1000 ريال مقابل فاتورة INV-001": [
+    "ai/capabilities/payment_capabilities.dart:39"
+  ],
+  "تسديد العميل محمد 5000": [
+    "ai/capabilities/payment_capabilities.dart:40"
+  ],
+  "معرف الفرع": [
+    "ai/capabilities/payment_capabilities.dart:51",
+    "ai/capabilities/payment_capabilities.dart:168",
+    "ai/capabilities/pos_capabilities.dart:45",
+    "ai/capabilities/pos_capabilities.dart:169",
+    "ai/capabilities/pos_capabilities.dart:305",
+    "ai/capabilities/purchase_capabilities.dart:50",
+    "ai/capabilities/purchase_return_capabilities.dart:51",
+    "ai/capabilities/sales_capabilities.dart:50",
+    "ai/capabilities/sales_return_capabilities.dart:52",
+    "ai/capabilities/voucher_capabilities.dart:45",
+    "ai/capabilities/voucher_capabilities.dart:158"
+  ],
+  "معرف المستخدم المنشئ": [
+    "ai/capabilities/payment_capabilities.dart:57",
+    "ai/capabilities/payment_capabilities.dart:174",
+    "ai/capabilities/purchase_capabilities.dart:62",
+    "ai/capabilities/purchase_return_capabilities.dart:63",
+    "ai/capabilities/sales_capabilities.dart:62",
+    "ai/capabilities/sales_return_capabilities.dart:64",
+    "ai/capabilities/stock_alert_capabilities.dart:226",
+    "ai/capabilities/voucher_capabilities.dart:51",
+    "ai/capabilities/voucher_capabilities.dart:164"
+  ],
+  "معرف العميل": [
+    "ai/capabilities/payment_capabilities.dart:63"
+  ],
+  "معرف الفاتورة": [
+    "ai/capabilities/payment_capabilities.dart:69"
+  ],
+  "عملة الدفعة": [
+    "ai/capabilities/payment_capabilities.dart:90",
+    "ai/capabilities/payment_capabilities.dart:207"
+  ],
+  "الرقم المرجعي": [
+    "ai/capabilities/payment_capabilities.dart:98",
+    "ai/capabilities/payment_capabilities.dart:215",
+    "ai/capabilities/voucher_capabilities.dart:208"
+  ],
+  "تسجيل دفعة مدفوعة لمورد مقابل فاتورة شراء مع تحديث حالة الفاتورة": [
+    "ai/capabilities/payment_capabilities.dart:135"
+  ],
+  "دفع للمورد شركة المواد 2000 ريال مقابل فاتورة PO-001": [
+    "ai/capabilities/payment_capabilities.dart:156"
+  ],
+  "تسديد المورد محمد 3000": [
+    "ai/capabilities/payment_capabilities.dart:157"
+  ],
+  "معرف المورد": [
+    "ai/capabilities/payment_capabilities.dart:180"
+  ],
+  "معرف فاتورة الشراء": [
+    "ai/capabilities/payment_capabilities.dart:186"
+  ],
+  "الحصول على قائمة المدفوعات (قبض وصرف) مع إمكانية التصفية": [
+    "ai/capabilities/payment_capabilities.dart:251"
+  ],
+  "عرض جميع المدفوعات": [
+    "ai/capabilities/payment_capabilities.dart:262"
+  ],
+  "مدفوعات العميل أحمد": [
+    "ai/capabilities/payment_capabilities.dart:263"
+  ],
+  "مدفوعات اليوم": [
+    "ai/capabilities/payment_capabilities.dart:264"
+  ],
+  "تصفية حسب الجهة": [
+    "ai/capabilities/payment_capabilities.dart:275",
+    "ai/capabilities/voucher_capabilities.dart:273",
+    "ai/capabilities/voucher_capabilities.dart:331"
+  ],
+  "إحصائيات المدفوعات (الإجمالي، القبض، الصرف، التدفق النقدي)": [
+    "ai/capabilities/payment_capabilities.dart:313"
+  ],
+  "إحصائيات المدفوعات": [
+    "ai/capabilities/payment_capabilities.dart:324"
+  ],
+  "التدفق النقدي اليوم": [
+    "ai/capabilities/payment_capabilities.dart:325"
+  ],
+  "تقرير المدفوعات الشهرية": [
+    "ai/capabilities/payment_capabilities.dart:326"
+  ],
+  "الحصول على تفاصيل دفعة محددة": [
+    "ai/capabilities/payment_capabilities.dart:361"
+  ],
+  "عرض دفعة رقم 1": [
+    "ai/capabilities/payment_capabilities.dart:371"
+  ],
+  "تفاصيل الدفعة PMT-001": [
+    "ai/capabilities/payment_capabilities.dart:372"
+  ],
+  "معرف الدفعة": [
+    "ai/capabilities/payment_capabilities.dart:383"
+  ],
+  "فتح جلسة جديدة لنقطة البيع لكاشير معين": [
+    "ai/capabilities/pos_capabilities.dart:17"
+  ],
+  "افتح جلسة POS للكاشير أحمد": [
+    "ai/capabilities/pos_capabilities.dart:33"
+  ],
+  "بدء جلسة نقاط بيع جديدة": [
+    "ai/capabilities/pos_capabilities.dart:34"
+  ],
+  "معرف المخزن": [
+    "ai/capabilities/pos_capabilities.dart:51",
+    "ai/capabilities/pos_capabilities.dart:175",
+    "ai/capabilities/pos_capabilities.dart:311",
+    "ai/capabilities/product_capabilities.dart:219",
+    "ai/capabilities/purchase_capabilities.dart:56",
+    "ai/capabilities/purchase_return_capabilities.dart:57",
+    "ai/capabilities/sales_capabilities.dart:56",
+    "ai/capabilities/sales_return_capabilities.dart:58",
+    "ai/capabilities/warehouse_capabilities.dart:157",
+    "ai/capabilities/warehouse_capabilities.dart:230",
+    "ai/capabilities/warehouse_capabilities.dart:298"
+  ],
+  "معرف الكاشير": [
+    "ai/capabilities/pos_capabilities.dart:57",
+    "ai/capabilities/pos_capabilities.dart:401"
+  ],
+  "الرصيد الافتتاحي للصندوق": [
+    "ai/capabilities/pos_capabilities.dart:63"
+  ],
+  "إغلاق جلسة نقطة البيع مع تسوية الفروقات النقدية": [
+    "ai/capabilities/pos_capabilities.dart:82"
+  ],
+  "هل أنت متأكد من إغلاق جلسة POS؟ سيتم تسوية جميع المعاملات.": [
+    "ai/capabilities/pos_capabilities.dart:90"
+  ],
+  "أغلق جلسة POS اليوم": [
+    "ai/capabilities/pos_capabilities.dart:95"
+  ],
+  "تسوية جلسة نقطة البيع": [
+    "ai/capabilities/pos_capabilities.dart:96"
+  ],
+  "معرف الجلسة": [
+    "ai/capabilities/pos_capabilities.dart:101",
+    "ai/capabilities/pos_capabilities.dart:441"
+  ],
+  "المبلغ النقدي الفعلي في الصندوق": [
+    "ai/capabilities/pos_capabilities.dart:113"
+  ],
+  "ملاحظات الإغلاق": [
+    "ai/capabilities/pos_capabilities.dart:120"
+  ],
+  "إنشاء معاملة بيع في نقطة البيع (بديل سريع للفواتير)": [
+    "ai/capabilities/pos_capabilities.dart:132"
+  ],
+  "بيع نقطة بيع: 2 كيس اسمنت": [
+    "ai/capabilities/pos_capabilities.dart:151"
+  ],
+  "POS: جوال ايفون واحد": [
+    "ai/capabilities/pos_capabilities.dart:152"
+  ],
+  "معرف جلسة POS": [
+    "ai/capabilities/pos_capabilities.dart:157",
+    "ai/capabilities/pos_capabilities.dart:293"
+  ],
+  "قائمة الأصناف": [
+    "ai/capabilities/pos_capabilities.dart:187"
+  ],
+  "معرف المنتج": [
+    "ai/capabilities/pos_capabilities.dart:193",
+    "ai/capabilities/pos_capabilities.dart:329",
+    "ai/capabilities/purchase_return_capabilities.dart:81",
+    "ai/capabilities/sales_return_capabilities.dart:82",
+    "ai/capabilities/stock_alert_capabilities.dart:86",
+    "ai/capabilities/stock_alert_capabilities.dart:171"
+  ],
+  "معرف العميل (اختياري)": [
+    "ai/capabilities/pos_capabilities.dart:228"
+  ],
+  "اسم العميل (اختياري)": [
+    "ai/capabilities/pos_capabilities.dart:234"
+  ],
+  "عملة المعاملة": [
+    "ai/capabilities/pos_capabilities.dart:240"
+  ],
+  "إنشاء مرتجع في نقطة البيع من معاملة سابقة": [
+    "ai/capabilities/pos_capabilities.dart:260"
+  ],
+  "هل أنت متأكد من إنشاء مرتجع POS؟ سيتم عكس المعاملة.": [
+    "ai/capabilities/pos_capabilities.dart:276"
+  ],
+  "مرتجع POS للفاتورة TXN-001": [
+    "ai/capabilities/pos_capabilities.dart:281"
+  ],
+  "إرجاع منتج من معاملة نقطة البيع": [
+    "ai/capabilities/pos_capabilities.dart:282"
+  ],
+  "معرف المعاملة الأصلية": [
+    "ai/capabilities/pos_capabilities.dart:287"
+  ],
+  "قائمة الأصناف المرتجعة": [
+    "ai/capabilities/pos_capabilities.dart:323",
+    "ai/capabilities/purchase_return_capabilities.dart:75",
+    "ai/capabilities/sales_return_capabilities.dart:76"
+  ],
+  "عملة المرتجع": [
+    "ai/capabilities/pos_capabilities.dart:356"
+  ],
+  "إحصائيات أداء الكاشير في نقاط البيع (المبيعات، المعاملات، الإيرادات)": [
+    "ai/capabilities/pos_capabilities.dart:377"
+  ],
+  "إحصائيات الكاشير أحمد": [
+    "ai/capabilities/pos_capabilities.dart:388"
+  ],
+  "تقرير أداء الكاشير": [
+    "ai/capabilities/pos_capabilities.dart:389"
+  ],
+  "مبيعات الكاشير اليوم": [
+    "ai/capabilities/pos_capabilities.dart:390"
+  ],
+  "الحصول على قائمة معاملات نقطة البيع لجلسة معينة": [
+    "ai/capabilities/pos_capabilities.dart:425"
+  ],
+  "عرض معاملات POS اليوم": [
+    "ai/capabilities/pos_capabilities.dart:435"
+  ],
+  "معاملات جلسة POS-001": [
+    "ai/capabilities/pos_capabilities.dart:436"
+  ],
+  "الحصول على قائمة جلسات نقاط البيع مع التصفية حسب الكاشير والتاريخ": [
+    "ai/capabilities/pos_capabilities.dart:461"
+  ],
+  "عرض جلسات POS": [
+    "ai/capabilities/pos_capabilities.dart:472"
+  ],
+  "جلسات الكاشير أحمد": [
+    "ai/capabilities/pos_capabilities.dart:473"
+  ],
+  "جلسات اليوم": [
+    "ai/capabilities/pos_capabilities.dart:474"
+  ],
+  "تصفية حسب الكاشير": [
+    "ai/capabilities/pos_capabilities.dart:485"
+  ],
+  "حالة الجلسة": [
+    "ai/capabilities/pos_capabilities.dart:491"
+  ],
+  "الحصول على قائمة المنتجات مع إمكانية البحث والتصفية حسب الفئة والمخزون": [
+    "ai/capabilities/product_capabilities.dart:18"
+  ],
+  "عرض جميع المنتجات": [
+    "ai/capabilities/product_capabilities.dart:29"
+  ],
+  "ابحث عن اسمنت": [
+    "ai/capabilities/product_capabilities.dart:30"
+  ],
+  "منتجات فئة مواد بناء": [
+    "ai/capabilities/product_capabilities.dart:32"
+  ],
+  "نص البحث (الاسم، SKU، الباركود)": [
+    "ai/capabilities/product_capabilities.dart:43",
+    "ai/capabilities/product_capabilities.dart:304"
+  ],
+  "اسمنت": [
+    "ai/capabilities/product_capabilities.dart:46",
+    "ai/capabilities/product_capabilities.dart:106",
+    "ai/capabilities/product_capabilities.dart:199",
+    "ai/capabilities/product_capabilities.dart:265",
+    "ai/capabilities/product_capabilities.dart:307",
+    "ai/capabilities/purchase_capabilities.dart:84",
+    "ai/capabilities/sales_capabilities.dart:84",
+    "ai/capabilities/sales_report_capabilities.dart:453"
+  ],
+  "تصفية حسب الفئة": [
+    "ai/capabilities/product_capabilities.dart:50"
+  ],
+  "عرض المنتجات منخفضة المخزون فقط": [
+    "ai/capabilities/product_capabilities.dart:57"
+  ],
+  "إنشاء منتج جديد في النظام مع تحديد السعر والمخزون الابتدائي": [
+    "ai/capabilities/product_capabilities.dart:79"
+  ],
+  "هل أنت متأكد من إنشاء هذا المنتج؟": [
+    "ai/capabilities/product_capabilities.dart:86"
+  ],
+  "أضف منتج جديد اسمنت بسعر 20": [
+    "ai/capabilities/product_capabilities.dart:91"
+  ],
+  "إنشاء منتج جوال ايفون بسعر 3000": [
+    "ai/capabilities/product_capabilities.dart:92"
+  ],
+  "فئة المنتج": [
+    "ai/capabilities/product_capabilities.dart:124"
+  ],
+  "كيس": [
+    "ai/capabilities/product_capabilities.dart:136"
+  ],
+  "الحد الأدنى للمخزون (لإشعارات النفاذ)": [
+    "ai/capabilities/product_capabilities.dart:140"
+  ],
+  "المخزون الابتدائي": [
+    "ai/capabilities/product_capabilities.dart:148"
+  ],
+  "تحديث مخزون منتج معين (زيادة أو نقصان) مع تسجيل حركة المخزون": [
+    "ai/capabilities/product_capabilities.dart:170"
+  ],
+  "هل أنت متأكد من تحديث مخزون هذا المنتج؟": [
+    "ai/capabilities/product_capabilities.dart:178"
+  ],
+  "أضف 50 كيس اسمنت للمخزون": [
+    "ai/capabilities/product_capabilities.dart:183"
+  ],
+  "نقص 10 جوالات من المخزون": [
+    "ai/capabilities/product_capabilities.dart:184"
+  ],
+  "تعديل مخزون المنتج رقم PRD-001": [
+    "ai/capabilities/product_capabilities.dart:185"
+  ],
+  "معرف المنتج أو اسمه": [
+    "ai/capabilities/product_capabilities.dart:196"
+  ],
+  "الكمية (موجبة للإضافة، سالبة للنقص)": [
+    "ai/capabilities/product_capabilities.dart:203"
+  ],
+  "سبب التعديل": [
+    "ai/capabilities/product_capabilities.dart:210"
+  ],
+  "ملاحظات إضافية": [
+    "ai/capabilities/product_capabilities.dart:225",
+    "ai/capabilities/purchase_capabilities.dart:148",
+    "ai/capabilities/sales_capabilities.dart:164"
+  ],
+  "وارد جديد من المورد": [
+    "ai/capabilities/product_capabilities.dart:228"
+  ],
+  "تقرير شامل عن حالة المخزون الحالية مع القيم والإحصائيات": [
+    "ai/capabilities/product_capabilities.dart:238"
+  ],
+  "تقرير المخزون": [
+    "ai/capabilities/product_capabilities.dart:249"
+  ],
+  "كمية الاسمنت الموجودة": [
+    "ai/capabilities/product_capabilities.dart:250"
+  ],
+  "عرض قيمة المخزون الكلية": [
+    "ai/capabilities/product_capabilities.dart:251"
+  ],
+  "منتج معين (اختياري)": [
+    "ai/capabilities/product_capabilities.dart:262"
+  ],
+  "بحث سريع عن منتجات (للاستخدام في نقاط البيع)": [
+    "ai/capabilities/product_capabilities.dart:282"
+  ],
+  "ابحث سريعاً عن اسمنت": [
+    "ai/capabilities/product_capabilities.dart:292"
+  ],
+  "عرض منتج بالباركود 123456": [
+    "ai/capabilities/product_capabilities.dart:293"
+  ],
+  "الحصول على قائمة المنتجات التي وصلت للحد الأدنى للمخزون": [
+    "ai/capabilities/product_capabilities.dart:324"
+  ],
+  "تنبيهات المخزون المنخفض": [
+    "ai/capabilities/product_capabilities.dart:337"
+  ],
+  "معرف الفرع (اختياري)": [
+    "ai/capabilities/product_capabilities.dart:348",
+    "ai/capabilities/warehouse_capabilities.dart:264"
+  ],
+  "إنشاء فاتورة شراء جديدة من المورد مع تحديث المخزون والترحيل المحاسبي التلقائي": [
+    "ai/capabilities/purchase_capabilities.dart:18"
+  ],
+  "شراء من شركة المواد 50 كيس اسمنت": [
+    "ai/capabilities/purchase_capabilities.dart:37"
+  ],
+  "فاتورة شراء من المورد محمد 10 جوالات": [
+    "ai/capabilities/purchase_capabilities.dart:38"
+  ],
+  "شراء اليوم من المورد الرئيسي": [
+    "ai/capabilities/purchase_capabilities.dart:39"
+  ],
+  "اسم المورد أو معرفه (سيتم البحث أو الإنشاء تلقائياً)": [
+    "ai/capabilities/purchase_capabilities.dart:68"
+  ],
+  "شركة المواد": [
+    "ai/capabilities/purchase_capabilities.dart:71",
+    "ai/capabilities/purchase_capabilities.dart:189",
+    "ai/capabilities/voucher_capabilities.dart:179"
+  ],
+  "قائمة الأصناف المشتراة": [
+    "ai/capabilities/purchase_capabilities.dart:75",
+    "ai/capabilities/sales_capabilities.dart:75"
+  ],
+  "اسم المنتج أو SKU": [
+    "ai/capabilities/purchase_capabilities.dart:81",
+    "ai/capabilities/sales_capabilities.dart:81"
+  ],
+  "نسبة الخصم الإجمالية": [
+    "ai/capabilities/purchase_capabilities.dart:104"
+  ],
+  "الحصول على قائمة فواتير الشراء مع إمكانية التصفية حسب المورد والتاريخ والحالة": [
+    "ai/capabilities/purchase_capabilities.dart:161"
+  ],
+  "عرض آخر 10 فواتير شراء": [
+    "ai/capabilities/purchase_capabilities.dart:172"
+  ],
+  "فواتير شراء من شركة المواد": [
+    "ai/capabilities/purchase_capabilities.dart:173"
+  ],
+  "عرض مشتريات الشهر الماضي": [
+    "ai/capabilities/purchase_capabilities.dart:174"
+  ],
+  "فواتير الشراء غير المسددة": [
+    "ai/capabilities/purchase_capabilities.dart:175"
+  ],
+  "تصفية حسب المورد (اسم أو معرف)": [
+    "ai/capabilities/purchase_capabilities.dart:186"
+  ],
+  "عدد الفواتير المطلوبة": [
+    "ai/capabilities/purchase_capabilities.dart:193",
+    "ai/capabilities/sales_capabilities.dart:210"
+  ],
+  "حالة الفاتورة": [
+    "ai/capabilities/purchase_capabilities.dart:200",
+    "ai/capabilities/purchase_report_capabilities.dart:58",
+    "ai/capabilities/sales_capabilities.dart:218",
+    "ai/capabilities/sales_report_capabilities.dart:71"
+  ],
+  "إحصائيات المشتريات (الإجمالي، المدفوع، المتبقي، الضرائب) مع دعم العملات": [
+    "ai/capabilities/purchase_capabilities.dart:238"
+  ],
+  "إحصائيات المشتريات": [
+    "ai/capabilities/purchase_capabilities.dart:249"
+  ],
+  "مشتريات اليوم": [
+    "ai/capabilities/purchase_capabilities.dart:250",
+    "ai/capabilities/purchase_report_capabilities.dart:249"
+  ],
+  "تقرير المشتريات الشهرية": [
+    "ai/capabilities/purchase_capabilities.dart:251"
+  ],
+  "إجمالي المشتريات من المورد شركة المواد": [
+    "ai/capabilities/purchase_capabilities.dart:252"
+  ],
+  "مورد محدد (اختياري)": [
+    "ai/capabilities/purchase_capabilities.dart:275"
+  ],
+  "تقرير شامل عن المشتريات مع دعم العملات والتصفية": [
+    "ai/capabilities/purchase_report_capabilities.dart:16"
+  ],
+  "عرض تقرير المشتريات": [
+    "ai/capabilities/purchase_report_capabilities.dart:27"
+  ],
+  "تقرير مشتريات الشهر الماضي": [
+    "ai/capabilities/purchase_report_capabilities.dart:28"
+  ],
+  "مشتريات المورد شركة المواد": [
+    "ai/capabilities/purchase_report_capabilities.dart:29"
+  ],
+  "معرف الجهة (لتصفية حسب المورد)": [
+    "ai/capabilities/purchase_report_capabilities.dart:52",
+    "ai/capabilities/purchase_report_capabilities.dart:219"
+  ],
+  "العملة المستهدفة للعرض": [
+    "ai/capabilities/purchase_report_capabilities.dart:65",
+    "ai/capabilities/purchase_report_capabilities.dart:115",
+    "ai/capabilities/purchase_report_capabilities.dart:171",
+    "ai/capabilities/purchase_report_capabilities.dart:225",
+    "ai/capabilities/purchase_report_capabilities.dart:267"
+  ],
+  "تقرير المشتريات مقسماً حسب الجهات (الموردين) مع دعم العملات": [
+    "ai/capabilities/purchase_report_capabilities.dart:79"
+  ],
+  "تقرير المشتريات حسب الموردين": [
+    "ai/capabilities/purchase_report_capabilities.dart:90"
+  ],
+  "مشتريات كل مورد": [
+    "ai/capabilities/purchase_report_capabilities.dart:91"
+  ],
+  "أكثر الموردين تعاملاً": [
+    "ai/capabilities/purchase_report_capabilities.dart:92"
+  ],
+  "كشف حساب جهة (مورد) مع جميع المعاملات والأرصدة مع دعم العملات": [
+    "ai/capabilities/purchase_report_capabilities.dart:129"
+  ],
+  "كشف حساب المورد شركة المواد": [
+    "ai/capabilities/purchase_report_capabilities.dart:140"
+  ],
+  "عرض حساب المورد": [
+    "ai/capabilities/purchase_report_capabilities.dart:141"
+  ],
+  "حركات المورد محمد": [
+    "ai/capabilities/purchase_report_capabilities.dart:142"
+  ],
+  "تقرير مرتجعات المشتريات مع دعم العملات": [
+    "ai/capabilities/purchase_report_capabilities.dart:184"
+  ],
+  "تقرير مرتجعات المشتريات": [
+    "ai/capabilities/purchase_report_capabilities.dart:194"
+  ],
+  "مرتجعات المورد شركة المواد": [
+    "ai/capabilities/purchase_report_capabilities.dart:195",
+    "ai/capabilities/purchase_return_capabilities.dart:137"
+  ],
+  "مرتجعات الشهر الماضي": [
+    "ai/capabilities/purchase_report_capabilities.dart:196",
+    "ai/capabilities/sales_report_capabilities.dart:253",
+    "ai/capabilities/sales_return_capabilities.dart:145"
+  ],
+  "تقرير المشتريات اليومية مع تفاصيل المشتريات حسب المورد": [
+    "ai/capabilities/purchase_report_capabilities.dart:238"
+  ],
+  "تقرير مشتريات اليوم": [
+    "ai/capabilities/purchase_report_capabilities.dart:248"
+  ],
+  "تقرير المشتريات اليومي": [
+    "ai/capabilities/purchase_report_capabilities.dart:250"
+  ],
+  "إنشاء مرتجع مشتريات لمورد مع تحديث المخزون والترحيل المحاسبي التلقائي": [
+    "ai/capabilities/purchase_return_capabilities.dart:18"
+  ],
+  "هل أنت متأكد من إنشاء مرتجع المشتريات؟ سيتم تحديث المخزون والمحاسبة تلقائياً.": [
+    "ai/capabilities/purchase_return_capabilities.dart:34"
+  ],
+  "مرتجع مشتريات من شركة المواد 10 كيس اسمنت": [
+    "ai/capabilities/purchase_return_capabilities.dart:39"
+  ],
+  "إرجاع منتج من فاتورة شراء PO-001": [
+    "ai/capabilities/purchase_return_capabilities.dart:40"
+  ],
+  "معرف فاتورة الشراء الأصلية": [
+    "ai/capabilities/purchase_return_capabilities.dart:69"
+  ],
+  "منتج غير مطابق للمواصفات": [
+    "ai/capabilities/purchase_return_capabilities.dart:104"
+  ],
+  "الحصول على قائمة مرتجعات المشتريات مع إمكانية التصفية": [
+    "ai/capabilities/purchase_return_capabilities.dart:126"
+  ],
+  "عرض مرتجعات المشتريات": [
+    "ai/capabilities/purchase_return_capabilities.dart:136"
+  ],
+  "تصفية حسب المورد": [
+    "ai/capabilities/purchase_return_capabilities.dart:148"
+  ],
+  "الحصول على تفاصيل مرتجع مشتريات محدد مع جميع الأصناف": [
+    "ai/capabilities/purchase_return_capabilities.dart:184"
+  ],
+  "عرض مرتجع مشتريات رقم 1": [
+    "ai/capabilities/purchase_return_capabilities.dart:194"
+  ],
+  "تفاصيل مرتجع المشتريات PR-001": [
+    "ai/capabilities/purchase_return_capabilities.dart:195"
+  ],
+  "معرف المرتجع": [
+    "ai/capabilities/purchase_return_capabilities.dart:206",
+    "ai/capabilities/purchase_return_capabilities.dart:250",
+    "ai/capabilities/sales_return_capabilities.dart:254",
+    "ai/capabilities/sales_return_capabilities.dart:298"
+  ],
+  "حذف مرتجع مشتريات موجود مع عكس تأثيراته": [
+    "ai/capabilities/purchase_return_capabilities.dart:224"
+  ],
+  "هل أنت متأكد من حذف مرتجع المشتريات؟ سيتم عكس جميع تأثيراته.": [
+    "ai/capabilities/purchase_return_capabilities.dart:233"
+  ],
+  "حذف مرتجع مشتريات رقم 1": [
+    "ai/capabilities/purchase_return_capabilities.dart:238"
+  ],
+  "الغاء مرتجع المشتريات PR-001": [
+    "ai/capabilities/purchase_return_capabilities.dart:239"
+  ],
+  "إنشاء فاتورة بيع جديدة للعميل مع تحديث المخزون والترحيل المحاسبي التلقائي": [
+    "ai/capabilities/sales_capabilities.dart:18"
+  ],
+  "بيع لأحمد 20 كيس اسمنت": [
+    "ai/capabilities/sales_capabilities.dart:37"
+  ],
+  "فاتورة للعميل محمد 10 جوالات سامسونج": [
+    "ai/capabilities/sales_capabilities.dart:38"
+  ],
+  "مبيعات اليوم للعميل شركة المواد": [
+    "ai/capabilities/sales_capabilities.dart:39"
+  ],
+  "اسم العميل أو معرفه (سيتم البحث أو الإنشاء تلقائياً)": [
+    "ai/capabilities/sales_capabilities.dart:68"
+  ],
+  "أحمد محمد": [
+    "ai/capabilities/sales_capabilities.dart:71",
+    "ai/capabilities/sales_report_capabilities.dart:67",
+    "ai/capabilities/sales_report_capabilities.dart:207",
+    "ai/capabilities/sales_report_capabilities.dart:288",
+    "ai/capabilities/voucher_capabilities.dart:66",
+    "services/payment_gateway_service.dart:1093"
+  ],
+  "سعر الوحدة (اختياري، سيؤخذ من المنتج تلقائياً)": [
+    "ai/capabilities/sales_capabilities.dart:95"
+  ],
+  "نسبة الخصم على الصنف": [
+    "ai/capabilities/sales_capabilities.dart:102"
+  ],
+  "نسبة الخصم الإجمالية على الفاتورة": [
+    "ai/capabilities/sales_capabilities.dart:112"
+  ],
+  "المبلغ المدفوع (إذا كان أقل من الإجمالي تصبح آجلة)": [
+    "ai/capabilities/sales_capabilities.dart:129"
+  ],
+  "تاريخ الاستحقاق (للفواتير الآجلة)": [
+    "ai/capabilities/sales_capabilities.dart:146"
+  ],
+  "شحن سريع - الطلبية عاجلة": [
+    "ai/capabilities/sales_capabilities.dart:167"
+  ],
+  "الحصول على قائمة فواتير البيع مع إمكانية التصفية حسب العميل والتاريخ والحالة": [
+    "ai/capabilities/sales_capabilities.dart:178"
+  ],
+  "عرض آخر 10 فواتير": [
+    "ai/capabilities/sales_capabilities.dart:189"
+  ],
+  "فواتير العميل أحمد": [
+    "ai/capabilities/sales_capabilities.dart:190"
+  ],
+  "عرض فواتير الشهر الماضي": [
+    "ai/capabilities/sales_capabilities.dart:191"
+  ],
+  "الفواتير غير المسددة": [
+    "ai/capabilities/sales_capabilities.dart:192"
+  ],
+  "تصفية حسب العميل (اسم أو معرف)": [
+    "ai/capabilities/sales_capabilities.dart:203"
+  ],
+  "أحمد": [
+    "ai/capabilities/sales_capabilities.dart:206",
+    "ai/capabilities/sales_capabilities.dart:388"
+  ],
+  "من تاريخ (YYYY-MM-DD)": [
+    "ai/capabilities/sales_capabilities.dart:226",
+    "ai/capabilities/sales_report_capabilities.dart:44",
+    "ai/capabilities/sales_report_capabilities.dart:136",
+    "ai/capabilities/sales_report_capabilities.dart:211",
+    "ai/capabilities/sales_report_capabilities.dart:265",
+    "ai/capabilities/sales_report_capabilities.dart:430",
+    "ai/capabilities/sales_report_capabilities.dart:504"
+  ],
+  "إلى تاريخ (YYYY-MM-DD)": [
+    "ai/capabilities/sales_capabilities.dart:232",
+    "ai/capabilities/sales_report_capabilities.dart:51",
+    "ai/capabilities/sales_report_capabilities.dart:143",
+    "ai/capabilities/sales_report_capabilities.dart:218",
+    "ai/capabilities/sales_report_capabilities.dart:272",
+    "ai/capabilities/sales_report_capabilities.dart:437",
+    "ai/capabilities/sales_report_capabilities.dart:511"
+  ],
+  "الحصول على تفاصيل فاتورة بيع محددة مع جميع الأصناف والمعلومات": [
+    "ai/capabilities/sales_capabilities.dart:257"
+  ],
+  "عرض الفاتورة INV-2026-001": [
+    "ai/capabilities/sales_capabilities.dart:268"
+  ],
+  "تفاصيل فاتورة رقم 1": [
+    "ai/capabilities/sales_capabilities.dart:269"
+  ],
+  "فاتورة العميل أحمد رقم INV-001": [
+    "ai/capabilities/sales_capabilities.dart:270"
+  ],
+  "معرف الفاتورة (بديل عن الرقم)": [
+    "ai/capabilities/sales_capabilities.dart:288"
+  ],
+  "إلغاء فاتورة بيع موجودة مع عكس تأثيرها على المخزون والمحاسبة": [
+    "ai/capabilities/sales_capabilities.dart:301"
+  ],
+  "هل أنت متأكد من إلغاء هذه الفاتورة؟ سيتم عكس جميع تأثيراتها على المخزون والمحاسبة.": [
+    "ai/capabilities/sales_capabilities.dart:310"
+  ],
+  "إلغاء الفاتورة INV-2026-001": [
+    "ai/capabilities/sales_capabilities.dart:315"
+  ],
+  "الغاء فاتورة رقم 1": [
+    "ai/capabilities/sales_capabilities.dart:316"
+  ],
+  "سبب الإلغاء": [
+    "ai/capabilities/sales_capabilities.dart:334"
+  ],
+  "خطأ في البيانات": [
+    "ai/capabilities/sales_capabilities.dart:337"
+  ],
+  "إحصائيات المبيعات (الإجمالي، المدفوع، المتبقي، الضرائب) مع دعم العملات": [
+    "ai/capabilities/sales_capabilities.dart:348"
+  ],
+  "إحصائيات المبيعات": [
+    "ai/capabilities/sales_capabilities.dart:359"
+  ],
+  "مبيعات اليوم": [
+    "ai/capabilities/sales_capabilities.dart:360",
+    "ai/capabilities/sales_report_capabilities.dart:327"
+  ],
+  "تقرير المبيعات الشهرية": [
+    "ai/capabilities/sales_capabilities.dart:361",
+    "ai/capabilities/sales_report_capabilities.dart:371"
+  ],
+  "إجمالي المبيعات للعميل أحمد": [
+    "ai/capabilities/sales_capabilities.dart:362"
+  ],
+  "عميل محدد (اختياري)": [
+    "ai/capabilities/sales_capabilities.dart:385"
+  ],
+  "تقرير شامل عن المبيعات (فواتير ونقاط بيع) مع دعم العملات والتصفية حسب التاريخ والعميل والحالة": [
+    "ai/capabilities/sales_report_capabilities.dart:18"
+  ],
+  "عرض تقرير المبيعات": [
+    "ai/capabilities/sales_report_capabilities.dart:29"
+  ],
+  "تقرير مبيعات الشهر الماضي": [
+    "ai/capabilities/sales_report_capabilities.dart:30"
+  ],
+  "مبيعات العميل أحمد": [
+    "ai/capabilities/sales_report_capabilities.dart:31"
+  ],
+  "تقرير مبيعات اليوم": [
+    "ai/capabilities/sales_report_capabilities.dart:32",
+    "ai/capabilities/sales_report_capabilities.dart:326"
+  ],
+  "مبيعات الفواتير فقط": [
+    "ai/capabilities/sales_report_capabilities.dart:33"
+  ],
+  "معرف الجهة (لتصفية حسب العميل)": [
+    "ai/capabilities/sales_report_capabilities.dart:58",
+    "ai/capabilities/sales_report_capabilities.dart:279"
+  ],
+  "اسم العميل (بديل عن partyId)": [
+    "ai/capabilities/sales_report_capabilities.dart:64",
+    "ai/capabilities/sales_report_capabilities.dart:285"
+  ],
+  "نوع المعاملة": [
+    "ai/capabilities/sales_report_capabilities.dart:87"
+  ],
+  "العملة لعرض المبالغ": [
+    "ai/capabilities/sales_report_capabilities.dart:96",
+    "ai/capabilities/sales_report_capabilities.dart:158",
+    "ai/capabilities/sales_report_capabilities.dart:225",
+    "ai/capabilities/sales_report_capabilities.dart:300",
+    "ai/capabilities/sales_report_capabilities.dart:345",
+    "ai/capabilities/sales_report_capabilities.dart:391",
+    "ai/capabilities/sales_report_capabilities.dart:465",
+    "ai/capabilities/sales_report_capabilities.dart:518"
+  ],
+  "تقرير المبيعات مقسماً حسب الجهات (العملاء) مع إجمالي المبيعات والأرصدة مع دعم العملات": [
+    "ai/capabilities/sales_report_capabilities.dart:111"
+  ],
+  "تقرير المبيعات حسب العملاء": [
+    "ai/capabilities/sales_report_capabilities.dart:122"
+  ],
+  "مبيعات كل عميل": [
+    "ai/capabilities/sales_report_capabilities.dart:123"
+  ],
+  "أكثر العملاء شراءً": [
+    "ai/capabilities/sales_report_capabilities.dart:124"
+  ],
+  "ترتيب العملاء حسب المبيعات": [
+    "ai/capabilities/sales_report_capabilities.dart:125"
+  ],
+  "عدد العملاء المعروضين (لأفضل العملاء)": [
+    "ai/capabilities/sales_report_capabilities.dart:150"
+  ],
+  "كشف حساب جهة (عميل) مع جميع المعاملات (فواتير ومدفوعات) والأرصدة مع دعم العملات": [
+    "ai/capabilities/sales_report_capabilities.dart:173"
+  ],
+  "كشف حساب العميل أحمد": [
+    "ai/capabilities/sales_report_capabilities.dart:184"
+  ],
+  "عرض حساب العميل": [
+    "ai/capabilities/sales_report_capabilities.dart:185"
+  ],
+  "حركات العميل محمد": [
+    "ai/capabilities/sales_report_capabilities.dart:186"
+  ],
+  "رصيد العميل وتفاصيله": [
+    "ai/capabilities/sales_report_capabilities.dart:187"
+  ],
+  "اسم الجهة (بديل عن partyId)": [
+    "ai/capabilities/sales_report_capabilities.dart:204"
+  ],
+  "تقرير مرتجعات المبيعات مع تفاصيل المرتجعات وأسبابها وإجمالي المبالغ مع دعم العملات": [
+    "ai/capabilities/sales_report_capabilities.dart:240"
+  ],
+  "تقرير مرتجعات المبيعات": [
+    "ai/capabilities/sales_report_capabilities.dart:251"
+  ],
+  "مرتجعات العميل أحمد": [
+    "ai/capabilities/sales_report_capabilities.dart:252",
+    "ai/capabilities/sales_return_capabilities.dart:144"
+  ],
+  "أسباب المرتجعات": [
+    "ai/capabilities/sales_report_capabilities.dart:254"
+  ],
+  "تقرير المبيعات اليومية مع تفاصيل المبيعات حسب طريقة الدفع والفترة الزمنية": [
+    "ai/capabilities/sales_report_capabilities.dart:315"
+  ],
+  "تقرير المبيعات اليومي": [
+    "ai/capabilities/sales_report_capabilities.dart:328"
+  ],
+  "تقرير المبيعات الشهرية مع مقارنة بين الأشهر وتحليل الاتجاهات": [
+    "ai/capabilities/sales_report_capabilities.dart:360"
+  ],
+  "مبيعات السنة الحالية": [
+    "ai/capabilities/sales_report_capabilities.dart:372"
+  ],
+  "مقارنة مبيعات الأشهر": [
+    "ai/capabilities/sales_report_capabilities.dart:373"
+  ],
+  "السنة (افتراضي: السنة الحالية)": [
+    "ai/capabilities/sales_report_capabilities.dart:384"
+  ],
+  "تقرير المبيعات مقسماً حسب المنتجات مع الكميات المباعة والإيرادات": [
+    "ai/capabilities/sales_report_capabilities.dart:406"
+  ],
+  "تقرير المبيعات حسب المنتج": [
+    "ai/capabilities/sales_report_capabilities.dart:417"
+  ],
+  "أكثر المنتجات مبيعاً": [
+    "ai/capabilities/sales_report_capabilities.dart:418"
+  ],
+  "مبيعات المنتج اسمنت": [
+    "ai/capabilities/sales_report_capabilities.dart:419"
+  ],
+  "معرف المنتج (لجلب مبيعات منتج معين)": [
+    "ai/capabilities/sales_report_capabilities.dart:444"
+  ],
+  "اسم المنتج (بديل عن productId)": [
+    "ai/capabilities/sales_report_capabilities.dart:450"
+  ],
+  "عدد المنتجات المعروضين (لأفضل المنتجات)": [
+    "ai/capabilities/sales_report_capabilities.dart:457"
+  ],
+  "تقرير المبيعات مقسماً حسب طرق الدفع (نقداً، آجل، تحويل بنكي، شيك)": [
+    "ai/capabilities/sales_report_capabilities.dart:480"
+  ],
+  "تقرير المبيعات حسب طريقة الدفع": [
+    "ai/capabilities/sales_report_capabilities.dart:491"
+  ],
+  "مبيعات نقداً مقابل آجل": [
+    "ai/capabilities/sales_report_capabilities.dart:492"
+  ],
+  "نسبة المبيعات النقدية": [
+    "ai/capabilities/sales_report_capabilities.dart:493"
+  ],
+  "إنشاء مرتجع مبيعات من عميل مع تحديث المخزون والترحيل المحاسبي التلقائي": [
+    "ai/capabilities/sales_return_capabilities.dart:18"
+  ],
+  "هل أنت متأكد من إنشاء مرتجع المبيعات؟ سيتم تحديث المخزون والمحاسبة تلقائياً.": [
+    "ai/capabilities/sales_return_capabilities.dart:34"
+  ],
+  "مرتجع من العميل أحمد 5 كيس اسمنت": [
+    "ai/capabilities/sales_return_capabilities.dart:39"
+  ],
+  "إرجاع منتج من فاتورة INV-001": [
+    "ai/capabilities/sales_return_capabilities.dart:40"
+  ],
+  "مرتجع مبيعات اليوم": [
+    "ai/capabilities/sales_return_capabilities.dart:41"
+  ],
+  "معرف الفاتورة الأصلية": [
+    "ai/capabilities/sales_return_capabilities.dart:70"
+  ],
+  "سبب المرتجع العام": [
+    "ai/capabilities/sales_return_capabilities.dart:108"
+  ],
+  "الحصول على قائمة مرتجعات المبيعات مع إمكانية التصفية": [
+    "ai/capabilities/sales_return_capabilities.dart:133"
+  ],
+  "عرض مرتجعات المبيعات": [
+    "ai/capabilities/sales_return_capabilities.dart:143"
+  ],
+  "تصفية حسب العميل": [
+    "ai/capabilities/sales_return_capabilities.dart:156"
+  ],
+  "إحصائيات مرتجعات المبيعات (الإجمالي، العدد، حسب الفترة)": [
+    "ai/capabilities/sales_return_capabilities.dart:192"
+  ],
+  "إحصائيات مرتجعات المبيعات": [
+    "ai/capabilities/sales_return_capabilities.dart:202"
+  ],
+  "تقرير مرتجعات الشهر": [
+    "ai/capabilities/sales_return_capabilities.dart:203"
+  ],
+  "الحصول على تفاصيل مرتجع مبيعات محدد مع جميع الأصناف": [
+    "ai/capabilities/sales_return_capabilities.dart:232"
+  ],
+  "عرض مرتجع رقم 1": [
+    "ai/capabilities/sales_return_capabilities.dart:242"
+  ],
+  "تفاصيل مرتجع المبيعات SR-001": [
+    "ai/capabilities/sales_return_capabilities.dart:243"
+  ],
+  "حذف مرتجع مبيعات موجود مع عكس تأثيراته": [
+    "ai/capabilities/sales_return_capabilities.dart:272"
+  ],
+  "هل أنت متأكد من حذف مرتجع المبيعات؟ سيتم عكس جميع تأثيراته.": [
+    "ai/capabilities/sales_return_capabilities.dart:281"
+  ],
+  "حذف مرتجع رقم 1": [
+    "ai/capabilities/sales_return_capabilities.dart:286"
+  ],
+  "الغاء مرتجع المبيعات SR-001": [
+    "ai/capabilities/sales_return_capabilities.dart:287"
+  ],
+  "الحصول على قائمة تنبيهات المخزون غير المحلولة": [
+    "ai/capabilities/stock_alert_capabilities.dart:16"
+  ],
+  "عرض تنبيهات المخزون": [
+    "ai/capabilities/stock_alert_capabilities.dart:26"
+  ],
+  "ما هي تنبيهات المخزون؟": [
+    "ai/capabilities/stock_alert_capabilities.dart:27"
+  ],
+  "عرض التنبيهات غير المحلولة": [
+    "ai/capabilities/stock_alert_capabilities.dart:28"
+  ],
+  "معرف المخزن (لتصفية تنبيهات مخزن معين)": [
+    "ai/capabilities/stock_alert_capabilities.dart:39"
+  ],
+  "عرض التنبيهات غير المحلولة فقط": [
+    "ai/capabilities/stock_alert_capabilities.dart:51"
+  ],
+  "الحصول على تنبيهات منتج معين": [
+    "ai/capabilities/stock_alert_capabilities.dart:64"
+  ],
+  "تنبيهات المنتج اسمنت": [
+    "ai/capabilities/stock_alert_capabilities.dart:74"
+  ],
+  "عرض تنبيهات المنتج رقم PRD-001": [
+    "ai/capabilities/stock_alert_capabilities.dart:75"
+  ],
+  "حل تنبيه مخزون معين بعد معالجة المشكلة": [
+    "ai/capabilities/stock_alert_capabilities.dart:98"
+  ],
+  "هل أنت متأكد من حل هذا التنبيه؟ سيتم إزالته من قائمة التنبيهات غير المحلولة.": [
+    "ai/capabilities/stock_alert_capabilities.dart:107"
+  ],
+  "حل تنبيه المنتج اسمنت": [
+    "ai/capabilities/stock_alert_capabilities.dart:112"
+  ],
+  "تأكيد حل تنبيه المخزون": [
+    "ai/capabilities/stock_alert_capabilities.dart:113"
+  ],
+  "معرف التنبيه": [
+    "ai/capabilities/stock_alert_capabilities.dart:124"
+  ],
+  "معرف المستخدم الذي قام بالحل": [
+    "ai/capabilities/stock_alert_capabilities.dart:130",
+    "ai/capabilities/stock_alert_capabilities.dart:177"
+  ],
+  "ملاحظات حول حل التنبيه": [
+    "ai/capabilities/stock_alert_capabilities.dart:136"
+  ],
+  "حل جميع تنبيهات منتج معين": [
+    "ai/capabilities/stock_alert_capabilities.dart:148"
+  ],
+  "هل أنت متأكد من حل جميع تنبيهات هذا المنتج؟": [
+    "ai/capabilities/stock_alert_capabilities.dart:155"
+  ],
+  "حل جميع تنبيهات المنتج اسمنت": [
+    "ai/capabilities/stock_alert_capabilities.dart:160"
+  ],
+  "فحص المخزون وإنشاء تنبيهات تلقائية للمنتجات منخفضة المخزون": [
+    "ai/capabilities/stock_alert_capabilities.dart:190"
+  ],
+  "افحص المخزون وأنشئ تنبيهات": [
+    "ai/capabilities/stock_alert_capabilities.dart:202"
+  ],
+  "تحديث تنبيهات المخزون": [
+    "ai/capabilities/stock_alert_capabilities.dart:203"
+  ],
+  "إحصائيات تنبيهات المخزون (العدد، المحلول، غير المحلول، حسب المستوى)": [
+    "ai/capabilities/stock_alert_capabilities.dart:239"
+  ],
+  "إحصائيات تنبيهات المخزون": [
+    "ai/capabilities/stock_alert_capabilities.dart:250"
+  ],
+  "تقرير التنبيهات": [
+    "ai/capabilities/stock_alert_capabilities.dart:251"
+  ],
+  "تنظيف التنبيهات القديمة والمحلولة التي مضى عليها أكثر من عدد محدد من الأيام": [
+    "ai/capabilities/stock_alert_capabilities.dart:275"
+  ],
+  "هل أنت متأكد من تنظيف التنبيهات القديمة؟ سيتم حذفها نهائياً.": [
+    "ai/capabilities/stock_alert_capabilities.dart:284"
+  ],
+  "نظف التنبيهات القديمة": [
+    "ai/capabilities/stock_alert_capabilities.dart:289"
+  ],
+  "احذف التنبيهات التي مضى عليها 90 يوم": [
+    "ai/capabilities/stock_alert_capabilities.dart:290"
+  ],
+  "عدد الأيام (افتراضي: 90)": [
+    "ai/capabilities/stock_alert_capabilities.dart:301"
+  ],
+  "إنشاء سند قبض من عميل أو جهة مع الترحيل المحاسبي التلقائي": [
+    "ai/capabilities/voucher_capabilities.dart:18"
+  ],
+  "هل أنت متأكد من إنشاء سند القبض؟ سيتم الترحيل المحاسبي تلقائياً.": [
+    "ai/capabilities/voucher_capabilities.dart:27"
+  ],
+  "سجل سند قبض من العميل أحمد بـ 1000 ريال": [
+    "ai/capabilities/voucher_capabilities.dart:32"
+  ],
+  "قبض من شركة المواد 5000": [
+    "ai/capabilities/voucher_capabilities.dart:33"
+  ],
+  "سند قبض نقدي اليوم": [
+    "ai/capabilities/voucher_capabilities.dart:34"
+  ],
+  "معرف الجهة (عميل أو مورد)": [
+    "ai/capabilities/voucher_capabilities.dart:57"
+  ],
+  "اسم الجهة (إذا لم يتم تحديد المعرف)": [
+    "ai/capabilities/voucher_capabilities.dart:63",
+    "ai/capabilities/voucher_capabilities.dart:176"
+  ],
+  "عملة السند": [
+    "ai/capabilities/voucher_capabilities.dart:86",
+    "ai/capabilities/voucher_capabilities.dart:199"
+  ],
+  "الرقم المرجعي (رقم الشيك أو التحويل)": [
+    "ai/capabilities/voucher_capabilities.dart:95"
+  ],
+  "اسم البنك (للتحويلات)": [
+    "ai/capabilities/voucher_capabilities.dart:101"
+  ],
+  "إنشاء سند صرف لمورد أو جهة مع الترحيل المحاسبي التلقائي": [
+    "ai/capabilities/voucher_capabilities.dart:131"
+  ],
+  "هل أنت متأكد من إنشاء سند الصرف؟ سيتم الترحيل المحاسبي تلقائياً.": [
+    "ai/capabilities/voucher_capabilities.dart:140"
+  ],
+  "سجل سند صرف للمورد شركة المواد بـ 2000": [
+    "ai/capabilities/voucher_capabilities.dart:145"
+  ],
+  "صرف نقدي للموظف خالد 500": [
+    "ai/capabilities/voucher_capabilities.dart:146"
+  ],
+  "سند صرف بنكي اليوم": [
+    "ai/capabilities/voucher_capabilities.dart:147"
+  ],
+  "معرف الجهة (مورد أو عميل)": [
+    "ai/capabilities/voucher_capabilities.dart:170"
+  ],
+  "معرف مركز التكلفة": [
+    "ai/capabilities/voucher_capabilities.dart:238"
+  ],
+  "الحصول على قائمة سندات القبض مع إمكانية التصفية": [
+    "ai/capabilities/voucher_capabilities.dart:250"
+  ],
+  "عرض سندات القبض": [
+    "ai/capabilities/voucher_capabilities.dart:260"
+  ],
+  "سندات قبض العميل أحمد": [
+    "ai/capabilities/voucher_capabilities.dart:261"
+  ],
+  "سندات قبض الشهر الماضي": [
+    "ai/capabilities/voucher_capabilities.dart:262"
+  ],
+  "الحصول على قائمة سندات الصرف مع إمكانية التصفية": [
+    "ai/capabilities/voucher_capabilities.dart:309"
+  ],
+  "عرض سندات الصرف": [
+    "ai/capabilities/voucher_capabilities.dart:319"
+  ],
+  "سندات صرف المورد شركة المواد": [
+    "ai/capabilities/voucher_capabilities.dart:320"
+  ],
+  "الحصول على تفاصيل سند قبض محدد": [
+    "ai/capabilities/voucher_capabilities.dart:367"
+  ],
+  "عرض سند قبض رقم 1": [
+    "ai/capabilities/voucher_capabilities.dart:377"
+  ],
+  "تفاصيل سند القبض RV-001": [
+    "ai/capabilities/voucher_capabilities.dart:378"
+  ],
+  "معرف السند": [
+    "ai/capabilities/voucher_capabilities.dart:389",
+    "ai/capabilities/voucher_capabilities.dart:423"
+  ],
+  "الحصول على تفاصيل سند صرف محدد": [
+    "ai/capabilities/voucher_capabilities.dart:401"
+  ],
+  "عرض سند صرف رقم 1": [
+    "ai/capabilities/voucher_capabilities.dart:411"
+  ],
+  "تفاصيل سند الصرف PV-001": [
+    "ai/capabilities/voucher_capabilities.dart:412"
+  ],
+  "الحصول على قائمة المخازن في الشركة مع إمكانية التصفية حسب الفرع": [
+    "ai/capabilities/warehouse_capabilities.dart:18"
+  ],
+  "عرض جميع المخازن": [
+    "ai/capabilities/warehouse_capabilities.dart:29"
+  ],
+  "مخازن الفرع الرئيسي": [
+    "ai/capabilities/warehouse_capabilities.dart:30"
+  ],
+  "عرض المخازن النشطة": [
+    "ai/capabilities/warehouse_capabilities.dart:31"
+  ],
+  "معرف الفرع (لتصفية المخازن التابعة لفرع معين)": [
+    "ai/capabilities/warehouse_capabilities.dart:42"
+  ],
+  "عرض المخازن النشطة فقط": [
+    "ai/capabilities/warehouse_capabilities.dart:48"
+  ],
+  "إنشاء مخزن جديد في الشركة أو الفرع": [
+    "ai/capabilities/warehouse_capabilities.dart:61"
+  ],
+  "أضف مخزن جديد اسمه المخزن الرئيسي": [
+    "ai/capabilities/warehouse_capabilities.dart:72"
+  ],
+  "إنشاء مخزن للفرع الشمالي": [
+    "ai/capabilities/warehouse_capabilities.dart:73"
+  ],
+  "معرف الفرع (لربط المخزن بفرع معين)": [
+    "ai/capabilities/warehouse_capabilities.dart:84"
+  ],
+  "المخزن الرئيسي": [
+    "ai/capabilities/warehouse_capabilities.dart:93"
+  ],
+  "كود المخزن (سيتم توليده تلقائياً إذا لم يتم تحديده)": [
+    "ai/capabilities/warehouse_capabilities.dart:97"
+  ],
+  "عنوان المخزن": [
+    "ai/capabilities/warehouse_capabilities.dart:103"
+  ],
+  "اسم مدير المخزن": [
+    "ai/capabilities/warehouse_capabilities.dart:109"
+  ],
+  "رقم هاتف المخزن": [
+    "ai/capabilities/warehouse_capabilities.dart:115"
+  ],
+  "هل هو المخزن الافتراضي؟": [
+    "ai/capabilities/warehouse_capabilities.dart:121"
+  ],
+  "تحديث معلومات مخزن موجود": [
+    "ai/capabilities/warehouse_capabilities.dart:134"
+  ],
+  "حدث اسم المخزن الرئيسي": [
+    "ai/capabilities/warehouse_capabilities.dart:145"
+  ],
+  "غير مدير المخزن": [
+    "ai/capabilities/warehouse_capabilities.dart:146"
+  ],
+  "اسم المدير الجديد": [
+    "ai/capabilities/warehouse_capabilities.dart:175"
+  ],
+  "تعيين كمخزن افتراضي": [
+    "ai/capabilities/warehouse_capabilities.dart:187"
+  ],
+  "تفعيل أو إلغاء تفعيل المخزن": [
+    "ai/capabilities/warehouse_capabilities.dart:193"
+  ],
+  "حذف (تعطيل) مخزن موجود": [
+    "ai/capabilities/warehouse_capabilities.dart:205"
+  ],
+  "هل أنت متأكد من حذف هذا المخزن؟ سيتم نقل جميع المنتجات إلى المخزن الافتراضي.": [
+    "ai/capabilities/warehouse_capabilities.dart:213"
+  ],
+  "احذف المخزن القديم": [
+    "ai/capabilities/warehouse_capabilities.dart:218"
+  ],
+  "تعطيل المخزن الفرعي": [
+    "ai/capabilities/warehouse_capabilities.dart:219"
+  ],
+  "إحصائيات المخازن (العدد، النشط، الافتراضي)": [
+    "ai/capabilities/warehouse_capabilities.dart:242"
+  ],
+  "إحصائيات المخازن": [
+    "ai/capabilities/warehouse_capabilities.dart:252"
+  ],
+  "كم عدد المخازن؟": [
+    "ai/capabilities/warehouse_capabilities.dart:253"
+  ],
+  "الحصول على تفاصيل مخزن محدد": [
+    "ai/capabilities/warehouse_capabilities.dart:276"
+  ],
+  "عرض تفاصيل المخزن الرئيسي": [
+    "ai/capabilities/warehouse_capabilities.dart:286"
+  ],
+  "معلومات المخزن رقم 1": [
+    "ai/capabilities/warehouse_capabilities.dart:287"
+  ],
+  "اسم النظام المحاسبي المتكامل": [
+    "ai/dictionary/terms_dictionary.dart:11"
+  ],
+  "الكيان الذي يدير النظام، وله فروع ومخازن وفترات مالية": [
+    "ai/dictionary/terms_dictionary.dart:12"
+  ],
+  "موقع تابع للشركة، وله صندوق ومخزن خاص به": [
+    "ai/dictionary/terms_dictionary.dart:13"
+  ],
+  "مكان تخزين المنتجات، وله حركات مخزون": [
+    "ai/dictionary/terms_dictionary.dart:14"
+  ],
+  "شخص لديه صلاحية دخول للنظام": [
+    "ai/dictionary/terms_dictionary.dart:15"
+  ],
+  "شخص يدير جلسات نقاط البيع": [
+    "ai/dictionary/terms_dictionary.dart:16"
+  ],
+  "كيان يتعامل مع الشركة (عميل، مورد، موظف)": [
+    "ai/dictionary/terms_dictionary.dart:21"
+  ],
+  "شخص أو شركة تشتري من الشركة": [
+    "ai/dictionary/terms_dictionary.dart:22"
+  ],
+  "شخص أو شركة تبيع للشركة": [
+    "ai/dictionary/terms_dictionary.dart:23"
+  ],
+  "شخص يعمل في الشركة": [
+    "ai/dictionary/terms_dictionary.dart:24"
+  ],
+  "رقم فريد للجهة مثل CUST-00001": [
+    "ai/dictionary/terms_dictionary.dart:25"
+  ],
+  "رقم التسجيل الضريبي للجهة": [
+    "ai/dictionary/terms_dictionary.dart:26"
+  ],
+  "الحد الأقصى للدين المسموح به للجهة": [
+    "ai/dictionary/terms_dictionary.dart:27"
+  ],
+  "العملة التي تفضل الجهة التعامل بها": [
+    "ai/dictionary/terms_dictionary.dart:28"
+  ],
+  "سلعة أو خدمة تباع أو تشترى": [
+    "ai/dictionary/terms_dictionary.dart:33"
+  ],
+  "الوحدة التي يقاس بها المنتج (كيس، كيلو، قطعة)": [
+    "ai/dictionary/terms_dictionary.dart:34"
+  ],
+  "السعر الذي يباع به المنتج للعملاء": [
+    "ai/dictionary/terms_dictionary.dart:35"
+  ],
+  "السعر الذي يشتري به المنتج من الموردين": [
+    "ai/dictionary/terms_dictionary.dart:36"
+  ],
+  "كمية المنتج الموجودة في المخزن": [
+    "ai/dictionary/terms_dictionary.dart:37"
+  ],
+  "الكمية التي عند الوصول لها يتم التنبيه": [
+    "ai/dictionary/terms_dictionary.dart:38"
+  ],
+  "رمز شريطي للمنتج لسهولة التعرف عليه": [
+    "ai/dictionary/terms_dictionary.dart:39"
+  ],
+  "تسجيل دخول أو خروج منتج من المخزن": [
+    "ai/dictionary/terms_dictionary.dart:40"
+  ],
+  "وثيقة تثبت بيع منتجات لعميل": [
+    "ai/dictionary/terms_dictionary.dart:45"
+  ],
+  "رقم تسلسلي فريد للفاتورة مثل INV-00001": [
+    "ai/dictionary/terms_dictionary.dart:46"
+  ],
+  "تاريخ إنشاء الفاتورة": [
+    "ai/dictionary/terms_dictionary.dart:47"
+  ],
+  "تاريخ استحقاق الدفع للفاتورة الآجلة": [
+    "ai/dictionary/terms_dictionary.dart:48"
+  ],
+  "تخفيض في قيمة الفاتورة بنسبة أو مبلغ": [
+    "ai/dictionary/terms_dictionary.dart:49"
+  ],
+  "تخفيض إضافي أو مكافأة للعميل": [
+    "ai/dictionary/terms_dictionary.dart:50"
+  ],
+  "نسبة مئوية تضاف على قيمة الفاتورة": [
+    "ai/dictionary/terms_dictionary.dart:51"
+  ],
+  "المبلغ الكلي للفاتورة قبل الخصم والضريبة": [
+    "ai/dictionary/terms_dictionary.dart:52"
+  ],
+  "المبلغ النهائي للفاتورة بعد الخصم والضريبة": [
+    "ai/dictionary/terms_dictionary.dart:53"
+  ],
+  "المبلغ الذي دفعه العميل": [
+    "ai/dictionary/terms_dictionary.dart:54"
+  ],
+  "المبلغ المتبقي على العميل": [
+    "ai/dictionary/terms_dictionary.dart:55"
+  ],
+  "وسيلة الدفع (نقداً، آجل، تحويل بنكي، شيك)": [
+    "ai/dictionary/terms_dictionary.dart:56"
+  ],
+  "حالة الفاتورة (غير مدفوع، مدفوع جزئياً، مدفوع بالكامل)": [
+    "ai/dictionary/terms_dictionary.dart:57"
+  ],
+  "وثيقة تثبت شراء منتجات من مورد": [
+    "ai/dictionary/terms_dictionary.dart:62"
+  ],
+  "رقم تسلسلي فريد لفواتير الشراء مثل PO-00001": [
+    "ai/dictionary/terms_dictionary.dart:63"
+  ],
+  "إرجاع منتجات من عميل": [
+    "ai/dictionary/terms_dictionary.dart:68"
+  ],
+  "إرجاع منتجات لمورد": [
+    "ai/dictionary/terms_dictionary.dart:69"
+  ],
+  "رقم تسلسلي فريد للمرتجع مثل SR-00001": [
+    "ai/dictionary/terms_dictionary.dart:70"
+  ],
+  "وثيقة تثبت استلام مبلغ من جهة": [
+    "ai/dictionary/terms_dictionary.dart:75"
+  ],
+  "وثيقة تثبت دفع مبلغ لجهة": [
+    "ai/dictionary/terms_dictionary.dart:76"
+  ],
+  "رقم تسلسلي فريد للسند مثل RC-00001": [
+    "ai/dictionary/terms_dictionary.dart:77"
+  ],
+  "مبلغ يتم استلامه أو دفعه": [
+    "ai/dictionary/terms_dictionary.dart:82"
+  ],
+  "مبلغ يتم استلامه من عميل": [
+    "ai/dictionary/terms_dictionary.dart:83"
+  ],
+  "مبلغ يتم دفعه لمورد": [
+    "ai/dictionary/terms_dictionary.dart:84"
+  ],
+  "فترة عمل الكاشير في نقطة البيع من فتح إلى إغلاق": [
+    "ai/dictionary/terms_dictionary.dart:89"
+  ],
+  "رقم تسلسلي فريد للجلسة": [
+    "ai/dictionary/terms_dictionary.dart:90"
+  ],
+  "المبلغ النقدي الموجود في الصندوق عند بدء الجلسة": [
+    "ai/dictionary/terms_dictionary.dart:91"
+  ],
+  "المبلغ النقدي الموجود في الصندوق عند الإغلاق": [
+    "ai/dictionary/terms_dictionary.dart:92"
+  ],
+  "المبلغ النقدي المتوقع في الصندوق بناءً على المبيعات": [
+    "ai/dictionary/terms_dictionary.dart:93"
+  ],
+  "الفرق بين الرصيد الفعلي والمتوقع (زيادة أو عجز)": [
+    "ai/dictionary/terms_dictionary.dart:94"
+  ],
+  "عملية بيع تتم عبر نقطة البيع": [
+    "ai/dictionary/terms_dictionary.dart:95"
+  ],
+  "رقم تسلسلي فريد للمعاملة مثل TXN-00001": [
+    "ai/dictionary/terms_dictionary.dart:96"
+  ],
+  "سجل مالي في شجرة الحسابات": [
+    "ai/dictionary/terms_dictionary.dart:101"
+  ],
+  "رقم فريد للحساب مثل 1100 للصندوق": [
+    "ai/dictionary/terms_dictionary.dart:102"
+  ],
+  "هيكل الحسابات في النظام (أصول، خصوم، حقوق ملكية)": [
+    "ai/dictionary/terms_dictionary.dart:103"
+  ],
+  "تسجيل حركة مالية في الحسابات": [
+    "ai/dictionary/terms_dictionary.dart:104"
+  ],
+  "رقم تسلسلي فريد للقيد المحاسبي": [
+    "ai/dictionary/terms_dictionary.dart:105"
+  ],
+  "الجانب الأيسر من القيد (زيادة في الأصول والمصروفات)": [
+    "ai/dictionary/terms_dictionary.dart:106"
+  ],
+  "الجانب الأيمن من القيد (زيادة في الخصوم والإيرادات)": [
+    "ai/dictionary/terms_dictionary.dart:107"
+  ],
+  "تقرير يوضح أرصدة جميع الحسابات": [
+    "ai/dictionary/terms_dictionary.dart:108"
+  ],
+  "تقرير يوضح الإيرادات والمصروفات والأرباح": [
+    "ai/dictionary/terms_dictionary.dart:109"
+  ],
+  "تقرير يوضح حركة النقدية الداخلة والخارجة": [
+    "ai/dictionary/terms_dictionary.dart:110"
+  ],
+  "فترة زمنية محددة (شهرية، ربع سنوية، سنوية)": [
+    "ai/dictionary/terms_dictionary.dart:115"
+  ],
+  "رقم تسلسلي للفترة مثل 1، 2، 3": [
+    "ai/dictionary/terms_dictionary.dart:116"
+  ],
+  "فترة يمكن إضافة حركات مالية لها": [
+    "ai/dictionary/terms_dictionary.dart:117"
+  ],
+  "فترة لا يمكن إضافة حركات مالية لها": [
+    "ai/dictionary/terms_dictionary.dart:118"
+  ],
+  "قيد يتم عند إغلاق الفترة لنقل الأرصدة": [
+    "ai/dictionary/terms_dictionary.dart:119"
+  ],
+  "حاوية للنقود في الفرع": [
+    "ai/dictionary/terms_dictionary.dart:124"
+  ],
+  "الصندوق الأساسي في الفرع": [
+    "ai/dictionary/terms_dictionary.dart:125"
+  ],
+  "صندوق ثانوي في الفرع": [
+    "ai/dictionary/terms_dictionary.dart:126"
+  ],
+  "صندوق مخصص لجلسات POS": [
+    "ai/dictionary/terms_dictionary.dart:127"
+  ],
+  "صندوق مخصص للمصاريف الصغيرة": [
+    "ai/dictionary/terms_dictionary.dart:128"
+  ],
+  "تسوية الصندوق عند نهاية اليوم أو الجلسة": [
+    "ai/dictionary/terms_dictionary.dart:129"
+  ],
+  "وحدة تنظيمية يتم تخصيص مصروفات لها": [
+    "ai/dictionary/terms_dictionary.dart:134"
+  ],
+  "رقم فريد لمركز التكلفة": [
+    "ai/dictionary/terms_dictionary.dart:135"
+  ],
+  "المبلغ المخصص لمركز التكلفة": [
+    "ai/dictionary/terms_dictionary.dart:136"
+  ],
+  "المبلغ المصروف من مركز التكلفة": [
+    "ai/dictionary/terms_dictionary.dart:137"
+  ],
+  "الفرق بين الميزانية والمبلغ المنفق": [
+    "ai/dictionary/terms_dictionary.dart:138"
+  ],
+  "وحدة نقدية مثل الريال اليمني (YER) والريال السعودي (SAR)": [
+    "ai/dictionary/terms_dictionary.dart:143"
+  ],
+  "قيمة العملة مقابل عملة أخرى": [
+    "ai/dictionary/terms_dictionary.dart:144"
+  ],
+  "العملة الرئيسية للشركة (عادة YER)": [
+    "ai/dictionary/terms_dictionary.dart:145"
+  ],
+  "تحويل مبلغ من عملة إلى أخرى": [
+    "ai/dictionary/terms_dictionary.dart:146"
+  ],
+  "مكان تخزين المنتجات في الشركة": [
+    "ai/dictionary/terms_dictionary.dart:151"
+  ],
+  "رقم فريد للمخزن مثل WH-00001": [
+    "ai/dictionary/terms_dictionary.dart:152"
+  ],
+  "المخزن الرئيسي المستخدم افتراضياً في العمليات": [
+    "ai/dictionary/terms_dictionary.dart:153"
+  ],
+  "الشخص المسؤول عن إدارة المخزن": [
+    "ai/dictionary/terms_dictionary.dart:154"
+  ],
+  "عملية عد ومراجعة كمية المنتجات في المخزن": [
+    "ai/dictionary/terms_dictionary.dart:155"
+  ],
+  "تقرير يوضح كمية وقيمة المنتجات في المخازن": [
+    "ai/dictionary/terms_dictionary.dart:160"
+  ],
+  "تقرير يوضح قيمة المخزون والربح المتوقع": [
+    "ai/dictionary/terms_dictionary.dart:161"
+  ],
+  "سجل جميع حركات الدخول والخروج للمنتجات": [
+    "ai/dictionary/terms_dictionary.dart:162"
+  ],
+  "تقرير يوضح حركات منتج معين في فترة زمنية": [
+    "ai/dictionary/terms_dictionary.dart:163"
+  ],
+  "إشعار عند وصول منتج للحد الأدنى للمخزون": [
+    "ai/dictionary/terms_dictionary.dart:168"
+  ],
+  "مستوى الخطورة (تحذير، حرج)": [
+    "ai/dictionary/terms_dictionary.dart:169"
+  ],
+  "تأكيد معالجة تنبيه المخزون": [
+    "ai/dictionary/terms_dictionary.dart:170"
+  ],
+  "تقرير يوضح أصول وخصوم وحقوق ملكية الشركة": [
+    "ai/dictionary/terms_dictionary.dart:175"
+  ],
+  "تقرير شامل يلخص الوضع المالي للشركة": [
+    "ai/dictionary/terms_dictionary.dart:179"
+  ],
+  "أرصدة الصندوق، البنك، العملاء، الموردين، المخزون": [
+    "ai/dictionary/terms_dictionary.dart:181"
+  ],
+  "تقرير مبيعات اليوم الحالي": [
+    "ai/dictionary/terms_dictionary.dart:186"
+  ],
+  "تقرير مبيعات الشهر مع المقارنات": [
+    "ai/dictionary/terms_dictionary.dart:187"
+  ],
+  "توزيع المبيعات على المنتجات": [
+    "ai/dictionary/terms_dictionary.dart:188"
+  ],
+  "توزيع المبيعات حسب طرق الدفع": [
+    "ai/dictionary/terms_dictionary.dart:189"
+  ],
+  "تقرير يوضح جميع معاملات العميل": [
+    "ai/dictionary/terms_dictionary.dart:190"
+  ],
+  "تقرير شامل عن جميع فواتير الشراء": [
+    "ai/dictionary/terms_dictionary.dart:195"
+  ],
+  "توزيع المشتريات على الموردين": [
+    "ai/dictionary/terms_dictionary.dart:196"
+  ],
+  "تقرير يوضح جميع معاملات المورد": [
+    "ai/dictionary/terms_dictionary.dart:197"
+  ],
+  "تقرير عن المنتجات المرتجعة للموردين": [
+    "ai/dictionary/terms_dictionary.dart:198"
+  ],
+  "📚 **قاموس المصطلحات:**\\n": [
+    "ai/dictionary/terms_dictionary.dart:376"
+  ],
+  "| المصطلح | المعنى |": [
+    "ai/dictionary/terms_dictionary.dart:377"
+  ],
+  "\\n📋 **الأوامر والاختصارات:**\\n": [
+    "ai/dictionary/terms_dictionary.dart:385"
+  ],
+  "| الاختصار/الكلمة | الأمر المناسب |": [
+    "ai/dictionary/terms_dictionary.dart:386"
+  ],
+  "اسم الأمر مطلوب": [
+    "ai/engine/command_engine.dart:104",
+    "ai/engine/command_engine.dart:481"
+  ],
+  "هذا الأمر يتطلب موافقتك قبل التنفيذ": [
+    "ai/engine/command_engine.dart:130"
+  ],
+  "هل أنت متأكد من تنفيذ هذا الأمر؟": [
+    "ai/engine/command_engine.dart:133",
+    "ai/models/ai_response.dart:93"
+  ],
+  "تم تنفيذ الأمر بنجاح": [
+    "ai/engine/command_engine.dart:187"
+  ],
+  "غير مسموحة لـ": [
+    "ai/engine/command_engine.dart:262"
+  ],
+  "الأمر غير موجود": [
+    "ai/engine/command_engine.dart:455"
+  ],
+  "الأمر صالح": [
+    "ai/engine/command_engine.dart:496"
+  ],
+  "يرجى توفير المعلومات المطلوبة": [
+    "ai/interface/ai_interface.dart:220"
+  ],
+  "}\\n\\nللتأكيد، أرسل": [
+    "ai/interface/ai_interface.dart:243"
+  ],
+  ".tr() أو": [
+    "ai/interface/ai_interface.dart:243"
+  ],
+  "بدون اسم": [
+    "ai/interface/ai_interface.dart:288"
+  ],
+  "❌ لا يوجد أمر في انتظار التأكيد": [
+    "ai/interface/ai_interface.dart:320"
+  ],
+  "📋 المعاملات:": [
+    "ai/models/ai_capability.dart:314"
+  ],
+  "🔐 يتطلب موافقة": [
+    "ai/models/ai_capability.dart:326"
+  ],
+  "مبيعات": [
+    "ai/router/ai_router.dart:158",
+    "models/transaction_model.dart:131"
+  ],
+  "قبض": [
+    "ai/router/ai_router.dart:171",
+    "models/cash_box_transaction_model.dart:169",
+    "models/party_transaction_model.dart:176",
+    "models/transaction_model.dart:143"
+  ],
+  "صرف": [
+    "ai/router/ai_router.dart:172",
+    "models/cash_box_transaction_model.dart:172",
+    "models/transaction_model.dart:145"
+  ],
+  "سند": [
+    "ai/router/ai_router.dart:173"
+  ],
+  "منتج": [
+    "ai/router/ai_router.dart:179"
+  ],
+  "مخزن": [
+    "ai/router/ai_router.dart:180"
+  ],
+  "ميزانية": [
+    "ai/router/ai_router.dart:185"
+  ],
+  "دخل": [
+    "ai/router/ai_router.dart:186"
+  ],
+  "محاسبة": [
+    "ai/router/ai_router.dart:187"
+  ],
+  "قيد": [
+    "ai/router/ai_router.dart:188"
+  ],
+  "كاشير": [
+    "ai/router/ai_router.dart:194"
+  ],
+  "جلسة": [
+    "ai/router/ai_router.dart:195"
+  ],
+  "موظف": [
+    "ai/router/ai_router.dart:203",
+    "models/journal_detail_model.dart:166",
+    "models/ledger_entry.dart:156",
+    "models/party_model.dart:196",
+    "models/party_model.dart:205",
+    "services/employee_service.dart:296"
+  ],
+  "تقرير": [
+    "ai/router/ai_router.dart:208"
+  ],
+  "إحصاء": [
+    "ai/router/ai_router.dart:209"
+  ],
+  "تحليل": [
+    "ai/router/ai_router.dart:210"
+  ],
+  "أنت في الفترة التجريبية": [
+    "middleware/subscription_middleware.dart:23"
+  ],
+  "انتهت صلاحية اشتراكك": [
+    "middleware/subscription_middleware.dart:49"
+  ],
+  "الاشتراك نشط": [
+    "middleware/subscription_middleware.dart:69",
+    "middleware/subscription_middleware.dart:105"
+  ],
+  "تم تعليق اشتراكك": [
+    "middleware/subscription_middleware.dart:88"
+  ],
+  "تم إلغاء اشتراكك": [
+    "middleware/subscription_middleware.dart:97"
+  ],
+  "حدث خطأ في التحقق من الاشتراك": [
+    "middleware/subscription_middleware.dart:112"
+  ],
+  "ترحيل": [
+    "models/audit_log_model.dart:83"
+  ],
+  "تفاصيل القيود": [
+    "models/audit_log_model.dart:131"
+  ],
+  "فواتير المبيعات": [
+    "models/audit_log_model.dart:135"
+  ],
+  "ناجح": [
+    "models/backup_model.dart:53",
+    "models/payment_transaction_model.dart:270"
+  ],
+  "قيد التنفيذ": [
+    "models/backup_model.dart:57"
+  ],
+  "كامل": [
+    "models/backup_model.dart:98"
+  ],
+  "تزايدي": [
+    "models/backup_model.dart:99"
+  ],
+  "محلي": [
+    "models/backup_model.dart:110"
+  ],
+  "يدوي": [
+    "models/backup_model.dart:119",
+    "models/cash_box_transaction_model.dart:257",
+    "models/cash_box_transaction_model.dart:281",
+    "models/journal_entry_model.dart:240"
+  ],
+  "يومي": [
+    "models/backup_model.dart:120"
+  ],
+  "أسبوعي": [
+    "models/backup_model.dart:121"
+  ],
+  "جاري": [
+    "models/bank_account_model.dart:57"
+  ],
+  "توفير": [
+    "models/bank_account_model.dart:59"
+  ],
+  "الصندوق الرئيسي": [
+    "models/cash_box_model.dart:90",
+    "services/accounting_service.dart:3357",
+    "services/accounting_service.dart:3358",
+    "services/cash_box_service.dart:367"
+  ],
+  "صندوق فرعي": [
+    "models/cash_box_model.dart:92"
+  ],
+  "صندوق نقاط البيع": [
+    "models/cash_box_model.dart:94"
+  ],
+  "صندوق المصاريف اليومية": [
+    "models/cash_box_model.dart:96"
+  ],
+  "زيادة": [
+    "models/cash_box_model.dart:449"
+  ],
+  "عجز": [
+    "models/cash_box_model.dart:450"
+  ],
+  "قبض نقدي": [
+    "models/cash_box_transaction_model.dart:188",
+    "services/cash_box_transaction_service.dart:231"
+  ],
+  "صرف نقدي": [
+    "models/cash_box_transaction_model.dart:191",
+    "services/cash_box_transaction_service.dart:262"
+  ],
+  "فاتورة مبيعات": [
+    "models/cash_box_transaction_model.dart:263",
+    "models/party_transaction_model.dart:172",
+    "services/accounting_service.dart:1165"
+  ],
+  "راتب": [
+    "models/cash_box_transaction_model.dart:278",
+    "models/cash_box_transaction_model.dart:355"
+  ],
+  "✅ مسوية": [
+    "models/cash_box_transaction_model.dart:291"
+  ],
+  "⏳ غير مسوية": [
+    "models/cash_box_transaction_model.dart:294"
+  ],
+  "دفعة": [
+    "models/cash_box_transaction_model.dart:343",
+    "models/party_transaction_model.dart:174",
+    "services/purchase_report_service.dart:406",
+    "services/sales_report_service.dart:491"
+  ],
+  "مرتجع مبيعات": [
+    "models/cash_box_transaction_model.dart:349",
+    "models/party_transaction_model.dart:180"
+  ],
+  "مرتجع مشتريات": [
+    "models/cash_box_transaction_model.dart:352"
+  ],
+  "غير مسوية": [
+    "models/cash_box_transaction_model.dart:639"
+  ],
+  "السعودية": [
+    "models/company_settings_model.dart:192"
+  ],
+  "الإمارات": [
+    "models/company_settings_model.dart:194"
+  ],
+  "عمان": [
+    "models/company_settings_model.dart:208"
+  ],
+  "المملكة المتحدة": [
+    "models/company_settings_model.dart:210"
+  ],
+  "فرنسا": [
+    "models/company_settings_model.dart:212"
+  ],
+  "ألمانيا": [
+    "models/company_settings_model.dart:214"
+  ],
+  "د.إ": [
+    "models/company_settings_model.dart:256",
+    "models/currency_model.dart:248",
+    "models/financial_report_model.dart:133",
+    "models/financial_report_model.dart:304",
+    "models/financial_report_model.dart:525",
+    "models/financial_report_model.dart:630",
+    "models/financial_report_model.dart:730",
+    "models/financial_report_model.dart:817",
+    "models/journal_entry_model.dart:299",
+    "models/notification_model.dart:307",
+    "models/payment_voucher_model.dart:215",
+    "models/pos_transaction_model.dart:61",
+    "models/purchase_model.dart:312",
+    "models/purchase_return_model.dart:234",
+    "models/receipt_voucher_model.dart:212",
+    "models/sales_invoice_model.dart:362",
+    "models/sales_return_model.dart:255",
+    "services/financial_report_service.dart:46",
+    "services/notification_service.dart:38",
+    "services/sales_report_service.dart:24",
+    "services/voucher_service.dart:131",
+    "utils/number_formatter.dart:308"
+  ],
+  "ج.م": [
+    "models/company_settings_model.dart:258",
+    "models/payment_voucher_model.dart:221",
+    "models/receipt_voucher_model.dart:218",
+    "utils/number_formatter.dart:315"
+  ],
+  "د.أ": [
+    "models/company_settings_model.dart:260",
+    "utils/number_formatter.dart:322"
+  ],
+  "د.ك": [
+    "models/company_settings_model.dart:262",
+    "models/currency_model.dart:300",
+    "models/financial_report_model.dart:139",
+    "models/financial_report_model.dart:310",
+    "models/notification_model.dart:313",
+    "models/pos_transaction_model.dart:67",
+    "models/sales_invoice_model.dart:364",
+    "services/financial_report_service.dart:52",
+    "services/notification_service.dart:44",
+    "services/sales_report_service.dart:30",
+    "services/voucher_service.dart:137",
+    "utils/number_formatter.dart:329"
+  ],
+  "ر.ق": [
+    "models/company_settings_model.dart:264",
+    "utils/number_formatter.dart:336"
+  ],
+  "د.ب": [
+    "models/company_settings_model.dart:266",
+    "utils/number_formatter.dart:343"
+  ],
+  "ر.ع": [
+    "models/company_settings_model.dart:268",
+    "utils/number_formatter.dart:350"
+  ],
+  "ريال يمني": [
+    "models/company_settings_model.dart:281",
+    "models/company_settings_model.dart:305",
+    "models/currency_model.dart:234",
+    "models/purchase_model.dart:308",
+    "models/purchase_return_model.dart:230",
+    "models/sales_invoice_model.dart:358",
+    "models/sales_return_model.dart:251",
+    "utils/number_formatter.dart:303"
+  ],
+  "ريال سعودي": [
+    "models/company_settings_model.dart:283",
+    "models/currency_model.dart:221",
+    "models/purchase_model.dart:309",
+    "models/purchase_return_model.dart:231",
+    "models/sales_invoice_model.dart:359",
+    "models/sales_return_model.dart:252",
+    "utils/number_formatter.dart:282"
+  ],
+  "دولار أمريكي": [
+    "models/company_settings_model.dart:285",
+    "models/currency_model.dart:208",
+    "models/purchase_model.dart:310",
+    "models/purchase_return_model.dart:232",
+    "models/sales_invoice_model.dart:360",
+    "models/sales_return_model.dart:253",
+    "utils/number_formatter.dart:289"
+  ],
+  "يورو": [
+    "models/company_settings_model.dart:287",
+    "models/currency_model.dart:260",
+    "models/purchase_model.dart:311",
+    "models/purchase_return_model.dart:233",
+    "models/sales_invoice_model.dart:361",
+    "models/sales_return_model.dart:254",
+    "utils/number_formatter.dart:296"
+  ],
+  "جنيه إسترليني": [
+    "models/company_settings_model.dart:289",
+    "models/currency_model.dart:273",
+    "models/sales_invoice_model.dart:363"
+  ],
+  "درهم إماراتي": [
+    "models/company_settings_model.dart:291",
+    "models/currency_model.dart:247",
+    "models/purchase_model.dart:312",
+    "models/purchase_return_model.dart:234",
+    "models/sales_invoice_model.dart:362",
+    "models/sales_return_model.dart:255",
+    "utils/number_formatter.dart:310"
+  ],
+  "جنيه مصري": [
+    "models/company_settings_model.dart:293",
+    "utils/number_formatter.dart:317"
+  ],
+  "دينار أردني": [
+    "models/company_settings_model.dart:295",
+    "utils/number_formatter.dart:324"
+  ],
+  "دينار كويتي": [
+    "models/company_settings_model.dart:297",
+    "models/currency_model.dart:299",
+    "models/sales_invoice_model.dart:364",
+    "utils/number_formatter.dart:331"
+  ],
+  "ريال قطري": [
+    "models/company_settings_model.dart:299",
+    "utils/number_formatter.dart:338"
+  ],
+  "دينار بحريني": [
+    "models/company_settings_model.dart:301",
+    "utils/number_formatter.dart:345"
+  ],
+  "ريال عماني": [
+    "models/company_settings_model.dart:303",
+    "utils/number_formatter.dart:352"
+  ],
+  "+03:00 (عدن)": [
+    "models/company_settings_model.dart:364"
+  ],
+  "+03:00 (الرياض)": [
+    "models/company_settings_model.dart:366"
+  ],
+  "+04:00 (دبي)": [
+    "models/company_settings_model.dart:368"
+  ],
+  "+03:00 (الكويت)": [
+    "models/company_settings_model.dart:370"
+  ],
+  "+03:00 (قطر)": [
+    "models/company_settings_model.dart:372"
+  ],
+  "+03:00 (البحرين)": [
+    "models/company_settings_model.dart:374"
+  ],
+  "+04:00 (مسقط)": [
+    "models/company_settings_model.dart:376"
+  ],
+  "+03:00 (عمان)": [
+    "models/company_settings_model.dart:378"
+  ],
+  "+02:00 (القاهرة)": [
+    "models/company_settings_model.dart:380"
+  ],
+  "+00:00 (لندن)": [
+    "models/company_settings_model.dart:382"
+  ],
+  "-05:00 (نيويورك)": [
+    "models/company_settings_model.dart:384"
+  ],
+  "مركز تشغيلي": [
+    "models/cost_center_model.dart:74"
+  ],
+  "مشروع": [
+    "models/cost_center_model.dart:76"
+  ],
+  "إدارة": [
+    "models/cost_center_model.dart:78",
+    "services/permission_service.dart:598"
+  ],
+  "خدمة": [
+    "models/cost_center_model.dart:80"
+  ],
+  "⚠️ مكتمل": [
+    "models/cost_center_model.dart:117"
+  ],
+  "🟡 قيد الاستخدام": [
+    "models/cost_center_model.dart:118"
+  ],
+  "🟢 جيد": [
+    "models/cost_center_model.dart:119"
+  ],
+  "🔵 منخفض": [
+    "models/cost_center_model.dart:120"
+  ],
+  "لا يوجد": [
+    "models/cost_center_model.dart:267",
+    "services/tax_service.dart:248",
+    "services/tax_service.dart:255",
+    "services/trial_balance_engine.dart:1031"
+  ],
+  "فشل التحويل": [
+    "models/currency_conversion_result.dart:122",
+    "services/currency_service.dart:730",
+    "services/exchange_rate_service.dart:512"
+  ],
+  "ين ياباني": [
+    "models/currency_model.dart:286"
+  ],
+  "مشتريات آجلة": [
+    "models/employee_advance_model.dart:163"
+  ],
+  "خصم": [
+    "models/employee_advance_model.dart:165"
+  ],
+  "قيد الموافقة": [
+    "models/employee_advance_model.dart:174"
+  ],
+  "مفصول": [
+    "models/employee_model.dart:131"
+  ],
+  "بنوك": [
+    "models/integration_model.dart:53",
+    "models/integration_model.dart:134"
+  ],
+  "بوابات الدفع": [
+    "models/integration_model.dart:55",
+    "models/integration_model.dart:135"
+  ],
+  "خدمات الشحن": [
+    "models/integration_model.dart:57",
+    "models/integration_model.dart:136"
+  ],
+  "الرسائل القصيرة": [
+    "models/integration_model.dart:63",
+    "models/integration_model.dart:139"
+  ],
+  "واتساب": [
+    "models/integration_model.dart:65",
+    "models/integration_model.dart:140"
+  ],
+  "التخزين السحابي": [
+    "models/integration_model.dart:67",
+    "models/integration_model.dart:141"
+  ],
+  "ZATCA (الزكاة والضريبة)": [
+    "models/integration_model.dart:76"
+  ],
+  "بنك الرياض": [
+    "models/integration_model.dart:150"
+  ],
+  "مصرف الراجحي": [
+    "models/integration_model.dart:151"
+  ],
+  "غير نقدي": [
+    "models/journal_detail_model.dart:205"
+  ],
+  "يجب اختيار حساب": [
+    "models/journal_detail_model.dart:304"
+  ],
+  "يجب إدخال مبلغ": [
+    "models/journal_detail_model.dart:305"
+  ],
+  "لا يمكن أن يكون السطر مدين ودائن معاً": [
+    "models/journal_detail_model.dart:306"
+  ],
+  "افتتاحي": [
+    "models/journal_entry_model.dart:233"
+  ],
+  "إقفال": [
+    "models/journal_entry_model.dart:235"
+  ],
+  "تسوية": [
+    "models/journal_entry_model.dart:237",
+    "models/party_transaction_model.dart:184",
+    "models/transaction_model.dart:141",
+    "services/permission_service.dart:596"
+  ],
+  "محذوف": [
+    "models/journal_entry_model.dart:271"
+  ],
+  "لا توجد تفاصيل نقدية": [
+    "models/journal_entry_model.dart:569"
+  ],
+  "مدين/دائن": [
+    "models/ledger_entry.dart:182"
+  ],
+  "📄 فاتورة جديدة": [
+    "models/notification_model.dart:109"
+  ],
+  "💰 دفعة": [
+    "models/notification_model.dart:112"
+  ],
+  "⚙️ إشعار نظام": [
+    "models/notification_model.dart:114"
+  ],
+  "⏰ فاتورة متأخرة": [
+    "models/notification_model.dart:116"
+  ],
+  "💳 اشتراك": [
+    "models/notification_model.dart:120"
+  ],
+  "📅 انتهاء صلاحية": [
+    "models/notification_model.dart:122"
+  ],
+  "📥 سند قبض": [
+    "models/notification_model.dart:124"
+  ],
+  "📤 سند صرف": [
+    "models/notification_model.dart:126"
+  ],
+  "❌ إلغاء سند": [
+    "models/notification_model.dart:128"
+  ],
+  "🛒 بيع نقطة بيع": [
+    "models/notification_model.dart:134"
+  ],
+  "↩️ مرتجع نقطة بيع": [
+    "models/notification_model.dart:136"
+  ],
+  "🔓 جلسة نقطة بيع": [
+    "models/notification_model.dart:138"
+  ],
+  "غير مرحل": [
+    "models/opening_stock_model.dart:308"
+  ],
+  "متعدد الأدوار": [
+    "models/party_model.dart:193"
+  ],
+  "رصيد صفري": [
+    "models/party_model.dart:320"
+  ],
+  "دائن (له رصيد)": [
+    "models/party_model.dart:323"
+  ],
+  "مدين (عليه رصيد)": [
+    "models/party_model.dart:326"
+  ],
+  "رصيد مدين": [
+    "models/party_model.dart:328"
+  ],
+  "(دائن - له علينا) أو": [
+    "models/party_transaction_model.dart:13"
+  ],
+  "دائن (له علينا)": [
+    "models/party_transaction_model.dart:134",
+    "services/voucher_service.dart:180"
+  ],
+  "مدين (علينا له)": [
+    "models/party_transaction_model.dart:136"
+  ],
+  "مرتجع شراء": [
+    "models/party_transaction_model.dart:178"
+  ],
+  "غير مرحلة": [
+    "models/party_transaction_model.dart:252"
+  ],
+  "محفظة إلكترونية": [
+    "models/payment_transaction_model.dart:259"
+  ],
+  "فاشل": [
+    "models/payment_transaction_model.dart:272"
+  ],
+  "مسترجع": [
+    "models/payment_transaction_model.dart:274"
+  ],
+  "تجاوز الحد": [
+    "models/product_inventory_model.dart:269"
+  ],
+  "شراء (داخل)": [
+    "models/stock_movement_model.dart:211",
+    "models/stock_movement_model.dart:277"
+  ],
+  "بيع (خارج)": [
+    "models/stock_movement_model.dart:212",
+    "models/stock_movement_model.dart:279"
+  ],
+  "مرتجع مبيعات (داخل)": [
+    "models/stock_movement_model.dart:213",
+    "models/stock_movement_model.dart:281"
+  ],
+  "مرتجع مشتريات (خارج)": [
+    "models/stock_movement_model.dart:214",
+    "models/stock_movement_model.dart:283"
+  ],
+  "تحويل داخل": [
+    "models/stock_movement_model.dart:215",
+    "models/stock_movement_model.dart:285"
+  ],
+  "تحويل خارج": [
+    "models/stock_movement_model.dart:216",
+    "models/stock_movement_model.dart:287"
+  ],
+  "جرد زيادة": [
+    "models/stock_movement_model.dart:217",
+    "models/stock_movement_model.dart:289"
+  ],
+  "جرد نقص": [
+    "models/stock_movement_model.dart:218",
+    "models/stock_movement_model.dart:291"
+  ],
+  "عكس حركة (داخل)": [
+    "models/stock_movement_model.dart:220",
+    "models/stock_movement_model.dart:295"
+  ],
+  "عكس حركة (خارج)": [
+    "models/stock_movement_model.dart:221",
+    "models/stock_movement_model.dart:297"
+  ],
+  "دخول": [
+    "models/stock_movement_model.dart:299"
+  ],
+  "خروج": [
+    "models/stock_movement_model.dart:301"
+  ],
+  "مجاني": [
+    "models/subscription_plan_model.dart:127",
+    "models/subscription_plan_model.dart:133",
+    "models/subscription_plan_model.dart:146",
+    "models/subscription_plan_model.dart:155"
+  ],
+  "/شهر": [
+    "models/subscription_plan_model.dart:171"
+  ],
+  "/ربع سنوي": [
+    "models/subscription_plan_model.dart:173"
+  ],
+  "/سنة": [
+    "models/subscription_plan_model.dart:175"
+  ],
+  "الفواتير الشهرية": [
+    "models/subscription_plan_model.dart:291"
+  ],
+  "تقارير متقدمة": [
+    "models/subscription_plan_model.dart:367"
+  ],
+  "تصدير البيانات": [
+    "models/subscription_plan_model.dart:368"
+  ],
+  "API متكامل": [
+    "models/subscription_plan_model.dart:369"
+  ],
+  "تخصيص النظام": [
+    "models/subscription_plan_model.dart:370"
+  ],
+  "فروع متعددة": [
+    "models/subscription_plan_model.dart:371"
+  ],
+  "إدارة المخزون": [
+    "models/subscription_plan_model.dart:372"
+  ],
+  "نظام نقاط البيع": [
+    "models/subscription_plan_model.dart:373"
+  ],
+  "إدارة الموظفين": [
+    "models/subscription_plan_model.dart:374"
+  ],
+  "إدارة العملاء": [
+    "models/subscription_plan_model.dart:375"
+  ],
+  "إدارة الموردين": [
+    "models/subscription_plan_model.dart:376"
+  ],
+  "نظام محاسبي": [
+    "models/subscription_plan_model.dart:377"
+  ],
+  "إدارة المشاريع": [
+    "models/subscription_plan_model.dart:378"
+  ],
+  "إدارة المهام": [
+    "models/subscription_plan_model.dart:379"
+  ],
+  "دردشة داخلية": [
+    "models/subscription_plan_model.dart:380"
+  ],
+  "إشعارات فورية": [
+    "models/subscription_plan_model.dart:381"
+  ],
+  "نسخ احتياطي": [
+    "models/subscription_plan_model.dart:382"
+  ],
+  "استعادة البيانات": [
+    "models/subscription_plan_model.dart:383"
+  ],
+  "تحليلات متقدمة": [
+    "models/subscription_plan_model.dart:385"
+  ],
+  "أدوات التسويق": [
+    "models/subscription_plan_model.dart:386"
+  ],
+  "متجر إلكتروني": [
+    "models/subscription_plan_model.dart:387"
+  ],
+  "نظام الحضور": [
+    "models/subscription_plan_model.dart:388"
+  ],
+  "نظام الرواتب": [
+    "models/subscription_plan_model.dart:389"
+  ],
+  "إدارة الموارد البشرية": [
+    "models/subscription_plan_model.dart:390"
+  ],
+  "نظام إدارة العملاء": [
+    "models/subscription_plan_model.dart:391"
+  ],
+  "نقاط بيع دون اتصال": [
+    "models/subscription_plan_model.dart:392"
+  ],
+  "عملات متعددة": [
+    "models/subscription_plan_model.dart:393"
+  ],
+  "إدارة الضرائب": [
+    "models/subscription_plan_model.dart:394",
+    "services/permission_service.dart:638"
+  ],
+  "إدارة الشحن": [
+    "models/subscription_plan_model.dart:395"
+  ],
+  "معتمد": [
+    "models/transaction_model.dart:158"
+  ],
+  "ملغى": [
+    "models/transaction_model.dart:162"
+  ],
+  "الفرع الافتراضي غير محدد": [
+    "models/user_model.dart:388"
+  ],
+  "الصندوق الافتراضي غير محدد": [
+    "models/user_model.dart:391"
+  ],
+  "الفترة المالية الافتراضية غير محددة": [
+    "models/user_model.dart:394"
+  ],
+  "مدير": [
+    "models/user_model.dart:419"
+  ],
+  "مشاهد": [
+    "models/user_model.dart:421"
+  ],
+  "مقبولة": [
+    "models/wallet_payment_model.dart:244"
+  ],
+  "ملغية": [
+    "models/wallet_payment_model.dart:248"
+  ],
+  "اشتراك جديد": [
+    "models/wallet_payment_model.dart:255"
+  ],
+  "فشل في تحديث الفرع الحالي": [
+    "providers/branch_provider.dart:104"
+  ],
+  "الفرع غير موجود": [
+    "providers/branch_provider.dart:119"
+  ],
+  "نوع الحركة غير معروف": [
+    "providers/cash_box_provider.dart:284"
+  ],
+  "العملة غير موجودة": [
+    "providers/currency_provider.dart:441",
+    "providers/currency_provider.dart:453",
+    "services/exchange_rate_service.dart:234"
+  ],
+  "سعر الصرف غير موجود": [
+    "providers/currency_provider.dart:470"
+  ],
+  "⚠️ لم يتم العثور على عملة أساسية، استخدام الإعدادات المحلية": [
+    "providers/settings_provider.dart:164"
+  ],
+  "الصندوق غير موجود": [
+    "services/cash_box_transaction_service.dart:314",
+    "services/cash_box_transaction_service.dart:560"
+  ],
+  "الاشتراكات": [
+    "services/permission_service.dart:528"
+  ],
+  "اليوم": [
+    "widgets/reports/period_selector_widget.dart:48"
+  ],
+  "هذا الشهر": [
+    "widgets/reports/period_selector_widget.dart:50"
+  ],
+  "هذا الربع": [
+    "widgets/reports/period_selector_widget.dart:52"
+  ],
+  "هذه السنة": [
+    "widgets/reports/period_selector_widget.dart:54"
+  ],
+  "حدث خطأ غير متوقع": [
+    "services/auth_service.dart:866",
+    "services/user_service.dart:381",
+    "utils/theme_helper.dart:848"
+  ],
+  "سندات القبض": [
+    "services/permission_service.dart:558"
+  ],
+  "سندات الصرف": [
+    "services/permission_service.dart:560"
+  ],
+  "عهدة نقدية": [
+    "services/accounting_service.dart:324"
+  ],
+  "مصاريف مدفوعة مقدماً": [
+    "services/accounting_service.dart:345"
+  ],
+  "الأراضي": [
+    "services/accounting_service.dart:361"
+  ],
+  "المباني": [
+    "services/accounting_service.dart:368"
+  ],
+  "المعدات": [
+    "services/accounting_service.dart:375"
+  ],
+  "المركبات": [
+    "services/accounting_service.dart:382"
+  ],
+  "مجمع الإهلاك": [
+    "services/accounting_service.dart:389"
+  ],
+  "أوراق دفع": [
+    "services/accounting_service.dart:421"
+  ],
+  "مصاريف مستحقة": [
+    "services/accounting_service.dart:428"
+  ],
+  "رواتب مستحقة": [
+    "services/accounting_service.dart:435"
+  ],
+  "ضرائب مستحقة": [
+    "services/accounting_service.dart:442"
+  ],
+  "ضريبة مدخلات": [
+    "services/accounting_service.dart:449",
+    "services/accounting_service.dart:1676"
+  ],
+  "قروض طويلة الأجل": [
+    "services/accounting_service.dart:466"
+  ],
+  "رأس المال": [
+    "services/accounting_service.dart:481"
+  ],
+  "أرصدة افتتاحية (حساب وسيط)": [
+    "services/accounting_service.dart:488"
+  ],
+  "الأرباح المحتجزة": [
+    "services/accounting_service.dart:495"
+  ],
+  "مسحوبات شخصية": [
+    "services/accounting_service.dart:502"
+  ],
+  "أرباح/خسائر العام الحالي": [
+    "services/accounting_service.dart:510"
+  ],
+  "إيرادات المبيعات": [
+    "services/accounting_service.dart:525"
+  ],
+  "خصم المبيعات": [
+    "services/accounting_service.dart:540"
+  ],
+  "بونص مبيعات": [
+    "services/accounting_service.dart:548"
+  ],
+  "إيرادات الخدمات": [
+    "services/accounting_service.dart:556"
+  ],
+  "إيرادات أخرى": [
+    "services/accounting_service.dart:563"
+  ],
+  "تكلفة البضاعة المباعة": [
+    "services/accounting_service.dart:578",
+    "services/accounting_service.dart:1921"
+  ],
+  "بونص مشتريات": [
+    "services/accounting_service.dart:593"
+  ],
+  "الرواتب والأجور": [
+    "services/accounting_service.dart:601"
+  ],
+  "مصاريف الإيجار": [
+    "services/accounting_service.dart:608"
+  ],
+  "المرافق": [
+    "services/accounting_service.dart:615"
+  ],
+  "لوازم مكتبية": [
+    "services/accounting_service.dart:622"
+  ],
+  "صيانة": [
+    "services/accounting_service.dart:629"
+  ],
+  "تأمين": [
+    "services/accounting_service.dart:636"
+  ],
+  "مصاريف الإهلاك": [
+    "services/accounting_service.dart:643"
+  ],
+  "تسويق": [
+    "services/accounting_service.dart:650"
+  ],
+  "مصاريف أخرى": [
+    "services/accounting_service.dart:657"
+  ],
+  "فروقات الصندوق": [
+    "services/accounting_service.dart:664"
+  ],
+  "بونص وحوافز": [
+    "services/accounting_service.dart:671"
+  ],
+  "مرتجعات إضافية": [
+    "services/accounting_service.dart:678"
+  ],
+  "كشف الرواتب": [
+    "services/accounting_service.dart:685"
+  ],
+  "بدلات": [
+    "services/accounting_service.dart:692"
+  ],
+  "خصومات الموظفين": [
+    "services/accounting_service.dart:699"
+  ],
+  "مصروفات رواتب إضافية": [
+    "services/accounting_service.dart:714"
+  ],
+  "الحساب مرتبط بحركات محاسبية": [
+    "services/accounting_service.dart:1038"
+  ],
+  "الحساب يحتوي على حسابات فرعية": [
+    "services/accounting_service.dart:1045"
+  ],
+  "لا توجد فترة مالية تغطي هذا التاريخ": [
+    "services/accounting_service.dart:1097",
+    "services/period_service.dart:256"
+  ],
+  "مبيعات إلكترونية": [
+    "services/accounting_service.dart:1167"
+  ],
+  "مبيعات تطبيق": [
+    "services/accounting_service.dart:1169"
+  ],
+  "بيع جملة": [
+    "services/accounting_service.dart:1171"
+  ],
+  "الصندوق المحدد غير نشط أو مغلق": [
+    "services/accounting_service.dart:1251",
+    "services/accounting_service.dart:1382",
+    "services/accounting_service.dart:1512",
+    "services/accounting_service.dart:1617",
+    "services/accounting_service.dart:1825",
+    "services/accounting_service.dart:2101",
+    "services/accounting_service.dart:2948",
+    "services/opening_balance_service.dart:166",
+    "services/opening_balance_service.dart:321",
+    "services/opening_balance_service.dart:498",
+    "services/opening_stock_service.dart:351",
+    "services/opening_stock_service.dart:433",
+    "services/opening_stock_service.dart:501",
+    "services/opening_stock_service.dart:584",
+    "services/payment_service.dart:384",
+    "services/payment_service.dart:569",
+    "services/pos_service.dart:206",
+    "services/pos_service.dart:472",
+    "services/pos_service.dart:734",
+    "services/purchase_service.dart:542",
+    "services/purchase_service.dart:779",
+    "services/sales_service.dart:299",
+    "services/sales_service.dart:647"
+  ],
+  "حساب الصندوق/البنك غير موجود": [
+    "services/accounting_service.dart:1289",
+    "services/accounting_service.dart:1468",
+    "services/accounting_service.dart:1557",
+    "services/accounting_service.dart:1719"
+  ],
+  "(دفعة/تحت الحساب)": [
+    "services/accounting_service.dart:1297",
+    "services/accounting_service.dart:1405"
+  ],
+  "حساب العميل أو المورد غير موجود": [
+    "services/accounting_service.dart:1322"
+  ],
+  "يجب تحديد حساب الدائن أو العميل/المورد": [
+    "services/accounting_service.dart:1336"
+  ],
+  "حساب المورد أو العميل غير موجود": [
+    "services/accounting_service.dart:1430"
+  ],
+  "يجب تحديد حساب المدين أو المورد/العميل": [
+    "services/accounting_service.dart:1444"
+  ],
+  "حساب المخزون غير موجود": [
+    "services/accounting_service.dart:1526",
+    "services/accounting_service.dart:1640"
+  ],
+  "حساب الموردين غير موجود": [
+    "services/accounting_service.dart:1528"
+  ],
+  "حساب الموردين التجميعي غير موجود": [
+    "services/accounting_service.dart:1642"
+  ],
+  "بونص مكتسب من المورد": [
+    "services/accounting_service.dart:1690"
+  ],
+  "خصم مكتسب": [
+    "services/accounting_service.dart:1703"
+  ],
+  "حساب المبيعات غير موجود": [
+    "services/accounting_service.dart:1838"
+  ],
+  "حساب العملاء التجميعي غير موجود": [
+    "services/accounting_service.dart:1840"
+  ],
+  "صافي إيراد المبيعات": [
+    "services/accounting_service.dart:1872"
+  ],
+  "بونص ممنوح للعميل": [
+    "services/accounting_service.dart:1883"
+  ],
+  "خصم ممنوح": [
+    "services/accounting_service.dart:1892"
+  ],
+  "ضريبة مبيعات": [
+    "services/accounting_service.dart:1901"
+  ],
+  "تخفيض المخزون": [
+    "services/accounting_service.dart:1928"
+  ],
+  "الصندوق غير نشط": [
+    "services/accounting_service.dart:2020",
+    "services/cash_box_transaction_service.dart:566"
+  ],
+  "لا توجد فترة مالية": [
+    "services/accounting_service.dart:2112"
+  ],
+  "الفترة المالية مغلقة": [
+    "services/accounting_service.dart:2114",
+    "services/accounting_service.dart:2121",
+    "services/pos_service.dart:744"
+  ],
+  "الفترة غير موجودة": [
+    "services/accounting_service.dart:2119",
+    "services/accounting_service.dart:3697",
+    "services/closing_engine_service.dart:29",
+    "services/closing_report_service.dart:24",
+    "services/financial_report_service.dart:353",
+    "services/opening_balance_service.dart:172",
+    "services/opening_balance_service.dart:329",
+    "services/opening_balance_service.dart:648",
+    "services/opening_stock_service.dart:1072",
+    "services/period_service.dart:861",
+    "services/period_service.dart:963",
+    "services/trial_balance_engine.dart:43",
+    "services/trial_balance_engine.dart:521",
+    "services/trial_balance_engine.dart:662",
+    "services/trial_balance_engine.dart:771"
+  ],
+  "حساب الأرصدة الافتتاحية غير موجود": [
+    "services/accounting_service.dart:2135"
+  ],
+  "تسوية فروقات الأرصدة الافتتاحية": [
+    "services/accounting_service.dart:2177",
+    "services/accounting_service.dart:2185"
+  ],
+  "لا توجد أرصدة لإدراجها في القيد الافتتاحي": [
+    "services/accounting_service.dart:2191"
+  ],
+  "قيد الأرصدة الافتتاحية": [
+    "services/accounting_service.dart:2197"
+  ],
+  "لا توجد تفاصيل للموظفين": [
+    "services/accounting_service.dart:2895"
+  ],
+  "حساب الرواتب المستحقة غير موجود": [
+    "services/accounting_service.dart:2939"
+  ],
+  "دفع رواتب مستحقة": [
+    "services/accounting_service.dart:2960"
+  ],
+  "تحويل رواتب": [
+    "services/accounting_service.dart:2970"
+  ],
+  "صرف رواتب نقداً": [
+    "services/accounting_service.dart:2978"
+  ],
+  "حساب النقدية غير موجود": [
+    "services/accounting_service.dart:2980"
+  ],
+  "صرف رواتب الموظفين": [
+    "services/accounting_service.dart:2986"
+  ],
+  "لا توجد تفاصيل للترحيل": [
+    "services/accounting_service.dart:3035",
+    "services/accounting_service.dart:3118"
+  ],
+  "حسابات الرواتب غير مكتملة": [
+    "services/accounting_service.dart:3044"
+  ],
+  "تسوية فروقات الرواتب": [
+    "services/accounting_service.dart:3132",
+    "services/accounting_service.dart:3140"
+  ],
+  "حسابات الصندوق غير مكتملة": [
+    "services/accounting_service.dart:3186"
+  ],
+  "لا توجد فروقات للتسوية": [
+    "services/accounting_service.dart:3227"
+  ],
+  "ملخص الدخل": [
+    "services/accounting_service.dart:3459",
+    "services/closing_report_service.dart:400"
+  ],
+  "حسابات النظام غير مكتملة (ملخص الدخل أو الأرباح المرحلة)": [
+    "services/accounting_service.dart:3466"
+  ],
+  "إقفال الإيرادات إلى ملخص الدخل": [
+    "services/accounting_service.dart:3496"
+  ],
+  "إقفال المصروفات إلى ملخص الدخل": [
+    "services/accounting_service.dart:3519"
+  ],
+  "تحويل صافي الربح إلى الأرباح المرحلة": [
+    "services/accounting_service.dart:3530",
+    "services/closing_engine_service.dart:451"
+  ],
+  "إضافة صافي الربح": [
+    "services/accounting_service.dart:3537",
+    "services/closing_engine_service.dart:417"
+  ],
+  "تغطية صافي الخسارة": [
+    "services/accounting_service.dart:3546",
+    "services/closing_engine_service.dart:426"
+  ],
+  "تحويل صافي الخسارة": [
+    "services/accounting_service.dart:3553",
+    "services/closing_engine_service.dart:434"
+  ],
+  "لا توجد أرصدة للإقفال": [
+    "services/accounting_service.dart:3558"
+  ],
+  "رصيد افتتاحي من الفترة السابقة": [
+    "services/accounting_service.dart:3616"
+  ],
+  "أرصدة افتتاحية للفترة الجديدة": [
+    "services/accounting_service.dart:3627"
+  ],
+  "فشل إغلاق الفترة": [
+    "services/accounting_service.dart:3693"
+  ],
+  "تم إغلاق الفترة بنجاح": [
+    "services/accounting_service.dart:3732"
+  ],
+  "تم تعطيل حسابك. تواصل مع الإدارة.": [
+    "services/auth_service.dart:674"
+  ],
+  "تم تعطيل شركتك. تواصل مع الإدارة.": [
+    "services/auth_service.dart:693"
+  ],
+  "تم إنشاء الحساب بنجاح. يرجى التحقق من بريدك الإلكتروني.": [
+    "services/auth_service.dart:754"
+  ],
+  "فشل إنشاء الشركة": [
+    "services/auth_service.dart:816",
+    "services/company_service.dart:53"
+  ],
+  "تم إنشاء الحساب والشركة بنجاح": [
+    "services/auth_service.dart:828"
+  ],
+  "البريد الإلكتروني أو كلمة المرور غير صحيحة": [
+    "services/auth_service.dart:852"
+  ],
+  "هذا البريد الإلكتروني مسجل مسبقاً": [
+    "services/auth_service.dart:858"
+  ],
+  "البريد الإلكتروني غير صحيح": [
+    "services/auth_service.dart:864",
+    "services/user_service.dart:379"
+  ],
+  "⚠️ [BarcodeService] تنبيه: لا توجد أي باركودات مسجلة لهذه الشركة في الـ View!": [
+    "services/barcode_service.dart:75"
+  ],
+  "يوجد صندوق بنفس الكود مسبقاً": [
+    "services/cash_box_service.dart:235"
+  ],
+  "الصندوق الافتراضي للشركة": [
+    "services/cash_box_service.dart:372"
+  ],
+  "يجب أن يكون مبلغ التحويل أكبر من صفر": [
+    "services/cash_box_transaction_service.dart:292"
+  ],
+  "لا يمكن التحويل لنفس الصندوق": [
+    "services/cash_box_transaction_service.dart:299"
+  ],
+  "لا يمكن التحويل بين صندوقين": [
+    "services/cash_box_transaction_service.dart:321"
+  ],
+  "يتبعان لشركتين مختلفتين": [
+    "services/cash_box_transaction_service.dart:322"
+  ],
+  "الصندوق المصدر غير نشط": [
+    "services/cash_box_transaction_service.dart:329"
+  ],
+  "الصندوق الهدف غير نشط": [
+    "services/cash_box_transaction_service.dart:336"
+  ],
+  "تحويل إلى": [
+    "services/cash_box_transaction_service.dart:365"
+  ],
+  "فشل إنشاء حركة الخروج": [
+    "services/cash_box_transaction_service.dart:376"
+  ],
+  "تحويل من": [
+    "services/cash_box_transaction_service.dart:390"
+  ],
+  "فشل إنشاء حركة الدخول": [
+    "services/cash_box_transaction_service.dart:413"
+  ],
+  "تم التحويل بنجاح": [
+    "services/cash_box_transaction_service.dart:419"
+  ],
+  "يجب أن يكون مبلغ الحركة": [
+    "services/cash_box_transaction_service.dart:549"
+  ],
+  "أكبر من صفر": [
+    "services/cash_box_transaction_service.dart:550"
+  ],
+  "نوع الحركة غير معروف:": [
+    "services/cash_box_transaction_service.dart:597"
+  ],
+  "الفترة مغلقة بالفعل": [
+    "services/closing_engine_service.dart:33",
+    "services/period_service.dart:865"
+  ],
+  "لم يتم تحديد حساب الأرباح المرحلة": [
+    "services/closing_engine_service.dart:39"
+  ],
+  "لم يتم تحديد حساب ملخص الدخل": [
+    "services/closing_engine_service.dart:42"
+  ],
+  "تم إقفال الفترة بنجاح ✅": [
+    "services/closing_engine_service.dart:129"
+  ],
+  "لا توجد حسابات إيرادات للإقفال": [
+    "services/closing_engine_service.dart:165"
+  ],
+  "لا توجد أرصدة إيرادات للإقفال": [
+    "services/closing_engine_service.dart:192"
+  ],
+  "إقفال الإيرادات": [
+    "services/closing_engine_service.dart:208",
+    "services/closing_report_service.dart:396"
+  ],
+  "تم إقفال الإيرادات بنجاح": [
+    "services/closing_engine_service.dart:251"
+  ],
+  "لا توجد حسابات مصروفات للإقفال": [
+    "services/closing_engine_service.dart:277"
+  ],
+  "لا توجد أرصدة مصروفات للإقفال": [
+    "services/closing_engine_service.dart:304"
+  ],
+  "إقفال المصروفات": [
+    "services/closing_engine_service.dart:321",
+    "services/closing_report_service.dart:398"
+  ],
+  "تم إقفال المصروفات بنجاح": [
+    "services/closing_engine_service.dart:363"
+  ],
+  "لا توجد أرباح أو خسائر للترحيل": [
+    "services/closing_engine_service.dart:388"
+  ],
+  "تحويل صافي الربح": [
+    "services/closing_engine_service.dart:409"
+  ],
+  "الخسارة": [
+    "services/closing_engine_service.dart:441",
+    "services/closing_engine_service.dart:468"
+  ],
+  "تحويل صافي الخسارة إلى الأرباح المرحلة": [
+    "services/closing_engine_service.dart:452"
+  ],
+  "إتمام إقفال الفترة ونقل الأرباح إلى الأرباح المرحلة": [
+    "services/closing_engine_service.dart:487"
+  ],
+  "تم ترحيل الأرباح المرحلة بنجاح": [
+    "services/closing_engine_service.dart:492"
+  ],
+  "الأرباح المرحلة": [
+    "services/closing_report_service.dart:402"
+  ],
+  "خسارة ❌": [
+    "services/closing_report_service.dart:457"
+  ],
+  "ليس لديك صلاحية الوصول لهذه الشركة": [
+    "services/company_service.dart:197"
+  ],
+  "الشركة غير موجودة": [
+    "services/company_service.dart:203"
+  ],
+  "مركز تكلفة بنفس الكود موجود مسبقاً": [
+    "services/cost_center_service.dart:248"
+  ],
+  "لا يمكن حذف المركز لأنه يحتوي على مراكز فرعية": [
+    "services/cost_center_service.dart:364"
+  ],
+  "مركز التكلفة الرئيسي": [
+    "services/cost_center_service.dart:673",
+    "services/cost_center_service.dart:674"
+  ],
+  "مركز التكلفة الافتراضي لجميع العمليات": [
+    "services/cost_center_service.dart:675"
+  ],
+  "الصندوق غير موجود أو لا ت他有 عملة محددة": [
+    "services/currency_service.dart:580"
+  ],
+  "طلب إعادة تعيين كلمة المرور": [
+    "services/email_service.dart:180"
+  ],
+  "اختبار إعدادات البريد": [
+    "services/email_service.dart:246"
+  ],
+  "هذا بريد تجريبي للتأكد من صحة إعدادات البريد الإلكتروني.": [
+    "services/email_service.dart:247"
+  ],
+  "تم إرسال رمز التحقق إلى بريدك الإلكتروني": [
+    "services/email_verification_service.dart:47"
+  ],
+  "تم تأكيد البريد الإلكتروني بنجاح": [
+    "services/email_verification_service.dart:81"
+  ],
+  "رمز التحقق غير صحيح أو منتهي الصلاحية": [
+    "services/email_verification_service.dart:86"
+  ],
+  "تم إعادة إرسال رمز التحقق إلى بريدك الإلكتروني": [
+    "services/email_verification_service.dart:130"
+  ],
+  "لا توجد طلبات تحقق معلقة": [
+    "services/email_verification_service.dart:176"
+  ],
+  "رمز التحقق منتهي الصلاحية": [
+    "services/email_verification_service.dart:189"
+  ],
+  "رمز التحقق لا يزال صالحاً": [
+    "services/email_verification_service.dart:190"
+  ],
+  "فشل في إنشاء الحسابات الرئيسية": [
+    "services/employee_account_service.dart:38"
+  ],
+  "فشل في إنشاء حساب الراتب": [
+    "services/employee_account_service.dart:57"
+  ],
+  "فشل في إنشاء حساب السلف": [
+    "services/employee_account_service.dart:73"
+  ],
+  "فشل في إنشاء حساب المستحقات": [
+    "services/employee_account_service.dart:89"
+  ],
+  "رواتب الموظفين": [
+    "services/employee_account_service.dart:131"
+  ],
+  "سلف الموظفين": [
+    "services/employee_account_service.dart:148"
+  ],
+  "الموظف غير موجود": [
+    "services/employee_account_service.dart:233",
+    "services/employee_service.dart:364",
+    "services/employee_service.dart:628",
+    "services/employee_service.dart:1050",
+    "services/employee_service.dart:1089"
+  ],
+  "مشتريات موظف": [
+    "services/employee_advance_service.dart:321"
+  ],
+  "سلفة موظف": [
+    "services/employee_advance_service.dart:429",
+    "services/employee_advance_service.dart:461"
+  ],
+  "صرف سلفة": [
+    "services/employee_advance_service.dart:436",
+    "services/employee_advance_service.dart:454"
+  ],
+  "موظف جديد": [
+    "services/employee_service.dart:300"
+  ],
+  "لا يوجد موظفين نشطين": [
+    "services/employee_service.dart:734",
+    "services/employee_service.dart:1173"
+  ],
+  "فشل في إنشاء حساب السلف للموظف": [
+    "services/employee_service.dart:1099"
+  ],
+  "لا يمكن إنشاء سعر صرف لنفس العملة": [
+    "services/exchange_rate_service.dart:221"
+  ],
+  "سعر الصرف يجب أن يكون أكبر من صفر": [
+    "services/exchange_rate_service.dart:226"
+  ],
+  "إنشاء سعر صرف جديد": [
+    "services/exchange_rate_service.dart:288"
+  ],
+  "تحديث سعر الصرف": [
+    "services/exchange_rate_service.dart:341"
+  ],
+  "لا توجد شركة": [
+    "services/exchange_rate_service.dart:438",
+    "services/exchange_rate_service.dart:448"
+  ],
+  "صافي الدخل": [
+    "services/financial_report_service.dart:752"
+  ],
+  "غير مصنف": [
+    "services/inventory_report_service.dart:120"
+  ],
+  "✅ تم إنشاء تقرير المخزون": [
+    "services/inventory_report_service.dart:156"
+  ],
+  "فشل في فحص الفواتير المتأخرة": [
+    "services/notification_service.dart:165"
+  ],
+  "فشل في جلب الإشعارات": [
+    "services/notification_service.dart:204"
+  ],
+  "فشل في جلب عدد الإشعارات": [
+    "services/notification_service.dart:224"
+  ],
+  "فشل في تعليم الإشعار كمقروء": [
+    "services/notification_service.dart:242"
+  ],
+  "فشل في تعليم الكل كمقروء": [
+    "services/notification_service.dart:263"
+  ],
+  "فشل في حذف الإشعار": [
+    "services/notification_service.dart:279"
+  ],
+  "فشل في حذف الإشعارات المقروءة": [
+    "services/notification_service.dart:297"
+  ],
+  "فشل في إنشاء الإشعار": [
+    "services/notification_service.dart:345"
+  ],
+  "فشل في إرسال الإشعارات للشركة": [
+    "services/notification_service.dart:399"
+  ],
+  "⚠️ اكتمل الإقفال المالي": [
+    "services/notification_service.dart:654"
+  ],
+  "خسارة": [
+    "services/notification_service.dart:656"
+  ],
+  "انتهى اشتراكك. تم تقييد بعض الميزات. قم بتجديد اشتراكك لاستعادة الوصول الكامل.": [
+    "services/notification_service.dart:764"
+  ],
+  "فشل في جلب الإحصائيات": [
+    "services/notification_service.dart:803"
+  ],
+  "رصيد افتتاحي (تم التأسيس آلياً)": [
+    "services/opening_balance_service.dart:66",
+    "services/opening_balance_service.dart:110"
+  ],
+  "للعملاء,": [
+    "services/opening_balance_service.dart:106"
+  ],
+  "لا يمكن إنشاء قيد افتتاحي في فترة مغلقة": [
+    "services/opening_balance_service.dart:177"
+  ],
+  "يوجد قيد افتتاحي سابق لهذه الفترة": [
+    "services/opening_balance_service.dart:189"
+  ],
+  "تم إنشاء القيد الافتتاحي بنجاح": [
+    "services/opening_balance_service.dart:294"
+  ],
+  "لا توجد أرصدة للترحيل": [
+    "services/opening_balance_service.dart:358",
+    "services/opening_balance_service.dart:523"
+  ],
+  "تم ترحيل الأرصدة بنجاح": [
+    "services/opening_balance_service.dart:381"
+  ],
+  "الفترة السابقة غير موجودة": [
+    "services/opening_balance_service.dart:504"
+  ],
+  "لا توجد أرصدة غير صفرية للترحيل": [
+    "services/opening_balance_service.dart:543"
+  ],
+  "تم إنشاء الأرصدة الافتتاحية بنجاح": [
+    "services/opening_balance_service.dart:566"
+  ],
+  "بدون جهة": [
+    "services/opening_balance_service.dart:795"
+  ],
+  "لا توجد فترة مالية متاحة": [
+    "services/opening_stock_service.dart:368"
+  ],
+  "يوجد رصيد افتتاحي سابق لهذا المنتج في نفس المخزن والفترة": [
+    "services/opening_stock_service.dart:382"
+  ],
+  "فشل ترحيل الرصيد الافتتاحي": [
+    "services/opening_stock_service.dart:405"
+  ],
+  "لا يمكن تعديل رصيد مرحل — استخدم العكس أو التسوية": [
+    "services/opening_stock_service.dart:493"
+  ],
+  "بيانات الشركة غير متوفرة": [
+    "services/opening_stock_service.dart:498"
+  ],
+  "لا يمكن حذف رصيد مرحل": [
+    "services/opening_stock_service.dart:527"
+  ],
+  "لا يمكن ترحيل في فترة مغلقة": [
+    "services/opening_stock_service.dart:592"
+  ],
+  "فشل إنشاء حركة المخزون للرصيد الافتتاحي": [
+    "services/opening_stock_service.dart:639"
+  ],
+  "فشل تحديث حالة الرصيد": [
+    "services/opening_stock_service.dart:674",
+    "services/opening_stock_service.dart:740"
+  ],
+  "رصيد افتتاحي للمخزون": [
+    "services/opening_stock_service.dart:693",
+    "services/opening_stock_service.dart:700"
+  ],
+  "ترحيل رصيد افتتاحي للمخزون": [
+    "services/opening_stock_service.dart:707"
+  ],
+  "تمت حركة المخزون بلا قيد محاسبي": [
+    "services/opening_stock_service.dart:722"
+  ],
+  "هذا الرصيد غير مرحَّل — لا شيء لعكسه": [
+    "services/opening_stock_service.dart:765"
+  ],
+  "لا توجد حركات لعكسها — تحقق من المستند": [
+    "services/opening_stock_service.dart:777"
+  ],
+  "0.00 ر.ي": [
+    "services/opening_stock_service.dart:878",
+    "services/opening_stock_service.dart:929"
+  ],
+  "لا يمكن ترحيل أرصدة في فترة مغلقة": [
+    "services/opening_stock_service.dart:1079"
+  ],
+  "لا توجد أرصدة غير مرحلة في هذه الفترة": [
+    "services/opening_stock_service.dart:1089"
+  ],
+  "✅ تم إنشاء الجهة:": [
+    "services/party_service.dart:380"
+  ],
+  "فشل إنشاء جهة العميل": [
+    "services/party_service.dart:412"
+  ],
+  "تم إنشاء العميل ولكن فشل ربط حساب المطابقة للعميل": [
+    "services/party_service.dart:425"
+  ],
+  "⚠️ فشل ترحيل الرصيد الافتتاحي للعميل": [
+    "services/party_service.dart:448"
+  ],
+  "فشل إنشاء جهة المورد": [
+    "services/party_service.dart:477"
+  ],
+  "تم إنشاء المورد ولكن فشل ربط حساب المطابقة للمورد": [
+    "services/party_service.dart:490"
+  ],
+  "⚠️ فشل ترحيل الرصيد الافتتاحي للمورد": [
+    "services/party_service.dart:513"
+  ],
+  "فشل إنشاء حساب العميل الفرعي": [
+    "services/party_service.dart:550"
+  ],
+  "فشل إنشاء حساب المورد الفرعي": [
+    "services/party_service.dart:591"
+  ],
+  "⚠️ لا يوجد حساب محاسبي للعميل": [
+    "services/party_service.dart:680"
+  ],
+  "⚠️ حساب الأرصدة الافتتاحية الوسيط غير موجود": [
+    "services/party_service.dart:693",
+    "services/party_service.dart:802"
+  ],
+  "قيد رصيد افتتاحي - عميل": [
+    "services/party_service.dart:736"
+  ],
+  "✅ تم ترحيل الرصيد الافتتاحي للعميل وتوثيقه في السجل المساعد:": [
+    "services/party_service.dart:763"
+  ],
+  "⚠️ لا يوجد حساب محاسبي للمورد": [
+    "services/party_service.dart:789"
+  ],
+  "قيد رصيد افتتاحي - مورد": [
+    "services/party_service.dart:845"
+  ],
+  "✅ تم ترحيل الرصيد الافتتاحي للمورد وتوثيقه في السجل المساعد:": [
+    "services/party_service.dart:872"
+  ],
+  "فشل تحديث الجهة": [
+    "services/party_service.dart:1444"
+  ],
+  "تمت عملية الدفع بنجاح": [
+    "services/payment_gateway_service.dart:155",
+    "services/payment_gateway_service.dart:364"
+  ],
+  "تم استرداد المبلغ بنجاح": [
+    "services/payment_gateway_service.dart:244",
+    "services/payment_gateway_service.dart:575"
+  ],
+  "استرداد": [
+    "services/payment_gateway_service.dart:433"
+  ],
+  "تم الاسترداد بنجاح": [
+    "services/payment_gateway_service.dart:444"
+  ],
+  "تم إنشاء جلسة Tabby بنجاح": [
+    "services/payment_gateway_service.dart:545"
+  ],
+  "بوابة الدفع غير متوفرة": [
+    "services/payment_gateway_service.dart:621",
+    "services/payment_gateway_service.dart:870",
+    "services/payment_gateway_service.dart:890",
+    "services/payment_gateway_service.dart:920"
+  ],
+  "البوابة غير مهيأة بشكل صحيح": [
+    "services/payment_gateway_service.dart:631"
+  ],
+  "PayPal قيد التطوير": [
+    "services/payment_gateway_service.dart:809"
+  ],
+  "STC Pay قيد التطوير": [
+    "services/payment_gateway_service.dart:826"
+  ],
+  "تم التحقق من حالة الدفع": [
+    "services/payment_gateway_service.dart:898"
+  ],
+  "تم معالجة Webhook بنجاح": [
+    "services/payment_gateway_service.dart:928"
+  ],
+  "منتج 1": [
+    "services/payment_gateway_service.dart:1098"
+  ],
+  "منتج 2": [
+    "services/payment_gateway_service.dart:1099"
+  ],
+  "توجد قيود غير مرحلة في هذه الفترة": [
+    "services/period_service.dart:879"
+  ],
+  "يوجد قيد إقفال سابق لهذه الفترة": [
+    "services/period_service.dart:892"
+  ],
+  "القيود المحاسبية": [
+    "services/permission_service.dart:500"
+  ],
+  "سندات القيد": [
+    "services/permission_service.dart:502"
+  ],
+  "المبيعات": [
+    "services/permission_service.dart:504"
+  ],
+  "المشتريات": [
+    "services/permission_service.dart:508"
+  ],
+  "جرد المخزون": [
+    "services/permission_service.dart:514"
+  ],
+  "الجهات الموحدة": [
+    "services/permission_service.dart:526"
+  ],
+  "النسخ الاحتياطي": [
+    "services/permission_service.dart:540"
+  ],
+  "الميزانية": [
+    "services/permission_service.dart:542"
+  ],
+  "العملات": [
+    "services/permission_service.dart:546"
+  ],
+  "الوحدات": [
+    "services/permission_service.dart:550"
+  ],
+  "حركات المخزون": [
+    "services/permission_service.dart:562",
+    "services/permission_service.dart:622"
+  ],
+  "اعتماد": [
+    "services/permission_service.dart:592"
+  ],
+  "عرض السلف": [
+    "services/permission_service.dart:602"
+  ],
+  "إنشاء سلف": [
+    "services/permission_service.dart:604"
+  ],
+  "اعتماد سلف": [
+    "services/permission_service.dart:606"
+  ],
+  "عرض الرواتب": [
+    "services/permission_service.dart:608"
+  ],
+  "ترحيل الرواتب": [
+    "services/permission_service.dart:610"
+  ],
+  "عرض الفواتير": [
+    "services/permission_service.dart:616"
+  ],
+  "تسوية المخزون": [
+    "services/permission_service.dart:620"
+  ],
+  "إدارة الشركة": [
+    "services/permission_service.dart:628"
+  ],
+  "إدارة العملات": [
+    "services/permission_service.dart:630"
+  ],
+  "إدارة الأدوار": [
+    "services/permission_service.dart:636"
+  ],
+  "تحديث الأسعار": [
+    "services/permission_service.dart:646"
+  ],
+  "استعادة": [
+    "services/permission_service.dart:648"
+  ],
+  "ربط": [
+    "services/permission_service.dart:650"
+  ],
+  "انتهى اشتراكك. قم بالتجديد لاستخدام نقطة البيع.": [
+    "services/pos_service.dart:176"
+  ],
+  "يوجد جلسة مفتوحة بالفعل": [
+    "services/pos_service.dart:226"
+  ],
+  "الجلسة غير موجودة": [
+    "services/pos_service.dart:295",
+    "services/pos_service.dart:419"
+  ],
+  "الجلسة مغلقة مسبقًا": [
+    "services/pos_service.dart:300"
+  ],
+  "الجلسة مغلقة": [
+    "services/pos_service.dart:423"
+  ],
+  "شركة مختلفة": [
+    "services/pos_service.dart:426"
+  ],
+  "كاشير آخر": [
+    "services/pos_service.dart:429"
+  ],
+  "بيانات أساسية غير صحيحة": [
+    "services/pos_service.dart:464"
+  ],
+  "الفترة المالية غير صالحة": [
+    "services/pos_service.dart:484"
+  ],
+  "لا توجد فترة مالية نشطة": [
+    "services/pos_service.dart:492"
+  ],
+  "لا توجد عناصر": [
+    "services/pos_service.dart:506",
+    "services/pos_service.dart:760"
+  ],
+  "طريقة دفع غير صالحة": [
+    "services/pos_service.dart:511"
+  ],
+  "الفترة مغلقة": [
+    "services/pos_service.dart:752"
+  ],
+  "الحركة غير موجودة": [
+    "services/pos_service.dart:894"
+  ],
+  "الحركة مرحلة مسبقاً": [
+    "services/pos_service.dart:899"
+  ],
+  "لا توجد جلسة": [
+    "services/pos_service.dart:1014"
+  ],
+  "لا توجد معاملات غير مرحلة": [
+    "services/pos_service.dart:1141"
+  ],
+  "القيد يجب أن يحتوي على سطر واحد على الأقل": [
+    "services/posting_engine.dart:81"
+  ],
+  "السطر لا يمكن أن يحتوي على مدين ودائن معًا": [
+    "services/posting_engine.dart:86"
+  ],
+  "idempotencyKey مطلوب": [
+    "services/posting_engine.dart:97"
+  ],
+  "انتهى اشتراكك. قم بالتجديد للاستمرار في استخدام النظام.": [
+    "services/product_service.dart:109",
+    "services/purchase_service.dart:162",
+    "services/sales_service.dart:1500",
+    "services/warehouse_service.dart:50"
+  ],
+  "يمكن إضافة المنتج": [
+    "services/product_service.dart:143"
+  ],
+  "تم تجاوز الفحص بسبب خطأ": [
+    "services/product_service.dart:147",
+    "services/purchase_service.dart:175",
+    "services/sales_service.dart:1513",
+    "services/warehouse_service.dart:86"
+  ],
+  "منتج بنفس الرقم موجود مسبقاً": [
+    "services/product_service.dart:402"
+  ],
+  "الصنف أُنشئ بكمية 0. حدد المخزن وسجل الرصيد لاحقاً.": [
+    "services/product_service.dart:447"
+  ],
+  "استخدم حركات المخزون (addStock/deductStock/تسوية)": [
+    "services/product_service.dart:483"
+  ],
+  "الصندوق غير نشط أو مغلق": [
+    "services/purchase_return_service.dart:544",
+    "services/sales_return_service.dart:528"
+  ],
+  "لا يمكن تعديل مرتجع في فترة مغلقة": [
+    "services/purchase_return_service.dart:552",
+    "services/sales_return_service.dart:536"
+  ],
+  "جهة غير محددة": [
+    "services/purchase_return_service.dart:930",
+    "services/purchase_return_service.dart:934",
+    "services/purchase_return_service.dart:936",
+    "services/purchase_service.dart:1033",
+    "services/purchase_service.dart:1037",
+    "services/purchase_service.dart:1039",
+    "services/sales_return_service.dart:914",
+    "services/sales_return_service.dart:918",
+    "services/sales_return_service.dart:920",
+    "services/sales_service.dart:1593",
+    "services/sales_service.dart:1597",
+    "services/sales_service.dart:1599"
+  ],
+  "يمكن إنشاء فاتورة الشراء": [
+    "services/purchase_service.dart:169"
+  ],
+  "يجب تحديد الصندوق لتسديد الدفعة المطلوبة": [
+    "services/purchase_service.dart:538"
+  ],
+  "الفترة المالية غير موجودة": [
+    "services/purchase_service.dart:549",
+    "services/sales_service.dart:308"
+  ],
+  "لا توجد فترة مالية مفتوحة تغطي هذا التاريخ": [
+    "services/purchase_service.dart:555",
+    "services/sales_service.dart:314"
+  ],
+  "لا يمكن تعديل فاتورة شراء في فترة مغلقة": [
+    "services/purchase_service.dart:785"
+  ],
+  "لا يمكن حذف الأدوار النظامية": [
+    "services/role_service.dart:292"
+  ],
+  "الدور غير موجود": [
+    "services/role_service.dart:326"
+  ],
+  "تم تعيين الدور ولكن فشل تحديث JWT": [
+    "services/role_service.dart:356"
+  ],
+  "المستخدم غير موجود": [
+    "services/role_service.dart:388"
+  ],
+  "مدفوع": [
+    "services/sales_report_service.dart:197"
+  ],
+  "يجب تحديد الصندوق لاستلام الدفعة النقدية": [
+    "services/sales_service.dart:295"
+  ],
+  "لا يمكن تعديل فاتورة في فترة مغلقة": [
+    "services/sales_service.dart:653"
+  ],
+  "يمكن إنشاء فاتورة البيع": [
+    "services/sales_service.dart:1507"
+  ],
+  "انتهت صلاحية الاشتراك أو وصلت للحد الأقصى": [
+    "services/sales_service.dart:1616"
+  ],
+  "ضعيفة": [
+    "services/security_service.dart:151"
+  ],
+  "متوسطة": [
+    "services/security_service.dart:153"
+  ],
+  "قوية": [
+    "services/security_service.dart:155"
+  ],
+  "لا توجد عملة أساسية للشركة": [
+    "services/settings_service.dart:117"
+  ],
+  "فشل الاتصال بخدمة التعرف على الصوت. تأكد من اتصالك بالإنترنت.": [
+    "services/speech_service.dart:98"
+  ],
+  "الخدمة الصوتية غير متاحة. تأكد من صلاحيات الميكروفون.": [
+    "services/speech_service.dart:116"
+  ],
+  "تعذر تشغيل الميكروفون. تأكد من صلاحيات الميكروفون.": [
+    "services/speech_service.dart:161"
+  ],
+  "العربية (السعودية)": [
+    "services/speech_service.dart:278"
+  ],
+  "العربية (مصر)": [
+    "services/speech_service.dart:279"
+  ],
+  "العربية (الإمارات)": [
+    "services/speech_service.dart:280"
+  ],
+  "productId و warehouseId مطلوبان لكل حركة": [
+    "services/stock_movement_service.dart:52"
+  ],
+  "companyId مطلوب": [
+    "services/stock_movement_service.dart:55",
+    "services/stock_movement_service.dart:111"
+  ],
+  "تحويل صادر من المخزن": [
+    "services/stock_movement_service.dart:291"
+  ],
+  "تحويل وارد إلى المخزن": [
+    "services/stock_movement_service.dart:321"
+  ],
+  "هذه الحركة معكوسة مسبقاً": [
+    "services/stock_movement_service.dart:487"
+  ],
+  "مالك النظام لديه صلاحية دائمة": [
+    "services/subscription_service.dart:157",
+    "services/subscription_service.dart:471",
+    "services/subscription_service.dart:598",
+    "services/wallet_subscription_service.dart:56",
+    "services/wallet_subscription_service.dart:360"
+  ],
+  "الخطة غير موجودة": [
+    "services/subscription_service.dart:171",
+    "services/subscription_service.dart:325",
+    "services/subscription_service.dart:503",
+    "services/wallet_subscription_service.dart:68",
+    "services/wallet_subscription_service.dart:395"
+  ],
+  "لديك اشتراك نشط بالفعل": [
+    "services/subscription_service.dart:181",
+    "services/subscription_service.dart:480",
+    "services/wallet_subscription_service.dart:75"
+  ],
+  "طلب اشتراك عبر المحفظة - ينتظر المراجعة": [
+    "services/subscription_service.dart:196",
+    "services/wallet_subscription_service.dart:88"
+  ],
+  "فشل إنشاء طلب الاشتراك": [
+    "services/subscription_service.dart:211",
+    "services/wallet_subscription_service.dart:101"
+  ],
+  "فشل إنشاء سجل الدفع": [
+    "services/subscription_service.dart:246",
+    "services/wallet_subscription_service.dart:132"
+  ],
+  "تم إرسال طلب الاشتراك بنجاح، ينتظر المراجعة من الإدارة": [
+    "services/subscription_service.dart:267",
+    "services/wallet_subscription_service.dart:152"
+  ],
+  "سجل الدفع غير موجود": [
+    "services/subscription_service.dart:300",
+    "services/wallet_subscription_service.dart:185"
+  ],
+  "هذا الطلب تم معالجته مسبقاً": [
+    "services/subscription_service.dart:307",
+    "services/wallet_subscription_service.dart:192"
+  ],
+  "تم تفعيل الاشتراك بنجاح": [
+    "services/subscription_service.dart:390",
+    "services/wallet_subscription_service.dart:275"
+  ],
+  "لقد استخدمت الفترة التجريبية مسبقاً": [
+    "services/subscription_service.dart:489"
+  ],
+  "فشل إنشاء الاشتراك التجريبي": [
+    "services/subscription_service.dart:545"
+  ],
+  "لا يوجد اشتراك تجريبي نشط": [
+    "services/subscription_service.dart:607",
+    "services/wallet_subscription_service.dart:369"
+  ],
+  "انتهت الفترة التجريبية": [
+    "services/subscription_service.dart:617",
+    "services/wallet_subscription_service.dart:379"
+  ],
+  "تحويل من فترة تجريبية إلى اشتراك مدفوع": [
+    "services/subscription_service.dart:632",
+    "services/wallet_subscription_service.dart:410"
+  ],
+  "تدفق داخلي": [
+    "services/trial_balance_engine.dart:1027"
+  ],
+  "تدفق خارجي": [
+    "services/trial_balance_engine.dart:1029"
+  ],
+  "تم إنشاء المستخدم بنجاح": [
+    "services/user_service.dart:41"
+  ],
+  "فقط مالك الشركة يمكنه إضافة مستخدمين": [
+    "services/user_service.dart:373"
+  ],
+  "البريد الإلكتروني مستخدم بالفعل": [
+    "services/user_service.dart:376"
+  ],
+  "الجهة غير موجودة": [
+    "services/voucher_service.dart:164"
+  ],
+  "مدين (دفعنا له بزيادة)": [
+    "services/voucher_service.dart:183"
+  ],
+  "رصيد مصفر": [
+    "services/voucher_service.dart:186",
+    "services/voucher_service.dart:197"
+  ],
+  "مدين (عليه لنا)": [
+    "services/voucher_service.dart:191"
+  ],
+  "دائن (دفع بزيادة)": [
+    "services/voucher_service.dart:194"
+  ],
+  "المبلغ يجب أن يكون أكبر من صفر": [
+    "services/voucher_service.dart:288",
+    "services/voucher_service.dart:360"
+  ],
+  "الصندوق المحدد غير موجود": [
+    "services/voucher_service.dart:332"
+  ],
+  "سند القبض غير موجود": [
+    "services/voucher_service.dart:1650"
+  ],
+  "سند الصرف غير موجود": [
+    "services/voucher_service.dart:1685"
+  ],
+  "الاشتراك غير موجود": [
+    "services/wallet_subscription_service.dart:209"
+  ],
+  "يمكن إنشاء المخزن": [
+    "services/warehouse_service.dart:80"
+  ],
+  "الكمية لا يمكن أن تكون سالبة": [
+    "services/warehouse_service.dart:543"
+  ],
+  "تعيين كمية مخزن (WarehouseService)": [
+    "services/warehouse_service.dart:559"
+  ],
+  ").format(amount)} ر.ي": [
+    "services/pdf/base_pdf_generator.dart:343"
+  ],
+  "لا يمكن حذف الحساب لأنه مرتبط بحركات محاسبية": [
+    "utils/app_strings.dart:51"
+  ],
+  "❌ انتهى الاشتراك": [
+    "widgets/subscription_warning_widget.dart:192"
+  ],
+  "⏸️ اشتراك معلق": [
+    "widgets/subscription_warning_widget.dart:194"
+  ],
+  "🗑️ اشتراك ملغي": [
+    "widgets/subscription_warning_widget.dart:196"
+  ],
+  "⏰ تنبيه انتهاء الاشتراك": [
+    "widgets/subscription_warning_widget.dart:198"
+  ],
+  "🔄 فترة تجريبية": [
+    "widgets/subscription_warning_widget.dart:200"
+  ],
+  "❗ لا يوجد اشتراك": [
+    "widgets/subscription_warning_widget.dart:202"
+  ],
+  "اشتراك الآن": [
+    "widgets/subscription_warning_widget.dart:224"
+  ],
+  "مغلق": [
+    "widgets/filters/cash_box_filter_widget.dart:308"
+  ],
+  "اختر الفترة المالية": [
+    "widgets/filters/period_filter_widget.dart:342"
+  ]
+}

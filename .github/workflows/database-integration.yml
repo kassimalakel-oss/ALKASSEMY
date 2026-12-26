@@ -1,0 +1,699 @@
+name: Database Integration
+
+on:
+  push:
+    branches:
+      - phone-update-2026-12-23
+  pull_request:
+    branches:
+      - phone-update-2026-12-23
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cancellation-schema:
+    name: Isolated PostgreSQL cancellation contract
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: alqasemy_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d alqasemy_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate IPv4 session-pooler connection
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          from urllib.parse import urlparse, unquote
+
+          raw = os.environ.get("SUPABASE_DB_URL", "")
+          if not raw:
+              sys.exit("::error::GitHub secret SUPABASE_DB_URL is missing.")
+          try:
+              parsed = urlparse(raw)
+              port = parsed.port
+              username = unquote(parsed.username or "")
+          except ValueError:
+              sys.exit("::error::SUPABASE_DB_URL is not a valid PostgreSQL URL.")
+
+          expected_user = "postgres.llrgiomzyryyswzxtfan"
+          if not (parsed.scheme in ("postgres", "postgresql")
+                  and parsed.hostname
+                  and parsed.hostname.endswith(".pooler.supabase.com")
+                  and port == 5432
+                  and username == expected_user
+                  and parsed.path == "/postgres"):
+              sys.exit(
+                  "::error::SUPABASE_DB_URL must be the exact Supabase Session "
+                  "pooler connection string (IPv4, port 5432) copied from the "
+                  "project Connect dialog. Use username postgres.llrgiomzyryyswzxtfan. "
+                  "Do not use the direct db.<project>.supabase.co endpoint. "
+                  "The pooler hostname must be copied exactly; its cluster index "
+                  "cannot safely be guessed."
+              )
+          print("Supabase Session pooler URL format: PASS (credentials not displayed)")
+          PY
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Export schema only (no rows)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGSSLMODE: require
+        run: |
+          pg_dump "$SUPABASE_DB_URL" \
+            --schema-only \
+            --no-owner \
+            --no-privileges \
+            --schema=auth \
+            --schema=public \
+            --file=/tmp/alqasemy-schema.sql
+
+      - name: Create Supabase API roles in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -c "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;"
+
+      - name: Prepare isolated schema restore target
+        env:
+          PGPASSWORD: postgres
+        run: |
+          # The disposable PostgreSQL service creates public by default, while
+          # pg_dump also emits CREATE SCHEMA public. Remove only that empty
+          # service-local schema so the exported schema can recreate it.
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -c "DROP SCHEMA public CASCADE;"
+
+      - name: Restore schema into isolated PostgreSQL service
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f /tmp/alqasemy-schema.sql
+
+      - name: Inspect voucher and journal schema in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/voucher_schema_inventory.sql
+
+      - name: Apply Flutter return schema compatibility in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193600_flutter_return_schema_compatibility.sql
+
+      - name: Apply return item product relationships in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193602_return_item_product_fk.sql
+
+      - name: Apply return source-line relationships in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193606_return_source_item_links.sql
+
+      - name: Verify return source-line relationships
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/return_source_item_contract.sql
+
+      - name: Apply return source quantity and historical cost guards in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193609_return_source_quantity_cost_guard.sql
+
+      - name: Verify return source quantity and historical cost guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/return_source_quantity_cost_guard_contract.sql
+
+      - name: Apply source item return quantity ceiling guards in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153746_guard_source_item_quantity_against_returns.sql
+
+      - name: Verify source item return quantity ceiling guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/source_item_return_ceiling_contract.sql
+
+      - name: Apply concurrency-safe return number allocation in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193612_concurrency_safe_return_numbers.sql
+
+      - name: Verify concurrency-safe return number allocation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/return_number_concurrency_contract.sql
+
+      - name: Verify Flutter return schema contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/return_schema_contract.sql
+
+      - name: Apply Flutter payment date compatibility in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193615_flutter_payment_date_compatibility.sql
+
+      - name: Verify Flutter payment date contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/payment_date_contract.sql
+
+      - name: Apply cancellation RPC permissions in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/migrations/20261224193618_sales_invoice_cancellation_rpc_acl.sql
+
+      - name: Verify cancellation database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/tests/database/cancellation_contract.sql
+
+      - name: Apply offline sales synchronization migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/migrations/20261223161407_atomic_sales_invoice_sync.sql
+
+      - name: Verify offline sales synchronization database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/tests/database/offline_sync_contract.sql
+
+      - name: Apply offline purchase synchronization migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193621_atomic_purchase_invoice_sync.sql
+
+      - name: Verify offline purchase synchronization database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/purchase_sync_contract.sql
+
+      - name: Apply atomic return synchronization migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193624_atomic_return_sync.sql
+
+      - name: Verify atomic return synchronization database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_return_sync_contract.sql
+
+      - name: Run atomic return synchronization behavioral tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_return_sync_behavior.sql
+
+      - name: Run atomic return synchronization rejection/side-effect tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_return_sync_rejection_behavior.sql
+
+      - name: Apply atomic return journal linkage and cancellation migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/migrations/20261224193628_return_posting_links_and_atomic_cancel.sql
+
+      - name: Verify atomic return cancellation database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/tests/database/atomic_return_cancellation_contract.sql
+
+      - name: Run atomic return cancellation rejection/side-effect tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d alqasemy_test \
+            -f supabase/tests/database/atomic_return_cancellation_rejection_behavior.sql
+
+      - name: Apply atomic voucher posting and cancellation migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193638_atomic_voucher_sync_and_cancel.sql
+
+      - name: Apply voucher cancellation role permissions in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193641_voucher_cancellation_role_permissions.sql
+
+      - name: Apply invoice number trigger recovery in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224194403_enable_invoice_number_triggers.sql
+
+      - name: Apply return generated-column compatibility migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226150000_return_stock_generated_column_fix.sql
+
+      - name: Apply sales party ledger and generated stock fixes in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224194759_sales_party_ledger_and_generated_stock_fix.sql
+
+      - name: Apply return party ledger synchronization in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226170000_return_party_ledger_sync.sql
+
+      - name: Apply sales item schema compatibility in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224194857_sales_item_schema_compatibility.sql
+
+      - name: Apply atomic invoice installment voucher linkage in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224223024_atomic_invoice_installment_vouchers.sql
+
+      - name: Apply linked invoice voucher cancellation guard in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224223028_guard_invoice_linked_voucher_cancellation.sql
+ 
+      - name: Apply financial document revision audit foundation in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153825_financial_document_revision_audit.sql
+
+      - name: Apply financial document revision context hardening in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153828_financial_document_revision_context_hardening.sql
+
+      - name: Verify financial document revision audit contract and behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/financial_document_revision_audit_contract.sql
+
+      - name: Apply atomic purchase invoice revision update in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153832_atomic_purchase_invoice_update.sql
+
+      - name: Verify atomic purchase invoice revision update contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/purchase_invoice_update_contract.sql
+
+      - name: Apply atomic purchase invoice cancellation in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153835_atomic_purchase_invoice_cancellation.sql
+
+      - name: Verify atomic purchase invoice cancellation contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/purchase_invoice_cancellation_contract.sql
+
+      - name: Apply atomic sales invoice and return revision RPCs in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153839_atomic_sales_document_revision.sql
+
+      - name: Verify atomic sales invoice and return revision RPCs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_rpc_contract.sql
+
+      - name: Apply sales-return source invoice serialization guard in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225153843_serialize_sales_return_with_invoice_revision.sql
+
+      - name: Verify sales-return source invoice serialization guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_return_invoice_revision_lock_contract.sql
+
+      - name: Apply email verification schema alignment in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225164403_align_email_verification_with_verification_codes.sql
+
+      - name: Apply secure email verification status RPC in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225165153_add_secure_email_verification_status_rpc.sql
+
+      - name: Restrict email verification RPC execution in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225165744_restrict_email_verification_rpc_execution.sql
+
+      - name: Apply warehouse-granular inventory and POS stock trigger migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225173453_unify_pos_stock_and_return_accounting.sql
+
+      - name: Apply atomic POS sale and return RPC migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225173554_atomic_pos_sale_and_return_stock_sync.sql
+
+      - name: Apply POS historical cost and return totals migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225173710_complete_pos_cost_and_return_totals.sql
+
+      - name: Apply verified warehouse moving-average cost migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225174028_add_verified_warehouse_moving_average_cost.sql
+
+      - name: Apply purchase historical cost and line discount migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225174525_align_purchase_cost_snapshots_and_item_discount_calculation.sql
+
+      - name: Fix purchase revision inventory debit allocation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225181300_fix_purchase_revision_inventory_debit_allocation.sql
+
+      - name: Apply invoice and POS line tax allocation migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225175043_align_pos_and_invoice_line_tax_allocation.sql
+
+      - name: Persist POS base currency transaction totals
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225181007_persist_pos_transaction_base_currency_totals.sql
+
+      - name: Register legacy inbound movement direction
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225180923_register_legacy_inbound_movement_direction.sql
+
+      - name: Backfill historical purchase costs and completed POS stock movements
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225175427_backfill_historical_purchase_cost_and_pos_stock_ledger.sql
+
+      - name: Rebuild branch inventory from warehouse ownership
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225175532_derive_stock_branch_from_warehouse_consistently.sql
+
+      - name: Apply reliable inventory valuation summary migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225180053_add_reliable_inventory_valuation_summary.sql
+
+      - name: Use authoritative POS warehouse average cost
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225181345_pos_authoritative_warehouse_average_cost_and_tax_validation.sql
+
+      - name: Expose per-position inventory valuation for warehouse reports
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225181609_expose_inventory_valuation_positions_for_warehouse_reports.sql
+
+      - name: Apply atomic product and opening stock migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225180541_create_product_and_opening_stock_atomically.sql
+
+      - name: Post opening inventory journals atomically with product creation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225182234_atomic_product_opening_stock_accounting_posting.sql
+
+      - name: Apply batch-aware company-scoped expiry alerts
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225182420_batch_aware_expiry_alerts_scoped_to_company_users.sql
+
+      - name: Post inventory adjustment movements and journals atomically
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225182525_atomic_inventory_adjustment_with_journal_posting.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225182613_reject_unreconciled_negative_stock_adjustments.sql
+
+      - name: Suppress batch expiry alerts when outbound batch linkage is incomplete
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225182838_suppress_batch_expiry_alerts_when_outbound_linkage_is_incomplete.sql
+
+      - name: Add existing-product opening stock atomically
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225183114_atomic_existing_product_opening_stock_and_journal.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225183146_idempotent_opening_stock_batch_creation.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225183243_report_existing_product_opening_idempotency_correctly.sql
+
+      - name: Enforce company and branch write access for inventory RPCs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225183454_enforce_company_and_branch_write_access_for_inventory_rpcs.sql
+
+      - name: Apply atomic quantity-delta stock adjustment RPC
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225184005_atomic_delta_stock_adjustment_for_manual_add_and_deduct.sql
+
+      - name: Verify item, inventory, POS and return accounting contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/item_inventory_pos_contract.sql
+
+      - name: Verify email verification schema alignment
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/app_schema_alignment_contract.sql
+
+      - name: Verify Flutter application and database schema contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/app_database_schema_contract.sql
+
+      - name: Verify voucher cancellation permission contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/voucher_cancellation_permission_contract.sql
+
+      - name: Verify atomic voucher posting and cancellation contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_contract.sql
+
+      - name: Run atomic voucher rejection and side-effect tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_rejection_behavior.sql
+
+      - name: Seed isolated voucher integration fixtures
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/voucher_test_fixture.sql
+
+      - name: Run voucher cancellation role permission behavior tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/voucher_cancellation_permission_behavior.sql
+
+      - name: Run atomic voucher posting, retry, rollback and cancellation tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_behavior.sql
+
+      - name: Reassert balanced purchase revision inventory debit in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225215500_reassert_purchase_revision_inventory_debit.sql
+
+      - name: Run sales, purchase, returns and cancellation end-to-end behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_purchase_return_end_to_end.sql
+
+      - name: Seed sales revision concurrency fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_concurrency_setup.sql
+
+      - name: Run two-session optimistic sales revision race
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_concurrency_a.sql >/tmp/sales-revision-a.log 2>&1 &
+          pid_a=$!
+          sleep 0.2
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_concurrency_b.sql >/tmp/sales-revision-b.log 2>&1 &
+          pid_b=$!
+          wait "$pid_a"; status_a=$?
+          wait "$pid_b"; status_b=$?
+          cat /tmp/sales-revision-a.log
+          cat /tmp/sales-revision-b.log
+          if [ "$status_a" -eq "$status_b" ]; then
+            echo "Expected exactly one successful sales revision and one stale-version rejection."
+            exit 1
+          fi
+          if ! grep -q "STALE_DOCUMENT_VERSION" /tmp/sales-revision-a.log /tmp/sales-revision-b.log; then
+            echo "The losing session did not fail on the expected stale document version."
+            exit 1
+          fi
+          exit 0
+
+      - name: Verify concurrent sales revision single-winner invariants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_concurrency_verify.sql
+
+      - name: Run concurrent voucher number allocation tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_concurrency_a.sql >/tmp/voucher-a.log 2>&1 &
+          pid_a=$!
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_concurrency_b.sql >/tmp/voucher-b.log 2>&1 &
+          pid_b=$!
+          status=0
+          wait "$pid_a" || status=1
+          wait "$pid_b" || status=1
+          cat /tmp/voucher-a.log
+          cat /tmp/voucher-b.log
+          if [ "$status" -ne 0 ]; then exit 1; fi
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_concurrency_verify.sql
+
+      - name: Apply product batch and barcode integrity migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225214200_product_inventory_integrity_batch_tracking.sql
+
+      - name: Verify product batch and barcode integrity contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_inventory_integrity_contract.sql

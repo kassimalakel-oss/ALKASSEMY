@@ -1,0 +1,35 @@
+import '../models/sales_invoice_model.dart';
+import '../models/customer_model.dart';
+
+class WhatsAppService {
+  static final WhatsAppService _instance = WhatsAppService._internal();
+  static WhatsAppService get instance => _instance;
+
+  WhatsAppService._internal();
+
+  Future<void> init() async {
+    print('💬 WhatsApp Service initialized');
+  }
+
+  /// ✅ إرسال فاتورة عبر واتساب
+  Future<bool> sendInvoiceViaWhatsApp({
+    required SalesInvoice invoice,
+    required Customer customer,
+    required String pdfPath,
+  }) async {
+    try {
+      print('💬 Sending invoice ${invoice.invoiceNumber} via WhatsApp');
+      await Future.delayed(const Duration(seconds: 1));
+      return true;
+    } catch (e) {
+      print('❌ Failed to send via WhatsApp: $e');
+      return false;
+    }
+  }
+
+  /// ✅ فتح محادثة واتساب
+  void openWhatsAppChat(String phoneNumber) {
+    // في التطبيق الحقيقي، استخدام url_launcher
+    print('💬 Opening WhatsApp chat with $phoneNumber');
+  }
+}

@@ -1,0 +1,1207 @@
+// lib/services/product_service.dart
+// ============================================================
+// 🔧 نسخة مُصحَّحة — الصنف تعريف فقط، الكمية من الحركات فقط
+// المبدأ: لا كتابة مباشرة لأي كمية (products.quantity /
+// branch_inventory) من هذا الملف. كل تغيير كمية يمر عبر
+// StockMovementService → التريغر يصون كل جداول الرصيد ذرّياً.
+// ⚠️ يتطلب: SQL الترحيل + stock_movement_service.dart الجديد
+// ============================================================
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+import '../config/supabase_config.dart';
+import '../models/product_model.dart';
+import '../data/offline/offline_cache_repository.dart';
+import '../models/product_inventory_model.dart';
+import '../services/subscription_service.dart';
+import 'auth_service.dart';
+import 'stock_movement_service.dart';
+import 'period_service.dart';
+import 'exchange_rate_service.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+class ProductService {
+  final SupabaseClient _supabase = SupabaseConfig.client;
+  final SubscriptionService _subscriptionService = SubscriptionService();
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+  final PeriodService _periodService = PeriodService();
+  final ExchangeRateService _exchangeRateService = ExchangeRateService();
+
+  // 🆕 محرك المخزون الموحد — المسار الوحيد لأي تغيير كمية
+  final StockMovementService _stockMovementService = StockMovementService();
+
+  AuthService? _authService;
+
+  void setAuthService(AuthService authService) {
+    _authService = authService;
+  }
+
+  // ============================================================
+  // 🆕 مساعدات داخلية (إصلاح مشكلة NULL مقابل '' وتحديد المخزن)
+  // ============================================================
+
+  /// جلب company_id و warehouse_id الافتراضي للصنف
+  Future<Map<String, dynamic>?> _getProductInfo(String productId) async {
+    try {
+      final r = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select('company_id, warehouse_id, name, purchase_price, purchase_price_currency_code')
+          .eq('id', productId)
+          .maybeSingle();
+      if (r == null) return null;
+      return {
+        'company_id': r['company_id'] as String?,
+        'warehouse_id': r['warehouse_id'] as String?,
+        'name': r['name'] as String?,
+        'purchase_price': r['purchase_price'],
+        'purchase_price_currency_code': r['purchase_price_currency_code'],
+      };
+    } catch (e) {
+      if (kDebugMode) print('Error getting product info: $e');
+      return null;
+    }
+  }
+
+  /// تحديد المخزن: المُمرَّر → مخزن الصنف → أول مخزن نشط للشركة
+  /// 🔧 يحل مشكلة warehouse_id=NULL مقابل '' التي كانت تسبب
+  ///    تكرار صفوف branch_inventory (تضاعف الكميات)
+  Future<String?> _resolveWarehouseId({
+    required String companyId,
+    String? preferredWarehouseId,
+    String? productWarehouseId,
+  }) async {
+    if (preferredWarehouseId != null && preferredWarehouseId.isNotEmpty) {
+      return preferredWarehouseId;
+    }
+    if (productWarehouseId != null && productWarehouseId.isNotEmpty) {
+      return productWarehouseId;
+    }
+    try {
+      final r = await _supabase
+          .from('warehouses')
+          .select('id')
+          .eq('company_id', companyId)
+          .order('created_at')
+          .limit(1)
+          .maybeSingle();
+      return r?['id'] as String?;
+    } catch (_) {
+      // محاولة بدون فلتر الشركة (توافق مع مخططات مختلفة)
+      try {
+        final r = await _supabase
+            .from('warehouses')
+            .select('id')
+            .order('created_at')
+            .limit(1)
+            .maybeSingle();
+        return r?['id'] as String?;
+      } catch (e) {
+        if (kDebugMode) print('Error resolving warehouse: $e');
+        return null;
+      }
+    }
+  }
+
+  // ============================================================
+  // 🆕 فحص صلاحية الاشتراك قبل إضافة منتج
+  // ============================================================
+  Future<Map<String, dynamic>> _checkSubscriptionBeforeAdd(
+      String companyId) async {
+    try {
+      final isValid = await _subscriptionService.isSubscriptionValid(companyId);
+      if (!isValid) {
+        final isTrial = await _subscriptionService.isTrialActive(companyId);
+        if (!isTrial) {
+          return {
+            'can_add': false,
+            'message':
+                'tr_local_f4e761'.tr(),
+            'reason': 'expired',
+          };
+        }
+      }
+
+      final limits = await _subscriptionService.getCurrentLimits(companyId);
+      if (limits != null) {
+        final maxProducts = (limits['max_products'] ?? 100) as int;
+        final productsUsed = (limits['products_used'] ?? 0) as int;
+
+        if (productsUsed >= maxProducts) {
+          return {
+            'can_add': false,
+            'message':
+                'وصلت للحد الأقصى للمنتجات ($maxProducts منتج). قم بترقية اشتراكك.',
+            'reason': 'limit_reached',
+            'current': productsUsed,
+            'max': maxProducts,
+          };
+        }
+        if (productsUsed >= maxProducts * 0.8) {
+          return {
+            'can_add': true,
+            'warning': true,
+            'message':
+                'اقتربت من الحد الأقصى للمنتجات ($productsUsed/$maxProducts)',
+            'reason': 'warning',
+            'current': productsUsed,
+            'max': maxProducts,
+          };
+        }
+      }
+
+      return {'can_add': true, 'message': 'tr_local_b34a86'.tr(), 'reason': 'ok'};
+    } catch (e) {
+      return {
+        'can_add': true,
+        'message': 'tr_local_411091'.tr(),
+        'reason': 'error_bypass'
+      };
+    }
+  }
+
+  Future<bool> checkCanAddProduct(String companyId) async {
+    final check = await _checkSubscriptionBeforeAdd(companyId);
+    return check['can_add'] == true;
+  }
+
+  Future<String?> getSubscriptionErrorMessage(String companyId) async {
+    final check = await _checkSubscriptionBeforeAdd(companyId);
+    return check['can_add'] == true ? null : check['message'] as String?;
+  }
+
+  Future<Map<String, dynamic>?> getLimitsWarning(String companyId) async {
+    final check = await _checkSubscriptionBeforeAdd(companyId);
+    if (check['warning'] == true) {
+      return {
+        'message': check['message'],
+        'current': check['current'],
+        'max': check['max']
+      };
+    }
+    return null;
+  }
+
+  // ============================================================
+  // الدوال الأساسية
+  // ============================================================
+
+  /// Reads the local snapshot first; the provider can render it immediately.
+  Future<List<ProductModel>> getCachedProducts(
+    String companyId, {
+    String? branchId,
+  }) async {
+    final records = await _offlineCache.getAll(
+      companyId: companyId,
+      branchId: branchId ?? '',
+      entityType: 'products',
+    );
+    return records
+        .map((record) => ProductModel.fromJson(record.payload))
+        .toList(growable: false);
+  }
+
+  /// Refreshes the product snapshot from Supabase and persists it locally.
+  /// If the network is unavailable, the last successful local snapshot is used.
+  Future<List<ProductModel>> getProducts(String companyId,
+      {String? branchId, String? warehouseId}) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('name');
+
+      final now = DateTime.now().toUtc();
+      final records = response
+          .where((json) => json['id'] != null)
+          .map((json) => OfflineCacheRecord(
+                companyId: companyId,
+                branchId: branchId ?? '',
+                entityType: 'products',
+                entityId: json['id'].toString(),
+                payload: Map<String, dynamic>.from(json),
+                fetchedAt: now,
+                serverVersion: json['updated_at']?.toString(),
+              ))
+          .toList(growable: false);
+
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        branchId: branchId ?? '',
+        entityType: 'products',
+        records: records,
+      );
+      return response.map((json) => ProductModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching products; using local snapshot: $e');
+      try {
+        return await getCachedProducts(companyId, branchId: branchId);
+      } catch (cacheError) {
+        if (kDebugMode) print('Error reading local products: $cacheError');
+        return [];
+      }
+    }
+  }
+
+  Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
+    if (_authService == null) return [];
+    final companyId = await _authService!.getCurrentCompanyId();
+    final currentBranchId = _authService!.currentBranchId;
+    if (companyId == null || currentBranchId == null) return [];
+    return getCachedProducts(companyId, branchId: currentBranchId);
+  }
+
+  Future<List<ProductModel>> getProductsForCurrentBranch() async {
+    try {
+      if (_authService == null) return [];
+      final companyId = await _authService!.getCurrentCompanyId();
+      final currentBranchId = _authService!.currentBranchId;
+      if (companyId == null || currentBranchId == null) return [];
+      return await getProducts(companyId, branchId: currentBranchId);
+    } catch (e) {
+      if (kDebugMode) print('Error fetching products for current branch: $e');
+      return [];
+    }
+  }
+
+  /// Returns only products with a positive balance in the selected warehouse.
+  /// The quantity comes from item_warehouse_stock, never products.quantity.
+  Future<List<ProductModel>> getProductsInWarehouse({
+    required String companyId,
+    required String warehouseId,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('item_warehouse_stock')
+          .select('quantity, products:product_id!inner(*)')
+          .eq('warehouse_id', warehouseId)
+          .gt('quantity', 0);
+      return rows
+          .map((row) {
+            final raw = row['products'];
+            final product = raw is Map<String, dynamic>
+                ? Map<String, dynamic>.from(raw)
+                : <String, dynamic>{};
+            product['quantity'] = row['quantity'];
+            return ProductModel.fromJson(product);
+          })
+          .where((product) => product.companyId == companyId && product.isActive)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching products in warehouse: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getProductsWithStock(
+      {required String branchId}) async {
+    try {
+      // Read the canonical per-warehouse balance and filter through the
+      // warehouse's branch. Do not depend on the legacy branch aggregate.
+      final response = await _supabase.from('item_warehouse_stock').select('''
+            quantity,
+            warehouse_id,
+            products:product_id (
+              id, code, name, name_ar, selling_price, barcode, unit
+            ),
+            warehouses:warehouse_id!inner (id, branch_id)
+          ''').eq('warehouses.branch_id', branchId).gt('quantity', 0);
+      return response;
+    } catch (e) {
+      if (kDebugMode) print('Error fetching products with stock: $e');
+      return [];
+    }
+  }
+
+  Future<List<ProductModel>> getLowStockProducts(String companyId,
+      {String? branchId}) async {
+    try {
+      final allProducts = await getProducts(companyId, branchId: branchId);
+      if (branchId == null) {
+        return allProducts.where((p) => p.isLowStock).toList();
+      }
+      final inventory = await getLowStockInventory(branchId: branchId);
+      final lowProductIds = inventory
+          .where((row) => row.minQuantity > 0 && row.quantity <= row.minQuantity)
+          .map((row) => row.productId)
+          .toSet();
+      return allProducts.where((p) => lowProductIds.contains(p.id)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching low stock products: $e');
+      return [];
+    }
+  }
+
+  Future<ProductModel?> getProductById(String id, {String? branchId}) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+      if (response == null) return null;
+      return ProductModel.fromJson(response);
+    } catch (e) {
+      if (kDebugMode) print('Error fetching product by id: $e');
+      return null;
+    }
+  }
+
+  Future<ProductModel?> getProductByCode(String companyId, String code,
+      {String? branchId}) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('code', code)
+          .maybeSingle();
+      if (response == null) return null;
+      return ProductModel.fromJson(response);
+    } catch (e) {
+      if (kDebugMode) print('Error fetching product by code: $e');
+      return null;
+    }
+  }
+
+  Future<ProductModel?> getProductByBarcode(String companyId, String barcode,
+      {String? branchId}) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('barcode', barcode)
+          .eq('is_active', true)
+          .maybeSingle();
+      if (response == null) return null;
+      return ProductModel.fromJson(response);
+    } catch (e) {
+      if (kDebugMode) print('Error fetching product by barcode: $e');
+      return null;
+    }
+  }
+
+  // 🔧 إصلاح: جمع كل صفوف المستودعات للفرع بدل maybeSingle
+  //    (كان يفشل أو يقرأ صفاً واحداً عند وجود عدة مستودعات،
+  //    وخطأ NULL مقابل '' كان يفقد الرصيد)
+  Future<Map<String, dynamic>?> getProductByBarcodeWithBranchStock({
+    required String companyId,
+    required String barcode,
+    required String branchId,
+  }) async {
+    try {
+      final product =
+          await getProductByBarcode(companyId, barcode, branchId: branchId);
+      if (product == null) return null;
+
+      final quantity =
+          await getProductStockInBranch(
+              productId: product.id!, branchId: branchId);
+
+      return {
+        'product': product,
+        'branch_stock': quantity,
+        'is_available': quantity > 0,
+      };
+    } catch (e) {
+      if (kDebugMode) print('Error fetching product by barcode with stock: $e');
+      return null;
+    }
+  }
+
+  // 🔧 ترقيم ذرّي عبر next_doc_number (RPC) لإنهاء سباق الأكواد
+  //    المكررة عند إضافة منتجين بنفس اللحظة — مع fallback للطريقة القديمة
+  Future<String> generateProductCode(String companyId) async {
+    // 1) العداد الذرّي في قاعدة البيانات (الأولوية)
+    try {
+      final result = await _supabase.rpc('next_doc_number', params: {
+        'p_company_id': companyId,
+        'p_doc_type': 'product',
+      });
+      if (result != null) {
+        final n = result is num
+            ? result.toInt()
+            : int.tryParse(result.toString());
+        if (n != null && n > 0) {
+          return 'PRD-${n.toString().padLeft(4, '0')}';
+        }
+      }
+    } catch (_) {
+      // الدالة غير منشأة بعد → نكمل بالطريقة القديمة
+    }
+
+    // 2) الطريقة القديمة (fallback)
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select('code')
+          .eq('company_id', companyId)
+          .order('created_at', ascending: false)
+          .limit(1);
+
+      if (response.isEmpty) return 'PRD-0001';
+
+      final lastCode = response[0]['code'] as String;
+      final match = RegExp(r'PRD-(\d+)').firstMatch(lastCode);
+      if (match != null) {
+        final num = int.parse(match.group(1)!) + 1;
+        return 'PRD-${num.toString().padLeft(4, '0')}';
+      }
+      return 'PRD-0001';
+    } catch (e) {
+      return 'PRD-${DateTime.now().millisecondsSinceEpoch}';
+    }
+  }
+
+  // ============================================================
+  // ✅ إنشاء صنف
+  // 🔧 الإصلاح الجوهري: الكمية تُضبط صفراً دائماً عند التعريف —
+  //    الرصيد يأتي فقط من حركات المخزون (المعيار العالمي).
+  //    سابقاً: toJson كان يكتب الكمية مباشرة → مع التريغر
+  //    الجديد كان الرصيد الافتتاحي سيتضاعف.
+  //    للرصيد الافتتاحي استخدم createProductWithOpeningStock 👇
+  // ============================================================
+  Future<ProductModel?> createProduct(ProductModel product) async {
+    try {
+      final check = await _checkSubscriptionBeforeAdd(product.companyId);
+      if (!check['can_add']) throw Exception(check['message']);
+
+      ProductModel updatedProduct = product;
+      if (product.code.isEmpty || product.code == 'GLOBAL') {
+        final generatedCode = await generateProductCode(product.companyId);
+        updatedProduct = product.copyWith(code: generatedCode);
+      }
+
+      final existing =
+          await getProductByCode(updatedProduct.companyId, updatedProduct.code);
+      if (existing != null) {
+        throw Exception('منتج بنفس الرقم ${updatedProduct.code} موجود مسبقاً');
+      }
+
+      if (updatedProduct.purchasePriceCurrencyCode == null ||
+          updatedProduct.purchasePriceCurrencyCode!.trim().isEmpty) {
+        final settings = await _supabase
+            .from('company_settings')
+            .select('base_currency_code')
+            .eq('company_id', updatedProduct.companyId)
+            .maybeSingle();
+        final baseCurrencyCode =
+            settings?['base_currency_code']?.toString().trim();
+        if (baseCurrencyCode == null || baseCurrencyCode.isEmpty) {
+          throw StateError(
+            'تعذر تحديد العملة الأساسية للشركة؛ لم يتم إنشاء الصنف حتى لا تُحفظ تكلفة بعملة مجهولة.',
+          );
+        }
+        updatedProduct = updatedProduct.copyWith(
+          purchasePriceCurrencyCode: baseCurrencyCode,
+        );
+      }
+
+      final data = updatedProduct.toJson();
+      // 🔧 الصنف يُعرَّف بكمية صفر — الرصيد من الحركات فقط
+      data['quantity'] = 0;
+
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .insert(data)
+          .select()
+          .single();
+
+      return ProductModel.fromJson(response);
+    } on PostgrestException catch (e) {
+      // 🛡️ قيد الفرادة (uq_products_company_code) يمنع التكرار نهائياً
+      if (e.code == '23505') {
+        throw Exception('tr_local_f1c69b'.tr());
+      }
+      if (kDebugMode) print('Error creating product: $e');
+      rethrow;
+    } catch (e) {
+      if (kDebugMode) print('Error creating product: $e');
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // 🆕 إنشاء صنف + رصيد افتتاحي (المسار الصحيح لشاشة إضافة صنف)
+  //    الكمية تُرحَّل كحركة initial_balance واحدة عبر المحرك،
+  //    ومعها الدفعة (تواريخ الإنتاج/الصلاحية) إن وُجدت.
+  //    ⚠️ استبدل بها الاستدعاء المباشر لـ createProduct في شاشة
+  //       الإنشاء عندما تريد تسجيل رصيد افتتاحي.
+  // ============================================================
+  Future<ProductModel?> createProductWithOpeningStocks({
+    required ProductModel product,
+    required List<Map<String, dynamic>> openings,
+    String? batchNo,
+    DateTime? productionDate,
+    DateTime? expiryDate,
+    String? userId,
+  }) async {
+    try {
+      final check = await _checkSubscriptionBeforeAdd(product.companyId);
+      if (!check['can_add']) throw Exception(check['message']);
+
+      var prepared = product.copyWith(id: product.id ?? const Uuid().v4());
+      if (prepared.code.isEmpty || prepared.code == 'GLOBAL') {
+        prepared = prepared.copyWith(code: await generateProductCode(prepared.companyId));
+      }
+      final existing = await getProductByCode(prepared.companyId, prepared.code);
+      if (existing != null && existing.id != prepared.id) {
+        throw Exception('منتج بنفس الرقم ${prepared.code} موجود مسبقاً');
+      }
+
+      final settings = await _supabase
+          .from('company_settings')
+          .select('base_currency_code')
+          .eq('company_id', prepared.companyId)
+          .maybeSingle();
+      final baseCurrency =
+          settings?['base_currency_code']?.toString().trim();
+      if (baseCurrency == null || baseCurrency.isEmpty) {
+        throw StateError('تعذر تحديد العملة الأساسية للشركة؛ لم يتم إنشاء الصنف.');
+      }
+      if (prepared.purchasePriceCurrencyCode == null ||
+          prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
+        prepared = prepared.copyWith(purchasePriceCurrencyCode: baseCurrency);
+      }
+      final openingRows = openings
+          .where((row) => (row['quantity'] as num? ?? 0) > 0)
+          .toList();
+      double openingCostRate = 1.0;
+      final sourceCostCurrency = prepared.purchasePriceCurrencyCode!.trim();
+      if (openingRows.isNotEmpty && sourceCostCurrency != baseCurrency) {
+        final rate = await _exchangeRateService.getExchangeRateValue(
+          fromCurrencyCode: sourceCostCurrency,
+          toCurrencyCode: baseCurrency,
+          companyId: prepared.companyId,
+        );
+        if (rate == null || !rate.isFinite || rate <= 0) {
+          throw StateError(
+            'لا يمكن تحويل تكلفة الرصيد الافتتاحي من $sourceCostCurrency إلى $baseCurrency؛ لم يتم إنشاء الصنف.',
+          );
+        }
+        openingCostRate = rate;
+      }
+
+      final openingPeriod = openingRows.isEmpty
+          ? null
+          : await _periodService.getOrCreatePeriod(
+              companyId: prepared.companyId,
+              date: DateTime.now(),
+              autoCreate: true,
+              autoOpenClosed: false,
+            );
+      if (openingRows.isNotEmpty && openingPeriod?.id == null) {
+        throw StateError('لا توجد فترة مالية مفتوحة لترحيل قيد الرصيد الافتتاحي.');
+      }
+
+      final payload = prepared.toJson()
+        ..['id'] = prepared.id
+        ..['created_at'] = prepared.createdAt.toIso8601String()
+        ..['opening_period_id'] = openingPeriod?.id;
+      final normalizedOpenings = openingRows
+          .map((row) => {
+                'warehouse_id': row['warehouse_id'],
+                'quantity': row['quantity'],
+                'unit_cost':
+                    ((row['unit_cost'] as num?)?.toDouble() ??
+                        prepared.purchasePrice) *
+                    openingCostRate,
+              })
+          .toList();
+      final batch = (batchNo != null || productionDate != null || expiryDate != null)
+          ? {
+              'batch_no': batchNo,
+              'production_date': productionDate?.toIso8601String().split('T').first,
+              'expiry_date': expiryDate?.toIso8601String().split('T').first,
+            }
+          : null;
+
+      final response = await _supabase.rpc(
+        'create_product_with_opening_stocks_v1',
+        params: {
+          'p_product': payload,
+          'p_openings': normalizedOpenings,
+          'p_batch': batch,
+          'p_user_id': userId,
+        },
+      );
+      if (response is! Map) {
+        throw StateError('لم تُرجع قاعدة البيانات الصنف المنشأ');
+      }
+      return ProductModel.fromJson(Map<String, dynamic>.from(response));
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') {
+        throw Exception('رقم الصنف أو الباركود مستخدم مسبقاً داخل الشركة');
+      }
+      if (kDebugMode) print('Error creating product and opening stocks: $e');
+      rethrow;
+    } catch (e) {
+      if (kDebugMode) print('Error creating product and opening stocks: $e');
+      rethrow;
+    }
+  }
+
+  Future<ProductModel?> createProductWithOpeningStock({
+    required ProductModel product,
+    double openingQuantity = 0,
+    double? openingUnitCost,
+    String? warehouseId,
+    String? branchId,
+    String? batchNo,
+    DateTime? productionDate,
+    DateTime? expiryDate,
+    String? userId,
+  }) async {
+    String? resolvedWarehouse = warehouseId;
+    if (openingQuantity > 0 && (resolvedWarehouse == null || resolvedWarehouse.isEmpty)) {
+      resolvedWarehouse = await _resolveWarehouseId(
+        companyId: product.companyId,
+        preferredWarehouseId: warehouseId,
+        productWarehouseId: product.warehouseId,
+      );
+    }
+    if (openingQuantity > 0 && resolvedWarehouse == null) {
+      throw StateError('يجب تحديد مخزن صالح لتسجيل الرصيد الافتتاحي');
+    }
+    return createProductWithOpeningStocks(
+      product: product,
+      openings: openingQuantity > 0
+          ? [
+              {
+                'warehouse_id': resolvedWarehouse,
+                'quantity': openingQuantity,
+                'unit_cost': openingUnitCost ?? product.purchasePrice,
+              }
+            ]
+          : const [],
+      batchNo: batchNo,
+      productionDate: productionDate,
+      expiryDate: expiryDate,
+      userId: userId,
+    );
+  }
+
+  // 🛡️ درع حماية: منع أي تعديل مباشر للكمية من أي شاشة
+  //    (كان باباً خلفياً لفساد الكاش وتضاعف الأرصدة)
+  Future<ProductModel?> updateProduct(
+      String id, Map<String, dynamic> data) async {
+    try {
+      final safeData = Map<String, dynamic>.from(data);
+      if (safeData.containsKey('quantity')) {
+        if (kDebugMode) {
+          print('⚠️ تم رفض تعديل quantity مباشرة في updateProduct — '
+              'tr_local_5d67bc'.tr());
+        }
+        safeData.remove('quantity');
+      }
+
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .update({...safeData, 'updated_at': DateTime.now().toIso8601String()})
+          .eq('id', id)
+          .select()
+          .single();
+      return ProductModel.fromJson(response);
+    } catch (e) {
+      if (kDebugMode) print('Error updating product: $e');
+      return null;
+    }
+  }
+
+  // ============================================================
+  // ✅ دوال المخزون (branch_inventory)
+  // 🔧 جميع عمليات الكتابة تمر الآن عبر StockMovementService:
+  //    الحركة تُدرج مرة واحدة → التريغر يحدّث
+  //    products + item_warehouse_stock + branch_inventory ذرّياً.
+  //    (لا كتابة مباشرة لأي كمية — إنهاء التضاعف والسباقات)
+  // ============================================================
+
+  /// تعيين كمية (تسوية) — تُنفَّذ كحركة جرد، ليست كتابة مباشرة
+  Future<bool> updateProductQuantity({
+    required String productId,
+    required double newQuantity,
+    required String branchId,
+    String? warehouseId,
+  }) async {
+    try {
+      if (newQuantity < 0) return false;
+
+      final info = await _getProductInfo(productId);
+      if (info == null || info['company_id'] == null) return false;
+
+      final wh = await _resolveWarehouseId(
+        companyId: info['company_id']!,
+        preferredWarehouseId: warehouseId,
+        productWarehouseId: info['warehouse_id'],
+      );
+      if (wh == null) {
+        if (kDebugMode) print('⚠️ updateProductQuantity: لا يوجد مخزن محدد');
+        return false;
+      }
+
+      // 🔧 تسوية عبر الحركات — الفرق يحسب مقابل رصيد المخزن
+      //    (createStockAdjustment لا يفعل شيئاً إذا الفرق = 0)
+      final userId = _authService?.currentUserId;
+      if (userId == null || userId.isEmpty) {
+        throw StateError('يجب تسجيل الدخول لتنفيذ تسوية المخزون');
+      }
+      final currentQuantity = await _stockMovementService.getWarehouseBalance(
+        productId: productId,
+        warehouseId: wh,
+      );
+      double? fallbackUnitCost;
+      if (newQuantity > currentQuantity && currentQuantity <= 0) {
+        final purchasePrice =
+            (info['purchase_price'] as num?)?.toDouble();
+        if (purchasePrice == null || !purchasePrice.isFinite || purchasePrice < 0) {
+          throw StateError('أدخل تكلفة شراء معتمدة قبل إنشاء رصيد افتتاحي للمخزن');
+        }
+        final settings = await _supabase
+            .from('company_settings')
+            .select('base_currency_code')
+            .eq('company_id', info['company_id']!)
+            .maybeSingle();
+        final baseCurrency =
+            settings?['base_currency_code']?.toString().trim();
+        final purchaseCurrency =
+            info['purchase_price_currency_code']?.toString().trim();
+        if (baseCurrency == null || baseCurrency.isEmpty) {
+          throw StateError('العملة الأساسية للشركة غير محددة');
+        }
+        final sourceCurrency =
+            purchaseCurrency == null || purchaseCurrency.isEmpty
+                ? baseCurrency
+                : purchaseCurrency;
+        double rate = 1;
+        if (sourceCurrency != baseCurrency) {
+          final exchangeRate = await _exchangeRateService.getExchangeRateValue(
+            fromCurrencyCode: sourceCurrency,
+            toCurrencyCode: baseCurrency,
+            companyId: info['company_id']!,
+          );
+          if (exchangeRate == null ||
+              !exchangeRate.isFinite ||
+              exchangeRate <= 0) {
+            throw StateError('سعر صرف تكلفة الصنف غير متاح');
+          }
+          rate = exchangeRate;
+        }
+        fallbackUnitCost = purchasePrice * rate;
+      }
+
+      await _stockMovementService.createStockAdjustment(
+        productId: productId,
+        warehouseId: wh,
+        newQuantity: newQuantity,
+        companyId: info['company_id']!,
+        userId: userId,
+        branchId: branchId,
+        unitCost: fallbackUnitCost,
+        notes: 'تعيين كمية من شاشة المخزون (فرع: $branchId)',
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('Error updating product quantity: $e');
+      return false;
+    }
+  }
+
+  /// الحصول على مخزون منتج في فرع معين
+  /// 🔧 إصلاح: جمع كل صفوف المستودعات في الفرع (بدل maybeSingle
+  ///    الذي كان يفشل مع تعدد المستودعات، وشرط '' الذي كان يخفي
+  ///    صفوف warehouse_id=NULL — أحد أسباب التضاعف سابقاً)
+  Future<double> getProductStockInBranch({
+    required String productId,
+    required String branchId,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('item_warehouse_stock')
+          .select('quantity, warehouses:warehouse_id!inner(branch_id)')
+          .eq('product_id', productId)
+          .eq('warehouses.branch_id', branchId);
+
+      return rows.fold<double>(
+        0.0,
+        (sum, row) => sum + ((row['quantity'] as num?) ?? 0).toDouble(),
+      );
+    } catch (e) {
+      if (kDebugMode) print('Error getting product stock in branch: $e');
+      return 0.0;
+    }
+  }
+
+  /// التحقق من توفر المنتج في الفرع
+  Future<bool> isProductAvailableInBranch({
+    required String productId,
+    required String branchId,
+    required double requiredQuantity,
+  }) async {
+    final stock =
+        await getProductStockInBranch(productId: productId, branchId: branchId);
+    return stock >= requiredQuantity;
+  }
+
+  // ============================================================
+  // 🆕 دوال ProductInventoryModel الجديدة
+  // ============================================================
+
+  /// جلب كل المخزون لمنتج معين (في جميع الفروع والمخازن)
+  Future<List<Map<String, dynamic>>> _fetchWarehouseStockRows({
+    String? branchId,
+    String? warehouseId,
+    String? productId,
+  }) async {
+    dynamic query = _supabase.from('item_warehouse_stock').select('''
+      quantity, updated_at, product_id, warehouse_id,
+      products:product_id!inner(
+        id, company_id, code, name, name_ar, barcode, unit,
+        purchase_price, selling_price, min_quantity, max_quantity
+      ),
+      warehouses:warehouse_id!inner(
+        id, name, branch_id, company_branches:branch_id(name)
+      )
+    ''');
+    if (branchId != null) query = query.eq('warehouses.branch_id', branchId);
+    if (warehouseId != null) query = query.eq('warehouse_id', warehouseId);
+    if (productId != null) query = query.eq('product_id', productId);
+    final rows = await query.order('product_id');
+    return rows.map<Map<String, dynamic>>((raw) {
+      final row = Map<String, dynamic>.from(raw);
+      final warehouse = row['warehouses'] is Map
+          ? Map<String, dynamic>.from(row['warehouses'] as Map)
+          : <String, dynamic>{};
+      row['branch_id'] = warehouse['branch_id'];
+      row['branches'] = warehouse['company_branches'];
+      return row;
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> _aggregateBranchStockRows(
+    List<Map<String, dynamic>> rows,
+    String branchId,
+  ) {
+    final grouped = <String, Map<String, dynamic>>{};
+    for (final row in rows) {
+      final productId = row['product_id']?.toString();
+      if (productId == null || productId.isEmpty) continue;
+      final existing = grouped[productId];
+      if (existing == null) {
+        grouped[productId] = {
+          ...row,
+          'branch_id': branchId,
+          'warehouse_id': null,
+          'warehouses': null,
+        };
+      } else {
+        final previous = (existing['quantity'] as num?)?.toDouble() ?? 0;
+        final next = (row['quantity'] as num?)?.toDouble() ?? 0;
+        existing['quantity'] = previous + next;
+        final oldDate = DateTime.tryParse(existing['updated_at']?.toString() ?? '');
+        final newDate = DateTime.tryParse(row['updated_at']?.toString() ?? '');
+        if (newDate != null && (oldDate == null || newDate.isAfter(oldDate))) {
+          existing['updated_at'] = row['updated_at'];
+        }
+      }
+    }
+    return grouped.values.toList();
+  }
+
+  Future<List<ProductInventoryModel>> getProductInventories(
+      String productId) async {
+    try {
+      final rows = await _fetchWarehouseStockRows(productId: productId);
+      return rows
+          .where((row) => ((row['quantity'] as num?)?.toDouble() ?? 0) != 0)
+          .map(ProductInventoryModel.fromJson)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching product inventories: $e');
+      return [];
+    }
+  }
+
+  /// مخزون الفرع يُجمع من أرصدة مخازنه؛ لا يُنسب إلى warehouse_id واحد.
+  Future<List<ProductInventoryModel>> getBranchInventory({
+    required String branchId,
+    String? warehouseId,
+  }) async {
+    try {
+      final rows = await _fetchWarehouseStockRows(
+        branchId: branchId,
+        warehouseId: warehouseId,
+      );
+      final resultRows = warehouseId == null
+          ? _aggregateBranchStockRows(rows, branchId)
+          : rows;
+      return resultRows
+          .where((row) => ((row['quantity'] as num?)?.toDouble() ?? 0) != 0)
+          .map(ProductInventoryModel.fromJson)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching branch inventory: $e');
+      return [];
+    }
+  }
+
+  Future<List<ProductInventoryModel>> getWarehouseInventory({
+    required String warehouseId,
+  }) async {
+    try {
+      final rows = await _fetchWarehouseStockRows(warehouseId: warehouseId);
+      return rows
+          .where((row) => ((row['quantity'] as num?)?.toDouble() ?? 0) != 0)
+          .map(ProductInventoryModel.fromJson)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching warehouse inventory: $e');
+      return [];
+    }
+  }
+
+  /// جلب مخزون جميع الفروع لشركة
+  Future<List<ProductInventoryModel>> getCompanyInventory({
+    required String companyId,
+    String? branchId,
+  }) async {
+    try {
+      final branchesResponse = await _supabase
+          .from(SupabaseConfig.tableBranches)
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('is_active', true);
+      final branchIds =
+          branchesResponse.map((b) => b['id'] as String).toList();
+      final targetBranchIds = branchId == null
+          ? branchIds
+          : branchIds.where((id) => id == branchId).toList();
+      if (targetBranchIds.isEmpty) return [];
+
+      final branchRows = await Future.wait(
+        targetBranchIds.map((id) async {
+          final rows = await _fetchWarehouseStockRows(branchId: id);
+          return _aggregateBranchStockRows(rows, id);
+        }),
+      );
+      return branchRows
+          .expand((rows) => rows)
+          .where((row) => ((row['quantity'] as num?)?.toDouble() ?? 0) > 0)
+          .map(ProductInventoryModel.fromJson)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching company inventory: $e');
+      return [];
+    }
+  }
+
+  /// جلب المنتجات منخفضة المخزون من أرصدة مخازن الفرع
+  Future<List<ProductInventoryModel>> getLowStockInventory({
+    required String branchId,
+  }) async {
+    try {
+      final rows = _aggregateBranchStockRows(
+        await _fetchWarehouseStockRows(branchId: branchId),
+        branchId,
+      );
+      return rows.map(ProductInventoryModel.fromJson)
+          .where((item) => item.minQuantity > 0 && item.quantity <= item.minQuantity)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching low stock inventory: $e');
+      return [];
+    }
+  }
+
+  /// جلب المنتجات النافدة من أرصدة مخازن الفرع
+  Future<List<ProductInventoryModel>> getOutOfStockInventory({
+    required String branchId,
+  }) async {
+    try {
+      final rows = await _fetchWarehouseStockRows(branchId: branchId);
+      return _aggregateBranchStockRows(rows, branchId)
+          .where((row) => ((row['quantity'] as num?)?.toDouble() ?? 0) <= 0)
+          .map(ProductInventoryModel.fromJson)
+          .toList();
+    } catch (e) {
+      if (kDebugMode) print('Error fetching out of stock inventory: $e');
+      return [];
+    }
+  }
+
+  // ============================================================
+  // 🔧 إضافة مخزون (وارد) — الآن عبر حركة المخزون الموحدة
+  ///    ❌ (محذوف) الكتابة المباشرة في branch_inventory بشرط
+  ///       warehouse_id='' (كانت تسبب صفوفاً مكررة → تضاعف الكميات)
+  ///    ✅ حركة adjustment_in واحدة → التريغر يحدّث كل الجداول
+  // ============================================================
+  Future<bool> addStock({
+    required String productId,
+    required String branchId,
+    required double quantity,
+    String? warehouseId,
+    String? updatedBy,
+  }) async {
+    try {
+      if (!quantity.isFinite || quantity <= 0) return false;
+      final info = await _getProductInfo(productId);
+      if (info == null || info['company_id'] == null) return false;
+      final wh = await _resolveWarehouseId(
+        companyId: info['company_id']!,
+        preferredWarehouseId: warehouseId,
+        productWarehouseId: info['warehouse_id'],
+      );
+      if (wh == null) return false;
+
+      final userId = _authService?.currentUserId;
+      if (userId == null || userId.isEmpty ||
+          (updatedBy != null && updatedBy != userId)) {
+        throw StateError('هوية المستخدم غير صالحة لإضافة المخزون');
+      }
+      final current = await _stockMovementService.getWarehouseBalance(
+        productId: productId,
+        warehouseId: wh,
+      );
+      double? fallbackCost;
+      if (current <= 0) {
+        final purchasePrice = (info['purchase_price'] as num?)?.toDouble();
+        if (purchasePrice == null || !purchasePrice.isFinite || purchasePrice < 0) {
+          throw StateError('أدخل تكلفة شراء معتمدة قبل إضافة المخزون');
+        }
+        final settings = await _supabase
+            .from('company_settings')
+            .select('base_currency_code')
+            .eq('company_id', info['company_id']!)
+            .maybeSingle();
+        final baseCurrency = settings?['base_currency_code']?.toString().trim();
+        final sourceCurrency =
+            info['purchase_price_currency_code']?.toString().trim();
+        if (baseCurrency == null || baseCurrency.isEmpty) {
+          throw StateError('العملة الأساسية للشركة غير محددة');
+        }
+        final costCurrency =
+            sourceCurrency == null || sourceCurrency.isEmpty
+                ? baseCurrency
+                : sourceCurrency;
+        double rate = 1;
+        if (costCurrency != baseCurrency) {
+          final exchangeRate = await _exchangeRateService.getExchangeRateValue(
+            fromCurrencyCode: costCurrency,
+            toCurrencyCode: baseCurrency,
+            companyId: info['company_id']!,
+          );
+          if (exchangeRate == null ||
+              !exchangeRate.isFinite ||
+              exchangeRate <= 0) {
+            throw StateError('سعر صرف تكلفة الصنف غير متاح');
+          }
+          rate = exchangeRate;
+        }
+        fallbackCost = purchasePrice * rate;
+      }
+
+      await _stockMovementService.createStockAdjustmentDelta(
+        productId: productId,
+        warehouseId: wh,
+        quantityDelta: quantity,
+        companyId: info['company_id']!,
+        userId: userId,
+        branchId: branchId,
+        fallbackUnitCost: fallbackCost,
+        notes: 'إضافة مخزون يدوية ${info['name'] ?? ''}',
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('Error adding stock: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deductStock({
+    required String productId,
+    required String branchId,
+    required double quantity,
+    String? warehouseId,
+    String? updatedBy,
+  }) async {
+    try {
+      if (!quantity.isFinite || quantity <= 0) return false;
+      final info = await _getProductInfo(productId);
+      if (info == null || info['company_id'] == null) return false;
+      final wh = await _resolveWarehouseId(
+        companyId: info['company_id']!,
+        preferredWarehouseId: warehouseId,
+        productWarehouseId: info['warehouse_id'],
+      );
+      if (wh == null) return false;
+
+      final userId = _authService?.currentUserId;
+      if (userId == null || userId.isEmpty ||
+          (updatedBy != null && updatedBy != userId)) {
+        throw StateError('هوية المستخدم غير صالحة لصرف المخزون');
+      }
+      await _stockMovementService.createStockAdjustmentDelta(
+        productId: productId,
+        warehouseId: wh,
+        quantityDelta: -quantity,
+        companyId: info['company_id']!,
+        userId: userId,
+        branchId: branchId,
+        notes: 'صرف مخزون يدوي ${info['name'] ?? ''}',
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('Error deducting stock: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteProduct(String id) async {
+    try {
+      await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .update({'is_active': false}).eq('id', id);
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('Error deleting product: $e');
+      return false;
+    }
+  }
+
+  Future<List<ProductModel>> searchProducts(String companyId, String query,
+      {String? branchId}) async {
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .or('name.ilike.%$query%,code.ilike.%$query%,barcode.ilike.%$query%')
+          .limit(20);
+      return response.map((json) => ProductModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error searching products: $e');
+      return [];
+    }
+  }
+
+  Future<List<ProductModel>> quickSearch(String companyId, String query,
+      {String? branchId}) async {
+    if (query.isEmpty) return [];
+    try {
+      final response = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .or('name.ilike.%$query%,name_ar.ilike.%$query%,code.ilike.%$query%,barcode.ilike.%$query%')
+          .order('name')
+          .limit(10);
+      return response.map((json) => ProductModel.fromJson(json)).toList();
+    } catch (e) {
+      if (kDebugMode) print('Error in quick search: $e');
+      return [];
+    }
+  }
+}

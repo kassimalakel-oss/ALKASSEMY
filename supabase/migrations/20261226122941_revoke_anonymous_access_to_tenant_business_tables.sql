@@ -1,0 +1,2 @@
+REVOKE ALL PRIVILEGES ON TABLE public.cash_boxes, public.chart_of_accounts, public.company_settings, public.company_subscriptions, public.cost_centers, public.currencies, public.invoices, public.parties, public.payment_vouchers, public.payments, public.receipt_vouchers, public.subscription_plans, public.wallet_payments, public.warehouses FROM anon;
+GRANT SELECT ON TABLE public.currencies, public.subscription_plans TO anon;

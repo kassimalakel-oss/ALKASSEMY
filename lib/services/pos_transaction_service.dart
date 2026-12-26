@@ -1,0 +1,268 @@
+// lib/services/pos_transaction_service.dart
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/supabase_config.dart';
+import '../models/pos_transaction_model.dart';
+import '../models/pos_transaction_item_model.dart';
+
+class PosTransactionService {
+  final SupabaseClient _supabase = SupabaseConfig.client;
+
+  // ✅ جلب معاملة مع تفاصيلها
+  Future<PosTransactionModel?> getTransactionById(String transactionId) async {
+    try {
+      final response = await _supabase.from('pos_transactions').select('''
+            *,
+            session:pos_sessions!inner(
+              session_number,
+              cashier:users!inner(name)
+            ),
+            branch:branches!inner(name)
+          ''').eq('id', transactionId).maybeSingle();
+
+      if (response == null) return null;
+      return PosTransactionModel.fromJson(response);
+    } catch (e) {
+      debugPrint('Error getting transaction: $e');
+      return null;
+    }
+  }
+
+  // ✅ جلب تفاصيل المعاملة (المنتجات)
+  Future<List<PosTransactionItemModel>> getTransactionItems(
+      String transactionId) async {
+    try {
+      final response = await _supabase.from('pos_transaction_items').select('''
+            *,
+            product:products!inner(
+              code,
+              barcode,
+              category:categories!inner(name)
+            )
+          ''').eq('transaction_id', transactionId);
+
+      return response
+          .map((json) => PosTransactionItemModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting transaction items: $e');
+      return [];
+    }
+  }
+
+  // ✅ جلب معاملات جلسة معينة
+  Future<List<PosTransactionModel>> getTransactionsBySession(
+      String sessionId) async {
+    try {
+      final response = await _supabase
+          .from('pos_transactions')
+          .select('*')
+          .eq('session_id', sessionId)
+          .order('date', ascending: false);
+
+      return response
+          .map((json) => PosTransactionModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting transactions by session: $e');
+      return [];
+    }
+  }
+
+  // ✅ جلب آخر المعاملات لشركة
+  Future<List<PosTransactionModel>> getRecentTransactions(String companyId,
+      {int limit = 20}) async {
+    try {
+      final response = await _supabase
+          .from('pos_transactions')
+          .select('''
+            *,
+            session:pos_sessions!inner(
+              session_number,
+              cashier:users!inner(name)
+            ),
+            branch:branches!inner(name)
+          ''')
+          .eq('company_id', companyId)
+          .eq('is_voided', false)
+          .order('date', ascending: false)
+          .limit(limit);
+
+      return response
+          .map((json) => PosTransactionModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting recent transactions: $e');
+      return [];
+    }
+  }
+
+  // ✅ جلب معاملات اليوم
+  Future<List<PosTransactionModel>> getTodayTransactions(
+      String companyId) async {
+    try {
+      final today = DateTime.now();
+      final startOfDay = DateTime(today.year, today.month, today.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final response = await _supabase
+          .from('pos_transactions')
+          .select('''
+            *,
+            session:pos_sessions!inner(
+              session_number,
+              cashier:users!inner(name)
+            ),
+            branch:branches!inner(name)
+          ''')
+          .eq('company_id', companyId)
+          .eq('is_voided', false)
+          .gte('created_at', startOfDay.toIso8601String())
+          .lt('created_at', endOfDay.toIso8601String())
+          .order('created_at', ascending: false);
+
+      return response
+          .map((json) => PosTransactionModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting today transactions: $e');
+      return [];
+    }
+  }
+
+  // ✅ إلغاء معاملة
+  Future<bool> voidTransaction({
+    required String transactionId,
+    required String voidedBy,
+    required String reason,
+  }) async {
+    try {
+      if (_supabase.auth.currentUser?.id != voidedBy) {
+        throw StateError('هوية منفذ الإلغاء لا تطابق المستخدم المسجل');
+      }
+      final result = await _supabase.rpc('cancel_pos_transaction_v1', params: {
+        'p_transaction_id': transactionId,
+        'p_reason': reason,
+      });
+      if (result is! Map ||
+          result['success'] != true ||
+          result['cancellation_journal_entry_id'] == null) {
+        throw StateError('لم يُعتمد الإلغاء الذري لمعاملة نقاط البيع');
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Error voiding transaction: $e');
+      return false;
+    }
+  }
+
+  // ✅ إحصائيات سريعة للمعاملات (بدون CountOption)
+  Future<Map<String, dynamic>> getTransactionStats(String companyId) async {
+    try {
+      final today = DateTime.now();
+      final startOfDay = DateTime(today.year, today.month, today.day);
+      final startOfMonth = DateTime(today.year, today.month, 1);
+
+      // ✅ إجمالي اليوم
+      final todayResponse = await _supabase
+          .from('pos_transactions')
+          .select('total_amount')
+          .eq('company_id', companyId)
+          .eq('is_voided', false)
+          .gte('created_at', startOfDay.toIso8601String());
+
+      // ✅ إجمالي الشهر
+      final monthResponse = await _supabase
+          .from('pos_transactions')
+          .select('total_amount')
+          .eq('company_id', companyId)
+          .eq('is_voided', false)
+          .gte('created_at', startOfMonth.toIso8601String());
+
+      // ✅ عدد المعاملات اليوم (طريقة بديلة)
+      final countResponse = await _supabase
+          .from('pos_transactions')
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('is_voided', false)
+          .gte('created_at', startOfDay.toIso8601String());
+
+      double todayTotal = todayResponse.fold(
+          0, (sum, item) => sum + (item['total_amount'] ?? 0).toDouble());
+      double monthTotal = monthResponse.fold(
+          0, (sum, item) => sum + (item['total_amount'] ?? 0).toDouble());
+      int todayCount = countResponse.length; // ✅ استخدام length بدلاً من count
+
+      return {
+        'todayTotal': todayTotal,
+        'monthTotal': monthTotal,
+        'todayCount': todayCount,
+        'averageTicket': todayCount > 0 ? todayTotal / todayCount : 0,
+      };
+    } catch (e) {
+      debugPrint('Error getting transaction stats: $e');
+      return {
+        'todayTotal': 0.0,
+        'monthTotal': 0.0,
+        'todayCount': 0,
+        'averageTicket': 0.0,
+      };
+    }
+  }
+
+  // ✅ البحث عن معاملة برقمها
+  Future<PosTransactionModel?> getTransactionByNumber(
+      String companyId, String transactionNumber) async {
+    try {
+      final response = await _supabase
+          .from('pos_transactions')
+          .select('''
+            *,
+            session:pos_sessions!inner(
+              session_number,
+              cashier:users!inner(name)
+            ),
+            branch:branches!inner(name)
+          ''')
+          .eq('company_id', companyId)
+          .eq('transaction_number', transactionNumber)
+          .maybeSingle();
+
+      if (response == null) return null;
+      return PosTransactionModel.fromJson(response);
+    } catch (e) {
+      debugPrint('Error getting transaction by number: $e');
+      return null;
+    }
+  }
+
+  // ✅ جلب معاملات كاشير معين
+  Future<List<PosTransactionModel>> getTransactionsByCashier(
+      String companyId, String cashierId,
+      {int limit = 50}) async {
+    try {
+      final response = await _supabase
+          .from('pos_transactions')
+          .select('''
+            *,
+            session:pos_sessions!inner(
+              session_number,
+              cashier:users!inner(name)
+            ),
+            branch:branches!inner(name)
+          ''')
+          .eq('company_id', companyId)
+          .eq('created_by', cashierId)
+          .eq('is_voided', false)
+          .order('created_at', ascending: false)
+          .limit(limit);
+
+      return response
+          .map((json) => PosTransactionModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting transactions by cashier: $e');
+      return [];
+    }
+  }
+}
