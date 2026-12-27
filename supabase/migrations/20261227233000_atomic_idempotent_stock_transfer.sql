@@ -356,7 +356,7 @@ BEGIN
 
   IF v_source_quantity < v_quantity THEN
     RAISE EXCEPTION USING ERRCODE='P0001',
-      MESSAGE='رصيد مخزن المصدر غير كافٍ لإتمام التحويل';
+      MESSAGE='INSUFFICIENT_STOCK: رصيد مخزن المصدر غير كافٍ لإتمام التحويل';
   END IF;
 
   v_source_cost := public.get_product_warehouse_average_cost(
