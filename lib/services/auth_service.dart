@@ -30,6 +30,7 @@ class AuthService extends ChangeNotifier {
   List<String>? _userPermissions;
 
   bool _isInitialized = false;
+  bool _offlineSession = false;
   bool _isSettingUpUser = false;
   bool _isRefreshingJWT = false;
   bool _isLoadingPermissions = false;
@@ -45,6 +46,7 @@ class AuthService extends ChangeNotifier {
   // ✅ Getters
   // ============================================================
   bool get isLoading => _isLoading;
+  bool get isOfflineSession => _offlineSession;
   String? get error => _error;
   User? get currentUser => _currentUser;
   Map<String, dynamic>? get userProfile => _userProfile;
@@ -760,6 +762,7 @@ class AuthService extends ChangeNotifier {
       await _loadUserData();
       await _loadUserPermissionsFromDB();
       await _persistOfflineAuthCache(password: password);
+      _offlineSession = false;
       _isLoading = false;
       notifyListeners();
 
@@ -833,6 +836,7 @@ class AuthService extends ChangeNotifier {
     if (companyId == null || companyId.isEmpty) return false;
     _cachedCompanyId = companyId;
     _userProfile = profile;
+    _offlineSession = true;
     _userRole = record['role']?.toString() ?? 'user';
     _userPermissions = (record['permissions'] as List? ?? const [])
         .map((value) => value.toString())
@@ -1136,6 +1140,7 @@ class AuthService extends ChangeNotifier {
       await _supabase.auth.signOut();
       await OfflineAuthCache.instance.clear();
       _currentUser = null;
+      _offlineSession = false;
       _userProfile = null;
       _cachedCompanyId = null;
       _currentBranch = null;
