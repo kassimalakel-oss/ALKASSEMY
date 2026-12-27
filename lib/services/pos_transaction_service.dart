@@ -53,10 +53,23 @@ class PosTransactionService {
           ''').eq('id', transactionId).maybeSingle();
 
       if (response == null) return null;
-      return PosTransactionModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      await _cache.put(OfflineCacheRecord(
+        companyId: row['company_id']?.toString() ?? '',
+        branchId: '',
+        entityType: 'pos_transaction_by_id',
+        entityId: transactionId,
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+      return PosTransactionModel.fromJson(row);
     } catch (e) {
       debugPrint('Error getting transaction: $e');
-      return null;
+      final cached = await _cache.getByEntityId(
+        entityType: 'pos_transaction_by_id',
+        entityId: transactionId,
+      );
+      return cached == null ? null : PosTransactionModel.fromJson(cached.payload);
     }
   }
 
