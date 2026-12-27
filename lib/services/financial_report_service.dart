@@ -192,180 +192,27 @@ class FinancialReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
-  }) async {
-    try {
-      await _loadCompanyBaseCurrency(companyId); // 🆕
-
-      FiscalPeriodModel? period;
-      DateTime effectiveStartDate;
-      DateTime effectiveEndDate;
-
-      if (periodId != null && periodId.isNotEmpty) {
-        period = await _periodService.getPeriodById(periodId);
-        if (period != null) {
-          effectiveStartDate = period.startDate;
-          effectiveEndDate = period.endDate;
-        } else {
-          effectiveStartDate = startDate ?? DateTime.now();
-          effectiveEndDate = endDate ?? DateTime.now();
-        }
-      } else {
-        effectiveStartDate = startDate ?? DateTime.now();
-        effectiveEndDate = endDate ?? DateTime.now();
-      }
-
-      final rpcResult = await _accountingService.getTrialBalanceByPeriod(
-        companyId: companyId,
-        periodId: periodId ?? '',
-      );
-
-      if (rpcResult.isNotEmpty) {
-        return rpcResult.map((item) {
-          final openingDebit = (item['opening_debit'] ?? 0).toDouble();
-          final openingCredit = (item['opening_credit'] ?? 0).toDouble();
-          final periodDebit = (item['period_debit'] ?? 0).toDouble();
-          final periodCredit = (item['period_credit'] ?? 0).toDouble();
-          final closingDebit = (item['closing_debit'] ?? 0).toDouble();
-          final closingCredit = (item['closing_credit'] ?? 0).toDouble();
-          final currency = item['currency'] ?? 'YER';
-          final exchangeRate = (item['exchange_rate'] ?? 1.0).toDouble();
-
-          return TrialBalanceItem(
-            accountCode: item['account_code'] ?? '',
-            accountName: item['account_name'] ?? '',
-            accountNameAr: item['account_name_ar'] ?? '',
-            accountType: item['account_type'] ?? '',
-            openingBalanceDebit: openingDebit,
-            openingBalanceCredit: openingCredit,
-            periodDebit: periodDebit,
-            periodCredit: periodCredit,
-            closingBalanceDebit: closingDebit,
-            closingBalanceCredit: closingCredit,
-            currency: currency, // 🆕
-            currencySymbol: _getCurrencySymbol(currency), // 🆕
-            exchangeRate: exchangeRate, // 🆕
-          );
-        }).toList();
-      }
-
-      // Fallback: حساب يدوي
-      final accounts = await _accountingService.getAccounts(companyId);
-      final List<TrialBalanceItem> trialBalance = [];
-
-      for (var account in accounts) {
-        final openingDate = DateTime(effectiveStartDate.year,
-            effectiveStartDate.month, effectiveStartDate.day - 1);
-        final openingBalance = await _getAccountBalanceUpToDate(
-          accountId: account.id!,
-          upToDate: openingDate,
-          periodId: periodId,
-        );
-
-        final periodMovements = await _getAccountMovementsInPeriod(
-          accountId: account.id!,
-          startDate: effectiveStartDate,
-          endDate: effectiveEndDate,
-          periodId: periodId,
-        );
-
-        final openingDebit = openingBalance['debit'] ?? 0;
-        final openingCredit = openingBalance['credit'] ?? 0;
-        final periodDebit = periodMovements['debit'] ?? 0;
-        final periodCredit = periodMovements['credit'] ?? 0;
-
-        final closingDebit = openingDebit + periodDebit;
-        final closingCredit = openingCredit + periodCredit;
-
-        final currency = _baseCurrencyCode ?? 'YER';
-        const exchangeRate = 1.0;
-
-        trialBalance.add(TrialBalanceItem(
-          accountCode: account.code,
-          accountName: account.name,
-          accountNameAr: account.nameAr,
-          accountType: account.type,
-          openingBalanceDebit: openingDebit,
-          openingBalanceCredit: openingCredit,
-          periodDebit: periodDebit,
-          periodCredit: periodCredit,
-          closingBalanceDebit: closingDebit,
-          closingBalanceCredit: closingCredit,
-          currency: currency, // 🆕
-          currencySymbol: _getCurrencySymbol(currency), // 🆕
-          exchangeRate: exchangeRate, // 🆕
-        ));
-      }
-
-      return trialBalance;
-    } catch (e) {
-      if (kDebugMode) print('❌ Error getting trial balance: $e');
-      return [];
-    }
-  }
-
-  // ============================================================
-  // 📊 ميزان المراجعة حسب الفترة (Trial Balance By Period)
-  // ============================================================
-  Future<TrialBalancePeriodResult> getTrialBalanceByPeriod({
-    required String companyId,
-    required String periodId,
-  }) async {
-    try {
-      await _loadCompanyBaseCurrency(companyId); // 🆕
-
-      final period = await _periodService.getPeriodById(periodId);
-      if (period == null) {
-        return TrialBalancePeriodResult(
-          success: false,
-          error: 'tr_local_ad632b'.tr(),
-          items: [],
-          period: null,
-        );
-      }
-
-      final items = await getTrialBalance(
-        companyId: companyId,
-        periodId: periodId,
-      );
-
-      return TrialBalancePeriodResult(
-        success: true,
-        error: null,
-        items: items,
-        period: period,
-      );
-    } catch (e) {
-      return TrialBalancePeriodResult(
-        success: false,
-        error: e.toString(),
-        items: [],
-        period: null,
-      );
-    }
-  }
-
-  // ============================================================
-  // 📊 قائمة الدخل (Income Statement) - مع دعم العملات
-  // ============================================================
-  Future<IncomeStatement> getIncomeStatement({
-    required String companyId,
-    DateTime? startDate,
-    DateTime? endDate,
-    String? periodId,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
     List<String>? excludedEntryTypes,
   }) async {
     await _loadCompanyBaseCurrency(companyId);
+
     FiscalPeriodModel? period;
     if (periodId != null && periodId.isNotEmpty) {
       period = await _periodService.getPeriodById(periodId);
+      if (period == null) {
+        throw StateError('Fiscal period was not found for this company');
+      }
     }
-    final effectiveStartDate = period?.startDate ?? startDate ?? DateTime.now();
-    final effectiveEndDate = period?.endDate ?? endDate ?? DateTime.now();
+
+    final now = DateTime.now();
+    final effectiveStartDate =
+        period?.startDate ?? startDate ?? DateTime(now.year, now.month, now.day);
+    final effectiveEndDate = period?.endDate ?? endDate ?? now;
     if (effectiveEndDate.isBefore(effectiveStartDate)) {
-      throw ArgumentError('Invalid report date range');
+      throw ArgumentError('Invalid trial balance date range');
     }
 
     final params = <String, dynamic>{
@@ -389,299 +236,200 @@ class FinancialReportService {
       params['p_excluded_entry_types'] = excludedEntryTypes;
     }
 
-    final raw = await _supabase.rpc('get_income_statement', params: params);
-    if (raw == null || raw is! Map) {
-      throw StateError('Income statement returned an invalid response');
-    }
-    final response = Map<String, dynamic>.from(raw);
-    final baseCurrency =
-        response['base_currency_code']?.toString() ?? _baseCurrencyCode ?? 'YER';
-    final symbol = _getCurrencySymbol(baseCurrency);
-
-    List<IncomeStatementItem> parseItems(dynamic source, String type) {
-      final rows = source as List? ?? [];
-      return rows.map((value) {
-        final item = Map<String, dynamic>.from(value as Map);
-        return IncomeStatementItem(
-          accountCode: item['account_code']?.toString() ?? '',
-          accountName: item['account_name']?.toString() ?? '',
-          accountNameAr: item['account_name_ar']?.toString() ?? '',
-          type: type,
-          amount: (item['balance'] as num?)?.toDouble() ?? 0,
-          currency: baseCurrency,
-          currencySymbol: symbol,
-        );
-      }).toList();
+    final raw = await _supabase.rpc('get_trial_balance_report_v1', params: params);
+    if (raw is! List) {
+      throw StateError('Trial balance RPC returned an invalid response');
     }
 
-    final revenues = parseItems(response['revenue'], 'revenue');
-    final expenses = parseItems(response['expenses'], 'expense');
-    final taxes = parseItems(response['taxes'], 'tax');
-    final totalRevenues = (response['total_revenue'] as num?)?.toDouble() ?? 0;
-    final totalExpenses = (response['total_expenses'] as num?)?.toDouble() ?? 0;
-    final totalTaxes = (response['total_taxes'] as num?)?.toDouble() ?? 0;
-    final netIncome = (response['net_income'] as num?)?.toDouble() ??
-        totalRevenues - totalExpenses;
+    final currency = _baseCurrencyCode ?? 'YER';
+    final symbol = _getCurrencySymbol(currency);
+    final items = raw.map((value) {
+      final item = Map<String, dynamic>.from(value as Map);
+      double number(String key) =>
+          (item[key] as num?)?.toDouble() ??
+          double.tryParse(item[key]?.toString() ?? '') ??
+          0;
 
-    return IncomeStatement(
-      revenues: revenues,
-      expenses: expenses,
-      totalRevenues: totalRevenues,
-      totalExpenses: totalExpenses,
-      netIncome: netIncome,
-      startDate: effectiveStartDate,
-      endDate: effectiveEndDate,
-      taxes: taxes,
-      totalTaxes: totalTaxes,
-      netIncomeBeforeTax:
-          (response['net_income_before_tax'] as num?)?.toDouble() ??
-              netIncome + totalTaxes,
-      netIncomeAfterTax:
-          (response['net_income_after_tax'] as num?)?.toDouble() ?? netIncome,
-      periodId: period?.id ?? periodId,
-      periodName: period?.periodName,
-      companyCurrency: baseCurrency,
-      baseCurrency: baseCurrency,
-    );
+      return TrialBalanceItem(
+        accountCode: item['account_code']?.toString() ?? '',
+        accountName: item['account_name']?.toString() ?? '',
+        accountNameAr: item['account_name_ar']?.toString() ?? '',
+        accountType: item['account_type']?.toString() ?? '',
+        openingBalanceDebit: number('opening_debit'),
+        openingBalanceCredit: number('opening_credit'),
+        periodDebit: number('period_debit'),
+        periodCredit: number('period_credit'),
+        closingBalanceDebit: number('closing_debit'),
+        closingBalanceCredit: number('closing_credit'),
+        currency: currency,
+        currencySymbol: symbol,
+        exchangeRate: 1.0,
+      );
+    }).toList()
+      ..sort((a, b) => a.accountCode.compareTo(b.accountCode));
+
+    return items;
   }
 
-  // ============================================================
-  // 📊 الميزانية العمومية (Balance Sheet) - مع دعم العملات
-  // ============================================================
   Future<BalanceSheet> getBalanceSheet({
     required String companyId,
     DateTime? asOfDate,
     String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+    List<String>? excludedEntryTypes,
   }) async {
-    try {
-      await _loadCompanyBaseCurrency(companyId); // 🆕
-      final baseCurrency = _baseCurrencyCode ?? 'YER';
+    await _loadCompanyBaseCurrency(companyId);
 
-      FiscalPeriodModel? period;
-      DateTime effectiveAsOfDate;
-
-      if (periodId != null && periodId.isNotEmpty) {
-        period = await _periodService.getPeriodById(periodId);
-        if (period != null) {
-          effectiveAsOfDate = period.endDate;
-        } else {
-          effectiveAsOfDate = asOfDate ?? DateTime.now();
-        }
-      } else {
-        effectiveAsOfDate = asOfDate ?? DateTime.now();
+    FiscalPeriodModel? period;
+    if (periodId != null && periodId.isNotEmpty) {
+      period = await _periodService.getPeriodById(periodId);
+      if (period == null) {
+        throw StateError('Fiscal period was not found for this company');
       }
+    }
+    final effectiveAsOfDate = period?.endDate ?? asOfDate ?? DateTime.now();
 
-      final accounts = await _accountingService.getAccounts(companyId);
+    final params = <String, dynamic>{
+      'p_company_id': companyId,
+      'p_as_of_date': effectiveAsOfDate.toIso8601String().split('T').first,
+    };
+    if (periodId != null && periodId.isNotEmpty) {
+      params['p_period_id'] = periodId;
+    }
+    if (cashBoxId != null && cashBoxId.isNotEmpty) {
+      params['p_cash_box_id'] = cashBoxId;
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params['p_branch_id'] = branchId;
+    }
+    if (costCenterId != null && costCenterId.isNotEmpty) {
+      params['p_cost_center_id'] = costCenterId;
+    }
+    if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
+      params['p_excluded_entry_types'] = excludedEntryTypes;
+    }
 
-      final List<FinancialReportRaw> currentAssets = [];
-      final List<BalanceSheetItem> fixedAssets = [];
-      final List<FinancialReportRaw> currentLiabilities = [];
-      final List<BalanceSheetItem> longTermLiabilities = [];
-      final List<FinancialReportRaw> equity = [];
+    final raw = await _supabase.rpc('get_balance_sheet', params: params);
+    if (raw == null || raw is! Map) {
+      throw StateError('Balance sheet RPC returned an invalid response');
+    }
+    final response = Map<String, dynamic>.from(raw);
+    final currency =
+        response['base_currency_code']?.toString() ?? _baseCurrencyCode ?? 'YER';
+    final symbol = _getCurrencySymbol(currency);
+    final balanceDate = effectiveAsOfDate.toIso8601String().split('T').first;
 
-      double totalAssets = 0;
-      double totalLiabilities = 0;
-      double totalEquity = 0;
+    double number(dynamic value) {
+      if (value is num) return value.toDouble();
+      return double.tryParse(value?.toString() ?? '') ?? 0;
+    }
 
-      for (var account in accounts) {
-        if (account.isParent || !account.isActive) continue;
+    List<Map<String, dynamic>> rows(String key) {
+      final source = response[key] as List? ?? const [];
+      return source
+          .map((value) => Map<String, dynamic>.from(value as Map))
+          .toList();
+    }
 
-        final balance = await _accountingService.getAccountBalanceDirect(
-          accountId: account.id!,
-          asOfDate: effectiveAsOfDate,
-          periodId: periodId,
-        );
-
-        if (balance.abs() < 0.01) continue;
-
-        final rawItem = FinancialReportRaw(
-          companyId: companyId,
-          companyName: '',
-          companyCurrency: baseCurrency, // 🆕
-          accountId: account.id!,
-          accountCode: account.code,
-          accountName: account.name,
-          accountType: account.type,
-          balanceDate: effectiveAsOfDate.toIso8601String().split('T')[0],
-          openingDebit: 0,
-          openingCredit: 0,
-          periodDebit: 0,
-          periodCredit: 0,
-          closingDebit: account.type == 'asset' || account.type == 'expense'
-              ? balance.abs()
-              : 0,
-          closingCredit: account.type == 'liability' ||
-                  account.type == 'equity' ||
-                  account.type == 'revenue'
-              ? balance.abs()
-              : 0,
-          netClosingBalance: balance,
-          currency: baseCurrency, // 🆕
-          exchangeRate: 1.0, // 🆕
-        );
-
-        if (account.type == 'asset') {
-          if (account.code.startsWith('11') ||
-              account.code.startsWith('12') ||
-              account.code.startsWith('13') ||
-              account.code.startsWith('14')) {
-            currentAssets.add(rawItem);
-          } else {
-            fixedAssets.add(BalanceSheetItem(
-              accountCode: account.code,
-              accountName: account.name,
-              accountNameAr: account.nameAr,
-              category: 'fixed_asset',
-              amount: balance,
-              currency: baseCurrency, // 🆕
-              currencySymbol: _getCurrencySymbol(baseCurrency), // 🆕
-            ));
-          }
-          totalAssets += balance;
-        } else if (account.type == 'liability') {
-          if (account.code.startsWith('21')) {
-            currentLiabilities.add(rawItem);
-          } else {
-            longTermLiabilities.add(BalanceSheetItem(
-              accountCode: account.code,
-              accountName: account.name,
-              accountNameAr: account.nameAr,
-              category: 'long_term_liability',
-              amount: balance.abs(),
-              currency: baseCurrency, // 🆕
-              currencySymbol: _getCurrencySymbol(baseCurrency), // 🆕
-            ));
-          }
-          totalLiabilities += balance.abs();
-        } else if (account.type == 'equity') {
-          equity.add(rawItem);
-          totalEquity += balance.abs();
-        }
-      }
-
-      final effectivePeriodId = period?.id ?? periodId;
-
-      return BalanceSheet(
-        currentAssets: currentAssets,
-        fixedAssets: fixedAssets,
-        currentLiabilities: currentLiabilities,
-        longTermLiabilities: longTermLiabilities,
-        equity: equity,
-        totalAssets: totalAssets,
-        totalLiabilities: totalLiabilities,
-        totalEquity: totalEquity,
-        asOfDate: effectiveAsOfDate,
-        periodId: effectivePeriodId,
+    FinancialReportRaw toRaw(Map<String, dynamic> item, String fallbackType) {
+      final type = item['account_type']?.toString() ?? fallbackType;
+      final balance = number(item['balance']);
+      final isAsset = type == 'asset';
+      final debit = isAsset
+          ? (balance > 0 ? balance : 0)
+          : (balance < 0 ? -balance : 0);
+      final credit = isAsset
+          ? (balance < 0 ? -balance : 0)
+          : (balance > 0 ? balance : 0);
+      return FinancialReportRaw(
+        companyId: companyId,
+        companyName: '',
+        companyCurrency: currency,
+        accountId: item['account_id']?.toString() ?? '',
+        accountCode: item['account_code']?.toString() ?? '',
+        accountName: item['account_name']?.toString() ?? '',
+        accountType: type,
+        balanceDate: balanceDate,
+        openingDebit: 0,
+        openingCredit: 0,
+        periodDebit: 0,
+        periodCredit: 0,
+        closingDebit: debit,
+        closingCredit: credit,
+        netClosingBalance: balance,
+        periodId: period?.id ?? periodId,
         periodName: period?.periodName,
-        companyCurrency: baseCurrency, // 🆕
-        baseCurrency: baseCurrency, // 🆕
-      );
-    } catch (e) {
-      if (kDebugMode) print('❌ Error getting balance sheet: $e');
-      return BalanceSheet(
-        currentAssets: [],
-        fixedAssets: [],
-        currentLiabilities: [],
-        longTermLiabilities: [],
-        equity: [],
-        totalAssets: 0,
-        totalLiabilities: 0,
-        totalEquity: 0,
-        asOfDate: DateTime.now(),
-        periodId: null,
-        periodName: null,
-        companyCurrency: 'YER',
-        baseCurrency: 'YER',
+        currency: currency,
+        exchangeRate: 1.0,
       );
     }
-  }
 
-  Future<Map<String, double>> _getPostedBaseMovement({
-    required String companyId,
-    required String accountId,
-    DateTime? startDate,
-    required DateTime endDate,
-  }) async {
-    if (_baseCurrencyCode == null) {
-      await _loadCompanyBaseCurrency(companyId);
-    }
-    final baseCurrency = _baseCurrencyCode ?? 'YER';
-    var query = _supabase
-        .from('journal_details')
-        .select('debit, credit, base_currency_debit, base_currency_credit, '
-            'currency_code, exchange_rate, '
-            'journal_entries!inner(date, company_id, is_posted, is_deleted, '
-            'exchange_rate, currency_code, currency)')
-        .eq('account_id', accountId)
-        .eq('journal_entries.company_id', companyId)
-        .eq('journal_entries.is_posted', true)
-        .lte('journal_entries.date', endDate.toIso8601String().split('T').first);
-    if (startDate != null) {
-      query = query.gte(
-          'journal_entries.date', startDate.toIso8601String().split('T').first);
-    }
-    final rows = await query;
-    double debit = 0;
-    double credit = 0;
+    final assetRows = rows('assets');
+    final liabilityRows = rows('liabilities');
+    final equityRows = rows('equity');
 
-    double toBase({
-      required dynamic snapshot,
-      required dynamic amount,
-      required String? currencyCode,
-      required dynamic exchangeRate,
-    }) {
-      if (snapshot != null) return (snapshot as num).toDouble();
-      final original = (amount as num?)?.toDouble() ?? 0;
-      if (original == 0 ||
-          (currencyCode ?? baseCurrency).toUpperCase() ==
-              baseCurrency.toUpperCase()) {
-        return original;
+    final currentAssets = <FinancialReportRaw>[];
+    final fixedAssets = <BalanceSheetItem>[];
+    for (final item in assetRows) {
+      final code = item['account_code']?.toString() ?? '';
+      final balance = number(item['balance']);
+      if (code.startsWith('11') ||
+          code.startsWith('12') ||
+          code.startsWith('13') ||
+          code.startsWith('14')) {
+        currentAssets.add(toRaw(item, 'asset'));
+      } else {
+        fixedAssets.add(BalanceSheetItem(
+          accountCode: code,
+          accountName: item['account_name']?.toString() ?? '',
+          accountNameAr: item['account_name_ar']?.toString() ?? '',
+          category: 'fixed_asset',
+          amount: balance.abs(),
+          currency: currency,
+          currencySymbol: symbol,
+        ));
       }
-      final rate = (exchangeRate as num?)?.toDouble();
-      if (rate == null || rate <= 0) {
-        throw StateError(
-            'REPORT_CURRENCY_SNAPSHOT_MISSING: missing base snapshot and valid exchange rate');
+    }
+
+    final currentLiabilities = <FinancialReportRaw>[];
+    final longTermLiabilities = <BalanceSheetItem>[];
+    for (final item in liabilityRows) {
+      final code = item['account_code']?.toString() ?? '';
+      final balance = number(item['balance']);
+      if (code.startsWith('21')) {
+        currentLiabilities.add(toRaw(item, 'liability'));
+      } else {
+        longTermLiabilities.add(BalanceSheetItem(
+          accountCode: code,
+          accountName: item['account_name']?.toString() ?? '',
+          accountNameAr: item['account_name_ar']?.toString() ?? '',
+          category: 'long_term_liability',
+          amount: balance.abs(),
+          currency: currency,
+          currencySymbol: symbol,
+        ));
       }
-      return original / rate;
     }
 
-    for (final raw in rows) {
-      final row = Map<String, dynamic>.from(raw);
-      final header = Map<String, dynamic>.from(
-          row['journal_entries'] as Map? ?? const {});
-      if (header['is_deleted'] == true) continue;
-      final currency = (row['currency_code'] ??
-              header['currency_code'] ??
-              header['currency'])
-          ?.toString();
-      final rate = row['exchange_rate'] ?? header['exchange_rate'];
-      debit += toBase(
-        snapshot: row['base_currency_debit'],
-        amount: row['debit'],
-        currencyCode: currency,
-        exchangeRate: rate,
-      );
-      credit += toBase(
-        snapshot: row['base_currency_credit'],
-        amount: row['credit'],
-        currencyCode: currency,
-        exchangeRate: rate,
-      );
-    }
-    return {'debit': debit, 'credit': credit};
+    return BalanceSheet(
+      currentAssets: currentAssets,
+      fixedAssets: fixedAssets,
+      currentLiabilities: currentLiabilities,
+      longTermLiabilities: longTermLiabilities,
+      equity: equityRows.map((item) => toRaw(item, 'equity')).toList(),
+      totalAssets: number(response['total_assets']),
+      totalLiabilities: number(response['total_liabilities']),
+      totalEquity: number(response['total_equity']),
+      asOfDate: effectiveAsOfDate,
+      periodId: period?.id ?? periodId,
+      periodName: period?.periodName,
+      companyCurrency: currency,
+      baseCurrency: currency,
+    );
   }
 
-  Future<double> _getPostedBaseBalance({
-    required String companyId, required AccountModel account, required DateTime asOfDate,
-  }) async {
-    final movement = await _getPostedBaseMovement(
-      companyId: companyId, accountId: account.id!, endDate: asOfDate);
-    final debit = movement['debit'] ?? 0;
-    final credit = movement['credit'] ?? 0;
-    if (account.code == '3200') return credit - debit;
-    if (account.code.startsWith('11')) return debit - credit;
-    return account.isDebitNormal ? debit - credit : credit - debit;
-  }
   // Cash flow is derived from posted cash-account journal movements only.
   Future<CashFlowStatement> getCashFlowStatement({
     required String companyId,

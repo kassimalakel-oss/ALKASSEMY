@@ -701,10 +701,12 @@ class BalanceSheet {
   double get difference => totalAssets - totalLiabilities - totalEquity;
 
   double get currentRatio {
-    double currentLiabilitiesTotal = currentLiabilities.fold(
+    final currentAssetsTotal = currentAssets.fold(
+        0.0, (sum, item) => sum + item.netClosingBalance.abs());
+    final currentLiabilitiesTotal = currentLiabilities.fold(
         0.0, (sum, item) => sum + item.netClosingBalance.abs());
     return currentLiabilitiesTotal != 0
-        ? (totalAssets / currentLiabilitiesTotal)
+        ? currentAssetsTotal / currentLiabilitiesTotal
         : 0;
   }
 
