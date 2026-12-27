@@ -130,6 +130,8 @@ class JournalService {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    final cacheType =
+        'journal_entries_range|\${startDate.toUtc().toIso8601String()}|\${endDate.toUtc().toIso8601String()}';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableJournalEntries)
@@ -139,74 +141,26 @@ class JournalService {
           .lte('date', endDate.toIso8601String().split('T').first)
           .order('date', ascending: false)
           .order('entry_number', ascending: false);
-
-      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map(JournalEntryModel.fromJson).toList();
     } catch (e) {
       print('❌ Error fetching journal entries by date: $e');
-      return [];
-    }
-  }
-
-  // ============================================================
-  // ➕ إنشاء قيد يومي جديد
-  // ============================================================
-  Future<CompleteJournalEntry?> createJournalEntry({
-    required String companyId,
-    required DateTime date,
-    required String description,
-    required List<JournalDetailModel> details,
-    String? reference,
-    String? userId,
-  }) async {
-    try {
-      double totalDebit = details.fold(0, (sum, d) => sum + d.debit);
-      double totalCredit = details.fold(0, (sum, d) => sum + d.credit);
-
-      if ((totalDebit - totalCredit).abs() > 0.001) {
-        throw Exception(
-            'القيد غير متوازن: المدين $totalDebit ≠ الدائن $totalCredit');
-      }
-
-      final entry = JournalEntryModel(
-        date: date,
-        description: description,
-        reference: reference,
+      final cached = await _offlineCache.getAll(
         companyId: companyId,
-        createdBy: userId,
+        entityType: cacheType,
       );
-
-      final entryResponse = await _supabase
-          .from(SupabaseConfig.tableJournalEntries)
-          .insert(entry.toJson())
-          .select()
-          .single();
-
-      final createdEntry = JournalEntryModel.fromJson(entryResponse);
-
-      List<JournalDetailModel> createdDetails = [];
-      for (var detail in details) {
-        final detailWithEntryId = JournalDetailModel(
-          entryId: createdEntry.id!,
-          accountId: detail.accountId,
-          debit: detail.debit,
-          credit: detail.credit,
-          description: detail.description,
-        );
-
-        final detailResponse = await _supabase
-            .from(SupabaseConfig.tableJournalDetails)
-            .insert(detailWithEntryId.toJson())
-            .select()
-            .single();
-
-        createdDetails.add(JournalDetailModel.fromJson(detailResponse));
-        await _updateAccountBalance(detail.accountId);
-      }
-
-      return CompleteJournalEntry(entry: createdEntry, details: createdDetails);
-    } catch (e) {
-      print('❌ Error creating journal entry: $e');
-      return null;
+      return cached.map((record) => JournalEntryModel.fromJson(record.payload)).toList();
     }
   }
 
