@@ -812,7 +812,7 @@ class AuthService extends ChangeNotifier {
       'clientexception',
       'handshakeexception',
       'connection timed out',
-      'timeoutException'.toLowerCase(),
+      'timeoutexception',
       'failed to fetch',
       'xmlhttprequest error',
       'network_error',
@@ -823,11 +823,7 @@ class AuthService extends ChangeNotifier {
     final user = _currentUser;
     final companyId = _cachedCompanyId;
     if (user == null || companyId == null || companyId.isEmpty) return;
-    final previous = await OfflineAuthCache.instance.read();
-    final secret = password ??
-        (previous != null && previous['user_id'] == user.id
-            ? null
-            : null);
+    final secret = password;
     if (secret == null) {
       // Do not replace an existing verifier unless the user supplied the
       // password during a successful online login.
