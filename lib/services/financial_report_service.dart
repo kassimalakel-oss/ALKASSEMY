@@ -271,6 +271,148 @@ class FinancialReportService {
     return items;
   }
 
+  Future<TrialBalancePeriodResult> getTrialBalanceByPeriod({
+    required String companyId,
+    required String periodId,
+  }) async {
+    try {
+      await _loadCompanyBaseCurrency(companyId); // 🆕
+
+      final period = await _periodService.getPeriodById(periodId);
+      if (period == null) {
+        return TrialBalancePeriodResult(
+          success: false,
+          error: 'tr_local_ad632b'.tr(),
+          items: [],
+          period: null,
+        );
+      }
+
+      final items = await getTrialBalance(
+        companyId: companyId,
+        periodId: periodId,
+      );
+
+      return TrialBalancePeriodResult(
+        success: true,
+        error: null,
+        items: items,
+        period: period,
+      );
+    } catch (e) {
+      return TrialBalancePeriodResult(
+        success: false,
+        error: e.toString(),
+        items: [],
+        period: null,
+      );
+    }
+  }
+
+  // ============================================================
+  // 📊 قائمة الدخل (Income Statement) - مع دعم العملات
+  // ============================================================
+  Future<IncomeStatement> getIncomeStatement({
+    required String companyId,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+    List<String>? excludedEntryTypes,
+  }) async {
+    await _loadCompanyBaseCurrency(companyId);
+    FiscalPeriodModel? period;
+    if (periodId != null && periodId.isNotEmpty) {
+      period = await _periodService.getPeriodById(periodId);
+    }
+    final effectiveStartDate = period?.startDate ?? startDate ?? DateTime.now();
+    final effectiveEndDate = period?.endDate ?? endDate ?? DateTime.now();
+    if (effectiveEndDate.isBefore(effectiveStartDate)) {
+      throw ArgumentError('Invalid report date range');
+    }
+
+    final params = <String, dynamic>{
+      'p_company_id': companyId,
+      'p_start_date': effectiveStartDate.toIso8601String().split('T').first,
+      'p_end_date': effectiveEndDate.toIso8601String().split('T').first,
+    };
+    if (periodId != null && periodId.isNotEmpty) {
+      params['p_period_id'] = periodId;
+    }
+    if (cashBoxId != null && cashBoxId.isNotEmpty) {
+      params['p_cash_box_id'] = cashBoxId;
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params['p_branch_id'] = branchId;
+    }
+    if (costCenterId != null && costCenterId.isNotEmpty) {
+      params['p_cost_center_id'] = costCenterId;
+    }
+    if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
+      params['p_excluded_entry_types'] = excludedEntryTypes;
+    }
+
+    final raw = await _supabase.rpc('get_income_statement', params: params);
+    if (raw == null || raw is! Map) {
+      throw StateError('Income statement returned an invalid response');
+    }
+    final response = Map<String, dynamic>.from(raw);
+    final baseCurrency =
+        response['base_currency_code']?.toString() ?? _baseCurrencyCode ?? 'YER';
+    final symbol = _getCurrencySymbol(baseCurrency);
+
+    List<IncomeStatementItem> parseItems(dynamic source, String type) {
+      final rows = source as List? ?? [];
+      return rows.map((value) {
+        final item = Map<String, dynamic>.from(value as Map);
+        return IncomeStatementItem(
+          accountCode: item['account_code']?.toString() ?? '',
+          accountName: item['account_name']?.toString() ?? '',
+          accountNameAr: item['account_name_ar']?.toString() ?? '',
+          type: type,
+          amount: (item['balance'] as num?)?.toDouble() ?? 0,
+          currency: baseCurrency,
+          currencySymbol: symbol,
+        );
+      }).toList();
+    }
+
+    final revenues = parseItems(response['revenue'], 'revenue');
+    final expenses = parseItems(response['expenses'], 'expense');
+    final taxes = parseItems(response['taxes'], 'tax');
+    final totalRevenues = (response['total_revenue'] as num?)?.toDouble() ?? 0;
+    final totalExpenses = (response['total_expenses'] as num?)?.toDouble() ?? 0;
+    final totalTaxes = (response['total_taxes'] as num?)?.toDouble() ?? 0;
+    final netIncome = (response['net_income'] as num?)?.toDouble() ??
+        totalRevenues - totalExpenses;
+
+    return IncomeStatement(
+      revenues: revenues,
+      expenses: expenses,
+      totalRevenues: totalRevenues,
+      totalExpenses: totalExpenses,
+      netIncome: netIncome,
+      startDate: effectiveStartDate,
+      endDate: effectiveEndDate,
+      taxes: taxes,
+      totalTaxes: totalTaxes,
+      netIncomeBeforeTax:
+          (response['net_income_before_tax'] as num?)?.toDouble() ??
+              netIncome + totalTaxes,
+      netIncomeAfterTax:
+          (response['net_income_after_tax'] as num?)?.toDouble() ?? netIncome,
+      periodId: period?.id ?? periodId,
+      periodName: period?.periodName,
+      companyCurrency: baseCurrency,
+      baseCurrency: baseCurrency,
+    );
+  }
+
+  // ============================================================
+  // 📊 الميزانية العمومية (Balance Sheet) - مع دعم العملات
+  // ============================================================
   Future<BalanceSheet> getBalanceSheet({
     required String companyId,
     DateTime? asOfDate,
