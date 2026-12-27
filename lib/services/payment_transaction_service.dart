@@ -6,6 +6,29 @@ import '../models/payment_transaction_model.dart';
 
 class PaymentTransactionService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+
+  String _listCacheType({String? cashBoxId, String? periodId, String? status, String? method, String? partyId, DateTime? startDate, DateTime? endDate}) =>
+      'payment_transactions|${cashBoxId ?? ''}|${periodId ?? ''}|${status ?? ''}|${method ?? ''}|${partyId ?? ''}|${startDate?.toUtc().toIso8601String() ?? ''}|${endDate?.toUtc().toIso8601String() ?? ''}';
+
+  Future<List<PaymentTransactionModel>> _readCachedList(String companyId, String cacheType) async {
+    final rows = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+    return rows.map((row) => PaymentTransactionModel.fromJson(row.payload)).toList();
+  }
+
+  Future<void> _writeCachedList(String companyId, String cacheType, List<Map<String, dynamic>> rows) async {
+    await _offlineCache.replaceScope(
+      companyId: companyId,
+      entityType: cacheType,
+      records: rows.map((row) => OfflineCacheRecord(
+        companyId: companyId,
+        entityType: cacheType,
+        entityId: row['id'].toString(),
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      )),
+    );
+  }
 
   // ============================================================
   // 📋 جلب جميع عمليات الدفع لشركة معينة (مع دعم الصندوق والفترة)
