@@ -21,7 +21,7 @@ class OfflineDatabase {
 
   static final OfflineDatabase instance = OfflineDatabase._();
 
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
   static const String databaseName = 'alqasemy_offline.db';
 
   Database? _database;
@@ -75,6 +75,10 @@ class OfflineDatabase {
         }
         if (oldVersion < 5) {
           await _createStockTransferIntentsTable(db);
+        } else if (oldVersion < 6) {
+          await db.execute(
+            "ALTER TABLE stock_transfer_intents ADD COLUMN payload_json TEXT NOT NULL DEFAULT '{}'",
+          );
         }
       },
     );
@@ -243,6 +247,7 @@ class OfflineDatabase {
         company_id TEXT NOT NULL,
         user_id TEXT NOT NULL,
         fingerprint TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
         created_at TEXT NOT NULL,
         UNIQUE(company_id, user_id, fingerprint)
       )
