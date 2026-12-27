@@ -487,7 +487,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     }
 
     OfflineDocumentRecord? localRevision;
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId != null) {
       try {
         localRevision = await _offlineDocuments.getLatestPurchaseUpdate(
@@ -1213,12 +1213,12 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     final purchaseId = purchase.id;
     final companyId = purchase.companyId;
     final branchId = purchase.branchId;
-    final user = _supabase.auth.currentUser;
+    final userId = await OfflineUserScope.currentUserId();
     if (purchaseId == null ||
         purchaseId.isEmpty ||
         companyId == null ||
         companyId.isEmpty ||
-        user == null) {
+        userId == null) {
       return false;
     }
     if (purchase.status == PurchaseModel.statusCancelled) return true;
@@ -1287,7 +1287,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         operationType: 'purchase_invoice.cancel',
         companyId: companyId,
         branchId: branchId,
-        userId: user.id,
+        userId: userId,
         deviceId: await OfflineDeviceIdentity.id,
         documentId: cancellationDocumentId,
         localNumber: 'CANCEL-${purchase.purchaseNumber}',
