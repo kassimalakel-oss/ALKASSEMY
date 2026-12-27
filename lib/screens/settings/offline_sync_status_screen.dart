@@ -108,6 +108,8 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
         return 'offline_op_payment_voucher_create'.tr();
       case 'invoice_payment.create':
         return 'offline_op_invoice_payment_create'.tr();
+      case 'stock_transfer.apply':
+        return 'offline_op_stock_transfer_apply'.tr();
       default:
         return value;
     }
