@@ -77,7 +77,11 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
   // ============================================================
   Future<void> _pickContact() async {
     try {
-      if (!await FlutterContacts.requestPermission()) {
+      final permission = await FlutterContacts.permissions.request(
+        PermissionType.read,
+      );
+      if (permission != PermissionStatus.granted &&
+          permission != PermissionStatus.limited) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -93,11 +97,20 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
         return;
       }
 
-      final contact = await FlutterContacts.openExternalPick();
+      final contact = await FlutterContacts.native.showPicker(
+        properties: {
+          ContactProperty.name,
+          ContactProperty.phone,
+          ContactProperty.email,
+          ContactProperty.address,
+        },
+      );
 
       if (contact != null && mounted) {
         final displayName = contact.displayName;
-        if (displayName.isNotEmpty) _nameController.text = displayName;
+        if (displayName != null && displayName.isNotEmpty) {
+          _nameController.text = displayName;
+        }
         if (contact.phones.isNotEmpty) {
           _phoneController.text = contact.phones.first.number;
         }
@@ -107,12 +120,16 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
         if (contact.addresses.isNotEmpty) {
           final addr = contact.addresses.first;
           final addressParts = <String>[];
-          if (addr.street.isNotEmpty) addressParts.add(addr.street);
-          if (addr.city.isNotEmpty) {
-            addressParts.add(addr.city);
-            _cityController.text = addr.city;
+          if (addr.street?.isNotEmpty ?? false) {
+            addressParts.add(addr.street!);
           }
-          if (addr.country.isNotEmpty) addressParts.add(addr.country);
+          if (addr.city?.isNotEmpty ?? false) {
+            addressParts.add(addr.city!);
+            _cityController.text = addr.city!;
+          }
+          if (addr.country?.isNotEmpty ?? false) {
+            addressParts.add(addr.country!);
+          }
           _addressController.text = addressParts.join('، ');
         }
         setState(() {});

@@ -123,7 +123,11 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   // ============================================================
   Future<void> _pickContact() async {
     try {
-      if (!await FlutterContacts.requestPermission()) {
+      final permission = await FlutterContacts.permissions.request(
+        PermissionType.read,
+      );
+      if (permission != PermissionStatus.granted &&
+          permission != PermissionStatus.limited) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -134,11 +138,18 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         return;
       }
 
-      final contact = await FlutterContacts.openExternalPick();
+      final contact = await FlutterContacts.native.showPicker(
+        properties: {
+          ContactProperty.name,
+          ContactProperty.phone,
+          ContactProperty.email,
+          ContactProperty.address,
+        },
+      );
 
       if (contact != null && mounted) {
         final displayName = contact.displayName;
-        if (displayName.isNotEmpty) {
+        if (displayName != null && displayName.isNotEmpty) {
           _nameController.text = displayName;
         }
 
@@ -153,9 +164,13 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         if (contact.addresses.isNotEmpty) {
           final addr = contact.addresses.first;
           final addressParts = <String>[];
-          if (addr.street.isNotEmpty) addressParts.add(addr.street);
-          if (addr.city.isNotEmpty) addressParts.add(addr.city);
-          if (addr.country.isNotEmpty) addressParts.add(addr.country);
+          if (addr.street?.isNotEmpty ?? false) {
+            addressParts.add(addr.street!);
+          }
+          if (addr.city?.isNotEmpty ?? false) addressParts.add(addr.city!);
+          if (addr.country?.isNotEmpty ?? false) {
+            addressParts.add(addr.country!);
+          }
           _addressController.text = addressParts.join('، ');
         }
 
