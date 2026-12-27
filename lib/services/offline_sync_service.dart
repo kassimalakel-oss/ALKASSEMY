@@ -242,6 +242,9 @@ class OfflineSyncService with WidgetsBindingObserver {
           'receipt_voucher.create': ('receipt_voucher', 'sync_receipt_voucher_create_v1'),
           'payment_voucher.create': ('payment_voucher', 'sync_payment_voucher_create_v1'),
           'invoice_payment.create': ('invoice_payment', 'sync_invoice_payment_create_v1'),
+          // Inventory adjustment writes are enabled only through the server's
+          // idempotent atomic RPC. No transfer operation is registered here.
+          'stock_adjustment.apply': ('stock_adjustment', 'sync_stock_adjustment_v1'),
         };
         final operationContract = supportedOperations[operation.operationType];
         if (operationContract == null) {
@@ -333,16 +336,25 @@ class OfflineSyncService with WidgetsBindingObserver {
                   : isPurchase
                       ? result['purchase_number']
                       : result['invoice_number'];
+          final isStockAdjustment =
+              operation.operationType == 'stock_adjustment.apply';
+          final stockAdjustmentAccepted = isStockAdjustment &&
+              (result['no_change'] == true ||
+                  (result['movement_id'] != null &&
+                      result['movement_id'].toString().isNotEmpty));
           if (result['success'] != true ||
-              serverId == null ||
-              serverNumber == null) {
+              (isStockAdjustment
+                  ? !stockAdjustmentAccepted
+                  : serverId == null || serverNumber == null)) {
             throw StateError(
               result['message']?.toString() ??
-                  (isReturn
-                      ? 'لم يؤكد الخادم اعتماد المرتجع'
-                      : isPurchase
-                          ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
-                          : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+                  (isStockAdjustment
+                      ? 'لم يؤكد الخادم اعتماد تسوية المخزون'
+                      : isReturn
+                          ? 'لم يؤكد الخادم اعتماد المرتجع'
+                          : isPurchase
+                              ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
+                              : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
             );
           }
 
