@@ -125,10 +125,10 @@ class _SplashScreenState extends State<SplashScreen>
           await SupabaseConfig.client.auth.refreshSession();
           debugPrint('✅ Session refreshed successfully');
         } catch (e) {
-          debugPrint('⚠️ Failed to refresh session: $e');
-          _isInitializing = false;
-          _navigateToLogin();
-          return;
+          // A refresh failure may only mean that the device is offline.
+          // Keep the persisted session and let AuthService restore the
+          // previously verified local account snapshot.
+          debugPrint('⚠️ Session refresh unavailable; continuing with offline auth: $e');
         }
       }
 
@@ -161,6 +161,14 @@ class _SplashScreenState extends State<SplashScreen>
           if (companyId != null && companyId.isNotEmpty) {
             debugPrint(
                 '✅ User: ${currentUser.email}, Role: ${authService.userRole}');
+
+            // Offline unlock must not wait on currency/subscription APIs.
+            // Their last synchronized values remain available locally.
+            if (authService.isOfflineSession) {
+              _isInitializing = false;
+              _navigateToDashboard();
+              return;
+            }
 
             // 🆕 تحميل العملة المحفوظة
             await _loadSavedCurrency();
