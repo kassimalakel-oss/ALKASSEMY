@@ -18,7 +18,8 @@ void main() {
     expect(repository, contains('newOfflineOperationId()'));
     expect(repository, contains('stock_transfer_intents'));
     expect(repository, contains('Future<void> complete'));
-    expect(repository, contains('OfflineUserScope.currentUserId()'));
+    expect(repository, contains('_currentUserId()'));
+    expect(repository, contains('currentUserId: currentUserId'));
 
     expect(screen, contains('StockTransferIntentRepository'));
     expect(screen, contains('await _transferIntentRepository.getOrCreate'));
