@@ -10,10 +10,14 @@ import 'offline_user_scope.dart';
 /// replay the exact RPC after an app restart and receive the server's cached
 /// idempotent result.
 class StockTransferIntentRepository {
-  StockTransferIntentRepository({OfflineDatabase? database})
-      : _database = database ?? OfflineDatabase.instance;
+  StockTransferIntentRepository({
+    OfflineDatabase? database,
+    Future<String?> Function()? currentUserId,
+  })  : _database = database ?? OfflineDatabase.instance,
+        _currentUserId = currentUserId ?? OfflineUserScope.currentUserId;
 
   final OfflineDatabase _database;
+  final Future<String?> Function() _currentUserId;
 
   Future<String> getOrCreate({
     required String companyId,
@@ -25,7 +29,7 @@ class StockTransferIntentRepository {
         fingerprint.isEmpty) {
       throw ArgumentError('Company, user and transfer fingerprint are required.');
     }
-    final activeUserId = await OfflineUserScope.currentUserId();
+    final activeUserId = await _currentUserId();
     if (activeUserId == null || activeUserId != userId) {
       throw StateError('Cannot persist a stock transfer outside the authenticated user scope.');
     }
