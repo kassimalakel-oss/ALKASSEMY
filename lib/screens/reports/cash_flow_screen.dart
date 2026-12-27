@@ -100,6 +100,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
           companyId: companyId,
           startDate: _startDate,
           endDate: _endDate,
+          branchId: authService.currentBranchId,
         );
         if (mounted) {
           setState(() {
