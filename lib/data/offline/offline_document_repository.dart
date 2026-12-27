@@ -83,7 +83,11 @@ class OfflineDocumentRepository {
     SyncOutboxRepository? outbox,
     Future<String?> Function()? userIdResolver,
   })  : _database = database ?? OfflineDatabase.instance,
-        _outbox = outbox ?? SyncOutboxRepository(database: database),
+        _outbox = outbox ??
+            SyncOutboxRepository(
+              database: database,
+              userIdResolver: userIdResolver,
+            ),
         _userIdResolver = userIdResolver;
 
   final OfflineDatabase _database;
