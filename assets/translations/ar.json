@@ -5639,5 +5639,6 @@
   "offline_op_purchase_return_create": "إنشاء مرتجع مشتريات",
   "offline_op_receipt_voucher_create": "سند قبض",
   "offline_op_payment_voucher_create": "سند صرف",
-  "offline_op_invoice_payment_create": "دفعة فاتورة"
+  "offline_op_invoice_payment_create": "دفعة فاتورة",
+  "offline_sync_cache_last_updated": "آخر تحديث ناجح للبيانات المخزنة"
 }
