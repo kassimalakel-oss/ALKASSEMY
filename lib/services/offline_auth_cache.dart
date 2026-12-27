@@ -49,6 +49,25 @@ class OfflineAuthCache {
     await _storage.write(key: _key, value: jsonEncode(record));
   }
 
+  Future<void> updateSnapshot({
+    required String userId,
+    required String companyId,
+    required Map<String, dynamic> profile,
+    required String role,
+    required List<String> permissions,
+    required bool emailConfirmed,
+  }) async {
+    final record = await read();
+    if (record == null || record['user_id'] != userId) return;
+    record['company_id'] = companyId;
+    record['profile'] = profile;
+    record['role'] = role;
+    record['permissions'] = permissions;
+    record['email_confirmed'] = emailConfirmed;
+    record['saved_at'] = DateTime.now().toUtc().toIso8601String();
+    await _storage.write(key: _key, value: jsonEncode(record));
+  }
+
   Future<Map<String, dynamic>?> read() async {
     try {
       final raw = await _storage.read(key: _key);
