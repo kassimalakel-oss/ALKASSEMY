@@ -826,25 +826,32 @@ class AuthService extends ChangeNotifier {
     final user = _currentUser;
     final companyId = _cachedCompanyId;
     if (user == null || companyId == null || companyId.isEmpty) return;
-    final secret = password;
-    if (secret == null) {
-      // Do not replace an existing verifier unless the user supplied the
-      // password during a successful online login.
-      return;
-    }
     final profile = Map<String, dynamic>.from(_userProfile ?? {});
     profile['assigned_branches'] = _userBranches.map((b) => b.toJson()).toList();
     try {
-      await OfflineAuthCache.instance.save(
-        email: user.email ?? '',
-        password: secret,
-        userId: user.id,
-        companyId: companyId,
-        profile: profile,
-        role: _userRole ?? 'user',
-        permissions: _userPermissions ?? const <String>[],
-        emailConfirmed: isEmailConfirmed,
-      );
+      if (password != null) {
+        await OfflineAuthCache.instance.save(
+          email: user.email ?? '',
+          password: password,
+          userId: user.id,
+          companyId: companyId,
+          profile: profile,
+          role: _userRole ?? 'user',
+          permissions: _userPermissions ?? const <String>[],
+          emailConfirmed: isEmailConfirmed,
+        );
+      } else {
+        // Refresh authorization/profile snapshots without changing the
+        // previously stored password verifier.
+        await OfflineAuthCache.instance.updateSnapshot(
+          userId: user.id,
+          companyId: companyId,
+          profile: profile,
+          role: _userRole ?? 'user',
+          permissions: _userPermissions ?? const <String>[],
+          emailConfirmed: isEmailConfirmed,
+        );
+      }
     } catch (error) {
       // Secure storage is optional on unsupported targets (for example web);
       // it must never turn a successful online login into a failed login.
