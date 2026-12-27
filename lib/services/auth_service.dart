@@ -835,16 +835,22 @@ class AuthService extends ChangeNotifier {
     }
     final profile = Map<String, dynamic>.from(_userProfile ?? {});
     profile['assigned_branches'] = _userBranches.map((b) => b.toJson()).toList();
-    await OfflineAuthCache.instance.save(
-      email: user.email ?? '',
-      password: secret,
-      userId: user.id,
-      companyId: companyId,
-      profile: profile,
-      role: _userRole ?? 'user',
-      permissions: _userPermissions ?? const <String>[],
-      emailConfirmed: isEmailConfirmed,
-    );
+    try {
+      await OfflineAuthCache.instance.save(
+        email: user.email ?? '',
+        password: secret,
+        userId: user.id,
+        companyId: companyId,
+        profile: profile,
+        role: _userRole ?? 'user',
+        permissions: _userPermissions ?? const <String>[],
+        emailConfirmed: isEmailConfirmed,
+      );
+    } catch (error) {
+      // Secure storage is optional on unsupported targets (for example web);
+      // it must never turn a successful online login into a failed login.
+      debugPrint('Offline auth cache could not be saved: $error');
+    }
   }
 
   Future<bool> _restoreOfflineSnapshot({String? expectedUserId}) async {
@@ -892,7 +898,14 @@ class AuthService extends ChangeNotifier {
   }) async {
     final valid = await OfflineAuthCache.instance.verify(email, password);
     if (!valid) return false;
-    final restored = await _restoreOfflineSnapshot();
+    final record = await OfflineAuthCache.instance.read();
+    if (record == null ||
+        (_currentUser != null && _currentUser!.id != record['user_id'])) {
+      return false;
+    }
+    final restored = await _restoreOfflineSnapshot(
+      expectedUserId: _currentUser?.id,
+    );
     if (!restored || !isEmailConfirmed) return false;
     debugPrint('Offline login unlocked from the last verified device snapshot.');
     return true;
