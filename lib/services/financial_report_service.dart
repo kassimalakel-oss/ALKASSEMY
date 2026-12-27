@@ -358,168 +358,97 @@ class FinancialReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+    List<String>? excludedEntryTypes,
   }) async {
-    try {
-      await _loadCompanyBaseCurrency(companyId); // 🆕
-      final baseCurrency = _baseCurrencyCode ?? 'YER';
-
-      FiscalPeriodModel? period;
-      DateTime effectiveStartDate;
-      DateTime effectiveEndDate;
-
-      if (periodId != null && periodId.isNotEmpty) {
-        period = await _periodService.getPeriodById(periodId);
-        if (period != null) {
-          effectiveStartDate = period.startDate;
-          effectiveEndDate = period.endDate;
-        } else {
-          effectiveStartDate = startDate ?? DateTime.now();
-          effectiveEndDate = endDate ?? DateTime.now();
-        }
-      } else {
-        effectiveStartDate = startDate ?? DateTime.now();
-        effectiveEndDate = endDate ?? DateTime.now();
-      }
-
-      final revenueAccounts = await _getAccountsByType(companyId, 'revenue');
-      final expenseAccounts = await _getAccountsByType(companyId, 'expense');
-
-      final allAccounts = await _accountingService.getAccounts(companyId);
-      final taxAccounts = allAccounts
-          .where((a) => a.code == '2140' || a.code == '2145')
-          .toList();
-
-      final List<IncomeStatementItem> revenues = [];
-      final List<IncomeStatementItem> expenses = [];
-      final List<IncomeStatementItem> taxes = [];
-
-      double totalRevenues = 0;
-      double totalExpenses = 0;
-      double totalTaxes = 0;
-
-      // حساب إيرادات الفترة
-      for (var account in revenueAccounts) {
-        final movement = await _getAccountMovementsInPeriod(
-          accountId: account.id!,
-          startDate: effectiveStartDate,
-          endDate: effectiveEndDate,
-          periodId: periodId,
-        );
-        final movementCredit = movement['credit'] ?? 0;
-        final movementDebit = movement['debit'] ?? 0;
-        final amount = movementCredit - movementDebit;
-
-        if (amount.abs() > 0.01) {
-          revenues.add(IncomeStatementItem(
-            accountCode: account.code,
-            accountName: account.name,
-            accountNameAr: account.nameAr,
-            type: 'revenue',
-            amount: amount,
-            currency: baseCurrency, // 🆕
-            currencySymbol: _getCurrencySymbol(baseCurrency), // 🆕
-          ));
-          totalRevenues += amount;
-        }
-      }
-
-      // حساب مصروفات الفترة
-      for (var account in expenseAccounts) {
-        final movement = await _getAccountMovementsInPeriod(
-          accountId: account.id!,
-          startDate: effectiveStartDate,
-          endDate: effectiveEndDate,
-          periodId: periodId,
-        );
-        final movementDebit = movement['debit'] ?? 0;
-        final movementCredit = movement['credit'] ?? 0;
-        final amount = movementDebit - movementCredit;
-
-        if (amount.abs() > 0.01) {
-          expenses.add(IncomeStatementItem(
-            accountCode: account.code,
-            accountName: account.name,
-            accountNameAr: account.nameAr,
-            type: 'expense',
-            amount: amount,
-            currency: baseCurrency, // 🆕
-            currencySymbol: _getCurrencySymbol(baseCurrency), // 🆕
-          ));
-          totalExpenses += amount;
-        }
-      }
-
-      // حساب الضرائب
-      for (var account in taxAccounts) {
-        final movement = await _getAccountMovementsInPeriod(
-          accountId: account.id!,
-          startDate: effectiveStartDate,
-          endDate: effectiveEndDate,
-          periodId: periodId,
-        );
-        final movementCredit = movement['credit'] ?? 0;
-        final movementDebit = movement['debit'] ?? 0;
-        final taxAmount = (movementCredit - movementDebit).abs();
-
-        if (taxAmount > 0.01) {
-          taxes.add(IncomeStatementItem(
-            accountCode: account.code,
-            accountName: account.name,
-            accountNameAr: account.nameAr,
-            type: 'tax',
-            amount: taxAmount,
-            currency: baseCurrency, // 🆕
-            currencySymbol: _getCurrencySymbol(baseCurrency), // 🆕
-          ));
-          totalTaxes += taxAmount;
-        }
-      }
-
-      revenues.sort((a, b) => a.accountCode.compareTo(b.accountCode));
-      expenses.sort((a, b) => a.accountCode.compareTo(b.accountCode));
-      taxes.sort((a, b) => a.accountCode.compareTo(b.accountCode));
-
-      final netIncome = totalRevenues - totalExpenses;
-      final netIncomeBeforeTax = netIncome + totalTaxes;
-      final effectivePeriodId = period?.id ?? periodId;
-
-      return IncomeStatement(
-        revenues: revenues,
-        expenses: expenses,
-        totalRevenues: totalRevenues,
-        totalExpenses: totalExpenses,
-        netIncome: netIncome,
-        startDate: effectiveStartDate,
-        endDate: effectiveEndDate,
-        taxes: taxes,
-        totalTaxes: totalTaxes,
-        netIncomeBeforeTax: netIncomeBeforeTax,
-        netIncomeAfterTax: netIncome,
-        periodId: effectivePeriodId,
-        periodName: period?.periodName,
-        companyCurrency: _baseCurrencyCode ?? 'YER', // 🆕
-        baseCurrency: baseCurrency, // 🆕
-      );
-    } catch (e) {
-      if (kDebugMode) print('❌ Error getting income statement: $e');
-      return IncomeStatement(
-        revenues: [],
-        expenses: [],
-        totalRevenues: 0,
-        totalExpenses: 0,
-        netIncome: 0,
-        startDate: DateTime.now(),
-        endDate: DateTime.now(),
-        taxes: [],
-        totalTaxes: 0,
-        netIncomeBeforeTax: 0,
-        netIncomeAfterTax: 0,
-        periodId: null,
-        periodName: null,
-        companyCurrency: 'YER',
-        baseCurrency: 'YER',
-      );
+    await _loadCompanyBaseCurrency(companyId);
+    FiscalPeriodModel? period;
+    if (periodId != null && periodId.isNotEmpty) {
+      period = await _periodService.getPeriodById(periodId);
     }
+    final effectiveStartDate = period?.startDate ?? startDate ?? DateTime.now();
+    final effectiveEndDate = period?.endDate ?? endDate ?? DateTime.now();
+    if (effectiveEndDate.isBefore(effectiveStartDate)) {
+      throw ArgumentError('Invalid report date range');
+    }
+
+    final params = <String, dynamic>{
+      'p_company_id': companyId,
+      'p_start_date': effectiveStartDate.toIso8601String().split('T').first,
+      'p_end_date': effectiveEndDate.toIso8601String().split('T').first,
+    };
+    if (periodId != null && periodId.isNotEmpty) {
+      params['p_period_id'] = periodId;
+    }
+    if (cashBoxId != null && cashBoxId.isNotEmpty) {
+      params['p_cash_box_id'] = cashBoxId;
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params['p_branch_id'] = branchId;
+    }
+    if (costCenterId != null && costCenterId.isNotEmpty) {
+      params['p_cost_center_id'] = costCenterId;
+    }
+    if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
+      params['p_excluded_entry_types'] = excludedEntryTypes;
+    }
+
+    final raw = await _supabase.rpc('get_income_statement', params: params);
+    if (raw == null || raw is! Map) {
+      throw StateError('Income statement returned an invalid response');
+    }
+    final response = Map<String, dynamic>.from(raw);
+    final baseCurrency =
+        response['base_currency_code']?.toString() ?? _baseCurrencyCode ?? 'YER';
+    final symbol = _getCurrencySymbol(baseCurrency);
+
+    List<IncomeStatementItem> parseItems(dynamic source, String type) {
+      final rows = source as List? ?? [];
+      return rows.map((value) {
+        final item = Map<String, dynamic>.from(value as Map);
+        return IncomeStatementItem(
+          accountCode: item['account_code']?.toString() ?? '',
+          accountName: item['account_name']?.toString() ?? '',
+          accountNameAr: item['account_name_ar']?.toString() ?? '',
+          type: type,
+          amount: (item['balance'] as num?)?.toDouble() ?? 0,
+          currency: baseCurrency,
+          currencySymbol: symbol,
+        );
+      }).toList();
+    }
+
+    final revenues = parseItems(response['revenue'], 'revenue');
+    final expenses = parseItems(response['expenses'], 'expense');
+    final taxes = parseItems(response['taxes'], 'tax');
+    final totalRevenues = (response['total_revenue'] as num?)?.toDouble() ?? 0;
+    final totalExpenses = (response['total_expenses'] as num?)?.toDouble() ?? 0;
+    final totalTaxes = (response['total_taxes'] as num?)?.toDouble() ?? 0;
+    final netIncome = (response['net_income'] as num?)?.toDouble() ??
+        totalRevenues - totalExpenses;
+
+    return IncomeStatement(
+      revenues: revenues,
+      expenses: expenses,
+      totalRevenues: totalRevenues,
+      totalExpenses: totalExpenses,
+      netIncome: netIncome,
+      startDate: effectiveStartDate,
+      endDate: effectiveEndDate,
+      taxes: taxes,
+      totalTaxes: totalTaxes,
+      netIncomeBeforeTax:
+          (response['net_income_before_tax'] as num?)?.toDouble() ??
+              netIncome + totalTaxes,
+      netIncomeAfterTax:
+          (response['net_income_after_tax'] as num?)?.toDouble() ?? netIncome,
+      periodId: period?.id ?? periodId,
+      periodName: period?.periodName,
+      companyCurrency: baseCurrency,
+      baseCurrency: baseCurrency,
+    );
   }
 
   // ============================================================
