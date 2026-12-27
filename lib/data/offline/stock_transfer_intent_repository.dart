@@ -196,6 +196,38 @@ class StockTransferIntentRepository {
     });
   }
 
+  /// Restores the unresolved transfer for the active user/company so a
+  /// process restart cannot lose the exact values required for a safe retry.
+  Future<StockTransferIntent?> getPending({
+    required String companyId,
+    required String userId,
+  }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) {
+      throw StateError('Cannot restore a stock transfer outside the authenticated user scope.');
+    }
+    final db = await _database.database;
+    final rows = await db.query(
+      'stock_transfer_intents',
+      columns: ['operation_id', 'payload_json'],
+      where: 'company_id = ? AND user_id = ?',
+      whereArgs: [companyId, userId],
+      limit: 2,
+    );
+    if (rows.length > 1) {
+      throw StateError('Multiple unresolved stock transfers exist; manual reconciliation is required.');
+    }
+    if (rows.isEmpty) return null;
+    final payload = await _cipher.decryptMap(rows.single['payload_json']! as String);
+    if (payload.isEmpty || payload['company_id'] != companyId) {
+      throw const FormatException('Stored stock transfer payload is invalid.');
+    }
+    return StockTransferIntent(
+      operationId: rows.single['operation_id']! as String,
+      payload: Map<String, dynamic>.from(payload),
+    );
+  }
+
   /// Releases a transfer retry lock only when the server-confirmed local
   /// document is already synced. Called once when a fresh transfer form opens;
   /// an already-open form retains its operation ID until it acknowledges success.
