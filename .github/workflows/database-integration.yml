@@ -343,6 +343,22 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226170000_return_party_ledger_sync.sql
 
+      - name: Apply unified reporting ledger and trial balance migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226290000_reporting_ledger_trial_balance_integrity.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226300000_fix_reporting_trial_balance_sql_ambiguity.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226350000_party_scoped_account_ledger.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226360000_trial_balance_normal_balance_by_type.sql
+
+      - name: Verify reporting ledger and trial balance database contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/reporting_ledger_trial_balance_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/financial_reports_contract.sql
+
       - name: Apply sales item schema compatibility in isolated database
         env:
           PGPASSWORD: postgres
