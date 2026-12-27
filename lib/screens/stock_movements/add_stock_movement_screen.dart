@@ -24,7 +24,8 @@ import '../../models/warehouse_model.dart';
 import '../../models/stock_movement_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:uuid/uuid.dart';
+import 'dart:convert';
+import '../../data/offline/stock_transfer_intent_repository.dart';
 class AddStockMovementScreen extends StatefulWidget {
   const AddStockMovementScreen({super.key});
 
@@ -35,8 +36,8 @@ class AddStockMovementScreen extends StatefulWidget {
 class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
-  String? _pendingTransferOperationId;
-  String? _pendingTransferFingerprint;
+  final StockTransferIntentRepository _transferIntentRepository =
+      StockTransferIntentRepository();
 
   /// قيمة وهمية لخيار التحويل — تُترجم عند الحفظ إلى حركتين حقيقيتين
   static const String _transferType = 'transfer';
@@ -165,21 +166,27 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       if (_isTransfer) {
         if (userId == null) throw Exception('يجب تسجيل الدخول لتنفيذ التحويل');
         final transferNotes = _notesController.text.trim();
-        final fingerprint = [
+        final periodId =
+            await _stockMovementService.resolveTransferPeriodId(companyId);
+        final fingerprint = jsonEncode([
           companyId,
           _selectedProductId!,
           _selectedFromWarehouseId!,
           _selectedToWarehouseId!,
-          _quantity.toString(),
+          _quantity,
           transferNotes,
-        ].join('|');
-        if (_pendingTransferOperationId == null ||
-            _pendingTransferFingerprint != fingerprint) {
-          _pendingTransferOperationId = const Uuid().v4();
-          _pendingTransferFingerprint = fingerprint;
-        }
+          periodId,
+        ]);
+        // Persist before sending. If the server commits but the response is
+        // lost (or the app is killed), the same form reuses the same operation
+        // ID and the RPC returns its cached result instead of duplicating stock.
+        final operationId = await _transferIntentRepository.getOrCreate(
+          companyId: companyId,
+          userId: userId,
+          fingerprint: fingerprint,
+        );
         await _stockMovementService.transferStock(
-          operationId: _pendingTransferOperationId!,
+          operationId: operationId,
           productId: _selectedProductId!,
           fromWarehouseId: _selectedFromWarehouseId!,
           toWarehouseId: _selectedToWarehouseId!,
@@ -187,9 +194,13 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           companyId: companyId,
           userId: userId,
           notes: transferNotes.isEmpty ? null : transferNotes,
+          periodId: periodId,
         );
-        _pendingTransferOperationId = null;
-        _pendingTransferFingerprint = null;
+        await _transferIntentRepository.complete(
+          operationId: operationId,
+          companyId: companyId,
+          userId: userId,
+        );
       } else {
         final movement = StockMovementModel(
           movementNumber: '',
