@@ -5,10 +5,12 @@ on:
     branches:
       - phone-update-2026-12-23
       - kassimalakel-oss-patch-1
+      - Alqasemysoft-erp
   pull_request:
     branches:
       - phone-update-2026-12-23
       - kassimalakel-oss-patch-1
+      - Alqasemysoft-erp
   workflow_dispatch:
 
 permissions:
