@@ -1,4 +1,8 @@
 -- Test-only fixture in the disposable PostgreSQL service. No production rows are read or written.
+-- Voucher tests need a company FK target, not the company-currency
+-- bootstrap behavior. The isolated schema-only database has no currency seed.
+ALTER TABLE public.companies
+  DISABLE TRIGGER trg_initialize_company_currency_settings;
 INSERT INTO public.companies(id,name,email,is_active)
 VALUES (
   'f2222222-2222-4222-8222-222222222222',
@@ -6,6 +10,8 @@ VALUES (
   'alakelalakel341@gmail.com',
   true
 );
+ALTER TABLE public.companies
+  ENABLE TRIGGER trg_initialize_company_currency_settings;
 
 INSERT INTO auth.users(
   id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at
