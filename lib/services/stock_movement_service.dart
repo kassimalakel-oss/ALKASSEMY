@@ -193,6 +193,14 @@ class StockMovementService {
       if (movement.companyId == null) {
         throw ArgumentError('tr_local_ee9ac3'.tr());
       }
+      if ({
+        StockMovementModel.typeTransferOut,
+        StockMovementModel.typeTransferIn,
+      }.contains(movement.movementType) || movement.referenceType == 'transfer') {
+        throw StateError(
+          'تحويل المخزون لا يُرحّل كحركة منفردة؛ استخدم transferStock لإنشاء الصرف والاستلام والدفعات ذرياً.',
+        );
+      }
       if (isDocumentManagedMovement(movement)) {
         throw StateError(
           'حركات فواتير البيع والشراء والمرتجعات تُنشأ داخل RPC الذري للمستند فقط.',
@@ -269,6 +277,14 @@ class StockMovementService {
     if (movements.isEmpty) return [];
     final cid = companyId ?? movements.first.companyId;
     if (cid == null) throw ArgumentError('tr_local_ee9ac3'.tr());
+    if (movements.any((m) =>
+        m.movementType == StockMovementModel.typeTransferOut ||
+        m.movementType == StockMovementModel.typeTransferIn ||
+        m.referenceType == 'transfer')) {
+      throw StateError(
+        'تحويل المخزون لا يُرحّل كحركات مجمعة؛ استخدم transferStock للعملية الذرية الموحدة.',
+      );
+    }
     if (movements.any(isDocumentManagedMovement)) {
       throw StateError(
         'حركات فواتير البيع والشراء والمرتجعات تُنشأ داخل RPC الذري للمستند فقط.',
@@ -443,6 +459,7 @@ class StockMovementService {
         periodId: periodId,
       );
 
+  @Deprecated('Use transferStock; split transfer movements are disabled.')
   Future<StockMovementModel?> createTransferOut({
     required String productId,
     required String fromWarehouseId,
@@ -455,28 +472,13 @@ class StockMovementService {
     required String userId,
     String? notes,
     String? periodId,
-  }) =>
-      createStockMovement(
-        StockMovementModel(
-          movementNumber: '',
-          movementType: StockMovementModel.typeTransferOut,
-          productId: productId,
-          warehouseId: fromWarehouseId,
-          branchId: branchId,
-          quantity: quantity,
-          unitCost: unitCost,
-          referenceType: 'transfer',
-          referenceId: referenceId,
-          referenceLineId: referenceLineId,
-          notes: notes ?? 'tr_local_93617c'.tr(),
-          createdBy: userId,
-          companyId: companyId,
-          periodId: periodId,
-          createdAt: DateTime.now(),
-        ),
-        periodId: periodId,
-      );
+  }) async {
+    throw StateError(
+      'تم إيقاف الصرف المنفرد للتحويلات. استخدم transferStock لتنفيذ التحويل كاملاً في معاملة واحدة.',
+    );
+  }
 
+  @Deprecated('Use transferStock; split transfer movements are disabled.')
   Future<StockMovementModel?> createTransferIn({
     required String productId,
     required String toWarehouseId,
@@ -489,27 +491,68 @@ class StockMovementService {
     required String userId,
     String? notes,
     String? periodId,
-  }) =>
-      createStockMovement(
-        StockMovementModel(
-          movementNumber: '',
-          movementType: StockMovementModel.typeTransferIn,
-          productId: productId,
-          warehouseId: toWarehouseId,
-          branchId: branchId,
-          quantity: quantity,
-          unitCost: unitCost,
-          referenceType: 'transfer',
-          referenceId: referenceId,
-          referenceLineId: referenceLineId,
-          notes: notes ?? 'tr_local_e738c2'.tr(),
-          createdBy: userId,
-          companyId: companyId,
-          periodId: periodId,
-          createdAt: DateTime.now(),
-        ),
-        periodId: periodId,
-      );
+  }) async {
+    throw StateError(
+      'تم إيقاف الاستلام المنفرد للتحويلات. استخدم transferStock لتنفيذ التحويل كاملاً في معاملة واحدة.',
+    );
+  }
+
+  /// The only supported write path for warehouse-to-warehouse transfers.
+  /// Server-side RPC creates the transfer header, both stock movements and
+  /// exact batch/cost allocations atomically with operation-level idempotency.
+  Future<Map<String, dynamic>> transferStock({
+    required String operationId,
+    required String productId,
+    required String fromWarehouseId,
+    required String toWarehouseId,
+    required double quantity,
+    required String companyId,
+    required String userId,
+    String? notes,
+    String? periodId,
+  }) async {
+    if (operationId.trim().isEmpty ||
+        productId.trim().isEmpty ||
+        fromWarehouseId.trim().isEmpty ||
+        toWarehouseId.trim().isEmpty ||
+        companyId.trim().isEmpty ||
+        userId.trim().isEmpty ||
+        fromWarehouseId == toWarehouseId ||
+        !quantity.isFinite ||
+        quantity <= 0) {
+      throw ArgumentError('بيانات تحويل المخزون غير صالحة');
+    }
+    final actorId = _supabase.auth.currentUser?.id;
+    if (actorId == null || actorId != userId) {
+      throw StateError('هوية المستخدم لا تطابق جلسة تسجيل الدخول');
+    }
+
+    final resolvedPeriod =
+        await _resolvePeriodId(companyId, DateTime.now(), periodId);
+    final response = await _supabase.rpc(
+      'sync_stock_transfer_v1',
+      params: {
+        'p_operation_id': operationId,
+        'p_payload': {
+          'company_id': companyId,
+          'product_id': productId,
+          'from_warehouse_id': fromWarehouseId,
+          'to_warehouse_id': toWarehouseId,
+          'quantity': quantity,
+          'period_id': resolvedPeriod,
+          'notes': notes,
+        },
+      },
+    );
+    if (response is! Map ||
+        response['success'] != true ||
+        response['transfer_id'] == null ||
+        response['from_movement_id'] == null ||
+        response['to_movement_id'] == null) {
+      throw StateError('لم تؤكد قاعدة البيانات اكتمال تحويل المخزون');
+    }
+    return Map<String, dynamic>.from(response);
+  }
 
   // ============================================================
   // ⚖️ الرصيد الافتتاحي — مُصلَح: يحدّث الكمية فعلياً (عبر التريغر)
