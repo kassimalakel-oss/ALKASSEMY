@@ -35,44 +35,43 @@ class PaymentTransactionService {
   // ============================================================
   Future<List<PaymentTransactionModel>> getPaymentTransactions(
     String companyId, {
-    String? cashBoxId, // 🆕
-    String? periodId, // 🆕
+    String? cashBoxId,
+    String? periodId,
     String? status,
   }) async {
+    final cacheType =
+        'payment_transactions|\${cashBoxId ?? ''}|\${periodId ?? ''}|\${status ?? ''}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
             party:party_id(*),
-            cash_box:cash_boxes(id, code, name_ar), // 🆕
-            period:fiscal_periods(id, period_name) // 🆕
+            cash_box:cash_boxes(id, code, name_ar),
+            period:fiscal_periods(id, period_name)
           ''').eq('company_id', companyId);
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
-      if (periodId != null) {
-        query = query.eq('period_id', periodId);
-      }
-
-      if (status != null) {
-        query = query.eq('status', status);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
+      if (periodId != null) query = query.eq('period_id', periodId);
+      if (status != null) query = query.eq('status', status);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching payment transactions: $e');
-      return [];
+      final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+      return cached.map((record) => PaymentTransactionModel.fromJson(record.payload)).toList();
     }
   }
 
-  // ============================================================
-  // 📋 جلب عمليات الدفع حسب الحالة (مع دعم الصندوق)
-  // ============================================================
   Future<List<PaymentTransactionModel>> getTransactionsByStatus(
     String companyId,
     String status, {
