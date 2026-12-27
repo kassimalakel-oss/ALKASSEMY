@@ -41,13 +41,16 @@ class OfflineCacheRecord {
         'is_deleted': isDeleted ? 1 : 0,
       };
 
-  static Future<OfflineCacheRecord> fromRow(Map<String, Object?> row) async {
+  static Future<OfflineCacheRecord> fromRow(
+    Map<String, Object?> row, {
+    OfflinePayloadCipher? cipher,
+  }) async {
     return OfflineCacheRecord(
       companyId: row['company_id']! as String,
       branchId: row['branch_id']! as String,
       entityType: row['entity_type']! as String,
       entityId: row['entity_id']! as String,
-      payload: await OfflinePayloadCipher.instance.decryptMap(
+      payload: await (cipher ?? OfflinePayloadCipher.instance).decryptMap(
         row['payload_json']! as String,
       ),
       fetchedAt: DateTime.parse(row['fetched_at']! as String).toUtc(),
@@ -57,7 +60,7 @@ class OfflineCacheRecord {
   }
 }
 
-/// Local reference-data cache, always isolated by company and branch.
+/// Local reference-data cache, isolated by user, company, and branch.
 class OfflineCacheRepository {
   OfflineCacheRepository({
     OfflineDatabase? database,
@@ -143,7 +146,10 @@ class OfflineCacheRepository {
       whereArgs: [userId, companyId, branchId, entityType],
       orderBy: 'entity_id ASC',
     );
-    return Future.wait(rows.map(OfflineCacheRecord.fromRow));
+    return Future.wait(rows.map((row) => OfflineCacheRecord.fromRow(
+          row,
+          cipher: _cipher,
+        )));
   }
 
   /// Atomically replaces one cached dataset scope after a successful server read.
