@@ -174,7 +174,7 @@ class OfflineCacheRepository {
       'SELECT MAX(fetched_at) AS latest_fetched_at FROM offline_cache WHERE $where',
       args,
     );
-    final value = rows.firstOrNull?['latest_fetched_at']?.toString();
+    final value = rows.isEmpty ? null : rows.first['latest_fetched_at']?.toString();
     return value == null ? null : DateTime.tryParse(value)?.toUtc();
   }
 
