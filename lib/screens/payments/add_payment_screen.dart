@@ -6,7 +6,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../providers/filter_provider.dart';
 import '../../services/auth_service.dart';
-import '../../services/payment_service.dart';
+import '../../services/voucher_service.dart';
 import '../../services/party_service.dart';
 import '../../services/accounting_service.dart';
 import '../../services/sales_service.dart';
@@ -68,7 +68,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   PartyModel? _selectedParty;
   bool _initialized = false;
 
-  final PaymentService _paymentService = PaymentService();
+  final VoucherService _voucherService = VoucherService();
   final PartyService _partyService = PartyService();
   final AccountingService _accountingService = AccountingService();
   final SalesService _salesService = SalesService();
@@ -232,45 +232,61 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         if (_selectedPartyId == null || _selectedInvoiceId == null) {
           throw Exception('tr_local_256bdf'.tr());
         }
-        result = await _paymentService.createPartyReceipt(
+        result = await _voucherService.createReceiptVoucher(
+          date: _selectedDate,
+          branchId: _selectedBranchId!,
           partyId: _selectedPartyId!,
-          invoiceId: _selectedInvoiceId!,
-          branchId: _selectedBranchId ?? '',
+          partyName: _selectedParty!.displayName,
           amount: amount,
           paymentMethod: _paymentMethod,
-          paymentDate: _selectedDate,
-          referenceNumber: _referenceController.text.isNotEmpty ? _referenceController.text : null,
-          bankName: _bankNameController.text.isNotEmpty ? _bankNameController.text : null,
-          notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+          referenceNumber: _referenceController.text.trim().isNotEmpty
+              ? _referenceController.text.trim()
+              : null,
+          bankName: _bankNameController.text.trim().isNotEmpty
+              ? _bankNameController.text.trim()
+              : null,
+          notes: _notesController.text.trim().isNotEmpty
+              ? _notesController.text.trim()
+              : null,
           companyId: companyId!,
           userId: authService.currentUser?.id ?? '',
-          currencyCode: settings.displayCurrencyCode,
+          currency: settings.displayCurrencyCode,
           exchangeRate: settings.displayExchangeRate,
           cashBoxId: _selectedCashBoxId,
           periodId: _selectedPeriodId,
           costCenterId: _selectedCostCenterId,
+          sourceDocumentType: 'sales_invoice',
+          sourceDocumentId: _selectedInvoiceId!,
         );
       } else {
         if (_selectedPartyId == null || _selectedPurchaseId == null) {
           throw Exception('tr_local_ad7b74'.tr());
         }
-        result = await _paymentService.createPartyPayment(
+        result = await _voucherService.createPaymentVoucher(
+          date: _selectedDate,
+          branchId: _selectedBranchId!,
           partyId: _selectedPartyId!,
-          purchaseId: _selectedPurchaseId!,
-          branchId: _selectedBranchId ?? '',
+          partyName: _selectedParty!.displayName,
           amount: amount,
           paymentMethod: _paymentMethod,
-          paymentDate: _selectedDate,
-          referenceNumber: _referenceController.text.isNotEmpty ? _referenceController.text : null,
-          bankName: _bankNameController.text.isNotEmpty ? _bankNameController.text : null,
-          notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+          referenceNumber: _referenceController.text.trim().isNotEmpty
+              ? _referenceController.text.trim()
+              : null,
+          bankName: _bankNameController.text.trim().isNotEmpty
+              ? _bankNameController.text.trim()
+              : null,
+          notes: _notesController.text.trim().isNotEmpty
+              ? _notesController.text.trim()
+              : null,
           companyId: companyId!,
           userId: authService.currentUser?.id ?? '',
-          currencyCode: settings.displayCurrencyCode,
+          currency: settings.displayCurrencyCode,
           exchangeRate: settings.displayExchangeRate,
           cashBoxId: _selectedCashBoxId,
           periodId: _selectedPeriodId,
           costCenterId: _selectedCostCenterId,
+          sourceDocumentType: 'purchase_invoice',
+          sourceDocumentId: _selectedPurchaseId!,
         );
       }
 
