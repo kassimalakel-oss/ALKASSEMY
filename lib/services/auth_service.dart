@@ -804,6 +804,7 @@ class AuthService extends ChangeNotifier {
     final message = error.toString().toLowerCase();
     return const [
       'socketexception',
+      'authretryablefetchexception',
       'failed host lookup',
       'network is unreachable',
       'connection refused',
@@ -1057,8 +1058,11 @@ class AuthService extends ChangeNotifier {
       }
 
       // 6. تحديث البيانات المحلية بعد إنشاء الشركة
+      _currentUser = _supabase.auth.currentUser;
+      _loadUserRoleFromJWT();
       await _loadUserData();
       await _loadUserPermissionsFromDB();
+      await _persistOfflineAuthCache(password: password);
 
       _isLoading = false;
       notifyListeners();
