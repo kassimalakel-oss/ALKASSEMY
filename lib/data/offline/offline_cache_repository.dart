@@ -73,7 +73,8 @@ class OfflineCacheRepository {
   final Future<String?> Function()? _userIdResolver;
   final OfflinePayloadCipher _cipher;
 
-  Future<String?> _resolveUserId() => OfflineUserScope.currentUserId();
+  Future<String?> _resolveUserId() =>
+      _userIdResolver?.call() ?? OfflineUserScope.currentUserId();
 
   Future<String> _requireUserId() async {
     final userId = await _resolveUserId();
