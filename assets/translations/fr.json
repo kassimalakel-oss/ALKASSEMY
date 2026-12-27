@@ -5640,6 +5640,7 @@
   "offline_op_receipt_voucher_create": "Bon de réception",
   "offline_op_payment_voucher_create": "Bon de paiement",
   "offline_op_invoice_payment_create": "Paiement de facture",
+  "offline_op_stock_transfer_apply": "Transfert de stock",
   "offline_sync_cache_last_updated": "Dernière actualisation réussie du cache"
 ,
   "offline_sync_session_active": "La session serveur est active. Les opérations en attente seront synchronisées lorsque la connexion sera disponible.",
