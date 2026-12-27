@@ -43,8 +43,9 @@ BEGIN
  SELECT pg_get_functiondef('public.get_balance_sheet(uuid,date,uuid,uuid,uuid,uuid,text[])'::regprocedure) INTO v;
  IF position('filtered_entries' in v)=0 OR position('je.company_id=p_company_id' in v)=0
   OR position('p_excluded_entry_types' in v)=0 OR position('reporting_base_amount_v1' in v)=0
-  OR position('user_profiles' in v)=0 OR position('ca.type IN(''liability'',''equity'')' in v)=0
-  OR position('EXISTS' in v)=0 OR position('min(fp.start_date)' in lower(v))=0
+  OR position('user_profiles' in v)=0 OR position('ca.type IN(''asset'',''liability'',''equity'')' in v)=0
+  OR position('EXISTS' in v)=0 OR position('v_period_start' in v)=0
+  OR position('je.date>=v_period_start' in v)=0
   OR position('je.period_id=p_period_id' in v)>0 THEN
   RAISE EXCEPTION 'REPORTING_CONTRACT_FAILED: balance sheet filter/security contract incomplete';
  END IF;
