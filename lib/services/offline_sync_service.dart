@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../data/offline/offline_document_repository.dart';
 import '../data/offline/sync_outbox_repository.dart';
+import '../data/offline/stock_transfer_intent_repository.dart';
 
 /// Classifies server errors without turning transient serialization/lock
 /// states into permanent conflicts. SQLSTATE 40001 is retryable unless the
@@ -78,9 +79,11 @@ class OfflineSyncService with WidgetsBindingObserver {
     this.currentUserId,
     this.companyIdResolver,
     this.rpc,
+    StockTransferIntentRepository? stockTransfers,
   })  : _supabase = supabase,
         _outbox = outbox ?? SyncOutboxRepository(),
-        _documents = documents ?? OfflineDocumentRepository();
+        _documents = documents ?? OfflineDocumentRepository(),
+        _stockTransfers = stockTransfers ?? StockTransferIntentRepository();
 
   /// Runs the production sync worker against isolated repositories and a fake
   /// RPC transport. Tests call syncPendingNow directly without auth listeners.
@@ -90,6 +93,7 @@ class OfflineSyncService with WidgetsBindingObserver {
     required String? Function() currentUserId,
     required Future<String?> Function(String userId) companyIdResolver,
     required OfflineSyncRpc rpc,
+    StockTransferIntentRepository? stockTransfers,
   }) =>
       OfflineSyncService._(
         outbox: outbox,
@@ -97,6 +101,7 @@ class OfflineSyncService with WidgetsBindingObserver {
         currentUserId: currentUserId,
         companyIdResolver: companyIdResolver,
         rpc: rpc,
+        stockTransfers: stockTransfers,
       );
 
   static final OfflineSyncService instance =
@@ -105,6 +110,7 @@ class OfflineSyncService with WidgetsBindingObserver {
   final SupabaseClient? _supabase;
   final SyncOutboxRepository _outbox;
   final OfflineDocumentRepository _documents;
+  final StockTransferIntentRepository _stockTransfers;
   final String? Function()? currentUserId;
   final Future<String?> Function(String userId)? companyIdResolver;
   final OfflineSyncRpc? rpc;
@@ -242,9 +248,10 @@ class OfflineSyncService with WidgetsBindingObserver {
           'receipt_voucher.create': ('receipt_voucher', 'sync_receipt_voucher_create_v1'),
           'payment_voucher.create': ('payment_voucher', 'sync_payment_voucher_create_v1'),
           'invoice_payment.create': ('invoice_payment', 'sync_invoice_payment_create_v1'),
-          // Inventory adjustment writes are enabled only through the server's
-          // idempotent atomic RPC. No transfer operation is registered here.
+          // Inventory adjustments and transfers are sent only through their
+          // idempotent atomic server RPCs. Local queueing never mutates stock.
           'stock_adjustment.apply': ('stock_adjustment', 'sync_stock_adjustment_v1'),
+          'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
         };
         final operationContract = supportedOperations[operation.operationType];
         if (operationContract == null) {
@@ -338,23 +345,33 @@ class OfflineSyncService with WidgetsBindingObserver {
                       : result['invoice_number'];
           final isStockAdjustment =
               operation.operationType == 'stock_adjustment.apply';
+          final isStockTransfer =
+              operation.operationType == 'stock_transfer.apply';
           final stockAdjustmentAccepted = isStockAdjustment &&
               (result['no_change'] == true ||
                   (result['movement_id'] != null &&
                       result['movement_id'].toString().isNotEmpty));
+          final stockTransferAccepted = isStockTransfer &&
+              result['transfer_id'] != null &&
+              result['from_movement_id'] != null &&
+              result['to_movement_id'] != null;
           if (result['success'] != true ||
               (isStockAdjustment
                   ? !stockAdjustmentAccepted
-                  : serverId == null || serverNumber == null)) {
+                  : isStockTransfer
+                      ? !stockTransferAccepted
+                      : serverId == null || serverNumber == null)) {
             throw StateError(
               result['message']?.toString() ??
                   (isStockAdjustment
                       ? 'لم يؤكد الخادم اعتماد تسوية المخزون'
-                      : isReturn
-                          ? 'لم يؤكد الخادم اعتماد المرتجع'
-                          : isPurchase
-                              ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
-                              : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+                      : isStockTransfer
+                          ? 'لم يؤكد الخادم اعتماد تحويل المخزون'
+                          : isReturn
+                              ? 'لم يؤكد الخادم اعتماد المرتجع'
+                              : isPurchase
+                                  ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
+                                  : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
             );
           }
 
@@ -362,6 +379,13 @@ class OfflineSyncService with WidgetsBindingObserver {
             operation.operationId,
             serverResult: result,
           );
+          if (isStockTransfer) {
+            await _stockTransfers.complete(
+              operationId: operation.operationId,
+              companyId: operation.companyId,
+              userId: operation.userId,
+            );
+          }
         } on OfflineSyncDocumentBindingException catch (error) {
           await _outbox.markConflict(
             operation.operationId,
