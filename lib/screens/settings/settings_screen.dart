@@ -19,6 +19,7 @@ import 'audit_logs_screen.dart';
 import 'payment_transactions_screen.dart';
 import 'opening_balances/opening_balances_screen.dart';
 import 'appearance_screen.dart';
+import 'offline_sync_status_screen.dart';
 import '../zakat/zakat_settings_screen.dart';
 
 class SettingsPermissions {
@@ -419,6 +420,25 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                     const SizedBox(height: 12),
                   ],
+
+                  // حالة المزامنة المحلية لكل مستخدم.
+                  _buildSection(
+                    title: 'offline_sync_status_title'.tr(),
+                    icon: Icons.sync,
+                    color: Colors.teal,
+                    items: [
+                      _buildMenuItem(
+                        title: 'offline_sync_status_title'.tr(),
+                        subtitle: 'offline_sync_status_subtitle'.tr(),
+                        icon: Icons.cloud_sync_outlined,
+                        onTap: () => _navigateTo(
+                          context,
+                          const OfflineSyncStatusScreen(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
                   // سجل التدقيق والمدفوعات.
                   if (_hasViewAuditLogs || _hasViewPayments) ...[
