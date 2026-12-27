@@ -51,8 +51,10 @@ void main() {
     expect(syncWorker, contains('stockTransferAccepted'));
     expect(repository, contains('clearCompletedForScope'));
     expect(repository, contains('getPending'));
+    expect(repository, contains('retryInsufficientStockConflict'));
     expect(screen, contains('clearCompletedForScope'));
     expect(screen, contains('getPending'));
+    expect(screen, contains('retryInsufficientStockConflict'));
     expect(screen, contains('_quantityController'));
   });
 }
