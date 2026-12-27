@@ -26,5 +26,3 @@ pro_translation_cache.json
 .vscode/
 .DS_Store
 *.bak
-.env
-.env
