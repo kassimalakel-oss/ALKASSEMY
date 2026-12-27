@@ -674,28 +674,76 @@ class FinancialReportService {
   }
 
   Future<Map<String, double>> _getPostedBaseMovement({
-    required String companyId, required String accountId,
-    DateTime? startDate, required DateTime endDate,
+    required String companyId,
+    required String accountId,
+    DateTime? startDate,
+    required DateTime endDate,
   }) async {
-    var query = _supabase.from('journal_details').select('debit, credit, base_currency_debit, base_currency_credit, exchange_rate, journal_entries!inner(date, company_id, is_posted, is_deleted, exchange_rate)')
-      .eq('account_id', accountId)
-      .eq('journal_entries.company_id', companyId)
-      .eq('journal_entries.is_posted', true)
-      .lte('journal_entries.date', endDate.toIso8601String().split('T').first);
+    if (_baseCurrencyCode == null) {
+      await _loadCompanyBaseCurrency(companyId);
+    }
+    final baseCurrency = _baseCurrencyCode ?? 'YER';
+    var query = _supabase
+        .from('journal_details')
+        .select('debit, credit, base_currency_debit, base_currency_credit, '
+            'currency_code, exchange_rate, '
+            'journal_entries!inner(date, company_id, is_posted, is_deleted, '
+            'exchange_rate, currency_code, currency)')
+        .eq('account_id', accountId)
+        .eq('journal_entries.company_id', companyId)
+        .eq('journal_entries.is_posted', true)
+        .lte('journal_entries.date', endDate.toIso8601String().split('T').first);
     if (startDate != null) {
-      query = query.gte('journal_entries.date', startDate.toIso8601String().split('T').first);
+      query = query.gte(
+          'journal_entries.date', startDate.toIso8601String().split('T').first);
     }
     final rows = await query;
-    double debit = 0, credit = 0;
+    double debit = 0;
+    double credit = 0;
+
+    double toBase({
+      required dynamic snapshot,
+      required dynamic amount,
+      required String? currencyCode,
+      required dynamic exchangeRate,
+    }) {
+      if (snapshot != null) return (snapshot as num).toDouble();
+      final original = (amount as num?)?.toDouble() ?? 0;
+      if (original == 0 ||
+          (currencyCode ?? baseCurrency).toUpperCase() ==
+              baseCurrency.toUpperCase()) {
+        return original;
+      }
+      final rate = (exchangeRate as num?)?.toDouble();
+      if (rate == null || rate <= 0) {
+        throw StateError(
+            'REPORT_CURRENCY_SNAPSHOT_MISSING: missing base snapshot and valid exchange rate');
+      }
+      return original / rate;
+    }
+
     for (final raw in rows) {
       final row = Map<String, dynamic>.from(raw);
-      if (row['journal_entries']?['is_deleted'] == true) continue;
-      final rate = (row['exchange_rate'] as num?)?.toDouble() ??
-          (row['journal_entries']?['exchange_rate'] as num?)?.toDouble() ?? 1;
-      debit += (row['base_currency_debit'] as num?)?.toDouble() ??
-          ((row['debit'] as num?)?.toDouble() ?? 0) * rate;
-      credit += (row['base_currency_credit'] as num?)?.toDouble() ??
-          ((row['credit'] as num?)?.toDouble() ?? 0) * rate;
+      final header = Map<String, dynamic>.from(
+          row['journal_entries'] as Map? ?? const {});
+      if (header['is_deleted'] == true) continue;
+      final currency = (row['currency_code'] ??
+              header['currency_code'] ??
+              header['currency'])
+          ?.toString();
+      final rate = row['exchange_rate'] ?? header['exchange_rate'];
+      debit += toBase(
+        snapshot: row['base_currency_debit'],
+        amount: row['debit'],
+        currencyCode: currency,
+        exchangeRate: rate,
+      );
+      credit += toBase(
+        snapshot: row['base_currency_credit'],
+        amount: row['credit'],
+        currencyCode: currency,
+        exchangeRate: rate,
+      );
     }
     return {'debit': debit, 'credit': credit};
   }
@@ -717,117 +765,87 @@ class FinancialReportService {
     required DateTime startDate,
     required DateTime endDate,
     String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+    List<String>? excludedEntryTypes,
   }) async {
-    if (endDate.isBefore(startDate)) throw ArgumentError('Invalid report date range');
+    if (endDate.isBefore(startDate)) {
+      throw ArgumentError('Invalid report date range');
+    }
     await _loadCompanyBaseCurrency(companyId);
-    final currency = _baseCurrencyCode ?? 'YER';
-    final symbol = _baseCurrencySymbol ?? '﷼';
-    final accounts = await _accountingService.getAccounts(companyId);
-    final cashAccounts = accounts.where((a) =>
-        a.type == 'asset' && a.code.startsWith('11') && a.code.length >= 4).toList();
-    if (cashAccounts.isEmpty) {
-      throw StateError('No cash or bank accounts (11xx) are configured');
-    }
-    final cashIds = cashAccounts.map((a) => a.id!).toSet();
-    double opening = 0, closing = 0;
-    for (final account in cashAccounts) {
-      opening += await _getPostedBaseBalance(companyId: companyId, account: account, asOfDate: startDate.subtract(const Duration(days: 1)));
-      closing += await _getPostedBaseBalance(companyId: companyId, account: account, asOfDate: endDate);
-    }
-
-    var query = _supabase.from('journal_details').select('''
-      entry_id, account_id, debit, credit, base_currency_debit,
-      base_currency_credit, exchange_rate,
-      journal_entries!inner(id, date, description, company_id, is_posted, is_deleted, period_id, exchange_rate)
-    ''')
-      .eq('journal_entries.company_id', companyId)
-      .eq('journal_entries.is_posted', true)
-      .gte('journal_entries.date', startDate.toIso8601String().split('T').first)
-      .lte('journal_entries.date', endDate.toIso8601String().split('T').first);
-    if (periodId != null && periodId.isNotEmpty) {
-      query = query.eq('journal_entries.period_id', periodId);
-    }
-    final rows = await query;
-    final accountById = {for (final account in accounts) account.id!: account};
-    final entries = <String, List<Map<String, dynamic>>>{};
-    for (final raw in rows) {
-      final row = Map<String, dynamic>.from(raw);
-      if (row['journal_entries']?['is_deleted'] == true) continue;
-      final id = row['entry_id']?.toString();
-      if (id != null) entries.putIfAbsent(id, () => []).add(row);
-    }
-
-    double debit(Map<String, dynamic> row) {
-      final value = row['base_currency_debit'];
-      if (value != null) return (value as num).toDouble();
-      return ((row['debit'] ?? 0) as num).toDouble() *
-          ((row['exchange_rate'] ?? row['journal_entries']?['exchange_rate'] ?? 1) as num).toDouble();
-    }
-    double credit(Map<String, dynamic> row) {
-      final value = row['base_currency_credit'];
-      if (value != null) return (value as num).toDouble();
-      return ((row['credit'] ?? 0) as num).toDouble() *
-          ((row['exchange_rate'] ?? row['journal_entries']?['exchange_rate'] ?? 1) as num).toDouble();
-    }
-    String category(Map<String, dynamic> row) {
-      final account = accountById[row['account_id']?.toString()];
-      if (account == null) return 'operating';
-      if (account.type == 'asset' && account.code.startsWith('15')) return 'investing';
-      if (account.type == 'equity' ||
-          (account.type == 'liability' && account.code.startsWith('25'))) {
-        return 'financing';
-      }
-      return 'operating';
-    }
-
-    final totals = <String, double>{'operating': 0, 'investing': 0, 'financing': 0};
-    final grouped = <String, Map<String, double>>{
-      'operating': {}, 'investing': {}, 'financing': {}
+    final params = <String, dynamic>{
+      'p_company_id': companyId,
+      'p_start_date': startDate.toIso8601String().split('T').first,
+      'p_end_date': endDate.toIso8601String().split('T').first,
     };
-    for (final lines in entries.values) {
-      final cashLines = lines.where((r) => cashIds.contains(r['account_id']?.toString())).toList();
-      if (cashLines.isEmpty) continue;
-      final cashChange = cashLines.fold<double>(0, (s, r) => s + debit(r) - credit(r));
-      if (cashChange.abs() < 0.005) continue;
-      final counterpart = lines.where((r) => !cashIds.contains(r['account_id']?.toString())).toList();
-      final weightTotal = counterpart.fold<double>(0, (s, r) => s + debit(r).abs() + credit(r).abs());
-      if (counterpart.isEmpty || weightTotal <= 0) continue;
-      for (final line in counterpart) {
-        final weight = (debit(line).abs() + credit(line).abs()) / weightTotal;
-        final kind = category(line);
-        final amount = cashChange * weight;
-        totals[kind] = totals[kind]! + amount;
-        final account = accountById[line['account_id']?.toString()];
-        final label = account == null ? 'Journal entry' : account.code + ' - ' + account.nameAr;
-        grouped[kind]![label] = (grouped[kind]![label] ?? 0) + amount;
-      }
+    if (periodId != null && periodId.isNotEmpty) {
+      params['p_period_id'] = periodId;
     }
-    List<CashFlowItem> items(String kind) {
-      final result = grouped[kind]!.entries
-          .where((e) => e.value.abs() >= 0.005)
-          .map((e) => CashFlowItem(
-                description: e.key, amount: e.value, category: kind,
-                currency: currency, currencySymbol: symbol))
-          .toList();
-      result.sort((x, y) => x.description.compareTo(y.description));
+    if (cashBoxId != null && cashBoxId.isNotEmpty) {
+      params['p_cash_box_id'] = cashBoxId;
+    }
+    if (branchId != null && branchId.isNotEmpty) {
+      params['p_branch_id'] = branchId;
+    }
+    if (costCenterId != null && costCenterId.isNotEmpty) {
+      params['p_cost_center_id'] = costCenterId;
+    }
+    if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
+      params['p_excluded_entry_types'] = excludedEntryTypes;
+    }
+
+    final raw = await _supabase.rpc('get_cash_flow', params: params);
+    if (raw == null || raw is! Map) {
+      throw StateError('Cash-flow report returned an invalid response');
+    }
+    final response = Map<String, dynamic>.from(raw);
+    double number(String key) => (response[key] as num?)?.toDouble() ?? 0;
+    final currency =
+        response['base_currency_code']?.toString() ?? _baseCurrencyCode ?? 'YER';
+    final symbol = _getCurrencySymbol(currency);
+    final details = response['details'] as List? ?? [];
+
+    List<CashFlowItem> items(String category) {
+      final result = <CashFlowItem>[];
+      for (final rawItem in details) {
+        final item = Map<String, dynamic>.from(rawItem as Map);
+        if (item['category']?.toString() != category) continue;
+        final code = item['account_code']?.toString() ?? '';
+        final name = item['account_name_ar']?.toString().trim().isNotEmpty == true
+            ? item['account_name_ar'].toString()
+            : item['account_name']?.toString() ?? '';
+        result.add(CashFlowItem(
+          description: code.isEmpty ? name : '$code - $name',
+          amount: (item['amount'] as num?)?.toDouble() ?? 0,
+          category: category,
+          currency: currency,
+          currencySymbol: symbol,
+        ));
+      }
+      result.sort((a, b) => a.description.compareTo(b.description));
       return result;
     }
-    final netOperating = totals['operating']!;
-    final netInvesting = totals['investing']!;
-    final netFinancing = totals['financing']!;
-    final classifiedNetChange = netOperating + netInvesting + netFinancing;
-    final actualNetChange = closing - opening;
-    if ((actualNetChange - classifiedNetChange).abs() > 0.01) {
-      throw StateError('Cash-flow activities do not reconcile to the cash balance change');
+
+    final operating = number('operating_cash_flow');
+    final investing = number('investing_cash_flow');
+    final financing = number('financing_cash_flow');
+    final net = number('net_cash_flow');
+    final opening = number('opening_cash_balance');
+    final closing = number('closing_cash_balance');
+    if ((closing - opening - net).abs() > 0.01 ||
+        (net - operating - investing - financing).abs() > 0.01) {
+      throw StateError('Cash-flow report failed reconciliation checks');
     }
+
     return CashFlowStatement(
       operatingActivities: items('operating'),
       investingActivities: items('investing'),
       financingActivities: items('financing'),
-      netOperatingCashFlow: netOperating,
-      netInvestingCashFlow: netInvesting,
-      netFinancingCashFlow: netFinancing,
-      netCashFlow: actualNetChange,
+      netOperatingCashFlow: operating,
+      netInvestingCashFlow: investing,
+      netFinancingCashFlow: financing,
+      netCashFlow: net,
       beginningCashBalance: opening,
       endingCashBalance: closing,
       startDate: startDate,
