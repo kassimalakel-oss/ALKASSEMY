@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('stock transfer retry identity is durable but not queued offline', () {
+  test('stock transfer is durably queued and dispatched through the atomic sync worker', () {
     final database = File('lib/data/offline/offline_database.dart').readAsStringSync();
     final repository = File('lib/data/offline/stock_transfer_intent_repository.dart').readAsStringSync();
     final coordinator = File('lib/data/offline/stock_transfer_submission_coordinator.dart').readAsStringSync();
     final screen = File('lib/screens/stock_movements/add_stock_movement_screen.dart').readAsStringSync();
     final service = File('lib/services/stock_movement_service.dart').readAsStringSync();
+    final syncWorker = File('lib/services/offline_sync_service.dart').readAsStringSync();
+    final outbox = File('lib/data/offline/sync_outbox_repository.dart').readAsStringSync();
 
     expect(database, contains('static const int schemaVersion = 6;'));
     expect(database, contains('CREATE TABLE IF NOT EXISTS stock_transfer_intents'));
@@ -22,6 +24,10 @@ void main() {
     expect(repository, contains('A previous stock transfer has an uncertain result'));
     expect(repository, contains('payload_json'));
     expect(repository, contains('StockTransferIntent'));
+    expect(repository, contains("'stock_transfer.apply'"));
+    expect(repository, contains("'document_type': 'stock_transfer'"));
+    expect(repository, contains('_outbox.enqueue'));
+    expect(outbox, contains('OfflinePayloadCipher? cipher'));
     expect(repository, contains('newOfflineOperationId()'));
     expect(repository, contains('stock_transfer_intents'));
     expect(repository, contains('Future<void> complete'));
@@ -39,5 +45,8 @@ void main() {
 
     expect(service, contains('Future<String?> resolveTransferPeriodId'));
     expect(service, contains("'sync_stock_transfer_v1'"));
+    expect(syncWorker, contains("'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1')"));
+    expect(syncWorker, contains('stockTransferAccepted'));
+    expect(syncWorker, contains('_stockTransfers.complete'));
   });
 }
