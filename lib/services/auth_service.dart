@@ -222,7 +222,21 @@ class AuthService extends ChangeNotifier {
       }
       _userPermissions = permissions.toList()..sort();
     } catch (e) {
-      _userPermissions = [];
+      if (_isNetworkUnavailable(e)) {
+        // Keep the last server-authorized permission snapshot during a
+        // transient network outage; never manufacture permissions locally.
+        final cached = await OfflineAuthCache.instance.read();
+        if (cached != null && cached['user_id'] == _currentUser?.id) {
+          _userRole = cached['role']?.toString() ?? 'user';
+          _userPermissions = (cached['permissions'] as List? ?? const [])
+              .map((value) => value.toString())
+              .toList();
+        } else {
+          _userPermissions = [];
+        }
+      } else {
+        _userPermissions = [];
+      }
       debugPrint('Failed to load database-authorized permissions: $e');
     } finally {
       _isLoadingPermissions = false;
