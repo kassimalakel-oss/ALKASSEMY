@@ -168,6 +168,9 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
         final transferNotes = _notesController.text.trim();
         final periodId =
             await _stockMovementService.resolveTransferPeriodId(companyId);
+        // The identity intentionally excludes the resolved period. If the app
+        // restarts after an uncertain response and a period boundary passes,
+        // the repository must restore the original period and exact payload.
         final fingerprint = jsonEncode([
           companyId,
           _selectedProductId!,
@@ -175,29 +178,38 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           _selectedToWarehouseId!,
           _quantity,
           transferNotes,
-          periodId,
         ]);
-        // Persist before sending. If the server commits but the response is
-        // lost (or the app is killed), the same form reuses the same operation
-        // ID and the RPC returns its cached result instead of duplicating stock.
-        final operationId = await _transferIntentRepository.getOrCreate(
+        final requestedPayload = <String, dynamic>{
+          'company_id': companyId,
+          'product_id': _selectedProductId!,
+          'from_warehouse_id': _selectedFromWarehouseId!,
+          'to_warehouse_id': _selectedToWarehouseId!,
+          'quantity': _quantity,
+          'period_id': periodId,
+          'notes': transferNotes.isEmpty ? null : transferNotes,
+        };
+        // Persist the exact payload before sending. A retry after process death
+        // reuses both the original operation ID and the original fiscal period.
+        final intent = await _transferIntentRepository.getOrCreate(
           companyId: companyId,
           userId: userId,
           fingerprint: fingerprint,
+          payload: requestedPayload,
         );
+        final payload = intent.payload;
         await _stockMovementService.transferStock(
-          operationId: operationId,
-          productId: _selectedProductId!,
-          fromWarehouseId: _selectedFromWarehouseId!,
-          toWarehouseId: _selectedToWarehouseId!,
-          quantity: _quantity,
-          companyId: companyId,
+          operationId: intent.operationId,
+          productId: payload['product_id'] as String,
+          fromWarehouseId: payload['from_warehouse_id'] as String,
+          toWarehouseId: payload['to_warehouse_id'] as String,
+          quantity: (payload['quantity'] as num).toDouble(),
+          companyId: payload['company_id'] as String,
           userId: userId,
-          notes: transferNotes.isEmpty ? null : transferNotes,
-          periodId: periodId,
+          notes: payload['notes'] as String?,
+          periodId: payload['period_id'] as String?,
         );
         await _transferIntentRepository.complete(
-          operationId: operationId,
+          operationId: intent.operationId,
           companyId: companyId,
           userId: userId,
         );
