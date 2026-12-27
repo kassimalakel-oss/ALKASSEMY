@@ -5641,4 +5641,7 @@
   "offline_op_payment_voucher_create": "Payment voucher",
   "offline_op_invoice_payment_create": "Invoice payment",
   "offline_sync_cache_last_updated": "Last successful cache refresh"
+,
+  "offline_sync_session_active": "Server session active. Queued operations can sync when connectivity is available.",
+  "offline_sync_cache_datasets": "Cached dataset freshness"
 }
