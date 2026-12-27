@@ -1,5 +1,6 @@
 // lib/screens/accounts/edit_account_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -215,7 +216,7 @@ class _EditAccountScreenState extends State<EditAccountScreen>
           ),
         ],
       ),
-      body: Stack(
+      body: ResponsivePageContent(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -547,7 +548,7 @@ class _EditAccountScreenState extends State<EditAccountScreen>
                   Center(child: CircularProgressIndicator(color: primaryColor)),
             ),
         ],
-      ),
+      )),
     );
   }
 }

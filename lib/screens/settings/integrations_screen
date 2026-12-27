@@ -1,222 +1,461 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-import '../../services/integration_service.dart';
-import '../../services/auth_service.dart';
-import '../../models/integration_model.dart';
-import '../../utils/app_colors.dart';
-import '../../widgets/integrations/integration_card.dart';
+import 'package:flutter/services.dart';
+import '../../models/integration_platform_models.dart';
+import '../../services/integration_platform_service.dart';
 
 class IntegrationsScreen extends StatefulWidget {
   const IntegrationsScreen({super.key});
-
   @override
   State<IntegrationsScreen> createState() => _IntegrationsScreenState();
 }
-
 class _IntegrationsScreenState extends State<IntegrationsScreen> {
-  final IntegrationService _integrationService = IntegrationService.instance;
-  final AuthService _authService = AuthService.instance;
-
-  List<Integration> _integrations = [];
-  List<Integration> _filteredIntegrations = [];
-  bool _isLoading = true;
-  String _selectedType = 'all';
+  final _service = IntegrationPlatformService.instance;
+  final _secret = TextEditingController();
+  List<IntegrationProviderCatalog> _catalog = [];
+  List<CompanyIntegration> _items = [];
+  List<CompanyWebhookEndpoint> _webhooks = [];
+  List<Map<String, dynamic>> _financialInbox = [];
+  bool _loading = true;
+  String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _loadIntegrations();
-  }
+  void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _secret.dispose(); super.dispose(); }
 
-  Future<void> _loadIntegrations() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    _integrations = _integrationService.getAllIntegrations();
-    _applyFilter();
-
-    setState(() {
-      _isLoading = false;
-    });
-  }
-
-  void _applyFilter() {
-    if (_selectedType == 'all') {
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final catalog = await _service.getCatalog();
+      final items = await _service.getCompanyIntegrations();
+      final webhooks = await _service.getCompanyWebhookEndpoints();
+      List<Map<String, dynamic>> financialInbox = [];
+      try { financialInbox = await _service.getFinancialInbox(); } catch (_) {}
+      Future<void>.microtask(_service.ensureDispatcherSchedule);
+      if (!mounted) return;
       setState(() {
-        _filteredIntegrations = _integrations;
+        _catalog = catalog; _items = items; _webhooks = webhooks;
+        _financialInbox = financialInbox; _loading = false;
       });
-    } else {
+    } catch (e) {
+      if (!mounted) return;
+      final raw = e.toString();
       setState(() {
-        _filteredIntegrations =
-            _integrations.where((i) => i.type == _selectedType).toList();
+        _error = raw.contains('permission_denied') || raw.contains('42501')
+          ? 'integrations_permission_denied'.tr()
+          : 'integrations_load_failed'.tr();
+        _loading = false;
       });
     }
   }
 
-  void _showIntegrationDialog(Integration integration) {
-    // ✅ استخدم متغير قابل للتغيير داخل StatefulBuilder
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          // ✅ إنشاء نسخة محلية من isEnabled داخل الـ StatefulBuilder
-          bool localIsEnabled = integration.isEnabled;
-          Map<String, dynamic> localSettings = Map.from(integration.settings);
+  Future<void> _add(IntegrationProviderCatalog provider) async {
+    final providerLabel = context.locale.languageCode == 'ar' ? provider.displayNameAr : provider.displayName;
+    final name = TextEditingController(text: providerLabel);
+    var env = 'sandbox';
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        title: Text('integrations_add_provider'.tr() + ' ' + providerLabel),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: InputDecoration(labelText: 'integrations_connection_name'.tr())),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(value: env, decoration: InputDecoration(labelText: 'integrations_environment'.tr()),
+            items: [DropdownMenuItem(value: 'sandbox', child: Text('integrations_sandbox'.tr())), DropdownMenuItem(value: 'production', child: Text('integrations_production'.tr()))],
+            onChanged: (v) => setDialog(() => env = v ?? 'sandbox')),
+          const SizedBox(height: 10),
+          Text('integrations_foundation_notice'.tr(), style: const TextStyle(fontSize: 12)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('integrations_cancel'.tr())),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('integrations_create'.tr())),
+        ],
+      )));
+    if (accepted == true) {
+      try {
+        await _service.saveIntegration(providerKey: provider.providerKey,
+          displayName: name.text.trim().isEmpty ? providerLabel : name.text.trim(), environment: env);
+        if (mounted) _toast('integrations_created'.tr());
+        await _load();
+      } catch (_) { if (mounted) _toast('integrations_create_failed'.tr()); }
+    }
+    name.dispose();
+  }
 
-          return AlertDialog(
-            title: Text('إعدادات ${integration.nameAr}'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SwitchListTile(
-                    title: const Text('تفعيل التكامل'),
-                    value: localIsEnabled,
-                    onChanged: (value) {
-                      setModalState(() {
-                        localIsEnabled = value;
-                      });
-                    },
-                    activeColor: AppColors.primary,
-                  ),
-                  if (localIsEnabled) ...[
-                    Divider(),
-                    SizedBox(height: 8.h),
-                    if (integration.provider == 'google_drive') ...[
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'مجلد النسخ الاحتياطي',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) => localSettings['folder'] = value,
-                      ),
-                      SizedBox(height: 12.h),
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'API Key',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) => localSettings['apiKey'] = value,
-                      ),
-                    ],
-                    if (integration.provider == 'zatca') ...[
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'الرقم الضريبي',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) =>
-                            localSettings['taxNumber'] = value,
-                      ),
-                      SizedBox(height: 12.h),
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'شهادة التوقيع الإلكتروني',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) =>
-                            localSettings['certificate'] = value,
-                      ),
-                    ],
-                  ],
-                ],
-              ),
-            ),
+  Future<void> _saveSecret(CompanyIntegration item) async {
+    _secret.clear();
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('integrations_credentials_title'.tr()),
+      content: TextField(controller: _secret, obscureText: true, maxLines: 1,
+        decoration: InputDecoration(labelText: 'integrations_credentials_label'.tr(),
+          helperText: 'integrations_credentials_hint'.tr())),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('integrations_cancel'.tr())),
+        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('integrations_save_secure'.tr())),
+      ],
+    ));
+    if (ok == true && _secret.text.isNotEmpty) {
+      try {
+        await _service.saveSecret(integrationId: item.id, secretKey: 'api_credential', secretValue: _secret.text);
+        if (mounted) _toast('integrations_saved'.tr());
+        await _load();
+      } catch (_) { if (mounted) _toast('integrations_save_failed'.tr()); }
+    }
+    _secret.clear();
+  }
+
+
+  Future<void> _createWebhook(CompanyIntegration item) async {
+    final name = TextEditingController(text: item.displayName + ' Webhook');
+    final url = TextEditingController();
+    final secret = TextEditingController();
+    final events = TextEditingController(text: '*');
+    var direction = 'inbound';
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        title: Text('integrations_webhook_title'.tr()),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: InputDecoration(labelText: 'integrations_webhook_name'.tr())),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: direction,
+            decoration: InputDecoration(labelText: 'integrations_webhook_direction'.tr()),
+            items: [
+              DropdownMenuItem(value: 'inbound', child: Text('integrations_webhook_inbound'.tr())),
+              DropdownMenuItem(value: 'outbound', child: Text('integrations_webhook_outbound'.tr())),
+            ],
+            onChanged: (v) => setDialog(() => direction = v ?? 'inbound'),
+          ),
+          if (direction == 'outbound') ...[
+            const SizedBox(height: 10),
+            TextField(controller: url, keyboardType: TextInputType.url,
+              decoration: InputDecoration(labelText: 'integrations_webhook_url'.tr())),
+          ],
+          const SizedBox(height: 10),
+          TextField(controller: secret, obscureText: true, maxLines: 1,
+            decoration: InputDecoration(labelText: 'integrations_webhook_secret'.tr(),
+              helperText: 'integrations_webhook_secret_hint'.tr())),
+          const SizedBox(height: 10),
+          TextField(controller: events, decoration: InputDecoration(labelText: 'integrations_webhook_events'.tr())),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('integrations_cancel'.tr())),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('integrations_webhook_create'.tr())),
+        ],
+      )));
+    if (accepted == true) {
+      try {
+        if (secret.text.length < 32) throw StateError('webhook_secret_too_short');
+        Uri? target;
+        if (direction == 'outbound') {
+          target = Uri.tryParse(url.text.trim());
+          if (target == null || target.scheme != 'https' || target.host.isEmpty ||
+              target.userInfo.isNotEmpty || target.authority.contains(':') || (target.port != 443)) {
+            throw StateError('webhook_invalid_https_url');
+          }
+        }
+        final subscribedEvents = events.text.split(',').map((e) => e.trim())
+          .where((e) => e.isNotEmpty).toList();
+        final endpointId = await _service.createWebhookEndpoint(
+          name: name.text.trim().isEmpty ? item.displayName : name.text.trim(),
+          direction: direction,
+          endpointUrl: target?.toString(),
+          integrationId: item.id,
+          subscribedEvents: subscribedEvents,
+        );
+        await _service.saveWebhookSecret(endpointId: endpointId, secretValue: secret.text);
+        if (target != null) await _service.approveWebhookHost(target.host);
+        await _service.setWebhookEndpointEnabled(endpointId: endpointId, enabled: true);
+        if (!mounted) return;
+        if (direction == 'inbound') {
+          final endpointUrl = _service.inboundWebhookUrl(endpointId);
+          await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+            title: Text('integrations_webhook_ready'.tr()),
+            content: SelectableText(endpointUrl),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (localIsEnabled) {
-                    await _integrationService.enableIntegration(
-                        integration.id!, localSettings);
-                  } else {
-                    await _integrationService
-                        .disableIntegration(integration.id!);
+              TextButton(onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: endpointUrl));
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) _toast('integrations_webhook_copied'.tr());
+              }, child: Text('integrations_copy_url'.tr())),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text('integrations_cancel'.tr())),
+            ],
+          ));
+        } else {
+          _toast('integrations_webhook_outbound_enabled'.tr());
+        }
+        await _load();
+      } catch (e) {
+        if (mounted) {
+          final message = e.toString().contains('webhook_secret_too_short')
+            ? 'integrations_webhook_secret_too_short'.tr()
+            : e.toString().contains('outbound_host_not_approved') || e.toString().contains('invalid_or_non_public_hostname')
+              ? 'integrations_webhook_host_rejected'.tr()
+              : 'integrations_webhook_create_failed'.tr();
+          _toast(message);
+        }
+      }
+    }
+    name.dispose(); url.dispose(); secret.dispose(); events.dispose();
+  }
+
+
+
+  Future<void> _configureFinancialImport(CompanyIntegration item) async {
+    try {
+      final options = await _service.getFinancialImportOptions();
+      final profile = await _service.getFinancialImportProfile(item.id);
+      final warehouses = options['warehouses'] ?? [];
+      final branches = (options['branches'] ?? []).where((b) => warehouses.any((w) =>
+        w['branch_id'] == null || w['branch_id'].toString() == b['id'].toString())).toList();
+      final cashBoxes = options['cash_boxes'] ?? [];
+      if (branches.isEmpty || warehouses.isEmpty) {
+        _toast('integrations_financial_no_locations'.tr());
+        return;
+      }
+      String branchId = (profile?['default_branch_id']?.toString().isNotEmpty == true)
+          ? profile!['default_branch_id'].toString() : branches.first['id'].toString();
+      if (!branches.any((b) => b['id'].toString() == branchId)) {
+        branchId = branches.first['id'].toString();
+      }
+      var branchWarehouses = warehouses.where((w) =>
+        w['branch_id'] == null || w['branch_id'].toString() == branchId).toList();
+      if (branchWarehouses.isEmpty) {
+        branchId = branches.first['id'].toString();
+        branchWarehouses = warehouses.where((w) =>
+          w['branch_id'] == null || w['branch_id'].toString() == branchId).toList();
+      }
+      if (branchWarehouses.isEmpty) {
+        _toast('integrations_financial_no_locations'.tr());
+        return;
+      }
+      String warehouseId = (profile?['default_warehouse_id']?.toString().isNotEmpty == true)
+          ? profile!['default_warehouse_id'].toString() : branchWarehouses.first['id'].toString();
+      if (!branchWarehouses.any((w) => w['id'].toString() == warehouseId)) {
+        warehouseId = branchWarehouses.first['id'].toString();
+      }
+      String? cashBoxId = profile?['default_cash_box_id']?.toString();
+      if (cashBoxId != null && !cashBoxes.any((b) =>
+          b['id'].toString() == cashBoxId &&
+          (b['branch_id'] == null || b['branch_id'].toString() == branchId))) {
+        cashBoxId = null;
+      }
+      final accepted = await showDialog<bool>(context: context, builder: (ctx) =>
+        StatefulBuilder(builder: (ctx, setDialog) {
+          final availableWarehouses = warehouses.where((w) =>
+            w['branch_id'] == null || w['branch_id'].toString() == branchId).toList();
+          final availableCashBoxes = cashBoxes.where((b) =>
+            b['branch_id'] == null || b['branch_id'].toString() == branchId).toList();
+          return AlertDialog(
+            title: Text('integrations_financial_profile'.tr()),
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                value: branchId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: 'integrations_financial_branch'.tr()),
+                items: branches.map((b) => DropdownMenuItem<String>(
+                  value: b['id'].toString(),
+                  child: Text((context.locale.languageCode == 'ar' && b['name_ar'] != null)
+                    ? b['name_ar'].toString() : b['name'].toString(), overflow: TextOverflow.ellipsis),
+                )).toList(),
+                onChanged: (value) => setDialog(() {
+                  branchId = value ?? branchId;
+                  final nextWarehouses = warehouses.where((w) =>
+                    w['branch_id'] == null || w['branch_id'].toString() == branchId).toList();
+                  if (nextWarehouses.isNotEmpty) warehouseId = nextWarehouses.first['id'].toString();
+                  final nextCashBoxes = cashBoxes.where((b) =>
+                    b['branch_id'] == null || b['branch_id'].toString() == branchId).toList();
+                  if (cashBoxId != null && !nextCashBoxes.any((b) => b['id'].toString() == cashBoxId)) {
+                    cashBoxId = null;
                   }
-                  await _loadIntegrations();
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(localIsEnabled
-                          ? 'تم تفعيل ${integration.nameAr}'
-                          : 'تم إلغاء تفعيل ${integration.nameAr}'),
-                      backgroundColor: AppColors.success,
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary),
-                child: const Text('حفظ'),
+                }),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: warehouseId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: 'integrations_financial_warehouse'.tr()),
+                items: availableWarehouses.map((w) => DropdownMenuItem<String>(
+                  value: w['id'].toString(), child: Text(w['name'].toString(), overflow: TextOverflow.ellipsis),
+                )).toList(),
+                onChanged: (value) => setDialog(() => warehouseId = value ?? warehouseId),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                value: cashBoxId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: 'integrations_financial_cashbox_optional'.tr()),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text('integrations_financial_no_cashbox'.tr())),
+                  ...availableCashBoxes.map((b) => DropdownMenuItem<String?>(
+                    value: b['id'].toString(),
+                    child: Text((context.locale.languageCode == 'ar' && b['name_ar'] != null)
+                      ? b['name_ar'].toString() : b['name'].toString(), overflow: TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged: (value) => setDialog(() => cashBoxId = value),
+              ),
+              const SizedBox(height: 10),
+              Text('integrations_financial_profile_hint'.tr(), style: const TextStyle(fontSize: 12)),
+            ])),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('integrations_cancel'.tr())),
+              ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('integrations_save_secure'.tr())),
             ],
           );
-        },
-      ),
-    );
+        }));
+      if (accepted == true) {
+        await _service.saveFinancialImportProfile(
+          integrationId: item.id, branchId: branchId,
+          warehouseId: warehouseId, cashBoxId: cashBoxId,
+        );
+        if (mounted) _toast('integrations_financial_profile_saved'.tr());
+        await _load();
+      }
+    } catch (e) {
+      if (mounted) _toast(e.toString().contains('permission_denied')
+        ? 'integrations_permission_denied'.tr() : 'integrations_financial_profile_failed'.tr());
+    }
+  }
+
+  Future<void> _importFinancialDocument(Map<String, dynamic> document) async {
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('integrations_financial_import_confirm_title'.tr()),
+      content: Text('integrations_financial_import_confirm_body'.tr()),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('integrations_cancel'.tr())),
+        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text('integrations_financial_import'.tr())),
+      ],
+    ));
+    if (accepted != true) return;
+    try {
+      final result = await _service.importFinancialDocument(document['id'].toString());
+      if (!mounted) return;
+      _toast((result['duplicate'] == true)
+        ? 'integrations_financial_already_imported'.tr()
+        : 'integrations_financial_imported'.tr());
+      await _load();
+    } catch (e) {
+      if (mounted) _toast(e.toString().contains('financial_import_profile_not_configured')
+        ? 'integrations_financial_profile_required'.tr()
+        : 'integrations_financial_import_failed'.tr());
+    }
+  }
+
+  Future<void> _copyWebhookUrl(CompanyWebhookEndpoint endpoint) async {
+    final value = endpoint.direction == 'inbound'
+      ? _service.inboundWebhookUrl(endpoint.id)
+      : (endpoint.endpointUrl ?? '');
+    if (value.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: value));
+    if (mounted) _toast('integrations_webhook_copied'.tr());
+  }
+
+  String _webhookStatus(String status) {
+    switch (status) {
+      case 'verified': return 'integrations_webhook_verified'.tr();
+      case 'rejected': return 'integrations_webhook_rejected'.tr();
+      default: return 'integrations_webhook_pending'.tr();
+    }
+  }
+
+  void _toast(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  String _status(String s) {
+    switch (s) {
+      case 'pending_credentials': return 'integrations_status_pending'.tr();
+      case 'configured': return 'integrations_status_configured'.tr();
+      case 'connected': return 'integrations_status_connected'.tr();
+      case 'degraded': return 'integrations_status_degraded'.tr();
+      case 'disabled': return 'integrations_status_disabled'.tr();
+      case 'error': return 'integrations_status_error'.tr();
+      default: return 'integrations_status_draft'.tr();
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final canManage = _authService.hasPermission('manage_integrations');
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('integrations_title'.tr()), actions: [
+      IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+    ]),
+    body: _loading ? const Center(child: CircularProgressIndicator())
+      : _error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
+      : RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
+        Text('integrations_company_connections'.tr(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text('integrations_none'.tr())),
+        ..._items.map((item) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(item.providerKey + ' • ' + (item.environment == 'sandbox' ? 'integrations_sandbox'.tr() : 'integrations_production'.tr())),
+            Text('integrations_status_label'.tr() + ': ' + _status(item.status) + ' • ' + 'integrations_health'.tr() + ': ' + item.healthStatus),
+            Text('integrations_saved_credentials'.tr() + ': ' + item.configuredSecretKeys.length.toString()),
+            if (item.lastErrorCode != null) Text('integrations_error_code'.tr() + ': ' + item.lastErrorCode!, style: const TextStyle(color: Colors.red)),
+            ..._webhooks.where((hook) => hook.integrationId == item.id).map((hook) => Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(hook.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text((hook.direction == 'inbound' ? 'integrations_webhook_inbound'.tr() : 'integrations_webhook_outbound'.tr()) +
+                    ' • ' + _webhookStatus(hook.verificationStatus)),
+                ])),
+                IconButton(tooltip: 'integrations_copy_url'.tr(),
+                  onPressed: () => _copyWebhookUrl(hook), icon: const Icon(Icons.copy)),
+                Switch(value: hook.isEnabled, onChanged: (enabled) async {
+                  try {
+                    await _service.setWebhookEndpointEnabled(endpointId: hook.id, enabled: enabled);
+                    await _load();
+                  } catch (_) { if (mounted) _toast('integrations_webhook_create_failed'.tr()); }
+                }),
+              ]),
+            )),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton.icon(
+                onPressed: () => _saveSecret(item), icon: const Icon(Icons.key),
+                label: Text('integrations_save_credentials'.tr())),
+              OutlinedButton.icon(
+                onPressed: () => _createWebhook(item), icon: const Icon(Icons.webhook),
+                label: Text('integrations_webhook_manage'.tr())),
+              OutlinedButton.icon(
+                onPressed: () => _configureFinancialImport(item), icon: const Icon(Icons.account_balance),
+                label: Text('integrations_financial_profile'.tr())),
+            ]),
+          ])))),
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('التكامل مع الأنظمة الخارجية'),
-        centerTitle: true,
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.filter_list),
-            onSelected: (value) {
-              setState(() {
-                _selectedType = value;
-                _applyFilter();
-              });
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: 'all', child: Text('الكل')),
-              const PopupMenuItem(value: 'bank', child: Text('بنوك')),
-              const PopupMenuItem(
-                  value: 'payment', child: Text('بوابات الدفع')),
-              const PopupMenuItem(value: 'tax', child: Text('الضرائب')),
-              const PopupMenuItem(
-                  value: 'cloud', child: Text('التخزين السحابي')),
-            ],
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _filteredIntegrations.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.link_off, size: 80.w, color: AppColors.grey),
-                      SizedBox(height: 16.h),
-                      Text('لا توجد تكاملات',
-                          style: TextStyle(color: AppColors.greyDark)),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  padding: EdgeInsets.all(16.w),
-                  itemCount: _filteredIntegrations.length,
-                  itemBuilder: (context, index) {
-                    final integration = _filteredIntegrations[index];
-                    return IntegrationCard(
-                      integration: integration,
-                      onTap: () => _showIntegrationDialog(integration),
-                      onConfigure: canManage
-                          ? () => _showIntegrationDialog(integration)
-                          : null,
-                    );
-                  },
-                ),
-    );
-  }
+        const Divider(height: 32),
+        Text('integrations_financial_inbox'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(
+          'integrations_financial_inbox_note'.tr(), style: const TextStyle(fontSize: 12))),
+        if (_financialInbox.isEmpty)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('integrations_financial_inbox_empty'.tr())),
+        ..._financialInbox.map((doc) {
+          final kind = doc['document_kind']?.toString() ?? 'unknown';
+          final status = doc['status']?.toString() ?? 'awaiting_mapping';
+          final canImport = const {'purchase_invoice', 'sales_invoice', 'sales_return', 'purchase_return', 'receipt_voucher', 'payment_voucher'}.contains(kind) && status != 'posted' && status != 'rejected';
+          return Card(child: ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: Text(kind + ' • ' + (doc['external_document_id']?.toString() ?? '—')),
+            subtitle: Text([
+              doc['provider_key']?.toString() ?? '',
+              doc['document_date']?.toString() ?? '',
+              doc['currency']?.toString() ?? '',
+              'integrations_financial_lines'.tr() + ': ' + (doc['line_count']?.toString() ?? '0'),
+              status,
+            ].where((v) => v.isNotEmpty).join(' • ')),
+            trailing: canImport ? IconButton(
+              tooltip: 'integrations_financial_import'.tr(),
+              onPressed: () => _importFinancialDocument(doc),
+              icon: const Icon(Icons.file_download_done),
+            ) : null,
+          ));
+        }),
+        const Divider(height: 32),
+        Text('integrations_catalog'.tr(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(
+          'integrations_catalog_note'.tr(), style: const TextStyle(fontSize: 12))),
+        ..._catalog.map((p) => Card(child: ListTile(
+          leading: const Icon(Icons.hub_outlined), title: Text(context.locale.languageCode == 'ar' ? p.displayNameAr : p.displayName),
+          subtitle: Text(p.category + ' • ' + p.authType),
+          trailing: IconButton(icon: const Icon(Icons.add_circle_outline), tooltip: 'integrations_create'.tr(), onPressed: () => _add(p)),
+        ))),
+      ])),
+  );
 }

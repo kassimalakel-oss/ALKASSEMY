@@ -1,5 +1,6 @@
 // lib/screens/auth/register_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/auth_provider.dart';
@@ -315,7 +316,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         foregroundColor: isDark ? Colors.white : primaryColor,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ResponsivePageContent(
+          maxWidth: 720,
+          child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
@@ -633,6 +636,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

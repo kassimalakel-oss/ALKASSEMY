@@ -1,5 +1,6 @@
 // lib/screens/accounts/account_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -102,7 +103,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +115,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
             _buildAdditionalInfoCard(isDark),
           ],
         ),
-      ),
+      )),
     );
   }
 

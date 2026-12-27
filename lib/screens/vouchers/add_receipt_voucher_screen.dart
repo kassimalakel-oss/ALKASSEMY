@@ -1,6 +1,7 @@
 // lib/screens/vouchers/add_receipt_voucher_screen.dart
 
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/permission_provider.dart';
@@ -556,7 +557,7 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
       resizeToAvoidBottomInset: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(
               child: CircularProgressIndicator(
                 color: _themeColor,
@@ -589,7 +590,7 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
                   ),
                 ],
               ),
-            ),
+            )),
       bottomNavigationBar: _isLoading ? null : _buildBottomActions(isDark),
     );
   }

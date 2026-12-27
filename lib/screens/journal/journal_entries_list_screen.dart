@@ -1,5 +1,6 @@
 // lib/screens/journal/journal_entries_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -248,7 +249,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
               tooltip: 'refresh'.tr()),
         ],
       ),
-      body: isLoading && accountingProvider.completeEntries.isEmpty
+      body: ResponsivePageContent(child: isLoading && accountingProvider.completeEntries.isEmpty
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : error != null && accountingProvider.completeEntries.isEmpty
               ? _buildErrorWidget(primaryColor, error)
@@ -260,7 +261,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
                       backgroundColor:
                           isDark ? ThemeHelper.darkCard : Colors.white,
                       child: _buildEntriesList(settings, entries,
-                          canViewJournals, isDark, primaryColor)),
+                          canViewJournals, isDark, primaryColor))),
       floatingActionButton: canCreateJournal
           ? FloatingActionButton(
               onPressed: _navigateToAddEntry,

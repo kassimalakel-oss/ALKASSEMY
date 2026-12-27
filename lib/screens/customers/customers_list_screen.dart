@@ -1,5 +1,6 @@
 // lib/screens/customers/customers_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
@@ -303,7 +304,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
     bool dark,
     Color pc,
   ) =>
-      ListView.builder(
+      ResponsivePageContent(
+        child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: _filteredCustomers.length,
           itemBuilder: (_, i) {
@@ -347,13 +349,18 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                   children: [
                                 Row(
                                   children: [
-                                    Text(c.displayName,
+                                    Expanded(
+                                      child: Text(
+                                        c.displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: dark
-                                                ? Colors.white
-                                                : Colors.black87)),
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: dark ? Colors.white : Colors.black87,
+                                        ),
+                                      ),
+                                    ),
                                     const SizedBox(width: 8),
                                     if (c.isMultiRole)
                                       Container(
@@ -455,25 +462,24 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                             fontSize: 11,
                                             color: Colors.green))),
                                 const SizedBox(height: 8),
-                                Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (canEdit)
-                                    IconButton(
-                                        icon: const Icon(Icons.edit,
-                                            size: 20, color: Colors.blue),
-                                        onPressed: () =>
-                                            _navigateToEditCustomer(c),
-                                        tooltip: 'edit'.tr()),
-                                  if (canEdit)
-                                    IconButton(
-                                        icon: const Icon(Icons.delete,
-                                            size: 20, color: Colors.red),
-                                        onPressed: () => _deleteCustomer(c),
-                                        tooltip: 'delete'.tr())
-                                ])
+                                if (canEdit)
+                                  PopupMenuButton<String>(
+                                    onSelected: (action) {
+                                      if (action == 'edit') {
+                                        _navigateToEditCustomer(c);
+                                      } else if (action == 'delete') {
+                                        _deleteCustomer(c);
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(value: 'edit', child: Text('edit'.tr())),
+                                      PopupMenuItem(value: 'delete', child: Text('delete'.tr())),
+                                    ],
+                                  )
                               ])
                         ]))));
-          });
-
+          }),
+      );
   void _showSearchDialog(bool dark) => showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

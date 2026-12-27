@@ -1,5 +1,6 @@
 // lib/screens/journal/journal_entry_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -287,14 +288,14 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
           ],
         ],
       ),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _error != null
               ? _buildErrorWidget(primaryColor)
               : _entry == null
                   ? _buildNotFoundWidget(isDark)
                   : _buildEntryDetails(settings, displayCurrency, displaySymbol,
-                      isDark, primaryColor, secondaryColor),
+                      isDark, primaryColor, secondaryColor)),
     );
   }
 

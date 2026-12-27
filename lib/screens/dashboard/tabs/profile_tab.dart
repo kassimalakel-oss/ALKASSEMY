@@ -78,9 +78,13 @@ class _ProfileTabState extends State<ProfileTab> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
+    final screenWidth = MediaQuery.of(context).size.width;
+
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SingleChildScrollView(
+        padding: EdgeInsets.all(screenWidth < 600 ? 16 : 28),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -329,6 +333,7 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
             const SizedBox(height: 20),
           ],
+        ),
         ),
       ),
     );

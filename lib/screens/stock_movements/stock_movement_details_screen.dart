@@ -1,5 +1,6 @@
 // lib/screens/stock_movements/stock_movement_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import '../../models/stock_movement_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -16,7 +17,7 @@ class StockMovementDetailsScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF1A237E),
         foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
+      body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -30,7 +31,7 @@ class StockMovementDetailsScreen extends StatelessWidget {
               _buildNotesCard(),
           ],
         ),
-      ),
+      )),
     );
   }
 

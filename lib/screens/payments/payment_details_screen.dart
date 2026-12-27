@@ -1,5 +1,6 @@
 // lib/screens/payments/payment_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
@@ -198,7 +199,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
       backgroundColor:
           isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.grey[50],
       appBar: _buildAppBar(themeColor),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: themeColor))
           : _error != null
               ? Center(
@@ -217,7 +218,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                     _buildSidebarSettings(isDark, canEdit, themeColor),
                     const SizedBox(height: 24),
                   ],
-                ),
+                )),
       bottomNavigationBar: _isLoading || _error != null
           ? null
           : _buildBottomActions(isDark, canEdit, themeColor),

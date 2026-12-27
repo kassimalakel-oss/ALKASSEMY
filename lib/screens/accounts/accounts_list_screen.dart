@@ -1,5 +1,6 @@
 // lib/screens/accounts/accounts_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -430,7 +431,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: ResponsivePageContent(child: RefreshIndicator(
         onRefresh: _refreshAccounts,
         color: primaryColor,
         child: CustomScrollView(
@@ -592,7 +593,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
             const SliverToBoxAdapter(child: SizedBox(height: 80)),
           ],
         ),
-      ),
+      )),
       floatingActionButton: canCreate
           ? FloatingActionButton(
               onPressed: () => _navigateToAddAccount(),

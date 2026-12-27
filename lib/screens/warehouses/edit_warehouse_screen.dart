@@ -1,5 +1,6 @@
 // lib/screens/warehouses/edit_warehouse_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/warehouse_service.dart';
 import '../../models/warehouse_model.dart';
@@ -205,7 +206,7 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
@@ -327,7 +328,7 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

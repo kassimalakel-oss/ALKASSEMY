@@ -20,11 +20,11 @@ class ThemeHelper {
   // ============================================================
 
   static const Map<String, Color> _themeColors = {
-    'ocean': Color(0xFF2563EB),
-    'emerald': Color(0xFF10B981),
+    'ocean': Color(0xFF3B82F6),
+    'emerald': Color(0xFF0F9D78),
     'amethyst': Color(0xFF8B5CF6),
-    'sunset': Color(0xFFF43F5E),
-    'default': Color(0xFF2563EB),
+    'sunset': Color(0xFFDA6B55),
+    'default': Color(0xFF714B67),
   };
 
   static String _currentThemeColor = 'default';
@@ -35,11 +35,11 @@ class ThemeHelper {
   // Background / Surface
   // ============================================================
 
-  static const Color darkBackground = Color(0xFF0F172A);
+  static const Color darkBackground = Color(0xFF17151B);
 
-  static const Color darkCard = Color(0xFF1E293B);
+  static const Color darkCard = Color(0xFF24212A);
 
-  static const Color lightBackground = Color(0xFFF8FAFC);
+  static const Color lightBackground = Color(0xFFF6F5F7);
 
   static const Color lightCard = Colors.white;
 
@@ -47,9 +47,9 @@ class ThemeHelper {
   // Semantic Colors
   // ============================================================
 
-  static const Color secondaryColor = Color(0xFF334155);
+  static const Color secondaryColor = Color(0xFF3F3540);
 
-  static const Color accentColor = Color(0xFF0EA5E9);
+  static const Color accentColor = Color(0xFF017E84);
 
   static const Color successColor = Color(0xFF10B981);
 
@@ -162,16 +162,16 @@ class ThemeHelper {
     final Color surfaceColor = isDark ? darkCard : lightCard;
 
     final Color borderColor =
-        isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+        isDark ? const Color(0xFF3B3540) : const Color(0xFFE7E3E8);
 
     final Color primaryTextColor =
-        isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+        isDark ? const Color(0xFFF5F2F6) : const Color(0xFF27232A);
 
     final Color secondaryTextColor =
-        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+        isDark ? const Color(0xFFB7AFBA) : const Color(0xFF6E6670);
 
     final Color inputFillColor =
-        isDark ? darkBackground : const Color(0xFFF1F5F9);
+        isDark ? darkBackground : const Color(0xFFF3F1F4);
 
     final ColorScheme colorScheme = ColorScheme.fromSeed(
       seedColor: color,
@@ -190,6 +190,12 @@ class ThemeHelper {
 
       colorScheme: colorScheme,
 
+      textTheme: ThemeData(brightness: brightness).textTheme.apply(
+        fontFamily: 'Cairo',
+        bodyColor: primaryTextColor,
+        displayColor: primaryTextColor,
+      ),
+
       // ========================================================
       // AppBar
       // ========================================================
@@ -198,20 +204,20 @@ class ThemeHelper {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        backgroundColor: color,
-        foregroundColor: Colors.white,
+        backgroundColor: surfaceColor,
+        foregroundColor: primaryTextColor,
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(
-          color: Colors.white,
+        iconTheme: IconThemeData(
+          color: primaryTextColor,
         ),
-        actionsIconTheme: const IconThemeData(
-          color: Colors.white,
+        actionsIconTheme: IconThemeData(
+          color: primaryTextColor,
         ),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          fontFamily: 'Tajawal',
-          color: Colors.white,
+          fontFamily: 'Cairo',
+          color: primaryTextColor,
         ),
       ),
 
@@ -267,7 +273,7 @@ class ThemeHelper {
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: borderColor,
             width: 0.8,
@@ -283,11 +289,11 @@ class ThemeHelper {
         filled: true,
         fillColor: inputFillColor,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 13,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
@@ -372,11 +378,11 @@ class ThemeHelper {
           foregroundColor: Colors.white,
 
           // الإصلاح الأساسي
-          minimumSize: const Size(0, 54),
+          minimumSize: const Size(0, 46),
 
           padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 14,
+            horizontal: 18,
+            vertical: 12,
           ),
 
           shape: RoundedRectangleBorder(
@@ -439,7 +445,7 @@ class ThemeHelper {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: color,
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 10,

@@ -1,5 +1,6 @@
 // lib/screens/auth/login_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -374,27 +375,26 @@ class _LoginScreenState extends State<LoginScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [
-                    ThemeHelper.darkBackground,
-                    ThemeHelper.darkBackground,
-                  ]
-                : [Colors.white, const Color(0xFFE3F2FD)],
+                ? [ThemeHelper.darkBackground, ThemeHelper.darkBackground]
+                : [ThemeHelper.lightBackground, ThemeHelper.lightBackground],
           ),
         ),
         child: SafeArea(
           child: Center(
-            child: SingleChildScrollView(
+            child: ResponsivePageContent(
+              maxWidth: 520,
+              child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // الشعار
                   Container(
-                    width: 100,
-                    height: 100,
+                    width: 76,
+                    height: 76,
                     decoration: BoxDecoration(
                       color: primaryColor,
-                      borderRadius: BorderRadius.circular(25),
+                      borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
                           color: primaryColor.withValues(
@@ -406,7 +406,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: const Icon(
                       Icons.account_balance,
-                      size: 50,
+                      size: 38,
                       color: Colors.white,
                     ),
                   ),
@@ -416,8 +416,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     'ALQASEMY SOFT'.tr(),
                     style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white : primaryColor,
                     ),
                   ),
@@ -433,14 +433,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // بطاقة تسجيل الدخول
                   Card(
-                    elevation: isDark ? 4 : 8,
+                    elevation: 0,
                     color: isDark ? ThemeHelper.darkCard : Colors.white,
-                    shadowColor: isDark ? Colors.black38 : Colors.black12,
+                    shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(28),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -844,6 +847,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
+              ),
           ),
         ),
       ),

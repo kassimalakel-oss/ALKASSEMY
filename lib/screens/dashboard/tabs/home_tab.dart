@@ -407,32 +407,39 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
       backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildUserCard(isDark, primaryColor, isMobile),
-            _buildSubscriptionCard(isDark),
-            const SizedBox(height: 4),
+        padding: EdgeInsets.only(
+          bottom: 28,
+          left: isMobile ? 0 : 8,
+          right: isMobile ? 0 : 8,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildUserCard(isDark, primaryColor, isMobile),
+                _buildSubscriptionCard(isDark),
+                const SizedBox(height: 8),
 
-            // قسم السلايدر (PageView) بارتفاع مدروس
-            SizedBox(
-              height: isMobile ? 360 : 400,
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (index) {
-                  _currentPageNotifier.value = index;
-                },
-                children: _pages,
-              ),
+                // مساحة مرنة لبطاقات المؤشرات والرسوم على الشاشات الكبيرة.
+                SizedBox(
+                  height: isMobile ? 360 : (w >= 1200 ? 440 : 410),
+                  child: PageView(
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      _currentPageNotifier.value = index;
+                    },
+                    children: _pages,
+                  ),
+                ),
+
+                _buildPageIndicator(isDark),
+                const SizedBox(height: 12),
+                _buildRecentActivitiesSection(isDark, isMobile),
+              ],
             ),
-
-            _buildPageIndicator(isDark),
-            const SizedBox(height: 8),
-
-            // قسم النشاطات الأخيرة مريح وغير محشور
-            _buildRecentActivitiesSection(isDark, isMobile),
-          ],
+          ),
         ),
       ),
     );
@@ -441,8 +448,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   // ==================== قسم النشاطات الأخيرة ====================
   Widget _buildRecentActivitiesSection(bool isDark, bool isMobile) {
     return Container(
-      height: isMobile ? 380 : 450, // مساحة كافية لعرض 5 إلى 6 حركات بوضوح مع التمرير
-      margin: const EdgeInsets.symmetric(horizontal: 12),
+      height: isMobile ? 360 : 420, // مساحة ثابتة معتدلة داخل الصفحة الرئيسية
+      margin: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 16),
       decoration: BoxDecoration(
         color: isDark ? ThemeHelper.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(14),

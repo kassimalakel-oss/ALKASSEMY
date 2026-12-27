@@ -1,5 +1,6 @@
 // lib/screens/purchases/edit_purchase_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/currency_provider.dart';
@@ -501,7 +502,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       ),
       body: _isLoading || _isLoadingItems
           ? const Center(child: CircularProgressIndicator(color: Colors.blue))
-          : SingleChildScrollView(
+          : ResponsivePageContent(child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Form(
                 key: _formKey,
@@ -530,7 +531,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
                   ],
                 ),
               ),
-            ),
+            )),
     );
   }
 

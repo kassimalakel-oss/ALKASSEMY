@@ -1,5 +1,6 @@
 // lib/screens/warehouses/warehouses_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
@@ -186,7 +187,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
               tooltip: 'refresh'.tr()),
         ],
       ),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildErrorWidget(pc)
@@ -198,7 +199,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
                       backgroundColor:
                           isDark ? ThemeHelper.darkCard : Colors.white,
                       child: _buildWarehousesList(isDark, pc),
-                    ),
+                    )),
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToAddWarehouse,
         backgroundColor: pc,

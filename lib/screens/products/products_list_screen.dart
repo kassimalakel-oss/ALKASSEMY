@@ -1,5 +1,6 @@
 // lib/screens/products/products_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
@@ -495,7 +496,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                   TextStyle(color: isDark ? Colors.white70 : Colors.black54)));
     }
 
-    return ListView.builder(
+    return ResponsivePageContent(
+      child: ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       itemCount: filtered.length,
       itemBuilder: (_, i) {
@@ -600,25 +602,28 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                             style: TextStyle(
                                 fontSize: 12, color: p.stockStatusColor))),
                     const SizedBox(height: 8),
-                    Row(children: [
-                      if (canEdit)
-                        IconButton(
-                            icon: const Icon(Icons.edit,
-                                size: 20, color: Colors.blue),
-                            onPressed: () => _navigateToEditProduct(p),
-                            tooltip: 'edit'.tr()),
-                      if (canDelete)
-                        IconButton(
-                            icon: const Icon(Icons.delete,
-                                size: 20, color: Colors.red),
-                            onPressed: () => _deleteProduct(p),
-                            tooltip: 'delete'.tr()),
-                    ]),
+                    if (canEdit || canDelete)
+                      PopupMenuButton<String>(
+                        onSelected: (action) {
+                          if (action == 'edit') {
+                            _navigateToEditProduct(p);
+                          } else if (action == 'delete') {
+                            _deleteProduct(p);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (canEdit)
+                            PopupMenuItem(value: 'edit', child: Text('edit'.tr())),
+                          if (canDelete)
+                            PopupMenuItem(value: 'delete', child: Text('delete'.tr())),
+                        ],
+                      ),
                   ]),
                 ])),
           ),
         );
       },
+      ),
     );
   }
 

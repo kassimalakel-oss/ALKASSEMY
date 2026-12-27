@@ -1,5 +1,6 @@
 // lib/screens/warehouses/warehouse_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_inventory_model.dart';
@@ -89,7 +90,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,7 +113,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
             _buildStatusCard(context, isDark),
           ],
         ),
-      ),
+      )),
     );
   }
 

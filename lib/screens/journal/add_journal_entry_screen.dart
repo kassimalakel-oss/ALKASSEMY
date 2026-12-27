@@ -1,5 +1,6 @@
 // lib/screens/journal/add_journal_entry_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
@@ -576,7 +577,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           CurrencyDisplayBadge(),
         ],
       ),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -882,7 +883,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                   ],
                 ),
               ),
-            ),
+            )),
     );
   }
 

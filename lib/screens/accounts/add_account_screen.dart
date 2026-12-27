@@ -1,5 +1,6 @@
 // lib/screens/accounts/add_account_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/services/auth_service.dart';
@@ -234,7 +235,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Stack(
+      body: ResponsivePageContent(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -699,7 +700,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
                   Center(child: CircularProgressIndicator(color: primaryColor)),
             ),
         ],
-      ),
+      )),
     );
   }
 }
