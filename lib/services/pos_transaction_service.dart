@@ -104,6 +104,7 @@ class PosTransactionService {
   // ✅ جلب آخر المعاملات لشركة
   Future<List<PosTransactionModel>> getRecentTransactions(String companyId,
       {int limit = 20}) async {
+    final cacheType = 'pos_recent_transactions_' + limit.toString();
     try {
       final response = await _supabase
           .from('pos_transactions')
@@ -119,24 +120,24 @@ class PosTransactionService {
           .eq('is_voided', false)
           .order('date', ascending: false)
           .limit(limit);
-
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _writeCached(companyId, cacheType, rows);
+      return rows.map((row) => PosTransactionModel.fromJson(row)).toList();
     } catch (e) {
       debugPrint('Error getting recent transactions: $e');
-      return _readCached(companyId, 'pos_recent_transactions_$limit');
+      return _readCached(companyId, cacheType);
     }
   }
 
   // ✅ جلب معاملات اليوم
   Future<List<PosTransactionModel>> getTodayTransactions(
       String companyId) async {
+    final today = DateTime.now();
+    final startOfDay = DateTime(today.year, today.month, today.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final dayKey = startOfDay.toIso8601String().substring(0, 10);
+    final cacheType = 'pos_today_transactions_' + dayKey;
     try {
-      final today = DateTime.now();
-      final startOfDay = DateTime(today.year, today.month, today.day);
-      final endOfDay = startOfDay.add(const Duration(days: 1));
-
       final response = await _supabase
           .from('pos_transactions')
           .select('''
@@ -152,14 +153,12 @@ class PosTransactionService {
           .gte('created_at', startOfDay.toIso8601String())
           .lt('created_at', endOfDay.toIso8601String())
           .order('created_at', ascending: false);
-
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _writeCached(companyId, cacheType, rows);
+      return rows.map((row) => PosTransactionModel.fromJson(row)).toList();
     } catch (e) {
       debugPrint('Error getting today transactions: $e');
-      final dayKey = DateTime.now().toIso8601String().substring(0, 10);
-      return _readCached(companyId, 'pos_today_transactions_$dayKey');
+      return _readCached(companyId, cacheType);
     }
   }
 
