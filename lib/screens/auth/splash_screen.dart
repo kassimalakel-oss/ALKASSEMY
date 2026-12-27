@@ -120,16 +120,9 @@ class _SplashScreenState extends State<SplashScreen>
           return;
         }
 
-        // ✅ تجديد الجلسة
-        try {
-          await SupabaseConfig.client.auth.refreshSession();
-          debugPrint('✅ Session refreshed successfully');
-        } catch (e) {
-          // A refresh failure may only mean that the device is offline.
-          // Keep the persisted session and let AuthService restore the
-          // previously verified local account snapshot.
-          debugPrint('⚠️ Session refresh unavailable; continuing with offline auth: $e');
-        }
+        // AuthService performs a bounded profile revalidation. Supabase
+        // manages token refresh itself; a second explicit refresh here only
+        // delays startup on slow/offline connections.
       }
 
       if (mounted) {
