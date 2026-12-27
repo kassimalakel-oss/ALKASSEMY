@@ -199,6 +199,12 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
         final transferNotes = _notesController.text.trim();
         final periodId =
             await _stockMovementService.resolveTransferPeriodId(companyId);
+        if (periodId == null || periodId.isEmpty) {
+          throw StateError(
+            'تعذر تحديد الفترة المالية المفتوحة من البيانات المحلية؛ '
+            'لن يُحفظ تحويل المخزون بفترة غير محددة.',
+          );
+        }
         // The identity intentionally excludes the resolved period. If the app
         // restarts after an uncertain response and a period boundary passes,
         // the repository must restore the original period and exact payload.
