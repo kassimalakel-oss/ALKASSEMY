@@ -58,17 +58,15 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
   Future<void> _syncNow() async {
     if (SupabaseConfig.client.auth.currentSession == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'offline_sync_session_required'.tr(),
-          ),
+        SnackBar(
+          content: Text('offline_sync_session_required'.tr()),
         ),
       );
       return;
     }
     if (!_connected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('offline_sync_no_internet_message'.tr())),
+        SnackBar(content: Text('offline_sync_no_internet_message'.tr())),
       );
       return;
     }
@@ -218,16 +216,16 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'offline_sync_recent_operations'.tr(),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   if (_operations.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Center(child: Text('offline_sync_empty'.tr())), 
+                        padding: const EdgeInsets.all(20),
+                        child: Center(child: Text('offline_sync_empty'.tr())),
                       ),
                     )
                   else
@@ -261,7 +259,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                       );
                     }),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'offline_sync_conflict_note'.tr(),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
