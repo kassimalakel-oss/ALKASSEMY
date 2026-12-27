@@ -228,6 +228,62 @@ class StockTransferIntentRepository {
     );
   }
 
+  /// Re-queues only a server-rejected insufficient-stock transfer after
+  /// stock has been replenished. Transport-uncertain failures stay on the
+  /// normal retry schedule and other conflicts require manual reconciliation.
+  Future<bool> retryInsufficientStockConflict({
+    required String operationId,
+    required String companyId,
+    required String userId,
+  }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) {
+      throw StateError('Cannot retry a stock transfer outside the authenticated user scope.');
+    }
+    final db = await _database.database;
+    final now = DateTime.now().toUtc().toIso8601String();
+    return db.transaction((transaction) async {
+      final rows = await transaction.query(
+        'sync_outbox',
+        columns: ['status', 'last_error'],
+        where: 'operation_id = ? AND company_id = ? AND user_id = ?',
+        whereArgs: [operationId, companyId, userId],
+        limit: 1,
+      );
+      if (rows.isEmpty ||
+          rows.single['status'] != 'conflict' ||
+          !(rows.single['last_error'] as String? ?? '')
+              .startsWith('INSUFFICIENT_STOCK:')) {
+        return false;
+      }
+      final outboxChanged = await transaction.update(
+        'sync_outbox',
+        {
+          'status': 'pending',
+          'last_error': null,
+          'next_attempt_at': null,
+          'updated_at': now,
+        },
+        where: 'operation_id = ? AND company_id = ? AND user_id = ? AND status = ?',
+        whereArgs: [operationId, companyId, userId, 'conflict'],
+      );
+      final documentChanged = await transaction.update(
+        'offline_documents',
+        {
+          'status': 'pending',
+          'last_error': null,
+          'updated_at': now,
+        },
+        where: 'operation_id = ? AND company_id = ? AND user_id = ? AND status = ?',
+        whereArgs: [operationId, companyId, userId, 'conflict'],
+      );
+      if (outboxChanged != 1 || documentChanged != 1) {
+        throw StateError('Could not atomically requeue the rejected stock transfer.');
+      }
+      return true;
+    });
+  }
+
   /// Releases a transfer retry lock only when the server-confirmed local
   /// document is already synced. Called once when a fresh transfer form opens;
   /// an already-open form retains its operation ID until it acknowledges success.
