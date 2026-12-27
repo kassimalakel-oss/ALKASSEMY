@@ -13,8 +13,15 @@ DECLARE
   v_payload jsonb;
   v_count integer;
 BEGIN
+  -- The negative-path assertions require only a company FK target. The
+  -- schema-only CI database has no currency seed rows, so isolate this fixture
+  -- from the production company-currency bootstrap trigger.
+  ALTER TABLE public.companies
+    DISABLE TRIGGER trg_initialize_company_currency_settings;
   INSERT INTO public.companies(id,name)
   VALUES (v_company,'Atomic return rejection test');
+  ALTER TABLE public.companies
+    ENABLE TRIGGER trg_initialize_company_currency_settings;
 
   -- Unauthenticated callers are rejected before payload processing.
   PERFORM set_config('request.jwt.claim.sub','',true);
