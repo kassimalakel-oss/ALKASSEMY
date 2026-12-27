@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:alqasemysoft/data/offline/offline_database.dart';
@@ -57,7 +56,7 @@ void main() {
       currentUserId: () async => 'user-1',
       cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
     );
-    final fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|7|memo';
+    const fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|7|memo';
     final firstIntent = await firstRepository.getOrCreate(
       companyId: 'company-1',
       userId: 'user-1',
@@ -369,10 +368,11 @@ void main() {
       await database.close();
       databaseClosed = true;
       final reopenedConnection = await databaseFactoryFfi.openDatabase(databasePath);
-      reopenedDatabase = OfflineDatabase.testing(reopenedConnection);
+      final reopenedDb = OfflineDatabase.testing(reopenedConnection);
+      reopenedDatabase = reopenedDb;
       final retryCoordinator = StockTransferSubmissionCoordinator(
         repository: StockTransferIntentRepository(
-          database: reopenedDatabase!,
+          database: reopenedDb,
           currentUserId: () async => 'user-1',
           cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
         ),
@@ -392,12 +392,13 @@ void main() {
       expect(committed, hasLength(1));
       expect(duplicateReplays, 1);
       expect(await reopenedConnection.query('stock_transfer_intents'), isEmpty);
-      await reopenedDatabase!.close();
+      await reopenedDb.close();
       reopenedDatabase = null;
     } finally {
       client.close();
       await server.close(force: true);
-      if (reopenedDatabase != null) await reopenedDatabase!.close();
+      final databaseToClose = reopenedDatabase;
+      if (databaseToClose != null) await databaseToClose.close();
       if (!databaseClosed) await database.close();
     }
   });
