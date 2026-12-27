@@ -5639,5 +5639,6 @@
   "offline_op_purchase_return_create": "Create purchase return",
   "offline_op_receipt_voucher_create": "Receipt voucher",
   "offline_op_payment_voucher_create": "Payment voucher",
-  "offline_op_invoice_payment_create": "Invoice payment"
+  "offline_op_invoice_payment_create": "Invoice payment",
+  "offline_sync_cache_last_updated": "Last successful cache refresh"
 }
