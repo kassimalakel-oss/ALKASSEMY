@@ -60,14 +60,22 @@ class StockTransferIntentRepository {
     final fingerprintDigest = sha256.convert(utf8.encode(fingerprint)).toString();
     final encodedPayload = await _cipher.encryptMap(payload);
     return _database.transaction((transaction) async {
+      // There may be only one unresolved transfer per user/company. If a
+      // response was lost, allowing edited form values to create a second
+      // operation could duplicate a transfer that already committed remotely.
       final rows = await transaction.query(
         'stock_transfer_intents',
-        columns: ['operation_id', 'payload_json'],
-        where: 'company_id = ? AND user_id = ? AND fingerprint = ?',
-        whereArgs: [companyId, userId, fingerprintDigest],
-        limit: 1,
+        columns: ['operation_id', 'fingerprint', 'payload_json'],
+        where: 'company_id = ? AND user_id = ?',
+        whereArgs: [companyId, userId],
       );
+      if (rows.length > 1) {
+        throw StateError('Multiple unresolved stock transfers exist; manual reconciliation is required.');
+      }
       if (rows.isNotEmpty) {
+        if (rows.first['fingerprint'] != fingerprintDigest) {
+          throw StateError('A previous stock transfer has an uncertain result. Retry it with the original values before starting another transfer.');
+        }
         final stored = await _cipher.decryptMap(rows.first['payload_json']! as String);
         if (stored.isEmpty) {
           throw StateError('Stored transfer retry payload is invalid; refusing to create a new operation.');
