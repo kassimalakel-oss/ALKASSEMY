@@ -21,10 +21,9 @@ class StockTransferIntent {
   final Map<String, dynamic> payload;
 }
 
-/// Persists the idempotency key and the exact server payload for an online
-/// stock transfer. It deliberately does not enqueue offline stock writes.
-/// If the process dies after the server commits but before the response is
-/// received, reopening the same form reuses the original payload and key.
+/// Persists the encrypted transfer document, outbox event and idempotency
+/// key in one SQLite transaction. The local queue never mutates authoritative
+/// stock; only the authenticated atomic server RPC can do that.
 class StockTransferIntentRepository {
   StockTransferIntentRepository({
     OfflineDatabase? database,
