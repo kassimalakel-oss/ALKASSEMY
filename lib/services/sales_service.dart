@@ -930,7 +930,7 @@ class SalesService {
     }
 
     final auth = _getAuthService();
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     final companyId = await auth.getCurrentCompanyId();
     if (userId == null || companyId == null) {
       throw StateError('يجب تسجيل الدخول وتحديد الشركة لتعديل فاتورة البيع');
