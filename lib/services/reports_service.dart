@@ -436,17 +436,26 @@ class ReportsService extends ChangeNotifier {
 
       final revenue = response['revenue'] as List? ?? [];
       final expenses = response['expenses'] as List? ?? [];
+      final taxes = response['taxes'] as List? ?? [];
       final totalRevenue = (response['total_revenue'] ?? 0).toDouble();
       final totalExpenses = (response['total_expenses'] ?? 0).toDouble();
       final netIncome = (response['net_income'] ?? 0).toDouble();
+      final totalTaxes = (response['total_taxes'] ?? 0).toDouble();
 
       return {
         'success': true,
         'revenue': revenue,
         'expenses': expenses,
+        'taxes': taxes,
         'totalRevenue': _round2(totalRevenue),
         'totalExpenses': _round2(totalExpenses),
         'netIncome': _round2(netIncome),
+        'totalTaxes': _round2(totalTaxes),
+        'netIncomeBeforeTax':
+            _round2((response['net_income_before_tax'] ?? netIncome).toDouble()),
+        'netIncomeAfterTax':
+            _round2((response['net_income_after_tax'] ?? netIncome).toDouble()),
+        'baseCurrencyCode': response['base_currency_code']?.toString(),
         'isProfit': netIncome > 0,
         'isLoss': netIncome < 0,
         'startDate': _dateToString(startDate),
