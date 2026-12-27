@@ -585,7 +585,6 @@ class EmployeeService extends ChangeNotifier {
 
       if ((parties as List).isEmpty) return [];
       final partyIds = parties.map((p) => p['id'] as String).toList();
-
       final response = await _supabase
           .from(SupabaseConfig.tableEmployees)
           .select('*, party:parties(*)')
@@ -593,13 +592,44 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .inFilter('party_id', partyIds)
           .order('code');
-
-      final list = response as List;
-      return list
-          .map((json) => EmployeeModel.fromJson(json as Map<String, dynamic>))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.putAll(rows.map((row) => OfflineCacheRecord(
+        companyId: companyId,
+        entityType: 'employee_by_id',
+        entityId: row['id'].toString(),
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      )));
+      return rows.map(EmployeeModel.fromJson).toList();
     } catch (e) {
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: 'employees',
+      );
+      final needle = query.trim().toLowerCase();
+      return cached
+          .where((record) {
+            final row = record.payload;
+            final party = row['party'] is Map
+                ? Map<String, dynamic>.from(row['party'] as Map)
+                : <String, dynamic>{};
+            final values = [
+              row['code'],
+              row['first_name'],
+              row['last_name'],
+              row['email'],
+              row['phone'],
+              party['full_name'],
+              party['code'],
+              party['email'],
+              party['phone'],
+            ];
+            return values.any((value) =>
+                value != null &&
+                value.toString().toLowerCase().contains(needle));
+          })
+          .map((record) => EmployeeModel.fromJson(record.payload))
+          .toList();
     }
   }
 
