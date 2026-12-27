@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:alqasemysoft/data/offline/offline_database.dart';
@@ -65,9 +68,46 @@ void main() {
         },
       );
 
-      final calls = <Map<String, dynamic>>[];
-      var shouldFail = true;
-      final service = OfflineSyncService.testing(
+      final requests = <Map<String, dynamic>>[];
+      final requestPaths = <String>[];
+      final requestHeaders = <Map<String, String?>>[];
+      var attempts = 0;
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) async {
+        final body = await utf8.decoder.bind(request).join();
+        requests.add(jsonDecode(body) as Map<String, dynamic>);
+        requestPaths.add(request.uri.path);
+        requestHeaders.add({
+          'apikey': request.headers.value('apikey'),
+          'authorization': request.headers.value(HttpHeaders.authorizationHeader),
+        });
+        attempts++;
+        request.response
+          ..headers.contentType = ContentType.json
+          ..statusCode = attempts == 1 ? HttpStatus.serviceUnavailable : HttpStatus.ok
+          ..write(jsonEncode(attempts == 1
+              ? {
+                  'code': 'PGRST000',
+                  'message': 'temporary transport failure',
+                }
+              : {
+                  'success': true,
+                  'transfer_id': 'transfer-1',
+                  'from_movement_id': 'movement-out-1',
+                  'to_movement_id': 'movement-in-1',
+                }));
+        await request.response.close();
+      });
+      final transport = http.Client();
+      final supabase = SupabaseClient(
+        'http://127.0.0.1:${server.port}',
+        'test-anon-key',
+        headers: const {'Authorization': 'Bearer test-user-token'},
+        httpClient: transport,
+        allowInsecureHttp: true,
+      );
+      final service = OfflineSyncService.testingWithSupabase(
+        supabase: supabase,
         outbox: SyncOutboxRepository(
           database: database,
           userIdResolver: () async => 'user-1',
@@ -82,25 +122,17 @@ void main() {
           expect(userId, 'user-1');
           return 'company-1';
         },
-        rpc: (functionName, params) async {
-          expect(functionName, 'sync_stock_transfer_v1');
-          calls.add(params);
-          if (shouldFail) throw const SocketException('simulated network loss');
-          return {
-            'success': true,
-            'transfer_id': 'transfer-1',
-            'from_movement_id': 'movement-out-1',
-            'to_movement_id': 'movement-in-1',
-          };
-        },
       );
 
       await service.syncPendingNow();
 
-      expect(calls, hasLength(1));
-      expect(calls.single['p_operation_id'], intent.operationId);
+      expect(requests, hasLength(1));
+      expect(requestPaths.single, '/rest/v1/rpc/sync_stock_transfer_v1');
+      expect(requestHeaders.single['apikey'], 'test-anon-key');
+      expect(requestHeaders.single['authorization'], isNotNull);
+      expect(requests.single['p_operation_id'], intent.operationId);
       expect(
-        calls.single['p_payload'],
+        requests.single['p_payload'],
         {
           'company_id': 'company-1',
           'product_id': 'product-1',
@@ -129,9 +161,9 @@ void main() {
       );
       await service.syncPendingNow();
 
-      expect(calls, hasLength(2));
-      expect(calls[1]['p_operation_id'], intent.operationId);
-      expect(calls[1]['p_payload'], calls[0]['p_payload']);
+      expect(requests, hasLength(2));
+      expect(requests[1]['p_operation_id'], intent.operationId);
+      expect(requests[1]['p_payload'], requests[0]['p_payload']);
       outboxRows = await connection.query('sync_outbox');
       documentRows = await connection.query('offline_documents');
       expect(outboxRows.single['status'], 'synced');
@@ -145,8 +177,11 @@ void main() {
       expect(await connection.query('stock_transfer_intents'), isEmpty);
 
       await service.syncPendingNow();
-      expect(calls, hasLength(2));
+      expect(requests, hasLength(2));
     } finally {
+      await supabase.dispose();
+      transport.close();
+      await server.close(force: true);
       OfflinePayloadCipher.instanceForTesting = previousCipher;
       await database.close();
       await directory.delete(recursive: true);
