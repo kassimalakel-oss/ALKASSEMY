@@ -5607,5 +5607,7 @@
   "integrations_financial_already_imported": "Esta factura de compra ya se importó.",
   "integrations_financial_imported": "Factura de compra importada y contabilizada correctamente.",
   "integrations_financial_import_failed": "No se pudo importar la factura. Compruebe los vínculos de proveedor/productos, el período y las cuentas.",
-  "integrations_financial_profile_required": "Configure primero una sucursal y un almacén predeterminados para esta integración."
+  "integrations_financial_profile_required": "Configure primero una sucursal y un almacén predeterminados para esta integración.",
+  "offline_sync_status_title": "Estado de sincronización sin conexión",
+  "offline_sync_status_subtitle": "Ver operaciones pendientes, resultados y conflictos"
 }
