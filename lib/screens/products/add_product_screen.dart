@@ -8,6 +8,7 @@
 //    branch_inventory. تواريخ الإنتاج/الانتهاء → الدفعة (batch).
 // ============================================================
 import 'dart:async';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -793,7 +794,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
+          ResponsivePageContent(child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Form(
               key: _formKey,
@@ -1039,7 +1040,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ],
               ),
             ),
-          ),
+          )),
           if (_isLoading)
             Container(
                 color: Colors.black.withValues(alpha: 0.3),

@@ -1,5 +1,6 @@
 // lib/screens/parties/add_party_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -398,7 +399,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
           foregroundColor: Colors.white,
           elevation: 0),
       body: Stack(children: [
-        SingleChildScrollView(
+        ResponsivePageContent(child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(
               key: _formKey,
@@ -637,7 +638,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                     ),
                     const SizedBox(height: 16),
                   ])),
-        ),
+        )),
         if (_isLoading)
           Container(
               color: Colors.black.withValues(alpha: 0.3),

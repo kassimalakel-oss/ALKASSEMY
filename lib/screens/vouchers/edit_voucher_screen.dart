@@ -1,5 +1,6 @@
 // lib/screens/vouchers/edit_voucher_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/permission_provider.dart';
@@ -386,7 +387,7 @@ class _EditVoucherScreenState extends State<EditVoucherScreen> {
     return Scaffold(
       backgroundColor: _backgroundColor,
       appBar: _buildAppBar(),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(
               child: CircularProgressIndicator(
                 color: _themeColor,
@@ -394,7 +395,7 @@ class _EditVoucherScreenState extends State<EditVoucherScreen> {
             )
           : _error != null
               ? _buildError()
-              : _buildContent(),
+              : _buildContent()),
       bottomNavigationBar: !_isLoading && _error == null && _voucher != null
           ? _buildBottomBar()
           : null,

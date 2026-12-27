@@ -1,5 +1,6 @@
 // lib/screens/sales/sales_invoices_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
@@ -847,7 +848,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
       );
     }
 
-    return ListView.builder(
+    return ResponsivePageContent(
+      child: ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       itemCount: filtered.length,
       itemBuilder: (_, i) {
@@ -1040,8 +1042,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
           ),
         );
       },
-    );
-  }
+      ),
+    );  }
 
   // ============================================================
   // الشاشات الفارغة والأخطاء

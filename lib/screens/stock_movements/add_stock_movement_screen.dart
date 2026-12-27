@@ -13,6 +13,7 @@
 //    الاستخدام الفعلي — وإلا الحركة تُحفظ دون تحديث الأرصدة
 // ============================================================
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/stock_movement_service.dart';
@@ -255,7 +256,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
         backgroundColor: const Color(0xFF1A237E),
         foregroundColor: Colors.white,
       ),
-      body: Stack(
+      body: ResponsivePageContent(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -458,7 +459,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           if (_isLoading)
             const ModalBarrier(dismissible: false, color: Colors.black26),
         ],
-      ),
+      )),
     );
   }
 }

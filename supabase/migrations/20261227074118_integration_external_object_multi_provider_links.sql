@@ -1,0 +1,2 @@
+alter table integration_private.external_object_links
+ drop constraint if exists external_object_links_company_id_entity_type_local_id_key;

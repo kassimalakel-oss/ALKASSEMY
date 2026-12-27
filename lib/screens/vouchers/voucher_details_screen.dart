@@ -1,5 +1,6 @@
 // lib/screens/vouchers/voucher_details_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -335,7 +336,7 @@ ${'generated_by_system'.tr()}
       backgroundColor:
           isDark ? ThemeHelper.darkBackground : ThemeHelper.lightBackground,
       appBar: _buildAppBar(voucherProvider),
-      body: isLoading
+      body: ResponsivePageContent(child: isLoading
           ? Center(child: CircularProgressIndicator(color: _themeColor))
           : error != null
               ? _buildErrorView()
@@ -361,7 +362,7 @@ ${'generated_by_system'.tr()}
                         _buildRoutingInfoCard(isDark, voucherProvider),
                         const SizedBox(height: 24),
                       ],
-                    ),
+                    )),
       bottomNavigationBar: isLoading || !hasVoucher
           ? null
           : _buildBottomActions(isDark, voucherProvider),

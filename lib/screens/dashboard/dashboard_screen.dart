@@ -83,7 +83,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const double _collapsedWidth = 60;
   static const double _minDrawerWidth = 60;
 
-  double get _maxDrawerWidth => MediaQuery.of(context).size.width * 0.40;
+  double get _maxDrawerWidth =>
+      (MediaQuery.of(context).size.width * 0.32)
+          .clamp(220.0, 360.0)
+          .toDouble();
 
   @override
   void initState() {
@@ -633,7 +636,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               color: Theme.of(context).scaffoldBackgroundColor,
               child: currentScreen,
             ),
@@ -652,7 +655,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               color: Theme.of(context).scaffoldBackgroundColor,
               child: currentScreen,
             ),
@@ -662,7 +665,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       child: currentScreen,
     );
   }
@@ -760,8 +763,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
       bool isDark,
       bool isTablet) {
     if (_selectedIndex == 0 && isMobile) {
-      return const PreferredSize(
-          preferredSize: Size.zero, child: SizedBox.shrink());
+      return AppBar(
+        automaticallyImplyLeading: false,
+        leading: Builder(
+          builder: (drawerContext) => IconButton(
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+          ),
+        ),
+        title: Text(
+          companyProvider.companyName.isNotEmpty
+              ? companyProvider.companyName
+              : 'ALQASEMYSOFT',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          _buildNotificationIcon(),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              switch (value) {
+                case 'filters':
+                  _openFilterDialog();
+                  break;
+                case 'assistant':
+                  final aiIndex =
+                      _navigationItems.indexWhere((item) => item.module == 'ai');
+                  if (aiIndex != -1) {
+                    setState(() => _selectedIndex = aiIndex);
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AIChatScreen()),
+                    );
+                  }
+                  break;
+                case 'appearance':
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const AppearanceScreen()),
+                  );
+                  break;
+                case 'logout':
+                  _showLogoutDialog(context);
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'filters',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.filter_alt_outlined),
+                  title: Text('filters'.tr()),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'assistant',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text('smart_assistant'.tr()),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'appearance',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.palette_outlined),
+                  title: Text('appearance'.tr()),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'logout',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.logout),
+                  title: Text('logout'.tr()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
     }
 
     final currentTitle =
@@ -876,7 +961,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ]))
         ],
       ]),
-      centerTitle: true,
+      centerTitle: !isDesktop,
       backgroundColor: ThemeHelper.primaryColor,
       foregroundColor: Colors.white,
       elevation: 0,

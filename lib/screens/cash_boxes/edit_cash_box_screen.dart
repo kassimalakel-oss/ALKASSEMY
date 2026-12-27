@@ -4,6 +4,7 @@
 // ============================================================
 
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
@@ -313,7 +314,7 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
             ),
         ],
       ),
-      body: Stack(
+      body: ResponsivePageContent(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -639,7 +640,7 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
               ),
             ),
         ],
-      ),
+      )),
     );
   }
 

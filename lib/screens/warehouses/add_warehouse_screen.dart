@@ -1,5 +1,6 @@
 // lib/screens/warehouses/add_warehouse_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
@@ -168,7 +169,7 @@ class _AddWarehouseScreenState extends State<AddWarehouseScreen>
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Stack(
+      body: ResponsivePageContent(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -340,7 +341,7 @@ class _AddWarehouseScreenState extends State<AddWarehouseScreen>
                 color: Colors.black.withValues(alpha: 0.3),
                 child: Center(child: CircularProgressIndicator(color: pc))),
         ],
-      ),
+      )),
     );
   }
 

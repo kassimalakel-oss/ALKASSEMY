@@ -1,6 +1,7 @@
 // lib/screens/cash_boxes/cash_boxes_list_screen.dart
 
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -289,7 +290,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: ResponsivePageContent(child: _isLoading
           ? Center(
               child: CircularProgressIndicator(
                 color: pc,
@@ -337,7 +338,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                       ),
                     ],
                   ),
-                ),
+                )),
       floatingActionButton: _canCreate()
           ? FloatingActionButton(
               onPressed: _navigateToAddCashBox,

@@ -1,5 +1,6 @@
 // lib/screens/reports/reports_hub_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
@@ -256,13 +257,14 @@ class ReportsHubScreen extends StatelessWidget {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          int crossAxisCount = constraints.maxWidth > 900 ? 3 : 2;
+          final width = constraints.maxWidth;
+          final int crossAxisCount = width >= 1200 ? 4 : width >= 800 ? 3 : width >= 520 ? 2 : 1;
           // Report cards contain an icon, title, description and action.
           // A fixed main-axis extent prevents vertical overflow on narrow phones.
-          final double cardExtent =
-              constraints.maxWidth > 900 ? 248 : 232;
+          final double cardExtent = width >= 800 ? 248 : width >= 520 ? 220 : 204;
 
-          return SingleChildScrollView(
+          return ResponsivePageContent(
+            child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,6 +297,7 @@ class ReportsHubScreen extends StatelessWidget {
                 }),
                 const SizedBox(height: 32),
               ],
+            ),
             ),
           );
         },
@@ -393,20 +396,21 @@ class ReportsHubScreen extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+          if (MediaQuery.of(context).size.width >= 600)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${settings.currencyCode} (${settings.currencySymbol})',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold),
+              ),
             ),
-            child: Text(
-              '${settings.currencyCode} (${settings.currencySymbol})',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold),
-            ),
-          ),
         ],
       ),
     );

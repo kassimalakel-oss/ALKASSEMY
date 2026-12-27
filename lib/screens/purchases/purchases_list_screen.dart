@@ -1,5 +1,6 @@
 // lib/screens/purchases/purchases_list_screen.dart
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
@@ -555,7 +556,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
       ]));
 
   Widget _buildList(SettingsProvider s, bool canView, bool isDark, Color pc) =>
-      ListView.builder(
+      ResponsivePageContent(
+        child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         itemCount: _filteredPurchases.length,
         itemBuilder: (_, i) {
@@ -694,8 +696,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
             ),
           );
         },
+        ),
       );
-
   // ✅ تنسيق التاريخ حسب اللغة
   String _formatDate(DateTime d) {
     final locale = context.locale;

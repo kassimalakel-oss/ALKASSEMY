@@ -9,6 +9,7 @@
 //    (معيار ERP) ومحمي بفهرس فريد (company_id, code).
 // ============================================================
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/product_service.dart';
 import '../../models/product_model.dart';
@@ -218,7 +219,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
               tooltip: 'delete_product'.tr()),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
             key: _formKey,
@@ -376,7 +377,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
                   ),
                   const SizedBox(height: 16),
                 ])),
-      ),
+      )),
     );
   }
 }

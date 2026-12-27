@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -18,6 +19,7 @@ import 'audit_logs_screen.dart';
 import 'payment_transactions_screen.dart';
 import 'opening_balances/opening_balances_screen.dart';
 import 'appearance_screen.dart';
+import '../zakat/zakat_settings_screen.dart';
 
 class SettingsPermissions {
   static const String view = 'settings.view';
@@ -57,6 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _hasViewAuditLogs = false;
   bool _hasViewPayments = false;
   bool _hasManageAppearance = true;
+  bool _hasZakatAccess = false;
 
   @override
   void initState() {
@@ -124,6 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     setState(() {
       _hasSettingsView = pp.hasPermission(SettingsPermissions.view);
+      _hasZakatAccess = pp.hasPermission('zakat.view') || pp.hasPermission('zakat.manage') || pp.hasPermission('zakat.review') || pp.hasPermission('zakat.approve');
       _hasManageUsers = pp.hasPermission(SettingsPermissions.manageUsers);
       _hasManageRoles = pp.hasPermission(SettingsPermissions.manageRoles);
       _hasManageCompany = pp.hasPermission(SettingsPermissions.manageCompany);
@@ -263,7 +267,8 @@ class _SettingsScreenState extends State<SettingsScreen>
           ? Center(
               child: CircularProgressIndicator(color: primaryColor),
             )
-          : SingleChildScrollView(
+          : ResponsivePageContent(
+              child: SingleChildScrollView(
               child: Column(
                 children: [
                   _buildProfileSection(primaryColor),
@@ -340,6 +345,23 @@ class _SettingsScreenState extends State<SettingsScreen>
                               const TaxSettingsScreen(),
                             ),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  if (_hasZakatAccess) ...[
+                    _buildSection(
+                      title: 'zakat_module'.tr(),
+                      icon: Icons.volunteer_activism_outlined,
+                      color: Colors.teal,
+                      items: [
+                        _buildMenuItem(
+                          title: 'zakat_module'.tr(),
+                          subtitle: 'zakat_global_framework_note'.tr(),
+                          icon: Icons.calculate_outlined,
+                          onTap: () => _navigateTo(context, const ZakatSettingsScreen()),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -459,7 +481,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   const SizedBox(height: 20),
                 ],
               ),
-            ),
+              ),
+          ),
     );
   }
 

@@ -1,6 +1,7 @@
 // lib/screens/vouchers/vouchers_list_screen.dart
 
 import 'package:material_ui/material_ui.dart';
+import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/settings_provider.dart';
@@ -807,7 +808,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(),
-      body: _isInitialLoading
+      body: ResponsivePageContent(child: _isInitialLoading
           ? Center(
               child: CircularProgressIndicator(
                 color: _primaryColor,
@@ -854,7 +855,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
                       ),
                     ),
                   ],
-                ),
+                )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _navigateToAddVoucher,
         backgroundColor: _primaryColor,
