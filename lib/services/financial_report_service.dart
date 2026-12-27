@@ -407,12 +407,12 @@ class FinancialReportService {
       final type = item['account_type']?.toString() ?? fallbackType;
       final balance = number(item['balance']);
       final isAsset = type == 'asset';
-      final debit = isAsset
-          ? (balance > 0 ? balance : 0)
-          : (balance < 0 ? -balance : 0);
-      final credit = isAsset
-          ? (balance < 0 ? -balance : 0)
-          : (balance > 0 ? balance : 0);
+      final double debit = isAsset
+          ? (balance > 0 ? balance : 0.0)
+          : (balance < 0 ? -balance : 0.0);
+      final double credit = isAsset
+          ? (balance < 0 ? -balance : 0.0)
+          : (balance > 0 ? balance : 0.0);
       return FinancialReportRaw(
         companyId: companyId,
         companyName: '',
