@@ -1,8 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../config/supabase_config.dart';
-import '../../services/offline_auth_cache.dart';
 import 'offline_database.dart';
+import 'offline_user_scope.dart';
 import 'offline_payload_cipher.dart';
 
 class OfflineCacheRecord {
@@ -74,20 +73,7 @@ class OfflineCacheRepository {
   final Future<String?> Function()? _userIdResolver;
   final OfflinePayloadCipher _cipher;
 
-  Future<String?> _resolveUserId() async {
-    if (_userIdResolver != null) return _userIdResolver!();
-    try {
-      final sessionUserId = SupabaseConfig.client.auth.currentUser?.id;
-      if (sessionUserId != null && sessionUserId.isNotEmpty) {
-        return sessionUserId;
-      }
-    } catch (_) {
-      // Supabase may not be initialized in an isolated local test.
-    }
-    final snapshot = await OfflineAuthCache.instance.read();
-    final cachedUserId = snapshot?['user_id']?.toString();
-    return cachedUserId == null || cachedUserId.isEmpty ? null : cachedUserId;
-  }
+  Future<String?> _resolveUserId() => OfflineUserScope.currentUserId();
 
   Future<String> _requireUserId() async {
     final userId = await _resolveUserId();
