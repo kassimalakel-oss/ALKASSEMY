@@ -2,10 +2,33 @@
 -- both sales-return sources expose the report columns, and posted journals remain balanced.
 DO $$
 DECLARE
+  v_income_definition text;
+  v_cash_flow_definition text;
   v_bad_cash_entries bigint;
   v_missing_columns bigint;
   v_unbalanced_entries bigint;
 BEGIN
+  IF to_regprocedure('public.get_cash_flow(uuid,date,date,uuid,uuid,uuid,uuid,text[])') IS NULL THEN
+    RAISE EXCEPTION 'Financial reporting contract missing get_cash_flow RPC';
+  END IF;
+
+  SELECT pg_get_functiondef('public.get_income_statement(uuid,date,date,uuid,uuid,uuid,uuid,text[])'::regprocedure)
+    INTO v_income_definition;
+  IF position('reporting_base_amount_v1' in v_income_definition)=0
+     OR position('base_currency_debit' in v_income_definition)=0
+     OR position('je.period_id IS NULL' in v_income_definition)=0 THEN
+    RAISE EXCEPTION 'Income statement must use base-currency snapshots and include legacy period-null movements';
+  END IF;
+
+  SELECT pg_get_functiondef('public.get_cash_flow(uuid,date,date,uuid,uuid,uuid,uuid,text[])'::regprocedure)
+    INTO v_cash_flow_definition;
+  IF position('reporting_base_amount_v1' in v_cash_flow_definition)=0
+     OR position('opening_cash_balance' in v_cash_flow_definition)=0
+     OR position('je.period_id IS NULL' in v_cash_flow_definition)=0
+     OR position('is_deleted' in v_cash_flow_definition)=0 THEN
+    RAISE EXCEPTION 'Cash flow RPC must reconcile base-currency movements and cumulative opening balances';
+  END IF;
+
   WITH posted_lines AS (
     SELECT
       je.id AS entry_id,
@@ -13,9 +36,9 @@ BEGIN
       coa.code,
       coa.type,
       COALESCE(jd.base_currency_debit,
-               jd.debit * COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0) AS debit_base,
+               jd.debit / NULLIF(COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0), 0) AS debit_base,
       COALESCE(jd.base_currency_credit,
-               jd.credit * COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0) AS credit_base
+               jd.credit / NULLIF(COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0), 0) AS credit_base
     FROM public.journal_entries je
     JOIN public.journal_details jd ON jd.entry_id = je.id
     JOIN public.chart_of_accounts coa ON coa.id = jd.account_id
@@ -87,9 +110,9 @@ BEGIN
       AND COALESCE(je.is_deleted, false) = false
     GROUP BY je.id
     HAVING ABS(
-      SUM(COALESCE(jd.base_currency_debit, jd.debit * COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0))
+      SUM(COALESCE(jd.base_currency_debit, jd.debit / NULLIF(COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0), 0))
       -
-      SUM(COALESCE(jd.base_currency_credit, jd.credit * COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0))
+      SUM(COALESCE(jd.base_currency_credit, jd.credit / NULLIF(COALESCE(jd.exchange_rate, je.exchange_rate, 1), 0), 0))
     ) > 0.01
   ) unbalanced;
 
