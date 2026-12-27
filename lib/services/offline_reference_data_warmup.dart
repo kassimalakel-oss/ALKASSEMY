@@ -1,13 +1,17 @@
 import 'package:flutter/foundation.dart';
 
+import 'accounting_service.dart';
 import 'cash_box_service.dart';
+import 'employee_service.dart';
 import 'cost_center_service.dart';
 import 'party_service.dart';
 import 'period_service.dart';
 import 'payment_service.dart';
 import 'product_service.dart';
 import 'purchase_service.dart';
+import 'pos_transaction_service.dart';
 import 'sales_service.dart';
+import 'stock_movement_service.dart';
 import 'warehouse_service.dart';
 
 /// Non-blocking warm-up of company reference data needed for common workflows.
@@ -26,6 +30,16 @@ class OfflineReferenceDataWarmup {
     if (companyId.isEmpty) return;
     try {
       await Future.wait<void>([
+        AccountingService().getAccounts(companyId).then((_) {}),
+        EmployeeService()
+            .getEmployees(companyId, activeOnly: true, limit: 500)
+            .then((_) {}),
+        PosTransactionService()
+            .getRecentTransactions(companyId, limit: 20)
+            .then((_) {}),
+        StockMovementService()
+            .getRecentMovements(companyId: companyId, limit: 20)
+            .then((_) {}),
         ProductService()
             .getProducts(companyId, branchId: branchId)
             .then((_) {}),
