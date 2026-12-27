@@ -1,8 +1,13 @@
 import 'package:flutter/foundation.dart';
 
 import 'cash_box_service.dart';
+import 'cost_center_service.dart';
 import 'party_service.dart';
+import 'period_service.dart';
+import 'payment_service.dart';
 import 'product_service.dart';
+import 'purchase_service.dart';
+import 'sales_service.dart';
 import 'warehouse_service.dart';
 
 /// Non-blocking warm-up of company reference data needed for common workflows.
@@ -30,6 +35,22 @@ class OfflineReferenceDataWarmup {
         CashBoxService()
             .getActiveCashBoxes(companyId, branchId: branchId)
             .then((_) {}),
+        CostCenterService()
+            .getActiveCostCenters(companyId, branchId: branchId)
+            .then((_) {}),
+        PeriodService().getOpenPeriods(companyId).then((_) {}),
+        SalesService()
+            .getSalesInvoices(companyId, branchId: branchId)
+            .then((_) {}),
+        PurchaseService()
+            .getPurchases(companyId, branchId: branchId)
+            .then((_) {}),
+        if (branchId != null && branchId.isNotEmpty)
+          PaymentService()
+              .getPaymentsByBranch(companyId: companyId, branchId: branchId)
+              .then((_) {})
+        else
+          PaymentService().getPayments(companyId).then((_) {}),
       ]);
       debugPrint('Offline reference snapshots refreshed for company $companyId');
     } catch (error) {
