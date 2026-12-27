@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
@@ -109,6 +110,7 @@ class OfflineSyncService with WidgetsBindingObserver {
   final OfflineSyncRpc? rpc;
 
   StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   Timer? _retryTimer;
   bool _initialized = false;
   bool _running = false;
@@ -132,6 +134,15 @@ class OfflineSyncService with WidgetsBindingObserver {
         }
       });
 
+      // Resume queued writes as soon as network connectivity returns instead
+      // of waiting for the periodic retry interval.
+      _connectivitySubscription =
+          Connectivity().onConnectivityChanged.listen((results) {
+        if (results.any((result) => result != ConnectivityResult.none)) {
+          unawaited(syncPendingNow());
+        }
+      });
+
       _retryTimer = Timer.periodic(const Duration(seconds: 45), (_) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           unawaited(syncPendingNow());
@@ -147,6 +158,8 @@ class OfflineSyncService with WidgetsBindingObserver {
       _retryTimer = null;
       await _authSubscription?.cancel();
       _authSubscription = null;
+      await _connectivitySubscription?.cancel();
+      _connectivitySubscription = null;
       WidgetsBinding.instance.removeObserver(this);
       rethrow;
     } finally {
@@ -164,6 +177,9 @@ class OfflineSyncService with WidgetsBindingObserver {
   /// Safe to call after queuing a document or when connectivity returns.
   Future<void> syncPendingNow() async {
     if (_running) return;
+    // Never use a locally cached/synthetic user to call protected RPCs.
+    // A real Supabase session is required so RLS remains authoritative.
+    if (rpc == null && _supabase?.auth.currentSession == null) return;
     final userId = currentUserId?.call() ?? _supabase?.auth.currentUser?.id;
     if (userId == null) return;
 
@@ -364,6 +380,7 @@ class OfflineSyncService with WidgetsBindingObserver {
   Future<void> dispose() async {
     _retryTimer?.cancel();
     await _authSubscription?.cancel();
+    await _connectivitySubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _initialized = false;
   }
