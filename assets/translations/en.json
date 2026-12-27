@@ -5607,5 +5607,7 @@
   "integrations_financial_already_imported": "This purchase invoice has already been imported.",
   "integrations_financial_imported": "Purchase invoice imported and posted successfully.",
   "integrations_financial_import_failed": "Could not import the invoice. Check supplier/product mappings, fiscal period, and accounts.",
-  "integrations_financial_profile_required": "Configure a default branch and warehouse for this integration first."
+  "integrations_financial_profile_required": "Configure a default branch and warehouse for this integration first.",
+  "offline_sync_status_title": "Offline sync status",
+  "offline_sync_status_subtitle": "View queued operations, sync results and conflicts"
 }
