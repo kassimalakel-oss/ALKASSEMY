@@ -16,6 +16,54 @@ CREATE UNIQUE INDEX IF NOT EXISTS stock_transfers_operation_id_uidx
   ON public.stock_transfers(operation_id)
   WHERE operation_id IS NOT NULL;
 
+CREATE UNIQUE INDEX IF NOT EXISTS stock_transfers_from_movement_uidx
+  ON public.stock_transfers(from_movement_id)
+  WHERE from_movement_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS stock_transfers_to_movement_uidx
+  ON public.stock_transfers(to_movement_id)
+  WHERE to_movement_id IS NOT NULL;
+
+DO $constraints$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_company_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_company_id_fkey
+      FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_from_warehouse_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_from_warehouse_id_fkey
+      FOREIGN KEY (from_warehouse_id) REFERENCES public.warehouses(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_to_warehouse_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_to_warehouse_id_fkey
+      FOREIGN KEY (to_warehouse_id) REFERENCES public.warehouses(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_period_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_period_id_fkey
+      FOREIGN KEY (period_id) REFERENCES public.fiscal_periods(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_from_movement_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_from_movement_id_fkey
+      FOREIGN KEY (from_movement_id) REFERENCES public.stock_movements(id) ON DELETE RESTRICT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='stock_transfers_to_movement_id_fkey'
+                 AND conrelid='public.stock_transfers'::regclass) THEN
+    ALTER TABLE public.stock_transfers
+      ADD CONSTRAINT stock_transfers_to_movement_id_fkey
+      FOREIGN KEY (to_movement_id) REFERENCES public.stock_movements(id) ON DELETE RESTRICT;
+  END IF;
+END;
+$constraints$;
+
 ALTER TABLE public.stock_movement_batch_allocations
   DROP CONSTRAINT IF EXISTS stock_movement_batch_allocations_allocation_method_check;
 ALTER TABLE public.stock_movement_batch_allocations
