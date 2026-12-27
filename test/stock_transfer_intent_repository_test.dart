@@ -29,7 +29,7 @@ void main() {
     }
   });
 
-  test('reuses the same operation ID after database close and reopen', () async {
+  test('restores the same operation ID and exact payload after database reopen', () async {
     final firstConnection = await databaseFactoryFfi.openDatabase(databasePath);
     final firstDatabase = OfflineDatabase.testing(firstConnection);
     await firstDatabase.createSchemaForTesting();
@@ -38,14 +38,23 @@ void main() {
       database: firstDatabase,
       currentUserId: () async => 'user-1',
     );
-
-    final firstId = await firstRepository.getOrCreate(
+    final fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|7|memo';
+    final firstIntent = await firstRepository.getOrCreate(
       companyId: 'company-1',
       userId: 'user-1',
-      fingerprint: 'canonical-transfer-payload-v1',
+      fingerprint: fingerprint,
+      payload: {
+        'company_id': 'company-1',
+        'product_id': 'product-1',
+        'from_warehouse_id': 'warehouse-a',
+        'to_warehouse_id': 'warehouse-b',
+        'quantity': 7,
+        'period_id': 'period-2026',
+        'notes': 'memo',
+      },
     );
 
-    // Simulate the process being terminated while the server result is uncertain.
+    // Simulate process termination while the server result is uncertain.
     await firstDatabase.close();
 
     final reopenedConnection = await databaseFactoryFfi.openDatabase(databasePath);
@@ -55,13 +64,25 @@ void main() {
       currentUserId: () async => 'user-1',
     );
 
-    final recoveredId = await reopenedRepository.getOrCreate(
+    final recoveredIntent = await reopenedRepository.getOrCreate(
       companyId: 'company-1',
       userId: 'user-1',
-      fingerprint: 'canonical-transfer-payload-v1',
+      fingerprint: fingerprint,
+      // The current period changed after restart. The original period must win.
+      payload: {
+        'company_id': 'company-1',
+        'product_id': 'product-1',
+        'from_warehouse_id': 'warehouse-a',
+        'to_warehouse_id': 'warehouse-b',
+        'quantity': 7,
+        'period_id': 'period-2027',
+        'notes': 'memo',
+      },
     );
 
-    expect(recoveredId, firstId);
+    expect(recoveredIntent.operationId, firstIntent.operationId);
+    expect(recoveredIntent.payload, firstIntent.payload);
+    expect(recoveredIntent.payload['period_id'], 'period-2026');
 
     await expectLater(
       StockTransferIntentRepository(
@@ -70,23 +91,34 @@ void main() {
       ).getOrCreate(
         companyId: 'company-1',
         userId: 'user-1',
-        fingerprint: 'canonical-transfer-payload-v1',
+        fingerprint: fingerprint,
+        payload: {'company_id': 'company-1'},
       ),
       throwsA(isA<StateError>()),
     );
 
     await reopenedRepository.complete(
-      operationId: recoveredId,
+      operationId: recoveredIntent.operationId,
       companyId: 'company-1',
       userId: 'user-1',
     );
 
-    final nextId = await reopenedRepository.getOrCreate(
+    final nextIntent = await reopenedRepository.getOrCreate(
       companyId: 'company-1',
       userId: 'user-1',
-      fingerprint: 'canonical-transfer-payload-v1',
+      fingerprint: fingerprint,
+      payload: {
+        'company_id': 'company-1',
+        'product_id': 'product-1',
+        'from_warehouse_id': 'warehouse-a',
+        'to_warehouse_id': 'warehouse-b',
+        'quantity': 7,
+        'period_id': 'period-2027',
+        'notes': 'memo',
+      },
     );
-    expect(nextId, isNot(recoveredId));
+    expect(nextIntent.operationId, isNot(recoveredIntent.operationId));
+    expect(nextIntent.payload['period_id'], 'period-2027');
 
     await reopenedDatabase.close();
   });
@@ -100,16 +132,25 @@ void main() {
       currentUserId: () async => 'user-1',
     );
 
-    final ids = await Future.wait(List.generate(
+    final intents = await Future.wait(List.generate(
       8,
       (_) => repository.getOrCreate(
         companyId: 'company-1',
         userId: 'user-1',
         fingerprint: 'same-payload',
+        payload: {
+          'company_id': 'company-1',
+          'product_id': 'product-1',
+          'from_warehouse_id': 'warehouse-a',
+          'to_warehouse_id': 'warehouse-b',
+          'quantity': 2,
+          'period_id': 'period-1',
+          'notes': null,
+        },
       ),
     ));
 
-    expect(ids.toSet(), hasLength(1));
+    expect(intents.map((intent) => intent.operationId).toSet(), hasLength(1));
     await database.close();
   });
 }
