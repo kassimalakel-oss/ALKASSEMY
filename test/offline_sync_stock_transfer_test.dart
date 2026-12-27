@@ -118,7 +118,6 @@ void main() {
         'test-anon-key',
         headers: const {'Authorization': 'Bearer test-user-token'},
         httpClient: localTransport,
-        allowInsecureHttp: true,
       );
       supabase = localSupabase;
       final service = OfflineSyncService.testingWithSupabase(
