@@ -13,14 +13,7 @@ import 'package:easy_localization/easy_localization.dart';
 /// item_warehouse_stock + branch_inventory بشكل ذرّي.
 /// لا قراءة-ثم-كتابة، لا تحديث يدوي للكميات من الدارت إطلاقاً.
 class StockMovementService {
-  StockMovementService({
-    SupabaseClient? supabase,
-    Future<String?> Function()? currentUserIdProvider,
-  })  : _supabase = supabase ?? SupabaseConfig.client,
-        _currentUserIdProvider = currentUserIdProvider;
-
-  final SupabaseClient _supabase;
-  final Future<String?> Function()? _currentUserIdProvider;
+  final SupabaseClient _supabase = SupabaseConfig.client;
   final OfflineCacheRepository _cache = OfflineCacheRepository();
 
   Future<void> _cacheMovementRows(
@@ -484,66 +477,6 @@ class StockMovementService {
   /// the transfer idempotency key. Retries must send the exact same payload.
   Future<String?> resolveTransferPeriodId(String companyId) =>
       _resolvePeriodId(companyId, DateTime.now(), null);
-
-  /// The only supported write path for warehouse-to-warehouse transfers.
-  /// Server-side RPC creates the transfer header, both stock movements and
-  /// exact batch/cost allocations atomically with operation-level idempotency.
-  Future<Map<String, dynamic>> transferStock({
-    required String operationId,
-    required String productId,
-    required String fromWarehouseId,
-    required String toWarehouseId,
-    required double quantity,
-    required String companyId,
-    required String userId,
-    String? notes,
-    String? periodId,
-  }) async {
-    if (operationId.trim().isEmpty ||
-        productId.trim().isEmpty ||
-        fromWarehouseId.trim().isEmpty ||
-        toWarehouseId.trim().isEmpty ||
-        companyId.trim().isEmpty ||
-        userId.trim().isEmpty ||
-        fromWarehouseId == toWarehouseId ||
-        !quantity.isFinite ||
-        quantity <= 0) {
-      throw ArgumentError('بيانات تحويل المخزون غير صالحة');
-    }
-    final actorId = _currentUserIdProvider == null
-        ? _supabase.auth.currentUser?.id
-        : await _currentUserIdProvider!();
-    if (actorId == null || actorId != userId) {
-      throw StateError('هوية المستخدم لا تطابق جلسة تسجيل الدخول');
-    }
-
-    // periodId is part of the durable idempotency payload. Never resolve it
-    // again here: a retry after a period boundary must send the exact same
-    // bytes/values that were persisted before the first network attempt.
-    final response = await _supabase.rpc(
-      'sync_stock_transfer_v1',
-      params: {
-        'p_operation_id': operationId,
-        'p_payload': {
-          'company_id': companyId,
-          'product_id': productId,
-          'from_warehouse_id': fromWarehouseId,
-          'to_warehouse_id': toWarehouseId,
-          'quantity': quantity,
-          'period_id': periodId,
-          'notes': notes,
-        },
-      },
-    );
-    if (response is! Map ||
-        response['success'] != true ||
-        response['transfer_id'] == null ||
-        response['from_movement_id'] == null ||
-        response['to_movement_id'] == null) {
-      throw StateError('لم تؤكد قاعدة البيانات اكتمال تحويل المخزون');
-    }
-    return Map<String, dynamic>.from(response);
-  }
 
   // ============================================================
   // ⚖️ الرصيد الافتتاحي — مُصلَح: يحدّث الكمية فعلياً (عبر التريغر)
