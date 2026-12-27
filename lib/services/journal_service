@@ -28,7 +28,7 @@ class JournalService {
         entityType: cacheType,
         records: rows.map((row) => OfflineCacheRecord(
           companyId: companyId,
-          branchId: row['branch_id']?.toString() ?? '',
+          branchId: '',
           entityType: cacheType,
           entityId: row['id'].toString(),
           payload: row,
