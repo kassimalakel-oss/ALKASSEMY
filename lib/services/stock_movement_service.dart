@@ -872,10 +872,27 @@ class StockMovementService {
           .select(_relations)
           .eq('id', id)
           .maybeSingle();
-      return r != null ? StockMovementModel.fromJson(r) : null;
+      if (r == null) return null;
+      final row = Map<String, dynamic>.from(r);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'stock_movement_by_id',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return StockMovementModel.fromJson(row);
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching movement: $e');
-      return null;
+      final cached = await _cache.getByEntityId(
+        entityType: 'stock_movement_by_id',
+        entityId: id,
+      );
+      return cached == null ? null : StockMovementModel.fromJson(cached.payload);
     }
   }
 
@@ -883,6 +900,7 @@ class StockMovementService {
     required String companyId,
     required String periodId,
   }) async {
+    final cacheKey = 'stock_period_' + periodId;
     try {
       final response = await _supabase
           .from(_table)
@@ -890,9 +908,12 @@ class StockMovementService {
           .eq('company_id', companyId)
           .eq('period_id', periodId)
           .order('created_at', ascending: false);
-      return response.map((j) => StockMovementModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheMovementRows(companyId, cacheKey, rows);
+      return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
-      return [];
+      if (kDebugMode) print('❌ Error fetching period movements: $e');
+      return _readCachedMovements(companyId, cacheKey);
     }
   }
 
@@ -922,6 +943,7 @@ class StockMovementService {
     required String movementType,
     String? periodId,
   }) async {
+    final cacheKey = 'stock_type_' + movementType + '_' + (periodId ?? 'all');
     try {
       var q = _supabase
           .from(_table)
@@ -930,9 +952,12 @@ class StockMovementService {
           .eq('type', movementType);
       if (periodId != null) q = q.eq('period_id', periodId);
       final response = await q.order('created_at', ascending: false);
-      return response.map((j) => StockMovementModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheMovementRows(companyId, cacheKey, rows);
+      return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
-      return [];
+      if (kDebugMode) print('❌ Error fetching movements by type: $e');
+      return _readCachedMovements(companyId, cacheKey);
     }
   }
 
@@ -942,6 +967,9 @@ class StockMovementService {
     required DateTime endDate,
     String? periodId,
   }) async {
+    final cacheKey = 'stock_range_' +
+        startDate.toUtc().toIso8601String() + '_' +
+        endDate.toUtc().toIso8601String() + '_' + (periodId ?? 'all');
     try {
       var q = _supabase
           .from(_table)
@@ -951,9 +979,12 @@ class StockMovementService {
           .lte('created_at', endDate.toIso8601String());
       if (periodId != null) q = q.eq('period_id', periodId);
       final response = await q.order('created_at', ascending: false);
-      return response.map((j) => StockMovementModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheMovementRows(companyId, cacheKey, rows);
+      return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
-      return [];
+      if (kDebugMode) print('❌ Error fetching movements by date range: $e');
+      return _readCachedMovements(companyId, cacheKey);
     }
   }
 
