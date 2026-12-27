@@ -32,7 +32,7 @@ class OfflineReferenceDataWarmup {
       await Future.wait<void>([
         AccountingService().getAccounts(companyId).then((_) {}),
         EmployeeService()
-            .getEmployees(companyId, activeOnly: true, limit: 500)
+            .getEmployees(companyId)
             .then((_) {}),
         PosTransactionService()
             .getRecentTransactions(companyId, limit: 20)
