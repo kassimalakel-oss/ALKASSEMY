@@ -47,7 +47,7 @@ BEGIN
   WHERE je.company_id=p_company_id AND ca.company_id=p_company_id
    AND je.is_posted=true AND COALESCE(je.is_deleted,false)=false
    AND COALESCE(ca.is_active,true)=true AND COALESCE(ca.is_parent,false)=false
-   AND lower(ca.type::text) IN('revenue','expense')
+   AND (lower(ca.type::text) IN('revenue','expense') OR ca.code IN('2140','2145'))
    AND je.date BETWEEN p_start_date AND p_end_date
    AND (p_period_id IS NULL OR je.period_id=p_period_id OR je.period_id IS NULL)
    AND (p_cash_box_id IS NULL OR COALESCE(jd.cash_box_id,je.cash_box_id)=p_cash_box_id)
