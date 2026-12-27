@@ -39,7 +39,7 @@ BEGIN
  END IF;
  IF (SELECT count(*) FROM public.stock_movement_batch_allocations WHERE stock_movement_id IN (
    SELECT id FROM public.stock_movements WHERE movement_number IN ('MV-TRF-FIXTURE-1','MV-TRF-FIXTURE-2')
- ) AND direction='initial_balance' AND batch_id IS NOT NULL)<>2 THEN
+ ) AND direction='in' AND batch_id IS NOT NULL)<>2 THEN
   RAISE EXCEPTION 'STOCK_TRANSFER_FIXTURE_FAILED: source batches were not allocated';
  END IF;
 END
