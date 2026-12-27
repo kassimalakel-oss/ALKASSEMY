@@ -26,6 +26,7 @@ DECLARE
  v_alloc_qty numeric;
  v_alloc_value numeric;
  v_cost numeric;
+ v_expected_failure boolean;
 BEGIN
  PERFORM set_config('request.jwt.claim.sub',v_actor::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_actor::text,'role','authenticated')::text,true);
@@ -106,11 +107,15 @@ BEGIN
 
  -- 3. Insufficient stock must roll back the inbox, header, and both movements.
  SELECT count(*) INTO v_count_before FROM public.stock_movements;
+ v_expected_failure:=false;
  BEGIN
   PERFORM public.sync_stock_transfer_v1(v_short_operation,jsonb_set(v_payload,'{quantity}','100'::jsonb,true));
-  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: insufficient stock was accepted';
- EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
+ EXCEPTION WHEN SQLSTATE 'P0001' THEN
+  v_expected_failure:=true;
  END;
+ IF NOT v_expected_failure THEN
+  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: insufficient stock was accepted';
+ END IF;
  IF EXISTS(SELECT 1 FROM public.offline_operation_inbox WHERE operation_id=v_short_operation)
  OR EXISTS(SELECT 1 FROM public.stock_transfers WHERE operation_id=v_short_operation)
  OR (SELECT count(*) FROM public.stock_movements)<>v_count_before THEN
@@ -133,11 +138,15 @@ BEGIN
  FOR EACH ROW EXECUTE FUNCTION public.test_fail_transfer_destination_v1();
 
  SELECT count(*) INTO v_count_before FROM public.stock_movements;
+ v_expected_failure:=false;
  BEGIN
   PERFORM public.sync_stock_transfer_v1(v_destination_failure_operation,jsonb_set(v_payload,'{quantity}','1'::jsonb,true));
-  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: injected destination failure was accepted';
- EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
+ EXCEPTION WHEN SQLSTATE 'P0001' THEN
+  v_expected_failure:=true;
  END;
+ IF NOT v_expected_failure THEN
+  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: injected destination failure was accepted';
+ END IF;
  DROP TRIGGER zz_test_fail_transfer_destination ON public.stock_movements;
  DROP FUNCTION public.test_fail_transfer_destination_v1();
 
