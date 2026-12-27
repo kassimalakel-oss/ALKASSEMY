@@ -607,15 +607,25 @@ class VoucherService {
     String? sourceDocumentId,
   }) async {
     try {
-      final baseCurrencyCode = await _accountingService.getCompanyBaseCurrency(companyId);
-      final resolvedCurrency = (currency ?? baseCurrencyCode).trim().toUpperCase();
-      final resolvedExchangeRate = resolvedCurrency == baseCurrencyCode
-          ? 1.0
-          : exchangeRate != null && exchangeRate.isFinite && exchangeRate > 0 && exchangeRate != 1
-              ? exchangeRate
+      // The payment form already holds the last synchronized display
+      // currency and rate. Prefer that snapshot so queuing a receipt never
+      // requires a network round-trip before the durable local commit.
+      final suppliedCurrency = currency?.trim().toUpperCase();
+      final suppliedRate = exchangeRate != null &&
+              exchangeRate.isFinite &&
+              exchangeRate > 0
+          ? exchangeRate
+          : null;
+      final baseCurrencyCode = suppliedCurrency != null && suppliedRate != null
+          ? suppliedCurrency
+          : await _accountingService.getCompanyBaseCurrency(companyId);
+      final resolvedCurrency = suppliedCurrency ?? baseCurrencyCode;
+      final resolvedExchangeRate = suppliedRate ??
+          (resolvedCurrency == baseCurrencyCode
+              ? 1.0
               : await _accountingService.getExchangeRate(
                   companyId, resolvedCurrency, effectiveDate: date,
-                );
+                ));
 
       if (!amount.isFinite || amount <= 0 || !resolvedExchangeRate.isFinite || resolvedExchangeRate <= 0 ||
           !{'cash','bank','bank_transfer','check','credit_card'}.contains(paymentMethod) ||
