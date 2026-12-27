@@ -1,6 +1,7 @@
 // lib/services/pos_service.dart
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/pos_session_model.dart';
 import '../models/pos_transaction_model.dart';
 import '../models/pos_transaction_item_model.dart';
@@ -51,6 +52,7 @@ const List<String> allowedPaymentMethods = [
 
 class PosService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
   final NotificationService _notificationService = NotificationService();
   final SubscriptionService _subscriptionService = SubscriptionService();
   final PeriodService _periodService = PeriodService();
@@ -749,6 +751,10 @@ class PosService {
     int offset = 0,
     String? status,
   }) async {
+    final cacheType = 'pos_sessions_' +
+        (status ?? 'all') + '_' +
+        limit.toString() + '_' +
+        offset.toString();
     try {
       dynamic q = _supabase
           .from('pos_sessions')
@@ -756,25 +762,61 @@ class PosService {
               '*, cashier:cashier_id(id, full_name, email), warehouse:warehouse_id(id, name)')
           .eq('company_id', companyId);
       if (status != null) q = q.eq('status', status);
-      final r = await q
+      final response = await q
           .order('opened_at', ascending: false)
           .range(offset, offset + limit - 1);
-      return r.map((j) => PosSessionModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map((row) => PosSessionModel.fromJson(row)).toList();
     } catch (e) {
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
+      return cached
+          .map((record) => PosSessionModel.fromJson(record.payload))
+          .toList();
     }
   }
 
   Future<PosSessionModel?> getSessionById(String sessionId) async {
     try {
-      final r = await _supabase
+      final response = await _supabase
           .from('pos_sessions')
           .select()
           .eq('id', sessionId)
           .maybeSingle();
-      return r != null ? PosSessionModel.fromJson(r) : null;
+      if (response == null) return null;
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'pos_session_by_id',
+          entityId: sessionId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return PosSessionModel.fromJson(row);
     } catch (e) {
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'pos_session_by_id',
+        entityId: sessionId,
+      );
+      return cached == null ? null : PosSessionModel.fromJson(cached.payload);
     }
   }
 
