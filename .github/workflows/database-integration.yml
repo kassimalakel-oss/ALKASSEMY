@@ -605,6 +605,18 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227220000_idempotent_offline_stock_adjustment_sync.sql
 
+      - name: Apply canonical atomic stock transfer synchronization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227233000_atomic_idempotent_stock_transfer.sql
+
+      - name: Verify canonical atomic stock transfer contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_stock_transfer_contract.sql
+
       - name: Verify item, inventory, POS and return accounting contract
         env:
           PGPASSWORD: postgres
