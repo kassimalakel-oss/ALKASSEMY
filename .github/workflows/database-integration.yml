@@ -97,6 +97,7 @@ jobs:
             --schema=public \
             --schema=private \
             --schema=integration_private \
+            --schema=zakat_private \
             --file=/tmp/alqasemy-schema.sql
 
       - name: Create Supabase API roles in isolated database

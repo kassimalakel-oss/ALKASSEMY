@@ -6,7 +6,7 @@ void main() {
   test('company exchange-rate lookup delegates to the shared resolver', () {
     final source = File('lib/services/company_exchange_rate_service.dart').readAsStringSync();
     expect(source, contains('_currencyService.getExchangeRateValue('));
-    expect(source, contains('effectiveDate: effectiveDate'));
+    expect(source, contains('date: effectiveDate'));
     expect(source, contains('rateType: rateType'));
     expect(source, isNot(contains(".eq('is_current', true)")));
   });

@@ -28,7 +28,7 @@ void main() {
       final currencyService = File('lib/services/currency_service.dart').readAsStringSync();
       final exchangeService = File('lib/services/exchange_rate_service.dart').readAsStringSync();
       expect(currencyService, contains('_exchangeRateService.getExchangeRateValue('));
-      expect(exchangeService, contains("rpc('get_company_exchange_rate'"));
+      expect(exchangeService, contains("'get_company_exchange_rate'"));
       expect(exchangeService, contains("'p_effective_at'"));
       expect(exchangeService, contains("'p_rate_type'"));
       expect(exchangeService, contains('Historical transactions must never use a current/offline cache entry'));
@@ -71,7 +71,7 @@ void main() {
       ).readAsStringSync();
 
       expect(model, contains('baseCurrencyCode'));
-      expect(model, contains('bool get isBaseCurrency => baseCurrencyCode != null && currency == baseCurrencyCode;'));
+      expect(model, contains('bool get isBaseCurrency => baseCurrencyCode != null && currency.trim().toUpperCase() == baseCurrencyCode!.trim().toUpperCase();'));
       expect(model, contains("baseCurrencyCode == null ? 'BASE' : getCurrencySymbol(baseCurrencyCode!)"));
       expect(migration, contains('base_currency_code'));
       expect(migration, contains('NEW.base_currency_total_amount := NEW.original_total_amount / NEW.exchange_rate'));
@@ -169,7 +169,7 @@ void main() {
       expect(migration, contains('HALF_UP'));
       expect(migration, contains('HALF_DOWN'));
       expect(migration, contains('HALF_EVEN'));
-      expect(migration, contains('public.round_currency_amount(p_amount * v_rate,p_to_currency_code)'));
+      expect(migration, contains('RETURN public.round_currency_amount(p_amount * v_rate, p_to_currency_code);'));
     });
 
     test('posting RPCs require the company base currency and do not default to YER', () {

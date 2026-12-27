@@ -151,7 +151,9 @@ void main() {
 
       expect(settingsService, contains('fromCurrencyCode: baseCurrencyCode'));
       expect(settingsService, contains("'exchange_rate': rate"));
-      expect(currencyScreen, contains('rate.fromCurrencyCode == baseCode'));
+      expect(currencyScreen, contains('fromCurrencyCode: baseCode'));
+      expect(currencyScreen, contains('toCurrencyCode: code'));
+      expect(currencyScreen, contains('_exchangeRateService.getExchangeRateValue('));
       expect(currencyScreen, contains('fromCurrencyCode: _settingsProvider.currencyCode'));
       expect(currencyScreen, isNot(contains("fromCurrencyCode: 'USD'")));
     });
