@@ -1,5 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../config/supabase_config.dart';
 import '../../data/offline/sync_outbox_repository.dart';
@@ -59,7 +60,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'لا توجد جلسة خادم نشطة. سجّل الدخول عند توفر الإنترنت لمتابعة المزامنة.',
+            'offline_sync_session_required'.tr(),
           ),
         ),
       );
@@ -67,7 +68,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
     }
     if (!_connected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا يوجد اتصال بالإنترنت حالياً.')),
+        const SnackBar(content: Text('offline_sync_no_internet_message'.tr())),
       );
       return;
     }
@@ -84,23 +85,23 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
   String _operationName(String value) {
     switch (value) {
       case 'sales_invoice.create':
-        return 'إنشاء فاتورة مبيعات';
+        return 'offline_op_sales_create'.tr();
       case 'sales_invoice.update':
-        return 'تعديل فاتورة مبيعات';
+        return 'offline_op_sales_update'.tr();
       case 'purchase_invoice.create':
-        return 'إنشاء فاتورة مشتريات';
+        return 'offline_op_purchase_create'.tr();
       case 'purchase_invoice.update':
-        return 'تعديل فاتورة مشتريات';
+        return 'offline_op_purchase_update'.tr();
       case 'sales_return.create':
-        return 'إنشاء مرتجع مبيعات';
+        return 'offline_op_sales_return_create'.tr();
       case 'purchase_return.create':
-        return 'إنشاء مرتجع مشتريات';
+        return 'offline_op_purchase_return_create'.tr();
       case 'receipt_voucher.create':
-        return 'سند قبض';
+        return 'offline_op_receipt_voucher_create'.tr();
       case 'payment_voucher.create':
-        return 'سند صرف';
+        return 'offline_op_payment_voucher_create'.tr();
       case 'invoice_payment.create':
-        return 'دفعة فاتورة';
+        return 'offline_op_invoice_payment_create'.tr();
       default:
         return value;
     }
@@ -109,15 +110,15 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
   String _statusName(SyncOperationStatus status) {
     switch (status) {
       case SyncOperationStatus.pending:
-        return 'بانتظار المزامنة';
+        return 'offline_sync_pending_state'.tr();
       case SyncOperationStatus.syncing:
-        return 'جارٍ الإرسال';
+        return 'offline_sync_syncing_state'.tr();
       case SyncOperationStatus.synced:
-        return 'تمت المزامنة';
+        return 'offline_sync_synced_state'.tr();
       case SyncOperationStatus.conflict:
-        return 'تعارض يحتاج مراجعة';
+        return 'offline_sync_conflict_state'.tr();
       case SyncOperationStatus.failed:
-        return 'فشلت المحاولة';
+        return 'offline_sync_failed_state'.tr();
     }
   }
 
@@ -153,15 +154,15 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('حالة المزامنة دون اتصال'),
+        title: Text('offline_sync_status_title'.tr()),
         actions: [
           IconButton(
-            tooltip: 'تحديث',
+            tooltip: 'offline_sync_refresh'.tr(),
             onPressed: _loading ? null : _refresh,
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
-            tooltip: 'مزامنة العمليات',
+            tooltip: 'offline_sync_sync_now'.tr(),
             onPressed: _syncing || !_connected ? null : _syncNow,
             icon: _syncing
                 ? const SizedBox(
@@ -187,12 +188,12 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         color: _connected ? Colors.green : Colors.orange,
                       ),
                       title: Text(
-                        _connected ? 'الاتصال متاح' : 'غير متصل بالإنترنت',
+                        _connected ? 'offline_sync_connected'.tr() : 'offline_sync_disconnected'.tr(),
                       ),
                       subtitle: Text(
                         SupabaseConfig.client.auth.currentSession == null
-                            ? 'لا توجد جلسة خادم؛ ستبقى العمليات محفوظة محلياً حتى تسجيل الدخول عبر الإنترنت.'
-                            : 'المزامنة تتطلب اتصالاً وجلسة خادم صالحة.',
+                            ? 'offline_sync_no_session_message'.tr()
+                            : 'offline_sync_session_required'.tr(),
                       ),
                     ),
                   ),
@@ -201,7 +202,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                       color: Theme.of(context).colorScheme.errorContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Text('تعذر قراءة قائمة المزامنة: $_loadError'),
+                        child: Text('${'offline_sync_loading_error'.tr()}: $_loadError'),
                       ),
                     ),
                   GridView.count(
@@ -210,15 +211,15 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     childAspectRatio: 2.2,
                     children: [
-                      _CountCard(label: 'معلقة', count: pending, color: Colors.orange),
-                      _CountCard(label: 'فاشلة', count: failed, color: Colors.deepOrange),
-                      _CountCard(label: 'تعارضات', count: conflicts, color: Colors.red),
-                      _CountCard(label: 'متزامنة', count: synced, color: Colors.green),
+                      _CountCard(label: 'offline_sync_pending_count'.tr(), count: pending, color: Colors.orange),
+                      _CountCard(label: 'offline_sync_failed_count'.tr(), count: failed, color: Colors.deepOrange),
+                      _CountCard(label: 'offline_sync_conflict_count'.tr(), count: conflicts, color: Colors.red),
+                      _CountCard(label: 'offline_sync_synced_count'.tr(), count: synced, color: Colors.green),
                     ],
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'آخر العمليات المحفوظة',
+                    'offline_sync_recent_operations'.tr(),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -226,7 +227,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     const Card(
                       child: Padding(
                         padding: EdgeInsets.all(20),
-                        child: Center(child: Text('لا توجد عمليات محفوظة في Outbox.')),
+                        child: Center(child: Text('offline_sync_empty'.tr())), 
                       ),
                     )
                   else
@@ -244,7 +245,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                             children: [
                               Text(_formatDate(operation.createdAt)),
                               Text(
-                                '${_statusName(operation.status)} • المحاولات: ${operation.attempts}',
+                                '${_statusName(operation.status)} • ${'offline_sync_attempts'.tr()}: ${operation.attempts}',
                                 style: TextStyle(color: color),
                               ),
                               if (operation.lastError != null &&
@@ -261,7 +262,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     }),
                   const SizedBox(height: 12),
                   const Text(
-                    'ملاحظة: العمليات المتعارضة لا تُعاد تلقائياً؛ يلزم فحص سبب التعارض قبل إعادة المحاولة.',
+                    'offline_sync_conflict_note'.tr(),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
