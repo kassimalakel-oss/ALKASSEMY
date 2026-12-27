@@ -22,6 +22,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
   bool _syncing = false;
   bool _connected = false;
   DateTime? _lastCacheRefresh;
+  List<OfflineCacheDatasetFreshness> _datasetFreshness = [];
   String? _loadError;
 
   @override
@@ -42,12 +43,15 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
       final connected =
           connectivity.any((result) => result != ConnectivityResult.none);
       final operations = await _outbox.getRecentOperations(limit: 100);
-      final lastCacheRefresh = await OfflineCacheRepository().getLatestFetchedAt();
+      final cache = OfflineCacheRepository();
+      final lastCacheRefresh = await cache.getLatestFetchedAt();
+      final datasetFreshness = await cache.getDatasetFreshness();
       if (!mounted) return;
       setState(() {
         _connected = connected;
         _operations = operations;
         _lastCacheRefresh = lastCacheRefresh;
+        _datasetFreshness = datasetFreshness;
         _loading = false;
       });
     } catch (error) {
@@ -215,6 +219,40 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         _lastCacheRefresh == null
                             ? '—'
                             : _formatDate(_lastCacheRefresh!),
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.dataset_outlined),
+                            title: Text('offline_sync_cache_last_updated'.tr()),
+                            subtitle: Text(
+                              _datasetFreshness.isEmpty
+                                  ? '—'
+                                  : _datasetFreshness.length.toString(),
+                            ),
+                          ),
+                          if (_datasetFreshness.isEmpty)
+                            const ListTile(
+                              dense: true,
+                              title: Text('—'),
+                            )
+                          else
+                            ..._datasetFreshness.map((dataset) => ListTile(
+                                  dense: true,
+                                  title: Text(dataset.entityType),
+                                  subtitle: Text(
+                                    '${dataset.branchId.isEmpty ? '—' : dataset.branchId} • '
+                                    '${dataset.recordCount} • '
+                                    '${_formatDate(dataset.latestFetchedAt)}',
+                                  ),
+                                )),
+                        ],
                       ),
                     ),
                   ),
