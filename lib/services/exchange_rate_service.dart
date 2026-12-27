@@ -145,8 +145,8 @@ class ExchangeRateService {
       final resolvedAt = effectiveDate?.toUtc() ?? DateTime.now().toUtc();
       return ExchangeRateModel(
         companyId: companyId,
-        fromCurrencyId: fromCurrency.id,
-        toCurrencyId: toCurrency.id,
+        fromCurrencyId: fromCurrency.id ?? '',
+        toCurrencyId: toCurrency.id ?? '',
         rate: rate,
         rateType: rateType.trim().toUpperCase(),
         source: 'SYSTEM_RESOLVED',
@@ -156,8 +156,8 @@ class ExchangeRateService {
         updatedAt: resolvedAt,
         fromCurrencyCode: fromCode,
         toCurrencyCode: toCode,
-        fromCurrencyName: fromCurrency.nameAr ?? fromCurrency.name,
-        toCurrencyName: toCurrency.nameAr ?? toCurrency.name,
+        fromCurrencyName: fromCurrency.nameAr.isNotEmpty ? fromCurrency.nameAr : fromCurrency.name,
+        toCurrencyName: toCurrency.nameAr.isNotEmpty ? toCurrency.nameAr : toCurrency.name,
       );
     } catch (error) {
       if (kDebugMode) print('Error resolving exchange-rate model: $error');
