@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/stock_movement_model.dart';
 import 'period_service.dart';
 
@@ -13,6 +14,39 @@ import 'package:easy_localization/easy_localization.dart';
 /// لا قراءة-ثم-كتابة، لا تحديث يدوي للكميات من الدارت إطلاقاً.
 class StockMovementService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _cache = OfflineCacheRepository();
+
+  Future<void> _cacheMovementRows(
+    String companyId,
+    String entityType,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    await _cache.replaceScope(
+      companyId: companyId,
+      entityType: entityType,
+      records: rows.map((row) => OfflineCacheRecord(
+        companyId: companyId,
+        branchId: row['branch_id']?.toString() ?? '',
+        entityType: entityType,
+        entityId: row['id'].toString(),
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      )),
+    );
+  }
+
+  Future<List<StockMovementModel>> _readCachedMovements(
+    String companyId,
+    String entityType,
+  ) async {
+    final rows = await _cache.getAll(
+      companyId: companyId,
+      entityType: entityType,
+    );
+    return rows
+        .map((record) => StockMovementModel.fromJson(record.payload))
+        .toList();
+  }
   final PeriodService _periodService = PeriodService();
 
   static const String _table = 'stock_movements';
@@ -802,10 +836,14 @@ class StockMovementService {
           .eq('company_id', companyId)
           .order('created_at', ascending: false)
           .range(page * pageSize, (page + 1) * pageSize - 1);
-      return response.map((j) => StockMovementModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      final cacheKey = 'stock_movements_page_' + page.toString() + '_' + pageSize.toString();
+      await _cacheMovementRows(companyId, cacheKey, rows);
+      return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching movements: $e');
-      return [];
+      final cacheKey = 'stock_movements_page_' + page.toString() + '_' + pageSize.toString();
+      return _readCachedMovements(companyId, cacheKey);
     }
   }
 
@@ -869,9 +907,13 @@ class StockMovementService {
       if (periodId != null) q = q.eq('period_id', periodId);
       final response =
           await q.order('created_at', ascending: false).limit(limit);
-      return response.map((j) => StockMovementModel.fromJson(j)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      final cacheKey = 'stock_recent_' + limit.toString() + '_' + (periodId ?? 'all');
+      await _cacheMovementRows(companyId, cacheKey, rows);
+      return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
-      return [];
+      final cacheKey = 'stock_recent_' + limit.toString() + '_' + (periodId ?? 'all');
+      return _readCachedMovements(companyId, cacheKey);
     }
   }
 
