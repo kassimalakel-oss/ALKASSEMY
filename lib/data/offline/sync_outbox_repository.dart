@@ -16,6 +16,7 @@ String? offlineServerIdFromResult(Map<String, dynamic> result) {
     'purchase_id',
     'return_id',
     'voucher_id',
+    'movement_id',
     'id',
   ]) {
     final value = result[key];
