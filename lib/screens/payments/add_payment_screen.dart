@@ -118,8 +118,14 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       final companyId = await authService.getCurrentCompanyId();
       if (companyId != null) {
         await _loadPartiesForType(companyId);
-        final inv = await _salesService.getSalesInvoices(companyId);
-        final pur = await _purchaseService.getPurchases(companyId);
+        final inv = await _salesService.getSalesInvoices(
+          companyId,
+          branchId: _selectedBranchId,
+        );
+        final pur = await _purchaseService.getPurchases(
+          companyId,
+          branchId: _selectedBranchId,
+        );
         _invoices = inv.where((i) => i.remainingAmount > 0).toList();
         _purchases = pur.where((p) => p.remainingAmount > 0).toList();
         _branches = await _branchService.getBranches(companyId);
@@ -128,8 +134,14 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         if (_branches.isEmpty && authService.isOfflineSession) {
           _branches = List<BranchModel>.from(authService.userBranches);
         }
-        _cashBoxes = await _cashBoxService.getActiveCashBoxes(companyId);
-        _costCenters = await _costCenterService.getActiveCostCenters(companyId);
+        _cashBoxes = await _cashBoxService.getActiveCashBoxes(
+          companyId,
+          branchId: _selectedBranchId,
+        );
+        _costCenters = await _costCenterService.getActiveCostCenters(
+          companyId,
+          branchId: _selectedBranchId,
+        );
         _periods = await _periodService.getOpenPeriods(companyId);
 
         if (_cashBoxes.isNotEmpty && _selectedCashBoxId == null) {
