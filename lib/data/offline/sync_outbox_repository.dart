@@ -272,8 +272,8 @@ class SyncOutboxRepository {
             'updated_at': timestamp,
             'last_error': null,
           },
-          where: "operation_id = ? AND status IN ('pending', 'failed')",
-          whereArgs: [operationId],
+          where: "operation_id = ? AND user_id = ? AND status IN ('pending', 'failed')",
+          whereArgs: [operationId, resolvedUserId],
         );
         if (changed == 1) {
           final claimedRow = Map<String, Object?>.from(row)
@@ -288,9 +288,10 @@ class SyncOutboxRepository {
               'last_error': null,
               'updated_at': timestamp,
             },
-            where: 'operation_id = ? AND status IN (?, ?)',
+            where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
             whereArgs: [
               operationId,
+              resolvedUserId,
               'pending',
               'failed',
             ],
