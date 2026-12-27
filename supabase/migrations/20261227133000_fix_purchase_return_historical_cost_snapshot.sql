@@ -7,8 +7,9 @@ BEGIN;
 CREATE OR REPLACE FUNCTION public.guard_purchase_return_source_line()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = public
-AS $$
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
 DECLARE
   v_purchase_id uuid;
   v_company_id uuid;
