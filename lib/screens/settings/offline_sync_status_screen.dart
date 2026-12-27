@@ -229,7 +229,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.dataset_outlined),
+                            leading: const Icon(Icons.storage),
                             title: Text('offline_sync_cache_datasets'.tr()),
                             subtitle: Text(_datasetFreshness.length.toString()),
                           ),
