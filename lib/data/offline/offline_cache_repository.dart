@@ -159,6 +159,25 @@ class OfflineCacheRepository {
     return OfflineCacheRecord.fromRow(rows.first, cipher: _cipher);
   }
 
+  /// Latest successful server-fetch timestamp for the current user's cache.
+  Future<DateTime?> getLatestFetchedAt({String? companyId}) async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) return null;
+    final db = await _offlineDatabase.database;
+    final where = StringBuffer('user_id = ?');
+    final args = <Object?>[userId];
+    if (companyId != null && companyId.isNotEmpty) {
+      where.write(' AND company_id = ?');
+      args.add(companyId);
+    }
+    final rows = await db.rawQuery(
+      'SELECT MAX(fetched_at) AS latest_fetched_at FROM offline_cache WHERE $where',
+      args,
+    );
+    final value = rows.firstOrNull?['latest_fetched_at']?.toString();
+    return value == null ? null : DateTime.tryParse(value)?.toUtc();
+  }
+
   /// Atomically replaces one cached dataset scope after a successful server read.
   Future<void> replaceScope({
     required String companyId,
