@@ -5,7 +5,20 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:alqasemysoft/data/offline/offline_database.dart';
+import 'package:alqasemysoft/data/offline/offline_payload_cipher.dart';
 import 'package:alqasemysoft/data/offline/stock_transfer_intent_repository.dart';
+
+class _MemoryKeyStore implements OfflineKeyStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,9 +47,11 @@ void main() {
     final firstDatabase = OfflineDatabase.testing(firstConnection);
     await firstDatabase.createSchemaForTesting();
 
+    final keyStore = _MemoryKeyStore();
     final firstRepository = StockTransferIntentRepository(
       database: firstDatabase,
       currentUserId: () async => 'user-1',
+      cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
     );
     final fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|7|memo';
     final firstIntent = await firstRepository.getOrCreate(
@@ -62,6 +77,8 @@ void main() {
     final reopenedRepository = StockTransferIntentRepository(
       database: reopenedDatabase,
       currentUserId: () async => 'user-1',
+      // New cipher instance models a new app process reading platform secure storage.
+      cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
     );
 
     final recoveredIntent = await reopenedRepository.getOrCreate(
@@ -88,6 +105,7 @@ void main() {
       StockTransferIntentRepository(
         database: reopenedDatabase,
         currentUserId: () async => 'user-2',
+        cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
       ).getOrCreate(
         companyId: 'company-1',
         userId: 'user-1',
@@ -130,6 +148,7 @@ void main() {
     final repository = StockTransferIntentRepository(
       database: database,
       currentUserId: () async => 'user-1',
+      cipher: OfflinePayloadCipher.testing(keyStore: _MemoryKeyStore()),
     );
 
     final intents = await Future.wait(List.generate(
