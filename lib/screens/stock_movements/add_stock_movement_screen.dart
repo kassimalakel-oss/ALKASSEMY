@@ -26,6 +26,7 @@ import '../../models/stock_movement_model.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'dart:convert';
 import '../../data/offline/stock_transfer_intent_repository.dart';
+import '../../data/offline/stock_transfer_submission_coordinator.dart';
 class AddStockMovementScreen extends StatefulWidget {
   const AddStockMovementScreen({super.key});
 
@@ -190,28 +191,27 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
         };
         // Persist the exact payload before sending. A retry after process death
         // reuses both the original operation ID and the original fiscal period.
-        final intent = await _transferIntentRepository.getOrCreate(
+        await StockTransferSubmissionCoordinator(
+          repository: _transferIntentRepository,
+        ).submit(
           companyId: companyId,
           userId: userId,
           fingerprint: fingerprint,
           payload: requestedPayload,
-        );
-        final payload = intent.payload;
-        await _stockMovementService.transferStock(
-          operationId: intent.operationId,
-          productId: payload['product_id'] as String,
-          fromWarehouseId: payload['from_warehouse_id'] as String,
-          toWarehouseId: payload['to_warehouse_id'] as String,
-          quantity: (payload['quantity'] as num).toDouble(),
-          companyId: payload['company_id'] as String,
-          userId: userId,
-          notes: payload['notes'] as String?,
-          periodId: payload['period_id'] as String?,
-        );
-        await _transferIntentRepository.complete(
-          operationId: intent.operationId,
-          companyId: companyId,
-          userId: userId,
+          send: (intent) async {
+            final payload = intent.payload;
+            await _stockMovementService.transferStock(
+              operationId: intent.operationId,
+              productId: payload['product_id'] as String,
+              fromWarehouseId: payload['from_warehouse_id'] as String,
+              toWarehouseId: payload['to_warehouse_id'] as String,
+              quantity: (payload['quantity'] as num).toDouble(),
+              companyId: payload['company_id'] as String,
+              userId: userId,
+              notes: payload['notes'] as String?,
+              periodId: payload['period_id'] as String?,
+            );
+          },
         );
       } else {
         final movement = StockMovementModel(
