@@ -42,10 +42,9 @@ void main() {
     expect(coordinator, contains('repository.complete'));
     expect(screen, contains('StockTransferSubmissionCoordinator'));
     expect(screen, contains('jsonEncode(['));
-    expect(screen, contains("periodId: payload['period_id'] as String?"));
+    expect(screen, contains("'period_id': periodId"));
     expect(screen, isNot(contains('Uuid().v4()')));
 
-    expect(service, contains('Future<String?> resolveTransferPeriodId'));
     expect(service, contains('Future<String?> resolveTransferPeriodId'));
     expect(service, isNot(contains('transferStock(')));
     expect(syncWorker, contains("'sync_stock_transfer_v1'"));
