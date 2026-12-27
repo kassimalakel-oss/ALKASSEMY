@@ -23,11 +23,6 @@ ON CONFLICT (code) DO UPDATE SET
   iso_numeric=EXCLUDED.iso_numeric,
   is_active=true;
 
--- The company trigger creates company_settings from the canonical currency.
-INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active)
-VALUES ('e2222222-2222-4222-8222-222222222222','Sales/purchase/return integration test',
-        'alakelalakel341@gmail.com','YER','active',true);
-
 INSERT INTO auth.users(
   id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at
 ) VALUES (
@@ -35,6 +30,14 @@ INSERT INTO auth.users(
   'authenticated','authenticated','sales-purchase-return-test@example.invalid','',
   '{}'::jsonb,'{}'::jsonb,now(),now()
 );
+
+-- The company trigger creates company_settings from the canonical currency.
+INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active,owner_id)
+VALUES ('e2222222-2222-4222-8222-222222222222','Sales/purchase/return integration test',
+        'alakelalakel341@gmail.com','YER','active',true,
+        'e1111111-1111-4111-8111-111111111111');
+
+
 
 UPDATE public.user_profiles SET
   full_name='Sales purchase return integration actor',
