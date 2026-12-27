@@ -6,8 +6,8 @@
 //    شاشة الأرصدة (بقيد محاسبي) — لذا هذه الشاشة تعرض الأنواع
 //    اليدوية فقط: تسويات، مرتجعات، تحويل
 // 3. 🆕 فحص توفر المخزون للأنواع الصادرة (منع الرصيد السالب)
-// 4. 🆕 التحويل بين مخازن = رجلان ذرّيتان (خروج + دخول) بطلب
-//    إدراج واحد عبر postMovementsBatch — بضاعة لا تختفي أبداً
+// 4. التحويل بين المخازن يمر عبر RPC واحدة تربط المستند والصرف والاستلام
+//    وتخصيصات الدفعات وتمنع تكرار العملية.
 // 5. سعر التكلفة للوارد والتحويل (توثيق تقييم المخزون)
 // ⚠️ تعتمد على محرك التريغر: أكمل سكربت A (الأجزاء 1-8) قبل
 //    الاستخدام الفعلي — وإلا الحركة تُحفظ دون تحديث الأرصدة
@@ -24,6 +24,7 @@ import '../../models/warehouse_model.dart';
 import '../../models/stock_movement_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:uuid/uuid.dart';
 class AddStockMovementScreen extends StatefulWidget {
   const AddStockMovementScreen({super.key});
 
@@ -34,6 +35,8 @@ class AddStockMovementScreen extends StatefulWidget {
 class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
+  String? _pendingTransferOperationId;
+  String? _pendingTransferFingerprint;
 
   /// قيمة وهمية لخيار التحويل — تُترجم عند الحفظ إلى حركتين حقيقيتين
   static const String _transferType = 'transfer';
@@ -149,7 +152,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       if (companyId == null) throw Exception('company_not_selected'.tr());
 
       // 🆕 فحص توفر المخزون للأنواع الصادرة (ولمصدر التحويل)
-      if (!_isIncoming) {
+      if (!_isIncoming && !_isTransfer) {
         final balance = await _stockMovementService.getWarehouseBalance(
           productId: _selectedProductId!,
           warehouseId: _selectedFromWarehouseId!,
@@ -160,43 +163,33 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       }
 
       if (_isTransfer) {
-        // ✅ رجلان ذرّيتان (خروج + دخول) بطلب إدراج واحد
-        final now = DateTime.now();
-        final legs = [
-          StockMovementModel(
-            movementNumber: '',
-            movementType: StockMovementModel.typeTransferOut,
-            productId: _selectedProductId,
-            warehouseId: _selectedFromWarehouseId,
-            quantity: _quantity,
-            unitCost: _unitCost > 0 ? _unitCost : null,
-            referenceType: 'transfer',
-            notes: _notesController.text.isNotEmpty
-                ? _notesController.text
-                : '_pdf_dynamic_label_0173'.tr(),
-            createdBy: userId,
-            companyId: companyId,
-            createdAt: now,
-          ),
-          StockMovementModel(
-            movementNumber: '',
-            movementType: StockMovementModel.typeTransferIn,
-            productId: _selectedProductId,
-            warehouseId: _selectedToWarehouseId,
-            quantity: _quantity,
-            unitCost: _unitCost > 0 ? _unitCost : null,
-            referenceType: 'transfer',
-            notes: _notesController.text.isNotEmpty
-                ? _notesController.text
-                : '_pdf_dynamic_label_0174'.tr(),
-            createdBy: userId,
-            companyId: companyId,
-            createdAt: now,
-          ),
-        ];
-        final posted = await _stockMovementService.postMovementsBatch(legs,
-            companyId: companyId);
-        if (posted.length != 2) throw Exception('tr_local_aef9d8'.tr());
+        if (userId == null) throw Exception('يجب تسجيل الدخول لتنفيذ التحويل');
+        final transferNotes = _notesController.text.trim();
+        final fingerprint = [
+          companyId,
+          _selectedProductId!,
+          _selectedFromWarehouseId!,
+          _selectedToWarehouseId!,
+          _quantity.toString(),
+          transferNotes,
+        ].join('|');
+        if (_pendingTransferOperationId == null ||
+            _pendingTransferFingerprint != fingerprint) {
+          _pendingTransferOperationId = const Uuid().v4();
+          _pendingTransferFingerprint = fingerprint;
+        }
+        await _stockMovementService.transferStock(
+          operationId: _pendingTransferOperationId!,
+          productId: _selectedProductId!,
+          fromWarehouseId: _selectedFromWarehouseId!,
+          toWarehouseId: _selectedToWarehouseId!,
+          quantity: _quantity,
+          companyId: companyId,
+          userId: userId,
+          notes: transferNotes.isEmpty ? null : transferNotes,
+        );
+        _pendingTransferOperationId = null;
+        _pendingTransferFingerprint = null;
       } else {
         final movement = StockMovementModel(
           movementNumber: '',
@@ -398,8 +391,8 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // سعر التكلفة (للوارد والتحويل — توثيق التقييم)
-                  if (_isIncoming || _isTransfer)
+                  // سعر التكلفة للوارد اليدوي فقط؛ تكلفة التحويل يحددها الخادم من تخصيصات المصدر.
+                  if (_isIncoming)
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: 'lbl_سعر_التكلفة_للوحدة_اختياري'.tr(),
