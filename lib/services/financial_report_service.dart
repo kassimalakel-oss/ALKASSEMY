@@ -181,12 +181,6 @@ class FinancialReportService {
   // ============================================================
   // 🧮 دالة مساعدة لتصفية الحسابات حسب النوع
   // ============================================================
-  Future<List<AccountModel>> _getAccountsByType(
-      String companyId, String type) async {
-    final accounts = await _accountingService.getAccounts(companyId);
-    return accounts.where((a) => a.type == type).toList();
-  }
-
   // ============================================================
   // 🆕 جلب سعر الصرف للعملة
   // ============================================================
