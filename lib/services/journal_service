@@ -131,7 +131,7 @@ class JournalService {
     required DateTime endDate,
   }) async {
     final cacheType =
-        'journal_entries_range|\${startDate.toUtc().toIso8601String()}|\${endDate.toUtc().toIso8601String()}';
+        'journal_entries_range|${startDate.toUtc().toIso8601String()}|${endDate.toUtc().toIso8601String()}';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableJournalEntries)
