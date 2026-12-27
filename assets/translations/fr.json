@@ -5607,5 +5607,7 @@
   "integrations_financial_already_imported": "Cette facture d’achat a déjà été importée.",
   "integrations_financial_imported": "Facture d’achat importée et comptabilisée.",
   "integrations_financial_import_failed": "Impossible d’importer la facture. Vérifiez les correspondances fournisseur/produits, la période et les comptes.",
-  "integrations_financial_profile_required": "Configurez d’abord une succursale et un entrepôt par défaut pour cette intégration."
+  "integrations_financial_profile_required": "Configurez d’abord une succursale et un entrepôt par défaut pour cette intégration.",
+  "offline_sync_status_title": "État de synchronisation hors ligne",
+  "offline_sync_status_subtitle": "Voir les opérations en attente, les résultats et les conflits"
 }
