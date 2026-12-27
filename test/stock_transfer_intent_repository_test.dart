@@ -401,4 +401,239 @@ void main() {
     }
   });
 
+  test('network interruption matrix retains intent until a confirmed RPC response', () async {
+    final connection = await databaseFactoryFfi.openDatabase(databasePath);
+    final database = OfflineDatabase.testing(connection);
+    await database.createSchemaForTesting();
+    final keyStore = _MemoryKeyStore();
+    final repository = StockTransferIntentRepository(
+      database: database,
+      currentUserId: () async => 'user-1',
+      cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
+    );
+    final coordinator = StockTransferSubmissionCoordinator(
+      repository: repository,
+    );
+
+    var responseMode = 'success';
+    var modeAttempts = 0;
+    final committed = <String, Map<String, dynamic>>{};
+    final receivedOperationIds = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      final envelope = jsonDecode(body) as Map<String, dynamic>;
+      final operationId = envelope['p_operation_id'] as String;
+      final payload = Map<String, dynamic>.from(envelope['p_payload'] as Map);
+      receivedOperationIds.add(operationId);
+      modeAttempts++;
+
+      if (responseMode == 'serviceUnavailable' && modeAttempts == 1) {
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        await request.response.close();
+        return;
+      }
+      if (responseMode == 'malformed' && modeAttempts == 1) {
+        request.response.statusCode = HttpStatus.ok;
+        request.response.write('{invalid-json');
+        await request.response.close();
+        return;
+      }
+
+      final prior = committed[operationId];
+      if (prior != null && jsonEncode(prior) != jsonEncode(payload)) {
+        request.response.statusCode = HttpStatus.conflict;
+        await request.response.close();
+        return;
+      }
+      committed.putIfAbsent(operationId, () => payload);
+
+      if (responseMode == 'commitThenDelay' && modeAttempts == 1) {
+        // The server has committed the operation, but the client times out
+        // before it receives a response. The retry must replay this key.
+        await Future<void>.delayed(const Duration(milliseconds: 180));
+      }
+
+      try {
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(jsonEncode({
+          'success': true,
+          'duplicate': prior != null,
+          'transfer_id': 'transfer-$operationId',
+          'from_movement_id': 'out-$operationId',
+          'to_movement_id': 'in-$operationId',
+        }));
+        await request.response.close();
+      } catch (_) {
+        // Expected when the timed-out client has already closed its socket.
+      }
+    });
+
+    final endpoint = Uri.parse(
+      'http://127.0.0.1:${server.port}/rest/v1/rpc/sync_stock_transfer_v1',
+    );
+
+    Future<void> postIntent(
+      StockTransferIntent intent, {
+      Uri? target,
+      Duration? timeout,
+    }) async {
+      final client = http.Client();
+      try {
+        final pending = client.post(
+          target ?? endpoint,
+          headers: {
+            'content-type': 'application/json',
+            'apikey': 'integration-test-key',
+            'authorization': 'Bearer integration-test-user-token',
+          },
+          body: jsonEncode({
+            'p_operation_id': intent.operationId,
+            'p_payload': intent.payload,
+          }),
+        );
+        final response = timeout == null
+            ? await pending
+            : await pending.timeout(timeout);
+        if (response.statusCode != HttpStatus.ok) {
+          throw HttpException('RPC HTTP status: ${response.statusCode}');
+        }
+        final result = jsonDecode(response.body) as Map<String, dynamic>;
+        if (result['success'] != true ||
+            result['transfer_id'] == null ||
+            result['from_movement_id'] == null ||
+            result['to_movement_id'] == null) {
+          throw StateError('The RPC response did not confirm the complete transfer.');
+        }
+      } finally {
+        client.close();
+      }
+    }
+
+    Future<void> verifyRetry({
+      required String fingerprint,
+      required Map<String, dynamic> payload,
+      required Matcher expectedFailure,
+      required Future<void> Function(StockTransferIntent intent) firstSend,
+    }) async {
+      await expectLater(
+        coordinator.submit(
+          companyId: 'company-1',
+          userId: 'user-1',
+          fingerprint: fingerprint,
+          payload: payload,
+          send: firstSend,
+        ),
+        throwsA(expectedFailure),
+      );
+      final pendingRows = await connection.query('stock_transfer_intents');
+      expect(pendingRows, hasLength(1));
+      final originalOperationId = pendingRows.single['operation_id'];
+
+      await coordinator.submit(
+        companyId: 'company-1',
+        userId: 'user-1',
+        fingerprint: fingerprint,
+        payload: payload,
+        send: (intent) => postIntent(intent),
+      );
+
+      expect(await connection.query('stock_transfer_intents'), isEmpty);
+      expect(
+        receivedOperationIds.where((id) => id == originalOperationId).length,
+        greaterThanOrEqualTo(1),
+      );
+    }
+
+    try {
+      // 1. Connection refused before the request reaches any server.
+      final unavailableSocket = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      final unavailablePort = unavailableSocket.port;
+      await unavailableSocket.close();
+      final refusedEndpoint = Uri.parse(
+        'http://127.0.0.1:$unavailablePort/rest/v1/rpc/sync_stock_transfer_v1',
+      );
+      await verifyRetry(
+        fingerprint: 'pre-delivery-failure',
+        payload: {
+          'company_id': 'company-1',
+          'product_id': 'product-1',
+          'from_warehouse_id': 'warehouse-a',
+          'to_warehouse_id': 'warehouse-b',
+          'quantity': 1,
+          'period_id': 'period-1',
+        },
+        expectedFailure: anyOf(
+          isA<SocketException>(),
+          isA<http.ClientException>(),
+        ),
+        firstSend: (intent) => postIntent(intent, target: refusedEndpoint),
+      );
+
+      // 2. A transient HTTP 503 must not clear the durable intent.
+      responseMode = 'serviceUnavailable';
+      modeAttempts = 0;
+      await verifyRetry(
+        fingerprint: 'http-503-failure',
+        payload: {
+          'company_id': 'company-1',
+          'product_id': 'product-1',
+          'from_warehouse_id': 'warehouse-a',
+          'to_warehouse_id': 'warehouse-b',
+          'quantity': 2,
+          'period_id': 'period-1',
+        },
+        expectedFailure: isA<HttpException>(),
+        firstSend: postIntent,
+      );
+
+      // 3. A 200 response with malformed JSON is not a confirmed commit.
+      responseMode = 'malformed';
+      modeAttempts = 0;
+      await verifyRetry(
+        fingerprint: 'malformed-response',
+        payload: {
+          'company_id': 'company-1',
+          'product_id': 'product-1',
+          'from_warehouse_id': 'warehouse-a',
+          'to_warehouse_id': 'warehouse-b',
+          'quantity': 3,
+          'period_id': 'period-1',
+        },
+        expectedFailure: isA<FormatException>(),
+        firstSend: postIntent,
+      );
+
+      // 4. Server commits, then delays the response beyond the client timeout.
+      // Retrying must return the same committed operation, not create another.
+      responseMode = 'commitThenDelay';
+      modeAttempts = 0;
+      final beforeTimeoutCommits = committed.length;
+      await verifyRetry(
+        fingerprint: 'commit-before-timeout',
+        payload: {
+          'company_id': 'company-1',
+          'product_id': 'product-1',
+          'from_warehouse_id': 'warehouse-a',
+          'to_warehouse_id': 'warehouse-b',
+          'quantity': 4,
+          'period_id': 'period-1',
+        },
+        expectedFailure: isA<TimeoutException>(),
+        firstSend: (intent) => postIntent(
+          intent,
+          timeout: const Duration(milliseconds: 25),
+        ),
+      );
+      expect(committed.length, beforeTimeoutCommits + 1);
+      expect(modeAttempts, 2);
+    } finally {
+      await server.close(force: true);
+      await database.close();
+    }
+  });
+
 }
