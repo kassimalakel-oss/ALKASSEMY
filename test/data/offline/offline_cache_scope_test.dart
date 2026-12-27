@@ -53,6 +53,12 @@ void main() {
     );
     expect(userBRows.map((row) => row.payload['owner']), ['user-b']);
 
+    final userBById = await cache.getByEntityId(
+      entityType: 'customers',
+      entityId: 'same-record',
+    );
+    expect(userBById?.payload['owner'], 'user-b');
+
     currentUserId = 'user-a';
     final userARows = await cache.getAll(
       companyId: 'company-1',
@@ -60,6 +66,12 @@ void main() {
       entityType: 'customers',
     );
     expect(userARows.map((row) => row.payload['owner']), ['user-a']);
+
+    final userAById = await cache.getByEntityId(
+      entityType: 'customers',
+      entityId: 'same-record',
+    );
+    expect(userAById?.payload['owner'], 'user-a');
 
     currentUserId = 'user-b';
     await cache.replaceScope(
