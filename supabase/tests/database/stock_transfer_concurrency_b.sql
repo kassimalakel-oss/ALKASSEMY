@@ -1,3 +1,5 @@
+SELECT set_config('request.jwt.claim.sub','f1111111-1111-4111-8111-111111111111',false);
+SELECT set_config('request.jwt.claims','{"sub":"f1111111-1111-4111-8111-111111111111","role":"authenticated"}',false);
 SELECT public.sync_stock_transfer_v1(
  'f8888888-8888-4888-8888-888888888812',
  jsonb_build_object(
