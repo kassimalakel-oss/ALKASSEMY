@@ -1172,29 +1172,32 @@ class AuthService extends ChangeNotifier {
   // ============================================================
 
   Future<void> signOut() async {
+    _isLoading = true;
+    notifyListeners();
     try {
-      _isLoading = true;
-      notifyListeners();
+      // Supabase sign-out clears its local session; the local unlock cache is
+      // cleared even if the SDK has no online session (offline-only login).
       await _supabase.auth.signOut();
-      await OfflineAuthCache.instance.clear();
-      _currentUser = null;
-      _offlineSession = false;
-      _userProfile = null;
-      _cachedCompanyId = null;
-      _currentBranch = null;
-      _userRole = null;
-      _userPermissions = null;
-      _isInitialized = false;
-      _isSettingUpUser = false;
-      _isRefreshingJWT = false;
-      await _preferences?.remove(_keyCurrentBranch);
-      await _preferences?.remove(_keyCurrentBranchId);
     } catch (e) {
-      debugPrint('❌ Error during sign out: $e');
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      debugPrint('Supabase sign-out completed with a local/offline error: $e');
     }
+    await OfflineAuthCache.instance.clear();
+    _currentUser = null;
+    _offlineSession = false;
+    _userProfile = null;
+    _cachedCompanyId = null;
+    _currentBranch = null;
+    _userBranches = [];
+    _userRole = null;
+    _userPermissions = null;
+    _isInitialized = false;
+    _isSettingUpUser = false;
+    _isRefreshingJWT = false;
+    await _preferences?.remove(_keyCurrentBranch);
+    await _preferences?.remove(_keyCurrentBranchId);
+    await LocalStorageService.clearLastCompanyId();
+    _isLoading = false;
+    notifyListeners();
   }
 
   // ============================================================
