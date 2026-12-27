@@ -28,7 +28,14 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('sub',v_actor::text,'role','authenticated')::text, true);
 
+  -- This test exercises inbox idempotency, not company-currency initialization.
+  -- The schema-only CI restore intentionally has no currency seed rows, so bypass
+  -- only the company currency bootstrap trigger for this disposable FK fixture.
+  ALTER TABLE public.companies
+    DISABLE TRIGGER trg_initialize_company_currency_settings;
   INSERT INTO public.companies(id,name) VALUES (v_company,'Atomic return sync test');
+  ALTER TABLE public.companies
+    ENABLE TRIGGER trg_initialize_company_currency_settings;
   v_hash := md5(v_payload::text);
 
   INSERT INTO public.offline_operation_inbox(
