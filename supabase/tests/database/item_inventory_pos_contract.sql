@@ -30,7 +30,7 @@ BEGIN
  IF position('عكس تكلفة المبيعات' in v)=0 OR position('تخفيض المخزون بسبب مرتجع مشتريات' in v)=0 THEN
   RAISE EXCEPTION 'ITEM_CONTRACT_FAILED: return journals do not reverse inventory/COGS';
  END IF;
- IF position('v_inventory_cost' in v)=0 OR position('cost_per_unit_base' in v)=0
+ IF position('v_return_cost_total' in v)=0 OR position('cost_per_unit_base' in v)=0
     OR position($q$code='1200'$q$ in v)=0 OR position($q$code='5000'$q$ in v)=0
     OR position($q$code='2145'$q$ in v)=0 THEN
   RAISE EXCEPTION 'ITEM_CONTRACT_FAILED: return accounting does not use historical base cost and inventory/COGS/input-tax accounts';
