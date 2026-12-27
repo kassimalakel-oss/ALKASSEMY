@@ -352,7 +352,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226350000_party_scoped_account_ledger.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226360000_trial_balance_normal_balance_by_type.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227150229_fix_reporting_opening_balance_period_scope.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227150300_unify_income_and_cash_flow_reporting.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227152323_unify_income_and_cash_flow_reporting.sql
 
       - name: Verify reporting ledger and trial balance database contract
         env:
