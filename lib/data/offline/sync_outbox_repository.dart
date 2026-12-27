@@ -133,11 +133,14 @@ class SyncOutboxRepository {
   SyncOutboxRepository({
     OfflineDatabase? database,
     Future<String?> Function()? userIdResolver,
+    OfflinePayloadCipher? cipher,
   })  : _offlineDatabase = database ?? OfflineDatabase.instance,
-        _userIdResolver = userIdResolver;
+        _userIdResolver = userIdResolver,
+        _cipher = cipher ?? OfflinePayloadCipher.instance;
 
   final OfflineDatabase _offlineDatabase;
   final Future<String?> Function()? _userIdResolver;
+  final OfflinePayloadCipher _cipher;
 
   Future<String?> _currentUserId() =>
       _userIdResolver?.call() ?? OfflineUserScope.currentUserId();
@@ -152,7 +155,7 @@ class SyncOutboxRepository {
     }
     final executor = transaction ?? await _offlineDatabase.database;
     final encryptedPayload =
-        await OfflinePayloadCipher.instance.encryptMap(operation.payload);
+        await _cipher.encryptMap(operation.payload);
     final row = operation.toRow(encryptedPayload: encryptedPayload);
     await executor.insert(
       'sync_outbox',
