@@ -66,13 +66,15 @@ class VoucherService {
     String? branchId,
   }) async {
     final records = <OfflineDocumentRecord>[];
+    // Keep synchronized local documents as an offline read model. Without
+    // them, a voucher disappears from the register as soon as it syncs and
+    // the device later loses connectivity.
     for (final status in OfflineDocumentStatus.values) {
-      if (status == OfflineDocumentStatus.synced) continue;
       records.addAll(await _offlineDocuments.getByStatus(
         companyId: companyId,
         status: status,
         branchId: branchId,
-        limit: 200,
+        limit: null,
       ));
     }
     return records.where((record) {
@@ -90,8 +92,10 @@ class VoucherService {
   ReceiptVoucherModel _receiptFromOffline(OfflineDocumentRecord record) {
     final header = Map<String, dynamic>.from(record.payload['header'] as Map);
     return ReceiptVoucherModel.fromJson({
-      'id': record.documentId,
-      'voucher_number': record.localNumber,
+      // Use canonical server identity after sync so online rows deduplicate
+      // against the durable local copy. Keep the local ID/number while queued.
+      'id': record.serverId ?? record.documentId,
+      'voucher_number': record.serverNumber ?? record.localNumber,
       'date': header['date'],
       'party_id': header['party_id'],
       'party_name': header['party_name'],
