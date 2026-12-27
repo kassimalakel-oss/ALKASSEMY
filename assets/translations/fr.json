@@ -5639,5 +5639,6 @@
   "offline_op_purchase_return_create": "Créer un retour d'achat",
   "offline_op_receipt_voucher_create": "Bon de réception",
   "offline_op_payment_voucher_create": "Bon de paiement",
-  "offline_op_invoice_payment_create": "Paiement de facture"
+  "offline_op_invoice_payment_create": "Paiement de facture",
+  "offline_sync_cache_last_updated": "Dernière actualisation réussie du cache"
 }
