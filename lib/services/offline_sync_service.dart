@@ -136,12 +136,18 @@ class OfflineSyncService with WidgetsBindingObserver {
 
       // Resume queued writes as soon as network connectivity returns instead
       // of waiting for the periodic retry interval.
-      _connectivitySubscription =
-          Connectivity().onConnectivityChanged.listen((results) {
-        if (results.any((result) => result != ConnectivityResult.none)) {
-          unawaited(syncPendingNow());
-        }
-      });
+      try {
+        _connectivitySubscription =
+            Connectivity().onConnectivityChanged.listen((results) {
+          if (results.any((result) => result != ConnectivityResult.none)) {
+            unawaited(syncPendingNow());
+          }
+        });
+      } catch (error) {
+        // Periodic/lifecycle retries remain available if the platform has no
+        // connectivity plugin implementation (for example a test target).
+        debugPrint('Connectivity event stream unavailable: $error');
+      }
 
       _retryTimer = Timer.periodic(const Duration(seconds: 45), (_) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
