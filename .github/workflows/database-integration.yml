@@ -3,6 +3,7 @@ name: Database Integration
 on:
   push:
     branches:
+      - offline-first-payments-release-2026-12-27
       - phone-update-2026-12-23
       - kassimalakel-oss-patch-1
       - Alqasemysoft-erp
