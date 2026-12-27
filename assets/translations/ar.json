@@ -5607,5 +5607,7 @@
   "integrations_financial_already_imported": "هذه الفاتورة سبق استيرادها.",
   "integrations_financial_imported": "تم استيراد فاتورة الشراء وترحيلها بنجاح.",
   "integrations_financial_import_failed": "تعذر استيراد الفاتورة. تحقق من ربط المورد والأصناف والفترة والحسابات.",
-  "integrations_financial_profile_required": "يجب إعداد الفرع والمستودع الافتراضيين لهذا التكامل أولاً."
+  "integrations_financial_profile_required": "يجب إعداد الفرع والمستودع الافتراضيين لهذا التكامل أولاً.",
+  "offline_sync_status_title": "حالة المزامنة دون اتصال",
+  "offline_sync_status_subtitle": "عرض العمليات المحفوظة وحالات الإرسال والتعارضات"
 }
