@@ -46,6 +46,9 @@ void main() {
       keyStore: _MemoryKeyStore(),
     );
     OfflinePayloadCipher.instanceForTesting = cipher;
+    HttpServer? server;
+    http.Client? transport;
+    SupabaseClient? supabase;
 
     try {
       final repository = StockTransferIntentRepository(
@@ -72,8 +75,9 @@ void main() {
       final requestPaths = <String>[];
       final requestHeaders = <Map<String, String?>>[];
       var attempts = 0;
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((request) async {
+      final localServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server = localServer;
+      localServer.listen((request) async {
         final body = await utf8.decoder.bind(request).join();
         requests.add(jsonDecode(body) as Map<String, dynamic>);
         requestPaths.add(request.uri.path);
@@ -98,16 +102,18 @@ void main() {
                 }));
         await request.response.close();
       });
-      final transport = http.Client();
-      final supabase = SupabaseClient(
-        'http://127.0.0.1:${server.port}',
+      final localTransport = http.Client();
+      transport = localTransport;
+      final localSupabase = SupabaseClient(
+        'http://127.0.0.1:${localServer.port}',
         'test-anon-key',
         headers: const {'Authorization': 'Bearer test-user-token'},
-        httpClient: transport,
+        httpClient: localTransport,
         allowInsecureHttp: true,
       );
+      supabase = localSupabase;
       final service = OfflineSyncService.testingWithSupabase(
-        supabase: supabase,
+        supabase: localSupabase,
         outbox: SyncOutboxRepository(
           database: database,
           userIdResolver: () async => 'user-1',
@@ -152,7 +158,6 @@ void main() {
 
       // Make the retry due, then simulate restored connectivity. The worker
       // must replay the exact same operation ID and immutable payload.
-      shouldFail = false;
       await connection.update(
         'sync_outbox',
         {'next_attempt_at': DateTime.now().toUtc().subtract(const Duration(minutes: 1)).toIso8601String()},
@@ -179,9 +184,9 @@ void main() {
       await service.syncPendingNow();
       expect(requests, hasLength(2));
     } finally {
-      await supabase.dispose();
-      transport.close();
-      await server.close(force: true);
+      if (supabase != null) await supabase.dispose();
+      transport?.close();
+      if (server != null) await server.close(force: true);
       OfflinePayloadCipher.instanceForTesting = previousCipher;
       await database.close();
       await directory.delete(recursive: true);
