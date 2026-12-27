@@ -775,9 +775,13 @@ class AuthService extends ChangeNotifier {
 
       return true;
     } catch (e) {
-      // Only a previously authenticated device can unlock offline. The local
-      // verifier is salted bcrypt in Android Keystore-backed secure storage.
-      final unlocked = await _tryOfflineSignIn(email: email, password: password);
+      // Never turn invalid credentials, disabled accounts, or RLS denials
+      // into an offline bypass. Local unlock is permitted only on transport
+      // failure, and only with the last device-verified password.
+      final networkUnavailable = _isNetworkUnavailable(e);
+      final unlocked = networkUnavailable
+          ? await _tryOfflineSignIn(email: email, password: password)
+          : false;
       if (unlocked) {
         _isLoading = false;
         notifyListeners();
@@ -794,6 +798,24 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  bool _isNetworkUnavailable(Object error) {
+    final message = error.toString().toLowerCase();
+    return const [
+      'socketexception',
+      'failed host lookup',
+      'network is unreachable',
+      'connection refused',
+      'connection reset',
+      'clientexception',
+      'handshakeexception',
+      'connection timed out',
+      'timeoutException'.toLowerCase(),
+      'failed to fetch',
+      'xmlhttprequest error',
+      'network_error',
+    ].any(message.contains);
   }
 
   Future<void> _persistOfflineAuthCache({String? password}) async {
