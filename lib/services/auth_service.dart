@@ -140,11 +140,18 @@ class AuthService extends ChangeNotifier {
           await _persistOfflineAuthCache();
         }
       } catch (e) {
-        // A transport failure is not evidence that the account was revoked.
-        // Restore the last server-authorized snapshot and keep the persisted
-        // Supabase session intact for refresh/re-authentication when online.
-        debugPrint('Auth revalidation unavailable; trying secure offline snapshot: $e');
-        await _restoreOfflineSnapshot(expectedUserId: _currentUser!.id);
+        if (_isNetworkUnavailable(e)) {
+          // A transport failure is not evidence that the account was revoked.
+          // Restore only the last server-authorized snapshot and retain the
+          // persisted session for refresh/re-authentication when online.
+          debugPrint('Auth revalidation unavailable; trying secure offline snapshot: $e');
+          await _restoreOfflineSnapshot(expectedUserId: _currentUser!.id);
+        } else {
+          // RLS denials, missing profiles, and server-side authorization errors
+          // must never be converted into an offline authorization bypass.
+          debugPrint('Auth revalidation rejected; clearing local authorization: $e');
+          await signOut();
+        }
       }
     }
     _isInitialized = true;
