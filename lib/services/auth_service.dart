@@ -707,7 +707,8 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await _supabase.auth
-          .signInWithPassword(email: email.trim(), password: password);
+          .signInWithPassword(email: email.trim(), password: password)
+          .timeout(const Duration(seconds: 8));
       _currentUser = response.user;
       _loadUserRoleFromJWT();
 
@@ -724,7 +725,8 @@ class AuthService extends ChangeNotifier {
           .from(SupabaseConfig.tableUserProfiles)
           .select('id, is_active, company_id')
           .eq('id', _currentUser!.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 5));
 
       if (profile == null && !_isSettingUpUser) {
         await _setupUserIfFirstTime(_currentUser!);
@@ -747,7 +749,8 @@ class AuthService extends ChangeNotifier {
               .from(SupabaseConfig.tableCompanies)
               .select('is_active')
               .eq('id', companyId)
-              .maybeSingle();
+              .maybeSingle()
+              .timeout(const Duration(seconds: 5));
           if (company == null || company['is_active'] != true) {
             _error = 'tr_local_a5f79f'.tr();
             await _supabase.auth.signOut();
