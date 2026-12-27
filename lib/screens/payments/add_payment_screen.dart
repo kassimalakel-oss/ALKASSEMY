@@ -122,6 +122,11 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         _invoices = inv.where((i) => i.remainingAmount > 0).toList();
         _purchases = pur.where((p) => p.remainingAmount > 0).toList();
         _branches = await _branchService.getBranches(companyId);
+        // Branch access is user-scoped. On an offline unlock, use only the
+        // branches stored in this same user's verified auth snapshot.
+        if (_branches.isEmpty && authService.isOfflineSession) {
+          _branches = List<BranchModel>.from(authService.userBranches);
+        }
         _cashBoxes = await _cashBoxService.getActiveCashBoxes(companyId);
         _costCenters = await _costCenterService.getActiveCostCenters(companyId);
         _periods = await _periodService.getOpenPeriods(companyId);
