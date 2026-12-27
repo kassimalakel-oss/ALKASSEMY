@@ -12,6 +12,7 @@ void main() {
     final syncWorker = File('lib/services/offline_sync_service.dart').readAsStringSync();
     final outbox = File('lib/data/offline/sync_outbox_repository.dart').readAsStringSync();
     final statusScreen = File('lib/screens/settings/offline_sync_status_screen.dart').readAsStringSync();
+    final periods = File('lib/services/period_service.dart').readAsStringSync();
 
     expect(database, contains('static const int schemaVersion = 6;'));
     expect(database, contains('CREATE TABLE IF NOT EXISTS stock_transfer_intents'));
@@ -58,6 +59,8 @@ void main() {
     expect(screen, contains('clearCompletedForScope'));
     expect(screen, contains('getPending'));
     expect(screen, contains('retryInsufficientStockConflict'));
+    expect(screen, contains('periodId == null || periodId.isEmpty'));
+    expect(periods, contains("entityType: 'open_fiscal_periods'"));
     expect(screen, contains('_quantityController'));
   });
 }
