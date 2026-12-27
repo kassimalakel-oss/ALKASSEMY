@@ -106,6 +106,16 @@ class EmployeeService extends ChangeNotifier {
           fetchedAt: DateTime.now().toUtc(),
         )),
       );
+      await _offlineCache.putAll(
+        employees.map((employee) => OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'employee_by_id',
+          entityId: employee['id'].toString(),
+          payload: employee,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
       _setLoading(false);
       return employees.map(EmployeeModel.fromJson).toList();
     } catch (e) {
@@ -133,10 +143,26 @@ class EmployeeService extends ChangeNotifier {
           .eq('id', id)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'employee_by_id',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
       _setError(e.toString());
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_id',
+        entityId: id,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
