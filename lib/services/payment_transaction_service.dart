@@ -157,18 +157,31 @@ class PaymentTransactionService {
             cash_box:cash_boxes(id, code, name_ar),
             period:fiscal_periods(id, period_name)
           ''').eq('id', id).maybeSingle();
-
       if (response == null) return null;
-      return PaymentTransactionModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'payment_transaction_by_id',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return PaymentTransactionModel.fromJson(row);
     } catch (e) {
       if (kDebugMode) print('Error fetching transaction by id: $e');
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'payment_transaction_by_id',
+        entityId: id,
+      );
+      return cached == null
+          ? null
+          : PaymentTransactionModel.fromJson(cached.payload);
     }
   }
 
-  // ============================================================
-  // 📋 جلب عمليات الدفع حسب التاريخ (مع دعم الصندوق)
-  // ============================================================
   Future<List<PaymentTransactionModel>> getTransactionsByDateRange(
     String companyId,
     DateTime startDate,
