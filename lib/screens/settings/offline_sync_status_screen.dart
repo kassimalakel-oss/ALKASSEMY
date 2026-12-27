@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../config/supabase_config.dart';
+import '../../data/offline/offline_cache_repository.dart';
 import '../../data/offline/sync_outbox_repository.dart';
 import '../../services/offline_sync_service.dart';
 
@@ -20,6 +21,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
   bool _loading = true;
   bool _syncing = false;
   bool _connected = false;
+  DateTime? _lastCacheRefresh;
   String? _loadError;
 
   @override
@@ -40,10 +42,12 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
       final connected =
           connectivity.any((result) => result != ConnectivityResult.none);
       final operations = await _outbox.getRecentOperations(limit: 100);
+      final lastCacheRefresh = await OfflineCacheRepository().getLatestFetchedAt();
       if (!mounted) return;
       setState(() {
         _connected = connected;
         _operations = operations;
+        _lastCacheRefresh = lastCacheRefresh;
         _loading = false;
       });
     } catch (error) {
@@ -203,6 +207,17 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         child: Text('${'offline_sync_loading_error'.tr()}: $_loadError'),
                       ),
                     ),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.storage),
+                      title: Text('offline_sync_cache_last_updated'.tr()),
+                      subtitle: Text(
+                        _lastCacheRefresh == null
+                            ? '—'
+                            : _formatDate(_lastCacheRefresh!),
+                      ),
+                    ),
+                  ),
                   GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
