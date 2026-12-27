@@ -1128,50 +1128,53 @@ class AccountingService extends ChangeNotifier {
       final finalIdempotencyKey = idempotencyKey ??
           'entry:$companyId:${DateTime.now().microsecondsSinceEpoch}';
 
-      // 3) Build posting request using the tenant's actual base currency.
-      final journalCurrency = currency ?? await getCompanyBaseCurrency(companyId);
-      final request = PostingRequest(
-        companyId: companyId,
-        date: date,
-        description: description,
-        reference: reference,
-        createdBy: createdBy ?? '',
-        entryType: entryType ?? 'MANUAL',
-        periodId: finalPeriodId,
-        currencyCode: journalCurrency,
-        exchangeRate: exchangeRate,
-        cashBoxId: cashBoxId,
-        costCenterId: costCenterId,
-        branchId: branchId,
-        partyId: partyId,
-        idempotencyKey: finalIdempotencyKey,
-        lines: details
-            .map((d) => PostingLine(
-                  accountId: d.accountId,
-                  debit: d.debit,
-                  credit: d.credit,
-                  description: d.description,
-                  cashBoxId: d.cashBoxId,
-                  partyId: d.partyId,
-                  partyType: d.partyType,
-                ))
-            .toList(),
+      // 3) Route journal writes through the existing atomic, idempotent RPC.
+      // The database validates tenant/actor/branch access and commits the
+      // journal header and detail lines in one transaction.
+      if (finalPeriodId == null || finalPeriodId.isEmpty) {
+        _setLoading(false);
+        return {'success': false, 'error': 'tr_local_ce3b2e'.tr()};
+      }
+
+      final journalCurrency =
+          (currency ?? await getCompanyBaseCurrency(companyId)).trim().toUpperCase();
+      final rawResult = await _supabase.rpc(
+        'post_journal_entry_v3',
+        params: {
+          'p_company_id': companyId,
+          'p_period_id': finalPeriodId,
+          'p_date': date.toIso8601String().split('T').first,
+          'p_description': description,
+          'p_reference': reference,
+          'p_created_by': (createdBy == null || createdBy.trim().isEmpty)
+              ? null
+              : createdBy,
+          'p_entry_type': entryType ?? 'MANUAL',
+          'p_details': details.map((detail) => detail.toJsonForRPC()).toList(),
+          'p_currency_code': journalCurrency,
+          'p_exchange_rate': exchangeRate,
+          'p_cash_box_id': cashBoxId,
+          'p_cost_center_id': costCenterId,
+          'p_branch_id': branchId,
+          'p_party_id': partyId,
+          'p_idempotency_key': finalIdempotencyKey,
+        },
       );
 
-      // 4) الترحيل
-      final result = await PostingEngine().post(request);
-
+      final result = Map<String, dynamic>.from(rawResult as Map);
       _setLoading(false);
-      if (result.success) {
+      if (result['success'] == true) {
         return {
           'success': true,
-          'entry_id': result.entryId,
-          'entry_number': result.entryNumber,
-          'duplicate': result.duplicate,
+          'entry_id': result['entry_id'],
+          'entry_number': result['entry_number'],
+          'duplicate': result['duplicate'] == true,
         };
-      } else {
-        return {'success': false, 'error': result.error};
       }
+      return {
+        'success': false,
+        'error': result['error'] ?? 'tr_local_ce3b2e'.tr(),
+      };
     } catch (e) {
       _setLoading(false);
       _setError(e.toString());
@@ -1447,7 +1450,7 @@ class AccountingService extends ChangeNotifier {
     final customersAcc = await getCustomersAccount(companyId);
     final details = <JournalDetailModel>[];
 
-    final baseAmount = await getBaseAmount(companyId, amount, currency, effectiveDate: date);
+    final baseAmount = await getBaseAmount(companyId, amount, resolvedCurrency, effectiveDate: date);
     final cashAmountBase = cashBaseAmount ?? baseAmount;
 
     // ✅ سطر العميل/المورد/الحساب (المدين) - cashBoxId = null

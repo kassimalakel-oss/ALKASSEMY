@@ -173,7 +173,6 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
             child: pw.Text(
               'pos_receipt'.tr(),
               style: pw.TextStyle(font: bold, fontSize: 13),
-              textDirection: direction,
             ),
           ),
           pw.Divider(),
@@ -184,7 +183,6 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           _pdfInfoRow('payment_method'.tr(), transaction.paymentMethodName, regular, bold),
           pw.Divider(),
           pw.Row(
-            textDirection: direction,
             children: [
               pw.Expanded(flex: 5, child: pw.Text('product_name'.tr(), style: pw.TextStyle(font: bold, fontSize: 8))),
               pw.Expanded(flex: 2, child: pw.Text('qty'.tr(), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold, fontSize: 8))),
@@ -252,7 +250,6 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
       child: pw.Row(
-        textDirection: context.locale.languageCode == 'ar' ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         children: [
           pw.Expanded(
             child: pw.Text(label, style: pw.TextStyle(font: emphasize ? bold : regular, fontSize: emphasize ? 10 : 8)),

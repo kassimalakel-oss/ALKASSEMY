@@ -607,7 +607,7 @@ class PaymentService {
           fromCurrencyCode: actualCurrency,
           toCurrencyCode: purchaseCurrency.toUpperCase(),
           companyId: companyId,
-          rateDate: paymentDate,
+          effectiveDate: paymentDate,
         );
         if (!result.success) {
           throw StateError(result.error ?? 'Payment currency conversion rate is unavailable');

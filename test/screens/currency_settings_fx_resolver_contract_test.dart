@@ -23,6 +23,6 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains(r"(${_settingsProvider.currencyCode} → ${currency.code})"));
-    expect(source, isNot(contains('(USD → ${currency.code})')));
+    expect(source, isNot(contains(r'(USD → ${currency.code})')));
   });
 }

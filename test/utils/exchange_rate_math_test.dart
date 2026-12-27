@@ -24,7 +24,9 @@ void main() {
     });
 
     test('rejects zero, negative and non-finite exchange rates', () {
-      expect(() => ExchangeRateMath.toBase(100, 0), throwsArgumentError);\n      expect(() => ExchangeRateMath.toBase(100, -1), throwsArgumentError);\n      expect(() => ExchangeRateMath.toTransaction(100, double.infinity), throwsArgumentError);
+      expect(() => ExchangeRateMath.toBase(100, 0), throwsArgumentError);
+      expect(() => ExchangeRateMath.toBase(100, -1), throwsArgumentError);
+      expect(() => ExchangeRateMath.toTransaction(100, double.infinity), throwsArgumentError);
     });
   });
 }

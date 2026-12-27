@@ -142,7 +142,7 @@ void main() {
       expect(provider, contains('companyId: _companyId'));
       expect(provider, contains('if (rate == null || rate <= 0) return false'));
       expect(provider, contains('await _restoreDisplayCurrency(companyId)'));
-      expect(storage, contains('display_currency_code_$companyId'));
+      expect(storage, contains(r'display_currency_code_$companyId'));
     });
 
     test('exchange rate maintenance is relative to the company base currency', () {

@@ -334,7 +334,6 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                           color: isDark ? Colors.grey[500] : Colors.grey[500],
                         ),
                       ),
-                      ),
                     ],
                   ),
                 ),
