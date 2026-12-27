@@ -1,8 +1,6 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import '../../config/supabase_config.dart';
-import '../../services/offline_auth_cache.dart';
 import 'offline_operation_id.dart';
 
 /// Persistent local database for Offline-First data.
@@ -48,25 +46,9 @@ class OfflineDatabase {
     }
   }
 
-  Future<String> _legacyCacheUserId() async {
-    try {
-      final sessionUserId = SupabaseConfig.client.auth.currentUser?.id;
-      if (sessionUserId != null && sessionUserId.isNotEmpty) {
-        return sessionUserId;
-      }
-    } catch (_) {
-      // The local database can be opened before a network session exists.
-    }
-    final snapshot = await OfflineAuthCache.instance.read();
-    final cachedUserId = snapshot?['user_id']?.toString();
-    return cachedUserId == null || cachedUserId.isEmpty ? '' : cachedUserId;
-  }
-
   Future<Database> _open() async {
     final root = await getDatabasesPath();
     final path = p.join(root, databaseName);
-    final legacyCacheUserId = await _legacyCacheUserId();
-
     return openDatabase(
       path,
       version: schemaVersion,
@@ -86,7 +68,10 @@ class OfflineDatabase {
           await _createDeviceIdentityTable(db);
         }
         if (oldVersion < 4) {
-          await _upgradeOfflineCacheUserScope(db, legacyCacheUserId);
+          // Legacy cache rows cannot be safely attributed to one user because
+          // older versions did not store user identity. Keep them inaccessible
+          // rather than risk exposing one user's records to another.
+          await _upgradeOfflineCacheUserScope(db, '');
         }
       },
     );
