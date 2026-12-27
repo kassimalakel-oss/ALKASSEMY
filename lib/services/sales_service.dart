@@ -850,7 +850,7 @@ class SalesService {
     String? reason,
   }) async {
     try {
-      final userId = _supabase.auth.currentUser?.id;
+      final userId = await OfflineUserScope.currentUserId();
       final companyId = await _getAuthService().getCurrentCompanyId();
       if (userId == null || companyId == null || invoiceId.trim().isEmpty) {
         return false;
