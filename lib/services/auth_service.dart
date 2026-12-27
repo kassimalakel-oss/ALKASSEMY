@@ -11,6 +11,7 @@ import '../main.dart';
 import '../models/branch_model.dart';
 import '../services/branch_service.dart';
 import '../services/local_storage_service.dart';
+import '../services/offline_auth_cache.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class AuthService extends ChangeNotifier {
@@ -100,13 +101,15 @@ class AuthService extends ChangeNotifier {
     _currentUser = _supabase.auth.currentUser;
     _initAuthListener();
     _loadUserRoleFromJWT();
+
     if (_currentUser != null && isEmailConfirmed) {
       try {
         final profile = await _supabase
             .from(SupabaseConfig.tableUserProfiles)
             .select('id, is_active, company_id')
             .eq('id', _currentUser!.id)
-            .maybeSingle();
+            .maybeSingle()
+            .timeout(const Duration(seconds: 5));
 
         if (profile == null || profile['is_active'] != true) {
           await signOut();
@@ -117,7 +120,8 @@ class AuthService extends ChangeNotifier {
                 .from(SupabaseConfig.tableCompanies)
                 .select('is_active')
                 .eq('id', companyId)
-                .maybeSingle();
+                .maybeSingle()
+                .timeout(const Duration(seconds: 5));
             if (company == null || company['is_active'] != true) {
               await signOut();
             } else {
@@ -131,10 +135,14 @@ class AuthService extends ChangeNotifier {
             await _loadUserData();
             await _loadUserPermissionsFromDB();
           }
+          await _persistOfflineAuthCache();
         }
       } catch (e) {
-        debugPrint('Session revalidation failed; denying cached authorization: $e');
-        await signOut();
+        // A transport failure is not evidence that the account was revoked.
+        // Restore the last server-authorized snapshot and keep the persisted
+        // Supabase session intact for refresh/re-authentication when online.
+        debugPrint('Auth revalidation unavailable; trying secure offline snapshot: $e');
+        await _restoreOfflineSnapshot(expectedUserId: _currentUser!.id);
       }
     }
     _isInitialized = true;
@@ -751,6 +759,7 @@ class AuthService extends ChangeNotifier {
 
       await _loadUserData();
       await _loadUserPermissionsFromDB();
+      await _persistOfflineAuthCache(password: password);
       _isLoading = false;
       notifyListeners();
 
@@ -763,11 +772,103 @@ class AuthService extends ChangeNotifier {
 
       return true;
     } catch (e) {
+      // Only a previously authenticated device can unlock offline. The local
+      // verifier is salted bcrypt in Android Keystore-backed secure storage.
+      final unlocked = await _tryOfflineSignIn(email: email, password: password);
+      if (unlocked) {
+        _isLoading = false;
+        notifyListeners();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (navigatorKey.currentContext != null) {
+            Navigator.of(navigatorKey.currentContext!, rootNavigator: true)
+                .pushNamedAndRemoveUntil('/dashboard', (route) => false);
+          }
+        });
+        return true;
+      }
       _error = _getErrorMessage(e.toString());
       _isLoading = false;
       notifyListeners();
       return false;
     }
+  }
+
+  Future<void> _persistOfflineAuthCache({String? password}) async {
+    final user = _currentUser;
+    final companyId = _cachedCompanyId;
+    if (user == null || companyId == null || companyId.isEmpty) return;
+    final previous = await OfflineAuthCache.instance.read();
+    final secret = password ??
+        (previous != null && previous['user_id'] == user.id
+            ? null
+            : null);
+    if (secret == null) {
+      // Do not replace an existing verifier unless the user supplied the
+      // password during a successful online login.
+      return;
+    }
+    final profile = Map<String, dynamic>.from(_userProfile ?? {});
+    profile['assigned_branches'] = _userBranches.map((b) => b.toJson()).toList();
+    await OfflineAuthCache.instance.save(
+      email: user.email ?? '',
+      password: secret,
+      userId: user.id,
+      companyId: companyId,
+      profile: profile,
+      role: _userRole ?? 'user',
+      permissions: _userPermissions ?? const <String>[],
+      emailConfirmed: isEmailConfirmed,
+    );
+  }
+
+  Future<bool> _restoreOfflineSnapshot({String? expectedUserId}) async {
+    final record = await OfflineAuthCache.instance.read();
+    if (record == null ||
+        (expectedUserId != null && record['user_id'] != expectedUserId)) {
+      return false;
+    }
+    final profile = Map<String, dynamic>.from(record['profile'] as Map);
+    if (profile['is_active'] == false) return false;
+    final companyId = record['company_id']?.toString();
+    if (companyId == null || companyId.isEmpty) return false;
+    _cachedCompanyId = companyId;
+    _userProfile = profile;
+    _userRole = record['role']?.toString() ?? 'user';
+    _userPermissions = (record['permissions'] as List? ?? const [])
+        .map((value) => value.toString())
+        .toList();
+    _userBranches = ((profile['assigned_branches'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((value) => BranchModel.fromJson(Map<String, dynamic>.from(value)))
+        .toList();
+    await LocalStorageService.saveLastCompanyId(companyId);
+    if (_currentUser == null) {
+      _currentUser = User.fromJson({
+        'id': record['user_id'],
+        'app_metadata': <String, dynamic>{},
+        'user_metadata': <String, dynamic>{},
+        'aud': 'authenticated',
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'email': record['email'],
+        'email_confirmed_at': record['email_confirmed'] == true
+            ? DateTime.now().toUtc().toIso8601String()
+            : null,
+      });
+    }
+    _isInitialized = true;
+    return true;
+  }
+
+  Future<bool> _tryOfflineSignIn({
+    required String email,
+    required String password,
+  }) async {
+    final valid = await OfflineAuthCache.instance.verify(email, password);
+    if (!valid) return false;
+    final restored = await _restoreOfflineSnapshot();
+    if (!restored || !isEmailConfirmed) return false;
+    debugPrint('Offline login unlocked from the last verified device snapshot.');
+    return true;
   }
 
   // ============================================================
@@ -1033,6 +1134,7 @@ class AuthService extends ChangeNotifier {
       _isLoading = true;
       notifyListeners();
       await _supabase.auth.signOut();
+      await OfflineAuthCache.instance.clear();
       _currentUser = null;
       _userProfile = null;
       _cachedCompanyId = null;
