@@ -591,7 +591,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
 
   Future<List<PurchaseItemModel>> getPurchaseItems(String purchaseId) async {
     OfflineDocumentRecord? localRevision;
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId != null) {
       try {
         localRevision = await _offlineDocuments.getLatestPurchaseUpdate(
@@ -1061,7 +1061,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     if (companyId.trim().isEmpty) throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
 
     final hasConnection = await _hasBackendConnection(branchId);
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId == null) throw StateError('يجب تسجيل الدخول لتعديل فاتورة الشراء');
     Map<String, dynamic>? current;
     if (hasConnection) {
