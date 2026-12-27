@@ -702,18 +702,18 @@ class BalanceSheet {
 
   double get currentRatio {
     final currentAssetsTotal = currentAssets.fold(
-        0.0, (sum, item) => sum + item.netClosingBalance.abs());
+        0.0, (sum, item) => sum + item.netClosingBalance);
     final currentLiabilitiesTotal = currentLiabilities.fold(
-        0.0, (sum, item) => sum + item.netClosingBalance.abs());
-    return currentLiabilitiesTotal != 0
+        0.0, (sum, item) => sum + item.netClosingBalance);
+    return currentLiabilitiesTotal > 0
         ? currentAssetsTotal / currentLiabilitiesTotal
         : 0;
   }
 
   double get debtToEquityRatio {
-    double equityTotal =
-        equity.fold(0.0, (sum, item) => sum + item.netClosingBalance.abs());
-    return equityTotal != 0 ? (totalLiabilities / equityTotal) : 0;
+    final equityTotal =
+        equity.fold(0.0, (sum, item) => sum + item.netClosingBalance);
+    return equityTotal > 0 ? totalLiabilities / equityTotal : 0;
   }
 
   bool get hasPeriod => periodId != null && periodId!.isNotEmpty;

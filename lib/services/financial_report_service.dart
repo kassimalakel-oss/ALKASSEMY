@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/financial_report_model.dart';
 import '../models/fiscal_period_model.dart';
+import '../models/account_model.dart';
 import 'accounting_service.dart';
 import 'period_service.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -455,7 +456,7 @@ class FinancialReportService {
           accountName: item['account_name']?.toString() ?? '',
           accountNameAr: item['account_name_ar']?.toString() ?? '',
           category: 'fixed_asset',
-          amount: balance.abs(),
+          amount: balance.abs().toDouble(),
           currency: currency,
           currencySymbol: symbol,
         ));
@@ -475,7 +476,7 @@ class FinancialReportService {
           accountName: item['account_name']?.toString() ?? '',
           accountNameAr: item['account_name_ar']?.toString() ?? '',
           category: 'long_term_liability',
-          amount: balance.abs(),
+          amount: balance.abs().toDouble(),
           currency: currency,
           currencySymbol: symbol,
         ));
@@ -499,6 +500,92 @@ class FinancialReportService {
     );
   }
 
+  Future<Map<String, double>> _getPostedBaseMovement({
+    required String companyId,
+    required String accountId,
+    DateTime? startDate,
+    required DateTime endDate,
+  }) async {
+    if (_baseCurrencyCode == null) {
+      await _loadCompanyBaseCurrency(companyId);
+    }
+    final baseCurrency = _baseCurrencyCode ?? 'YER';
+    var query = _supabase
+        .from('journal_details')
+        .select('debit, credit, base_currency_debit, base_currency_credit, '
+            'currency_code, exchange_rate, '
+            'journal_entries!inner(date, company_id, is_posted, is_deleted, '
+            'exchange_rate, currency_code, currency)')
+        .eq('account_id', accountId)
+        .eq('journal_entries.company_id', companyId)
+        .eq('journal_entries.is_posted', true)
+        .lte('journal_entries.date', endDate.toIso8601String().split('T').first);
+    if (startDate != null) {
+      query = query.gte(
+          'journal_entries.date', startDate.toIso8601String().split('T').first);
+    }
+    final rows = await query;
+    double debit = 0;
+    double credit = 0;
+
+    double toBase({
+      required dynamic snapshot,
+      required dynamic amount,
+      required String? currencyCode,
+      required dynamic exchangeRate,
+    }) {
+      if (snapshot != null) return (snapshot as num).toDouble();
+      final original = (amount as num?)?.toDouble() ?? 0;
+      if (original == 0 ||
+          (currencyCode ?? baseCurrency).toUpperCase() ==
+              baseCurrency.toUpperCase()) {
+        return original;
+      }
+      final rate = (exchangeRate as num?)?.toDouble();
+      if (rate == null || rate <= 0) {
+        throw StateError(
+            'REPORT_CURRENCY_SNAPSHOT_MISSING: missing base snapshot and valid exchange rate');
+      }
+      return original / rate;
+    }
+
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final header = Map<String, dynamic>.from(
+          row['journal_entries'] as Map? ?? const {});
+      if (header['is_deleted'] == true) continue;
+      final currency = (row['currency_code'] ??
+              header['currency_code'] ??
+              header['currency'])
+          ?.toString();
+      final rate = row['exchange_rate'] ?? header['exchange_rate'];
+      debit += toBase(
+        snapshot: row['base_currency_debit'],
+        amount: row['debit'],
+        currencyCode: currency,
+        exchangeRate: rate,
+      );
+      credit += toBase(
+        snapshot: row['base_currency_credit'],
+        amount: row['credit'],
+        currencyCode: currency,
+        exchangeRate: rate,
+      );
+    }
+    return {'debit': debit, 'credit': credit};
+  }
+
+  Future<double> _getPostedBaseBalance({
+    required String companyId, required AccountModel account, required DateTime asOfDate,
+  }) async {
+    final movement = await _getPostedBaseMovement(
+      companyId: companyId, accountId: account.id!, endDate: asOfDate);
+    final debit = movement['debit'] ?? 0;
+    final credit = movement['credit'] ?? 0;
+    if (account.code == '3200') return credit - debit;
+    if (account.code.startsWith('11')) return debit - credit;
+    return account.isDebitNormal ? debit - credit : credit - debit;
+  }
   // Cash flow is derived from posted cash-account journal movements only.
   Future<CashFlowStatement> getCashFlowStatement({
     required String companyId,
