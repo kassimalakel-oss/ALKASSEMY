@@ -24,7 +24,7 @@ BEGIN
     INTO v_cash_flow_definition;
   IF position('reporting_base_amount_v1' in v_cash_flow_definition)=0
      OR position('opening_cash_balance' in v_cash_flow_definition)=0
-     OR position('e.period_id IS NULL' in v_cash_flow_definition)=0
+     OR position('period_id IS NULL' in v_cash_flow_definition)=0
      OR position('is_deleted' in v_cash_flow_definition)=0 THEN
     RAISE EXCEPTION 'Cash flow RPC must reconcile base-currency movements and cumulative opening balances';
   END IF;
