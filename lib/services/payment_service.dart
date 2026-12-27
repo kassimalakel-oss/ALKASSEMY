@@ -12,6 +12,7 @@ import 'accounting_service.dart';
 import 'auth_service.dart';
 import 'currency_service.dart';
 import 'exchange_rate_service.dart';
+import '../data/offline/offline_cache_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class PaymentService {
@@ -192,6 +193,72 @@ class PaymentService {
     }
   }
 
+  static const String _offlinePaymentsCacheType = 'legacy_payments';
+
+  Future<void> _cachePaymentRows({
+    required String companyId,
+    String branchId = '',
+    required List<dynamic> rows,
+  }) async {
+    try {
+      final now = DateTime.now().toUtc();
+      await OfflineCacheRepository().replaceScope(
+        companyId: companyId,
+        branchId: branchId,
+        entityType: _offlinePaymentsCacheType,
+        records: rows.map((value) {
+          final row = Map<String, dynamic>.from(value as Map);
+          final id = row['id']?.toString();
+          if (id == null || id.isEmpty) {
+            throw StateError('Payment cache row has no stable id.');
+          }
+          return OfflineCacheRecord(
+            companyId: companyId,
+            branchId: branchId,
+            entityType: _offlinePaymentsCacheType,
+            entityId: id,
+            payload: row,
+            fetchedAt: now,
+          );
+        }),
+      );
+    } catch (error) {
+      // A cache write must never turn a successful server read into a failure.
+      debugPrint('Payment offline cache write skipped: $error');
+    }
+  }
+
+  Future<List<PaymentModel>> _readCachedPayments({
+    required String companyId,
+    String? branchId,
+  }) async {
+    try {
+      final repository = OfflineCacheRepository();
+      var records = <OfflineCacheRecord>[];
+      if (branchId != null && branchId.isNotEmpty) {
+        records = await repository.getAll(
+          companyId: companyId,
+          branchId: branchId,
+          entityType: _offlinePaymentsCacheType,
+        );
+      }
+      if (records.isEmpty) {
+        records = await repository.getAll(
+          companyId: companyId,
+          entityType: _offlinePaymentsCacheType,
+        );
+      }
+      return records
+          .map((record) => PaymentModel.fromJson(record.payload))
+          .where((payment) => branchId == null || payment.branchId == branchId)
+          .toList()
+        ..sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
+    } catch (error) {
+      debugPrint('Payment offline cache read skipped: $error');
+      return [];
+    }
+  }
+
   // ============================================================
   // 📋 جلب جميع المدفوعات لشركة معينة (مع دعم الصندوق)
   // ============================================================
@@ -209,10 +276,14 @@ class PaymentService {
           .eq('company_id', companyId)
           .order('payment_date', ascending: false);
 
+      await _cachePaymentRows(
+        companyId: companyId,
+        rows: List<dynamic>.from(response),
+      );
       return response.map((json) => PaymentModel.fromJson(json)).toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching payments: $e');
-      return [];
+      if (kDebugMode) print('Error fetching payments; using offline snapshot: $e');
+      return _readCachedPayments(companyId: companyId);
     }
   }
 
@@ -238,10 +309,15 @@ class PaymentService {
       }
 
       final response = await query.order('payment_date', ascending: false);
+      await _cachePaymentRows(
+        companyId: companyId,
+        branchId: branchId,
+        rows: List<dynamic>.from(response),
+      );
       return response.map((json) => PaymentModel.fromJson(json)).toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching payments by branch: $e');
-      return [];
+      if (kDebugMode) print('Error fetching payments by branch; using offline snapshot: $e');
+      return _readCachedPayments(companyId: companyId, branchId: branchId);
     }
   }
 
@@ -351,7 +427,13 @@ class PaymentService {
       if (response == null) return null;
       return PaymentModel.fromJson(response);
     } catch (e) {
-      if (kDebugMode) print('Error fetching payment by id: $e');
+      if (kDebugMode) print('Error fetching payment by id; using offline snapshot: $e');
+      final companyId = await _authService?.getCurrentCompanyId();
+      if (companyId == null || companyId.isEmpty) return null;
+      final cached = await _readCachedPayments(companyId: companyId);
+      for (final payment in cached) {
+        if (payment.id == id) return payment;
+      }
       return null;
     }
   }
