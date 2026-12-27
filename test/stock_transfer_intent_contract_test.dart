@@ -9,12 +9,16 @@ void main() {
     final screen = File('lib/screens/stock_movements/add_stock_movement_screen.dart').readAsStringSync();
     final service = File('lib/services/stock_movement_service.dart').readAsStringSync();
 
-    expect(database, contains('static const int schemaVersion = 5;'));
+    expect(database, contains('static const int schemaVersion = 6;'));
     expect(database, contains('CREATE TABLE IF NOT EXISTS stock_transfer_intents'));
     expect(database, contains('UNIQUE(company_id, user_id, fingerprint)'));
     expect(database, contains('if (oldVersion < 5)'));
+    expect(database, contains('if (oldVersion < 6)'));
+    expect(database, contains('payload_json TEXT NOT NULL'));
 
     expect(repository, contains('getOrCreate'));
+    expect(repository, contains('payload_json'));
+    expect(repository, contains('StockTransferIntent'));
     expect(repository, contains('newOfflineOperationId()'));
     expect(repository, contains('stock_transfer_intents'));
     expect(repository, contains('Future<void> complete'));
