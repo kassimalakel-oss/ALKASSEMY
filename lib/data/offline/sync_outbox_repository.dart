@@ -188,6 +188,31 @@ class SyncOutboxRepository {
     return Future.wait(rows.map(SyncOutboxOperation.fromRow));
   }
 
+  /// Lists recent operations for the current authenticated user, including
+  /// pending, syncing, failed, conflict and synced states.
+  Future<List<SyncOutboxOperation>> getRecentOperations({
+    int limit = 100,
+    String? companyId,
+  }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return [];
+    final db = await _offlineDatabase.database;
+    final where = StringBuffer('user_id = ?');
+    final args = <Object?>[userId];
+    if (companyId != null && companyId.isNotEmpty) {
+      where.write(' AND company_id = ?');
+      args.add(companyId);
+    }
+    final rows = await db.query(
+      'sync_outbox',
+      where: where.toString(),
+      whereArgs: args,
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return Future.wait(rows.map(SyncOutboxOperation.fromRow));
+  }
+
   /// Re-queues work interrupted by an app/process termination.
   /// Re-sending is safe only because the server must deduplicate operation_id.
   Future<void> recoverInterruptedSyncs() async {
