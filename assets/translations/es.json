@@ -5639,5 +5639,6 @@
   "offline_op_purchase_return_create": "Crear devolución de compra",
   "offline_op_receipt_voucher_create": "Comprobante de ingreso",
   "offline_op_payment_voucher_create": "Comprobante de egreso",
-  "offline_op_invoice_payment_create": "Pago de factura"
+  "offline_op_invoice_payment_create": "Pago de factura",
+  "offline_sync_cache_last_updated": "Última actualización correcta de la caché"
 }
