@@ -26,7 +26,7 @@ class StockMovementService {
       entityType: entityType,
       records: rows.map((row) => OfflineCacheRecord(
         companyId: companyId,
-        branchId: row['branch_id']?.toString() ?? '',
+        branchId: '',
         entityType: entityType,
         entityId: row['id'].toString(),
         payload: row,
