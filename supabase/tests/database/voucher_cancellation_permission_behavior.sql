@@ -14,8 +14,8 @@ BEGIN
   ON CONFLICT(id) DO NOTHING;
   -- The voucher currency snapshot trigger requires the company's base currency.
   -- This isolated fixture intentionally disables production currency bootstrap.
-  INSERT INTO public.company_settings(company_id,base_currency_code,base_currency_name,base_currency_symbol)
-  VALUES(v_company,'YER','Yemeni Rial','ر.ي')
+  INSERT INTO public.company_settings(company_id,company_name,base_currency_code,base_currency_name,base_currency_symbol)
+  VALUES(v_company,'Voucher permission test','YER','Yemeni Rial','ر.ي')
   ON CONFLICT(company_id) DO UPDATE SET
     base_currency_code=EXCLUDED.base_currency_code,
     base_currency_name=EXCLUDED.base_currency_name,
