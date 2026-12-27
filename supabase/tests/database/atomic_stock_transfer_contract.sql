@@ -30,6 +30,17 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='stock_movements'
+      AND t.tgname='a0_guard_stock_transfer_movement_write'
+      AND NOT t.tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Direct transfer movement inserts must be guarded by the canonical RPC';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='stock_transfers'
       AND column_name='from_warehouse_id'
