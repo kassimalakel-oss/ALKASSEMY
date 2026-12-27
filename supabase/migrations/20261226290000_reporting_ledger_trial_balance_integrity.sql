@@ -39,22 +39,21 @@ BEGIN
  WITH eligible AS (
   SELECT je.id rid,je.date d,COALESCE(jd.description,je.description,'')::text descr,
    je.reference::text ref,
-   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) db,
-   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) cr,
-   je.entry_number no,je.entry_type et,je.period_id pid
+   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) db,
+   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) cr,
+   je.entry_number no,je.entry_type et
   FROM public.journal_details jd JOIN public.journal_entries je ON je.id=jd.entry_id
   WHERE jd.account_id=p_account_id AND je.company_id=v_company
    AND je.is_posted=true AND COALESCE(je.is_deleted,false)=false
    AND (p_end_date IS NULL OR je.date<=p_end_date)
+   AND (p_period_id IS NULL OR je.period_id=p_period_id)
    AND (p_branch_id IS NULL OR je.branch_id=p_branch_id)
    AND (p_cost_center_id IS NULL OR je.cost_center_id=p_cost_center_id)
  ), opening AS (
   SELECT COALESCE(SUM(db-cr),0)::numeric net FROM eligible
   WHERE p_start_date IS NOT NULL AND d<p_start_date
  ), period_rows AS (
-  SELECT e.* FROM eligible e
-  WHERE (p_start_date IS NULL OR e.d>=p_start_date)
-    AND (p_period_id IS NULL OR e.pid=p_period_id OR e.pid IS NULL)
+  SELECT * FROM eligible WHERE p_start_date IS NULL OR d>=p_start_date
  ), rows AS (
   SELECT (p_start_date-1)::date sd,0 so,NULL::uuid rid,(p_start_date-1)::date dt,
    'الرصيد الافتتاحي'::text descr,NULL::text ref,GREATEST(o.net,0)::numeric db,
@@ -94,22 +93,19 @@ BEGIN
  WITH eligible AS (
   SELECT jd.id lid,je.id jid,je.date d,COALESCE(jd.description,je.description,'')::text descr,
    je.reference::text ref,je.entry_type::text et,
-   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) db,
-   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) cr,
-   je.entry_number no,je.period_id pid
+   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) db,
+   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) cr,
+   je.entry_number no
   FROM public.journal_details jd JOIN public.journal_entries je ON je.id=jd.entry_id
   WHERE jd.party_id=p_party_id AND jd.party_type=p_party_type AND je.company_id=v_company
    AND je.is_posted=true AND COALESCE(je.is_deleted,false)=false
    AND (p_end_date IS NULL OR je.date<=p_end_date)
+   AND (p_period_id IS NULL OR je.period_id=p_period_id)
    AND (p_branch_id IS NULL OR je.branch_id=p_branch_id)
    AND (p_cost_center_id IS NULL OR je.cost_center_id=p_cost_center_id)
  ), opening AS (
   SELECT COALESCE(SUM(db-cr),0)::numeric net FROM eligible
   WHERE p_start_date IS NOT NULL AND d<p_start_date
- ), period_rows AS (
-  SELECT e.* FROM eligible e
-  WHERE (p_start_date IS NULL OR e.d>=p_start_date)
-    AND (p_period_id IS NULL OR e.pid=p_period_id OR e.pid IS NULL)
  ), rows AS (
   SELECT NULL::uuid lid,NULL::uuid jid,(p_start_date-1)::date dt,
    'الرصيد الافتتاحي'::text descr,NULL::text ref,'OPENING'::text et,
@@ -118,7 +114,8 @@ BEGIN
   FROM opening o WHERE p_start_date IS NOT NULL AND abs(o.net)>0.0000001
   UNION ALL
   SELECT e.lid,e.jid,e.d,e.descr,e.ref,e.et,e.db,e.cr,v_base,1::numeric,
-   (e.et='OPENING'),e.d,1,e.no FROM period_rows e
+   (e.et='OPENING'),e.d,1,e.no FROM eligible e
+  WHERE p_start_date IS NULL OR e.d>=p_start_date
  )
  SELECT lid,jid,dt,descr,ref,et,db,cr,cur,rate,op FROM rows ORDER BY sd,so,no,lid;
 END;$f$;
@@ -306,28 +303,30 @@ BEGIN
  v_period_start:=COALESCE(v_period_start,date_trunc('year',COALESCE(p_as_of_date,current_date))::date);
  SELECT COALESCE(SUM(CASE
   WHEN ca.type='revenue' THEN
-   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate))
-   -public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate))
+   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate)
+   -public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate)
   WHEN ca.type='expense' THEN
-   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate))
-   -public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate))
+   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate)
+   -public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate)
   ELSE 0 END),0) INTO v_net
  FROM public.chart_of_accounts ca JOIN public.journal_details jd ON jd.account_id=ca.id
  JOIN public.journal_entries je ON je.id=jd.entry_id
  WHERE ca.company_id=p_company_id AND ca.type IN('revenue','expense')
   AND je.company_id=p_company_id AND je.is_posted=true AND COALESCE(je.is_deleted,false)=false
   AND je.date>=v_period_start AND (p_as_of_date IS NULL OR je.date<=p_as_of_date)
+  AND (p_period_id IS NULL OR je.period_id=p_period_id)
   AND (p_cash_box_id IS NULL OR COALESCE(jd.cash_box_id,je.cash_box_id)=p_cash_box_id)
   AND (p_branch_id IS NULL OR je.branch_id=p_branch_id)
   AND (p_cost_center_id IS NULL OR je.cost_center_id=p_cost_center_id)
   AND (p_excluded_entry_types IS NULL OR je.entry_type<>ALL(p_excluded_entry_types));
  WITH filtered_entries AS (
   SELECT jd.account_id,
-   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) db,
-   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,COALESCE(jd.exchange_rate,je.exchange_rate)) cr
+   public.reporting_base_amount_v1(jd.debit,jd.base_currency_debit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) db,
+   public.reporting_base_amount_v1(jd.credit,jd.base_currency_credit,COALESCE(jd.currency_code,je.currency_code,je.currency),v_base,jd.exchange_rate) cr
   FROM public.journal_details jd JOIN public.journal_entries je ON je.id=jd.entry_id
   WHERE je.company_id=p_company_id AND je.is_posted=true AND COALESCE(je.is_deleted,false)=false
    AND (p_as_of_date IS NULL OR je.date<=p_as_of_date)
+   AND (p_period_id IS NULL OR je.period_id=p_period_id)
    AND (p_cash_box_id IS NULL OR COALESCE(jd.cash_box_id,je.cash_box_id)=p_cash_box_id)
    AND (p_branch_id IS NULL OR je.branch_id=p_branch_id)
    AND (p_cost_center_id IS NULL OR je.cost_center_id=p_cost_center_id)
