@@ -76,6 +76,9 @@ void main() {
       entityType: 'customers',
     );
     expect(userBRows.map((row) => row.payload['owner']), ['user-b']);
+    final userBFreshness = await cache.getDatasetFreshness(companyId: 'company-1');
+    expect(userBFreshness, hasLength(1));
+    expect(userBFreshness.single.entityType, 'customers');
 
     final userBById = await cache.getByEntityId(
       entityType: 'customers',
@@ -90,6 +93,8 @@ void main() {
       entityType: 'customers',
     );
     expect(userARows.map((row) => row.payload['owner']), ['user-a']);
+    final userAFreshness = await cache.getDatasetFreshness(companyId: 'company-1');
+    expect(userAFreshness, hasLength(2));
 
     final userAById = await cache.getByEntityId(
       entityType: 'customers',
