@@ -5641,4 +5641,7 @@
   "offline_op_payment_voucher_create": "Bon de paiement",
   "offline_op_invoice_payment_create": "Paiement de facture",
   "offline_sync_cache_last_updated": "Dernière actualisation réussie du cache"
+,
+  "offline_sync_session_active": "La session serveur est active. Les opérations en attente seront synchronisées lorsque la connexion sera disponible.",
+  "offline_sync_cache_datasets": "Fraîcheur des jeux de données en cache"
 }
