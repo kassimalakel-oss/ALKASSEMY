@@ -1,6 +1,8 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../config/supabase_config.dart';
+import '../../services/offline_auth_cache.dart';
 import 'offline_operation_id.dart';
 
 /// Persistent local database for Offline-First data.
@@ -21,7 +23,7 @@ class OfflineDatabase {
 
   static final OfflineDatabase instance = OfflineDatabase._();
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
   static const String databaseName = 'alqasemy_offline.db';
 
   Database? _database;
@@ -46,9 +48,24 @@ class OfflineDatabase {
     }
   }
 
+  Future<String> _legacyCacheUserId() async {
+    try {
+      final sessionUserId = SupabaseConfig.client.auth.currentUser?.id;
+      if (sessionUserId != null && sessionUserId.isNotEmpty) {
+        return sessionUserId;
+      }
+    } catch (_) {
+      // The local database can be opened before a network session exists.
+    }
+    final snapshot = await OfflineAuthCache.instance.read();
+    final cachedUserId = snapshot?['user_id']?.toString();
+    return cachedUserId == null || cachedUserId.isEmpty ? '' : cachedUserId;
+  }
+
   Future<Database> _open() async {
     final root = await getDatabasesPath();
     final path = p.join(root, databaseName);
+    final legacyCacheUserId = await _legacyCacheUserId();
 
     return openDatabase(
       path,
@@ -67,6 +84,9 @@ class OfflineDatabase {
         }
         if (oldVersion < 3) {
           await _createDeviceIdentityTable(db);
+        }
+        if (oldVersion < 4) {
+          await _upgradeOfflineCacheUserScope(db, legacyCacheUserId);
         }
       },
     );
@@ -135,6 +155,7 @@ class OfflineDatabase {
 
     await db.execute('''
       CREATE TABLE offline_cache (
+        user_id TEXT NOT NULL,
         company_id TEXT NOT NULL,
         branch_id TEXT NOT NULL DEFAULT '',
         entity_type TEXT NOT NULL,
@@ -143,18 +164,57 @@ class OfflineDatabase {
         server_version TEXT,
         fetched_at TEXT NOT NULL,
         is_deleted INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY(company_id, branch_id, entity_type, entity_id)
+        PRIMARY KEY(user_id, company_id, branch_id, entity_type, entity_id)
       )
     ''');
     await db.execute('''
       CREATE INDEX idx_offline_cache_lookup
-      ON offline_cache(company_id, branch_id, entity_type, is_deleted)
+      ON offline_cache(user_id, company_id, branch_id, entity_type, is_deleted)
     ''');
 
     await _createOfflineDocumentsTable(db);
     await _createDeviceIdentityTable(db);
   }
 
+
+  Future<void> _upgradeOfflineCacheUserScope(
+    DatabaseExecutor db,
+    String legacyUserId,
+  ) async {
+    // Rebuild the cache primary key to include the verified user identity.
+    // Legacy rows are assigned only to the currently authenticated/offline-
+    // verified user; if no identity is available they remain inaccessible.
+    await db.execute('DROP INDEX IF EXISTS idx_offline_cache_lookup');
+    await db.execute('ALTER TABLE offline_cache RENAME TO offline_cache_legacy');
+    await db.execute('''
+      CREATE TABLE offline_cache (
+        user_id TEXT NOT NULL,
+        company_id TEXT NOT NULL,
+        branch_id TEXT NOT NULL DEFAULT '',
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        server_version TEXT,
+        fetched_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id, company_id, branch_id, entity_type, entity_id)
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO offline_cache(
+        user_id, company_id, branch_id, entity_type, entity_id,
+        payload_json, server_version, fetched_at, is_deleted
+      )
+      SELECT ?, company_id, branch_id, entity_type, entity_id,
+        payload_json, server_version, fetched_at, is_deleted
+      FROM offline_cache_legacy
+    ''', [legacyUserId]);
+    await db.execute('DROP TABLE offline_cache_legacy');
+    await db.execute('''
+      CREATE INDEX idx_offline_cache_lookup
+      ON offline_cache(user_id, company_id, branch_id, entity_type, is_deleted)
+    ''');
+  }
 
   Future<void> _createOfflineDocumentsTable(DatabaseExecutor db) async {
     await db.execute('''
