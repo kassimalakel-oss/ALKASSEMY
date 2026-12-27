@@ -139,8 +139,8 @@ BEGIN
   SELECT COALESCE(SUM(debit_base-credit_base),0) amount
   FROM eligible WHERE account_type='asset' AND code LIKE '11%' AND entry_date<p_start_date
  ), period_lines AS (
-  SELECT * FROM eligible WHERE entry_date BETWEEN p_start_date AND p_end_date
-   AND (p_period_id IS NULL OR period_id=p_period_id OR period_id IS NULL)
+  SELECT e.* FROM eligible e WHERE e.entry_date BETWEEN p_start_date AND p_end_date
+   AND (p_period_id IS NULL OR e.period_id=p_period_id OR e.period_id IS NULL)
  ), entry_cash AS (
   SELECT entry_id,
    COALESCE(SUM(debit_base-credit_base) FILTER(WHERE account_type='asset' AND code LIKE '11%'),0) cash_delta,
