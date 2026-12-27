@@ -69,6 +69,10 @@ void main() {
       },
     );
 
+    final rawIntent = (await firstConnection.query('stock_transfer_intents')).single;
+    expect(rawIntent['payload_json'], isNot(contains('memo')));
+    expect(rawIntent['fingerprint'], isNot(contains('memo')));
+
     // Simulate process termination while the server result is uncertain.
     await firstDatabase.close();
 
