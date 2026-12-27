@@ -774,8 +774,9 @@ jobs:
             echo "Both same-operation submissions must return a successful original/duplicate result."
             exit 1
           fi
-          if ! grep -q '"duplicate": false' /tmp/stock-transfer-same-id-a.log /tmp/stock-transfer-same-id-b.log || ! grep -q '"duplicate": true' /tmp/stock-transfer-same-id-a.log /tmp/stock-transfer-same-id-b.log; then
-            echo "Expected exactly one original result and one idempotent duplicate result."
+          duplicate_count=$(grep -h -o '"duplicate": true' /tmp/stock-transfer-same-id-a.log /tmp/stock-transfer-same-id-b.log | wc -l | tr -d ' ')
+          if [ "$duplicate_count" -ne 1 ]; then
+            echo "Expected exactly one idempotent duplicate result; observed $duplicate_count."
             exit 1
           fi
 
