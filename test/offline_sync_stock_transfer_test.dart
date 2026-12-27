@@ -81,7 +81,6 @@ void main() {
           expect(userId, 'user-1');
           return 'company-1';
         },
-        stockTransfers: repository,
         rpc: (functionName, params) async {
           expect(functionName, 'sync_stock_transfer_v1');
           calls.add(params);
@@ -115,6 +114,11 @@ void main() {
       final documentRows = await connection.query('offline_documents');
       expect(outboxRows.single['status'], 'synced');
       expect(documentRows.single['status'], 'synced');
+      expect(await connection.query('stock_transfer_intents'), hasLength(1));
+      await repository.clearCompletedForScope(
+        companyId: 'company-1',
+        userId: 'user-1',
+      );
       expect(await connection.query('stock_transfer_intents'), isEmpty);
 
       await service.syncPendingNow();
