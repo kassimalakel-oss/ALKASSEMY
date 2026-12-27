@@ -39,9 +39,9 @@ class OfflineAuthCache {
   }
 
   Future<Map<String, dynamic>?> read() async {
-    final raw = await _storage.read(key: _key);
-    if (raw == null || raw.isEmpty) return null;
     try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null || raw.isEmpty) return null;
       final value = jsonDecode(raw);
       if (value is! Map) return null;
       final record = Map<String, dynamic>.from(value);
@@ -71,5 +71,11 @@ class OfflineAuthCache {
     }
   }
 
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() async {
+    try {
+      await _storage.delete(key: _key);
+    } catch (_) {
+      // Unsupported secure storage must not prevent in-memory sign-out.
+    }
+  }
 }
