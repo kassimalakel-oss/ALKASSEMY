@@ -50,7 +50,6 @@ class StockTransferIntentRepository {
     required String companyId,
     required String userId,
     required String deviceId,
-    required Map<String, dynamic> payload,
     required String encryptedPayload,
     required DateTime createdAt,
   }) async {
@@ -158,7 +157,6 @@ class StockTransferIntentRepository {
           companyId: companyId,
           userId: userId,
           deviceId: deviceId,
-          payload: stored,
           encryptedPayload: rows.first['payload_json']! as String,
           createdAt: DateTime.parse(rows.first['created_at']! as String),
         );
@@ -188,7 +186,6 @@ class StockTransferIntentRepository {
         companyId: companyId,
         userId: userId,
         deviceId: deviceId,
-        payload: payload,
         encryptedPayload: encodedPayload,
         createdAt: createdAt,
       );
