@@ -233,6 +233,17 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
             // document and outbox event in one SQLite transaction. The normal
             // sync worker uses the authenticated SupabaseClient session and
             // the server's atomic RPC; no client-side stock is changed here.
+            final previousDocument = await OfflineDocumentRepository().getById(
+              companyId: companyId,
+              documentId: intent.operationId,
+            );
+            if (previousDocument?.status == OfflineDocumentStatus.conflict) {
+              await _transferIntentRepository.retryInsufficientStockConflict(
+                operationId: intent.operationId,
+                companyId: companyId,
+                userId: userId,
+              );
+            }
             await OfflineSyncService.instance.syncPendingNow();
             final document = await OfflineDocumentRepository().getById(
               companyId: companyId,
