@@ -27,6 +27,7 @@ DECLARE
  v_alloc_value numeric;
  v_cost numeric;
  v_expected_failure boolean;
+ v_error text;
 BEGIN
  PERFORM set_config('request.jwt.claim.sub',v_actor::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_actor::text,'role','authenticated')::text,true);
@@ -111,10 +112,11 @@ BEGIN
  BEGIN
   PERFORM public.sync_stock_transfer_v1(v_short_operation,jsonb_set(v_payload,'{quantity}','100'::jsonb,true));
  EXCEPTION WHEN SQLSTATE 'P0001' THEN
-  v_expected_failure:=true;
+  GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+  v_expected_failure:=v_error LIKE 'INSUFFICIENT_STOCK:%';
  END;
  IF NOT v_expected_failure THEN
-  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: insufficient stock was accepted';
+  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: expected insufficient-stock rejection, got %',v_error;
  END IF;
  IF EXISTS(SELECT 1 FROM public.offline_operation_inbox WHERE operation_id=v_short_operation)
  OR EXISTS(SELECT 1 FROM public.stock_transfers WHERE operation_id=v_short_operation)
@@ -142,10 +144,11 @@ BEGIN
  BEGIN
   PERFORM public.sync_stock_transfer_v1(v_destination_failure_operation,jsonb_set(v_payload,'{quantity}','1'::jsonb,true));
  EXCEPTION WHEN SQLSTATE 'P0001' THEN
-  v_expected_failure:=true;
+  GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+  v_expected_failure:=v_error='TEST_DESTINATION_INSERT_FAILURE';
  END;
  IF NOT v_expected_failure THEN
-  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: injected destination failure was accepted';
+  RAISE EXCEPTION 'STOCK_TRANSFER_BEHAVIOR_FAILED: expected injected destination failure, got %',v_error;
  END IF;
  DROP TRIGGER zz_test_fail_transfer_destination ON public.stock_movements;
  DROP FUNCTION public.test_fail_transfer_destination_v1();
