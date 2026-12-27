@@ -78,7 +78,9 @@ class OfflineSyncService with WidgetsBindingObserver {
     this.currentUserId,
     this.companyIdResolver,
     this.rpc,
+    bool allowUnauthenticatedTesting = false,
   })  : _supabase = supabase,
+        _allowUnauthenticatedTesting = allowUnauthenticatedTesting,
         _outbox = outbox ?? SyncOutboxRepository(),
         _documents = documents ?? OfflineDocumentRepository();
 
@@ -99,10 +101,29 @@ class OfflineSyncService with WidgetsBindingObserver {
         rpc: rpc,
       );
 
+  /// Exercises the production SupabaseClient.rpc path with an isolated
+  /// transport. The session guard is bypassed only for this test factory.
+  factory OfflineSyncService.testingWithSupabase({
+    required SupabaseClient supabase,
+    required SyncOutboxRepository outbox,
+    required OfflineDocumentRepository documents,
+    required String? Function() currentUserId,
+    required Future<String?> Function(String userId) companyIdResolver,
+  }) =>
+      OfflineSyncService._(
+        supabase: supabase,
+        outbox: outbox,
+        documents: documents,
+        currentUserId: currentUserId,
+        companyIdResolver: companyIdResolver,
+        allowUnauthenticatedTesting: true,
+      );
+
   static final OfflineSyncService instance =
       OfflineSyncService._(supabase: SupabaseConfig.client);
 
   final SupabaseClient? _supabase;
+  final bool _allowUnauthenticatedTesting;
   final SyncOutboxRepository _outbox;
   final OfflineDocumentRepository _documents;
   final String? Function()? currentUserId;
@@ -185,7 +206,9 @@ class OfflineSyncService with WidgetsBindingObserver {
     if (_running) return;
     // Never use a locally cached/synthetic user to call protected RPCs.
     // A real Supabase session is required so RLS remains authoritative.
-    if (rpc == null && _supabase?.auth.currentSession == null) return;
+    if (rpc == null &&
+        _supabase?.auth.currentSession == null &&
+        !_allowUnauthenticatedTesting) return;
     final userId = currentUserId?.call() ?? _supabase?.auth.currentUser?.id;
     if (userId == null) return;
 
