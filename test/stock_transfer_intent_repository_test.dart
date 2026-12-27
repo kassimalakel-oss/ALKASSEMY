@@ -115,6 +115,12 @@ void main() {
     expect(recoveredIntent.operationId, firstIntent.operationId);
     expect(recoveredIntent.payload, firstIntent.payload);
     expect(recoveredIntent.payload['period_id'], 'period-2026');
+    final pendingIntent = await reopenedRepository.getPending(
+      companyId: 'company-1',
+      userId: 'user-1',
+    );
+    expect(pendingIntent?.operationId, firstIntent.operationId);
+    expect(pendingIntent?.payload, firstIntent.payload);
     expect(await reopenedConnection.query('sync_outbox'), hasLength(1));
     expect(await reopenedConnection.query('offline_documents'), hasLength(1));
 
