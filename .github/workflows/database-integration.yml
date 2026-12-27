@@ -161,6 +161,12 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224193609_return_source_quantity_cost_guard.sql
 
+      - name: Apply purchase return historical cost snapshot fix in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227133000_fix_purchase_return_historical_cost_snapshot.sql
+
       - name: Verify return source quantity and historical cost guards
         env:
           PGPASSWORD: postgres
