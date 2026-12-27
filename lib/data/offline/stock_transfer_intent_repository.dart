@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'offline_database.dart';
+import 'offline_payload_cipher.dart';
 import 'offline_operation_id.dart';
 import 'offline_user_scope.dart';
 
@@ -25,11 +28,14 @@ class StockTransferIntentRepository {
   StockTransferIntentRepository({
     OfflineDatabase? database,
     Future<String?> Function()? currentUserId,
+    OfflinePayloadCipher? cipher,
   })  : _database = database ?? OfflineDatabase.instance,
-        _currentUserId = currentUserId ?? OfflineUserScope.currentUserId;
+        _currentUserId = currentUserId ?? OfflineUserScope.currentUserId,
+        _cipher = cipher ?? OfflinePayloadCipher.instance;
 
   final OfflineDatabase _database;
   final Future<String?> Function() _currentUserId;
+  final OfflinePayloadCipher _cipher;
 
   Future<StockTransferIntent> getOrCreate({
     required String companyId,
@@ -51,18 +57,19 @@ class StockTransferIntentRepository {
       throw ArgumentError('Transfer payload company does not match its local scope.');
     }
 
-    final encodedPayload = jsonEncode(payload);
+    final fingerprintDigest = sha256.convert(utf8.encode(fingerprint)).toString();
+    final encodedPayload = await _cipher.encryptMap(payload);
     return _database.transaction((transaction) async {
       final rows = await transaction.query(
         'stock_transfer_intents',
         columns: ['operation_id', 'payload_json'],
         where: 'company_id = ? AND user_id = ? AND fingerprint = ?',
-        whereArgs: [companyId, userId, fingerprint],
+        whereArgs: [companyId, userId, fingerprintDigest],
         limit: 1,
       );
       if (rows.isNotEmpty) {
-        final stored = jsonDecode(rows.first['payload_json']! as String);
-        if (stored is! Map<String, dynamic> || stored.isEmpty) {
+        final stored = await _cipher.decryptMap(rows.first['payload_json']! as String);
+        if (stored.isEmpty) {
           throw StateError('Stored transfer retry payload is invalid; refusing to create a new operation.');
         }
         return StockTransferIntent(
@@ -78,7 +85,7 @@ class StockTransferIntentRepository {
           'operation_id': operationId,
           'company_id': companyId,
           'user_id': userId,
-          'fingerprint': fingerprint,
+          'fingerprint': fingerprintDigest,
           'payload_json': encodedPayload,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         },
