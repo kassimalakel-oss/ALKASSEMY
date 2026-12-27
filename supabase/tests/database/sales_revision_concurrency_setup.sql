@@ -4,13 +4,21 @@ VALUES ('purchase_in','in'),('sale_out','out'),('return_in','in'),
        ('return_out','out'),('reversal_in','in'),('reversal_out','out')
 ON CONFLICT (type) DO NOTHING;
 
-INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active)
-VALUES ('c2222222-2222-4222-8222-222222222222','Sales revision concurrency test',
-        'alakelalakel341@gmail.com','YER','active',true);
+INSERT INTO public.currencies(code,name,name_ar,symbol,iso_numeric,is_active)
+VALUES ('YER','Yemeni Rial','ريال يمني','﷼',886,true)
+ON CONFLICT (code) DO UPDATE SET
+  name=EXCLUDED.name,name_ar=EXCLUDED.name_ar,symbol=EXCLUDED.symbol,
+  iso_numeric=EXCLUDED.iso_numeric,is_active=true;
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 VALUES ('c1111111-1111-4111-8111-111111111111','authenticated','authenticated',
         'sales-revision-concurrency@example.invalid','','{}'::jsonb,'{}'::jsonb,now(),now());
+INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active,owner_id)
+VALUES ('c2222222-2222-4222-8222-222222222222','Sales revision concurrency test',
+        'alakelalakel341@gmail.com','YER','active',true,
+        'c1111111-1111-4111-8111-111111111111');
+
+
 
 UPDATE public.user_profiles SET
   full_name='Sales revision concurrency actor',
@@ -19,8 +27,10 @@ UPDATE public.user_profiles SET
   role='admin',user_type='admin',is_active=true
 WHERE id='c1111111-1111-4111-8111-111111111111';
 
-INSERT INTO public.company_settings(company_id,company_name,base_currency_code,base_currency_name,language,country)
-VALUES ('c2222222-2222-4222-8222-222222222222','Sales revision concurrency test','YER','Yemeni Rial','ar','YE');
+UPDATE public.company_settings
+SET company_name='Sales revision concurrency test',
+    base_currency_code='YER',base_currency_name='ريال يمني',language='ar',country='YE'
+WHERE company_id='c2222222-2222-4222-8222-222222222222';
 
 INSERT INTO public.company_branches(id,company_id,code,name,name_ar,is_active)
 VALUES ('c3333333-3333-4333-8333-333333333333','c2222222-2222-4222-8222-222222222222',
