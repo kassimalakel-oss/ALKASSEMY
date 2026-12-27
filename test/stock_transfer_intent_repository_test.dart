@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
@@ -259,6 +262,144 @@ void main() {
     expect(serverCommittedOperationIds, hasLength(1));
     expect(await connection.query('stock_transfer_intents'), isEmpty);
     await database.close();
+  });
+
+
+  test('loopback HTTP retry reuses the committed transfer after the response socket is lost', () async {
+    final connection = await databaseFactoryFfi.openDatabase(databasePath);
+    final database = OfflineDatabase.testing(connection);
+    await database.createSchemaForTesting();
+    final keyStore = _MemoryKeyStore();
+    final committed = <String, Map<String, dynamic>>{};
+    final requests = <Map<String, dynamic>>[];
+    var duplicateReplays = 0;
+
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      final envelope = jsonDecode(body) as Map<String, dynamic>;
+      requests.add(envelope);
+      final operationId = envelope['p_operation_id'] as String;
+      final payload = Map<String, dynamic>.from(envelope['p_payload'] as Map);
+      final prior = committed[operationId];
+      if (prior == null) {
+        committed[operationId] = payload;
+        final socket = await request.response.detachSocket(writeHeaders: false);
+        socket.destroy();
+        return;
+      }
+      if (jsonEncode(prior) != jsonEncode(payload)) {
+        request.response.statusCode = HttpStatus.conflict;
+        await request.response.close();
+        return;
+      }
+      duplicateReplays++;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({
+        'success': true,
+        'duplicate': true,
+        'transfer_id': 'transfer-1',
+        'from_movement_id': 'movement-out-1',
+        'to_movement_id': 'movement-in-1',
+      }));
+      await request.response.close();
+    });
+
+    final endpoint = Uri.parse('http://127.0.0.1:\${server.port}/rest/v1/rpc/sync_stock_transfer_v1');
+    final client = http.Client();
+    const fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|5|memo';
+    final payload = <String, dynamic>{
+      'company_id': 'company-1',
+      'product_id': 'product-1',
+      'from_warehouse_id': 'warehouse-a',
+      'to_warehouse_id': 'warehouse-b',
+      'quantity': 5,
+      'period_id': 'period-2026',
+      'notes': 'memo',
+    };
+
+    Future<void> send(StockTransferIntent intent) async {
+      final response = await client.post(
+        endpoint,
+        headers: {
+          'content-type': 'application/json',
+          'apikey': 'integration-test-key',
+          'authorization': 'Bearer integration-test-user-token',
+        },
+        body: jsonEncode({
+          'p_operation_id': intent.operationId,
+          'p_payload': intent.payload,
+        }),
+      );
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('RPC HTTP status: \${response.statusCode}');
+      }
+      final result = jsonDecode(response.body) as Map<String, dynamic>;
+      if (result['success'] != true ||
+          result['transfer_id'] == null ||
+          result['from_movement_id'] == null ||
+          result['to_movement_id'] == null) {
+        throw StateError('The server did not confirm the complete transfer.');
+      }
+    }
+
+    OfflineDatabase? reopenedDatabase;
+    try {
+      final coordinator = StockTransferSubmissionCoordinator(
+        repository: StockTransferIntentRepository(
+          database: database,
+          currentUserId: () async => 'user-1',
+          cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
+        ),
+      );
+      await expectLater(
+        coordinator.submit(
+          companyId: 'company-1',
+          userId: 'user-1',
+          fingerprint: fingerprint,
+          payload: payload,
+          send: send,
+        ),
+        throwsA(isA<SocketException>()),
+      );
+      expect(committed, hasLength(1));
+      expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
+      await database.close();
+      final reopenedConnection = await databaseFactoryFfi.openDatabase(databasePath);
+      reopenedDatabase = OfflineDatabase.testing(reopenedConnection);
+      final retryCoordinator = StockTransferSubmissionCoordinator(
+        repository: StockTransferIntentRepository(
+          database: reopenedDatabase!,
+          currentUserId: () async => 'user-1',
+          cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
+        ),
+      );
+      await retryCoordinator.submit(
+        companyId: 'company-1',
+        userId: 'user-1',
+        fingerprint: fingerprint,
+        payload: {...payload, 'period_id': 'period-2027'},
+        send: send,
+      );
+
+      expect(requests, hasLength(2));
+      expect(requests[0]['p_operation_id'], requests[1]['p_operation_id']);
+      expect(requests[0]['p_payload'], requests[1]['p_payload']);
+      expect(requests[1]['p_payload']['period_id'], 'period-2026');
+      expect(committed, hasLength(1));
+      expect(duplicateReplays, 1);
+      expect(await reopenedConnection.query('stock_transfer_intents'), isEmpty);
+      await reopenedDatabase!.close();
+      reopenedDatabase = null;
+    } finally {
+      client.close();
+      await server.close(force: true);
+      if (reopenedDatabase != null && reopenedDatabase!.isOpen) {
+        await reopenedDatabase!.close();
+      }
+      if (database.isOpen) await database.close();
+    }
   });
 
 }
