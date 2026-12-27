@@ -13,6 +13,17 @@ class OfflineAuthCache {
   static const _storage = FlutterSecureStorage();
   static const _key = 'alqasemy.offline_auth.v1';
 
+  static String hashPassword(String password) =>
+      BCrypt.hashpw(password, BCrypt.gensalt());
+
+  static bool verifyPassword(String password, String hash) {
+    try {
+      return BCrypt.checkpw(password, hash);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> save({
     required String email,
     required String password,
@@ -26,7 +37,7 @@ class OfflineAuthCache {
     final record = <String, dynamic>{
       'version': 1,
       'email': email.trim().toLowerCase(),
-      'password_hash': BCrypt.hashpw(password, BCrypt.gensalt()),
+      'password_hash': hashPassword(password),
       'user_id': userId,
       'company_id': companyId,
       'profile': profile,
@@ -64,11 +75,7 @@ class OfflineAuthCache {
         record['email'] != email.trim().toLowerCase()) {
       return false;
     }
-    try {
-      return BCrypt.checkpw(password, record['password_hash'] as String);
-    } catch (_) {
-      return false;
-    }
+    return verifyPassword(password, record['password_hash'] as String);
   }
 
   Future<void> clear() async {
