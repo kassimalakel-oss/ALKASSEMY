@@ -5640,6 +5640,7 @@
   "offline_op_receipt_voucher_create": "Receipt voucher",
   "offline_op_payment_voucher_create": "Payment voucher",
   "offline_op_invoice_payment_create": "Invoice payment",
+  "offline_op_stock_transfer_apply": "Stock transfer",
   "offline_sync_cache_last_updated": "Last successful cache refresh"
 ,
   "offline_sync_session_active": "Server session active. Queued operations can sync when connectivity is available.",
