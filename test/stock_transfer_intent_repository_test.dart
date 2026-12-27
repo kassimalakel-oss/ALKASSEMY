@@ -305,7 +305,7 @@ void main() {
       await request.response.close();
     });
 
-    final endpoint = Uri.parse('http://127.0.0.1:\${server.port}/rest/v1/rpc/sync_stock_transfer_v1');
+    final endpoint = Uri.parse('http://127.0.0.1:${server.port}/rest/v1/rpc/sync_stock_transfer_v1');
     final client = http.Client();
     const fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|5|memo';
     final payload = <String, dynamic>{
@@ -332,7 +332,7 @@ void main() {
         }),
       );
       if (response.statusCode != HttpStatus.ok) {
-        throw HttpException('RPC HTTP status: \${response.statusCode}');
+        throw HttpException('RPC HTTP status: ${response.statusCode}');
       }
       final result = jsonDecode(response.body) as Map<String, dynamic>;
       if (result['success'] != true ||
@@ -344,6 +344,7 @@ void main() {
     }
 
     OfflineDatabase? reopenedDatabase;
+    var databaseClosed = false;
     try {
       final coordinator = StockTransferSubmissionCoordinator(
         repository: StockTransferIntentRepository(
@@ -360,12 +361,13 @@ void main() {
           payload: payload,
           send: send,
         ),
-        throwsA(isA<SocketException>()),
+        throwsA(anyOf(isA<SocketException>(), isA<http.ClientException>())),
       );
       expect(committed, hasLength(1));
       expect(await connection.query('stock_transfer_intents'), hasLength(1));
 
       await database.close();
+      databaseClosed = true;
       final reopenedConnection = await databaseFactoryFfi.openDatabase(databasePath);
       reopenedDatabase = OfflineDatabase.testing(reopenedConnection);
       final retryCoordinator = StockTransferSubmissionCoordinator(
@@ -395,10 +397,8 @@ void main() {
     } finally {
       client.close();
       await server.close(force: true);
-      if (reopenedDatabase != null && reopenedDatabase!.isOpen) {
-        await reopenedDatabase!.close();
-      }
-      if (database.isOpen) await database.close();
+      if (reopenedDatabase != null) await reopenedDatabase!.close();
+      if (!databaseClosed) await database.close();
     }
   });
 
