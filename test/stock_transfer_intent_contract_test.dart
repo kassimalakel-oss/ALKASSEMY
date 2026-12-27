@@ -48,6 +48,9 @@ void main() {
     expect(syncWorker, contains("'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1')"));
     expect(syncWorker, contains('stockTransferAccepted'));
     expect(repository, contains('clearCompletedForScope'));
+    expect(repository, contains('getPending'));
     expect(screen, contains('clearCompletedForScope'));
+    expect(screen, contains('getPending'));
+    expect(screen, contains('_quantityController'));
   });
 }
