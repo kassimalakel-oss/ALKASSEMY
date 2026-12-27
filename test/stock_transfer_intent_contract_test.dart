@@ -44,7 +44,9 @@ void main() {
     expect(screen, isNot(contains('Uuid().v4()')));
 
     expect(service, contains('Future<String?> resolveTransferPeriodId'));
-    expect(service, contains("'sync_stock_transfer_v1'"));
+    expect(service, contains('Future<String?> resolveTransferPeriodId'));
+    expect(service, isNot(contains('transferStock(')));
+    expect(syncWorker, contains("'sync_stock_transfer_v1'"));
     expect(syncWorker, contains("'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1')"));
     expect(syncWorker, contains('stockTransferAccepted'));
     expect(repository, contains('clearCompletedForScope'));
