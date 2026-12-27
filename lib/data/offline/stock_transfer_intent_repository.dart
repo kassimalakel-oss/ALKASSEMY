@@ -10,7 +10,7 @@ import 'offline_operation_id.dart';
 import 'offline_user_scope.dart';
 import 'sync_outbox_repository.dart';
 
-/// Immutable retry envelope for an online stock transfer.
+/// Immutable retry envelope for a stock transfer queued for atomic sync.
 class StockTransferIntent {
   const StockTransferIntent({
     required this.operationId,
