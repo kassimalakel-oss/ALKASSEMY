@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../data/offline/offline_document_repository.dart';
 import '../data/offline/sync_outbox_repository.dart';
-import '../data/offline/stock_transfer_intent_repository.dart';
 
 /// Classifies server errors without turning transient serialization/lock
 /// states into permanent conflicts. SQLSTATE 40001 is retryable unless the
@@ -79,11 +78,9 @@ class OfflineSyncService with WidgetsBindingObserver {
     this.currentUserId,
     this.companyIdResolver,
     this.rpc,
-    StockTransferIntentRepository? stockTransfers,
   })  : _supabase = supabase,
         _outbox = outbox ?? SyncOutboxRepository(),
-        _documents = documents ?? OfflineDocumentRepository(),
-        _stockTransfers = stockTransfers ?? StockTransferIntentRepository();
+        _documents = documents ?? OfflineDocumentRepository();
 
   /// Runs the production sync worker against isolated repositories and a fake
   /// RPC transport. Tests call syncPendingNow directly without auth listeners.
@@ -93,7 +90,6 @@ class OfflineSyncService with WidgetsBindingObserver {
     required String? Function() currentUserId,
     required Future<String?> Function(String userId) companyIdResolver,
     required OfflineSyncRpc rpc,
-    StockTransferIntentRepository? stockTransfers,
   }) =>
       OfflineSyncService._(
         outbox: outbox,
@@ -101,7 +97,6 @@ class OfflineSyncService with WidgetsBindingObserver {
         currentUserId: currentUserId,
         companyIdResolver: companyIdResolver,
         rpc: rpc,
-        stockTransfers: stockTransfers,
       );
 
   static final OfflineSyncService instance =
@@ -110,7 +105,6 @@ class OfflineSyncService with WidgetsBindingObserver {
   final SupabaseClient? _supabase;
   final SyncOutboxRepository _outbox;
   final OfflineDocumentRepository _documents;
-  final StockTransferIntentRepository _stockTransfers;
   final String? Function()? currentUserId;
   final Future<String?> Function(String userId)? companyIdResolver;
   final OfflineSyncRpc? rpc;
@@ -379,13 +373,6 @@ class OfflineSyncService with WidgetsBindingObserver {
             operation.operationId,
             serverResult: result,
           );
-          if (isStockTransfer) {
-            await _stockTransfers.complete(
-              operationId: operation.operationId,
-              companyId: operation.companyId,
-              userId: operation.userId,
-            );
-          }
         } on OfflineSyncDocumentBindingException catch (error) {
           await _outbox.markConflict(
             operation.operationId,
