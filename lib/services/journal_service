@@ -1,16 +1,19 @@
 // lib/services/journal_service.dart
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/journal_entry_model.dart';
 import '../models/account_model.dart';
 
 class JournalService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
 
   // ============================================================
   // 📋 جلب جميع القيود اليومية لشركة معينة
   // ============================================================
   Future<List<JournalEntryModel>> getJournalEntries(String companyId) async {
+    const cacheType = 'journal_entries';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableJournalEntries)
@@ -19,10 +22,29 @@ class JournalService {
           .order('date', ascending: false)
           .order('entry_number', ascending: false);
 
-      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          branchId: row['branch_id']?.toString() ?? '',
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map((row) => JournalEntryModel.fromJson(row)).toList();
     } catch (e) {
       print('❌ Error fetching journal entries: $e');
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
+      return cached
+          .map((record) => JournalEntryModel.fromJson(record.payload))
+          .toList();
     }
   }
 
