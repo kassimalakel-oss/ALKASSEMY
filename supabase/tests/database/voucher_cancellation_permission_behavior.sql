@@ -12,6 +12,14 @@ BEGIN
   INSERT INTO auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
   VALUES(v_actor,'authenticated','authenticated','voucher-permission-test@example.invalid','', '{}'::jsonb,'{}'::jsonb,now(),now())
   ON CONFLICT(id) DO NOTHING;
+  -- The voucher currency snapshot trigger requires the company's base currency.
+  -- This isolated fixture intentionally disables production currency bootstrap.
+  INSERT INTO public.company_settings(company_id,base_currency_code,base_currency_name,base_currency_symbol)
+  VALUES(v_company,'YER','Yemeni Rial','ر.ي')
+  ON CONFLICT(company_id) DO UPDATE SET
+    base_currency_code=EXCLUDED.base_currency_code,
+    base_currency_name=EXCLUDED.base_currency_name,
+    base_currency_symbol=EXCLUDED.base_currency_symbol;
   INSERT INTO public.roles(company_id,name,name_ar,description,is_system,is_active,created_at,updated_at)
   VALUES(v_company,'voucher_permission_test','اختبار صلاحية السندات','isolated permission test',false,true,now(),now())
   RETURNING id INTO v_role;
