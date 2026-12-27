@@ -88,13 +88,22 @@ void main() {
         attempts++;
         request.response
           ..headers.contentType = ContentType.json
-          ..statusCode = attempts == 1 ? HttpStatus.serviceUnavailable : HttpStatus.ok
+          ..statusCode = attempts == 1
+              ? HttpStatus.serviceUnavailable
+              : attempts == 2
+                  ? HttpStatus.badRequest
+                  : HttpStatus.ok
           ..write(jsonEncode(attempts == 1
               ? {
                   'code': 'PGRST000',
                   'message': 'temporary transport failure',
                 }
-              : {
+              : attempts == 2
+                  ? {
+                      'code': 'P0001',
+                      'message': 'INSUFFICIENT_STOCK: source warehouse balance is insufficient',
+                    }
+                  : {
                   'success': true,
                   'transfer_id': 'transfer-1',
                   'from_movement_id': 'movement-out-1',
@@ -156,8 +165,8 @@ void main() {
       expect(documentRows.single['status'], 'failed');
       expect(await connection.query('stock_transfer_intents'), hasLength(1));
 
-      // Make the retry due, then simulate restored connectivity. The worker
-      // must replay the exact same operation ID and immutable payload.
+      // Make the transport retry due. The same request then receives a
+      // definitive insufficient-stock rejection and becomes a conflict.
       await connection.update(
         'sync_outbox',
         {'next_attempt_at': DateTime.now().toUtc().subtract(const Duration(minutes: 1)).toIso8601String()},
@@ -171,6 +180,27 @@ void main() {
       expect(requests[1]['p_payload'], requests[0]['p_payload']);
       outboxRows = await connection.query('sync_outbox');
       documentRows = await connection.query('offline_documents');
+      expect(outboxRows.single['status'], 'conflict');
+      expect(documentRows.single['status'], 'conflict');
+      expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
+      // After the source stock is replenished, only this definitive business
+      // rejection may be explicitly requeued; the operation ID never changes.
+      expect(
+        await repository.retryInsufficientStockConflict(
+          operationId: intent.operationId,
+          companyId: 'company-1',
+          userId: 'user-1',
+        ),
+        isTrue,
+      );
+      await service.syncPendingNow();
+
+      expect(requests, hasLength(3));
+      expect(requests[2]['p_operation_id'], intent.operationId);
+      expect(requests[2]['p_payload'], requests[0]['p_payload']);
+      outboxRows = await connection.query('sync_outbox');
+      documentRows = await connection.query('offline_documents');
       expect(outboxRows.single['status'], 'synced');
       expect(documentRows.single['status'], 'synced');
       expect(await connection.query('stock_transfer_intents'), hasLength(1));
@@ -182,7 +212,7 @@ void main() {
       expect(await connection.query('stock_transfer_intents'), isEmpty);
 
       await service.syncPendingNow();
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(3));
     } finally {
       if (supabase != null) await supabase.dispose();
       transport?.close();
