@@ -43,10 +43,30 @@ void main() {
     );
 
     await cache.put(record('same-record', 'user-a'));
+    await cache.put(OfflineCacheRecord(
+      companyId: 'company-1',
+      branchId: 'branch-2',
+      entityType: 'stock_movements',
+      entityId: 'movement-1',
+      payload: {'owner': 'user-a'},
+      fetchedAt: DateTime.utc(2026, 12, 26),
+    ));
     expect(
       await cache.getLatestFetchedAt(companyId: 'company-1'),
       DateTime.utc(2026, 12, 27),
     );
+    final freshness = await cache.getDatasetFreshness(companyId: 'company-1');
+    expect(freshness, hasLength(2));
+    expect(
+      freshness.map((dataset) => dataset.entityType).toSet(),
+      {'customers', 'stock_movements'},
+    );
+    final stockFreshness = freshness.singleWhere(
+      (dataset) => dataset.entityType == 'stock_movements',
+    );
+    expect(stockFreshness.branchId, 'branch-2');
+    expect(stockFreshness.recordCount, 1);
+    expect(stockFreshness.latestFetchedAt, DateTime.utc(2026, 12, 26));
     currentUserId = 'user-b';
     await cache.put(record('same-record', 'user-b'));
 
