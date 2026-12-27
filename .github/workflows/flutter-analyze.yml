@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - phone-update-2026-12-23
+      - kassimalakel-oss-patch-1
   pull_request:
     branches:
       - phone-update-2026-12-23
+      - kassimalakel-oss-patch-1
+  workflow_dispatch:
 
 permissions:
   contents: read
