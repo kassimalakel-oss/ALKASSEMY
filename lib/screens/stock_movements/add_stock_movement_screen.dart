@@ -125,7 +125,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
             _products = products;
             _warehouses = warehouses;
             if (pendingTransfer != null) {
-              final payload = pendingTransfer!.payload;
+              final payload = pendingTransfer.payload;
               _selectedType = _transferType;
               _selectedProductId = payload['product_id'] as String?;
               _selectedFromWarehouseId =
