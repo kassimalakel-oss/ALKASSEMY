@@ -196,6 +196,37 @@ class StockTransferIntentRepository {
     });
   }
 
+  /// Releases a transfer retry lock only when the server-confirmed local
+  /// document is already synced. Called once when a fresh transfer form opens;
+  /// an already-open form retains its operation ID until it acknowledges success.
+  Future<void> clearCompletedForScope({
+    required String companyId,
+    required String userId,
+  }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) {
+      throw StateError('Cannot reconcile stock transfers outside the authenticated user scope.');
+    }
+    final db = await _database.database;
+    await db.delete(
+      'stock_transfer_intents',
+      where: '''
+        company_id = ? AND user_id = ? AND operation_id IN (
+          SELECT operation_id FROM offline_documents
+          WHERE document_type = ? AND company_id = ? AND user_id = ? AND status = ?
+        )
+      ''',
+      whereArgs: [
+        companyId,
+        userId,
+        'stock_transfer',
+        companyId,
+        userId,
+        'synced',
+      ],
+    );
+  }
+
   Future<void> complete({
     required String operationId,
     required String companyId,
