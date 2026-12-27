@@ -223,6 +223,8 @@ class OfflineDocumentRepository {
     required String purchaseId,
     required String userId,
   }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) return null;
     final db = await _database.database;
     final rows = await db.query(
       'offline_documents',
