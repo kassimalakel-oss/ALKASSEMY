@@ -8,7 +8,7 @@ import 'period_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 /// ⚙️ محرك المخزون بمصدر حقيقة واحد:
-/// كل تغيير كمية = INSERT واحد في stock_movements فقط.
+/// كل تغيير كمية يسجل في stock_movements؛ والعمليات متعددة المخازن تتم عبر RPC ذرية واحدة.
 /// التريغر في قاعدة البيانات يحدّث: products.quantity +
 /// item_warehouse_stock + branch_inventory بشكل ذرّي.
 /// لا قراءة-ثم-كتابة، لا تحديث يدوي للكميات من الدارت إطلاقاً.
@@ -110,29 +110,6 @@ class StockMovementService {
       return movement;
     }
 
-    if (movement.movementType == StockMovementModel.typeTransferIn) {
-      if (movement.referenceId == null || movement.referenceId!.isEmpty) {
-        throw StateError('لا يمكن استلام تحويل مخزني دون مرجع التحويل الأصلي');
-      }
-      var query = _supabase
-          .from(_table)
-          .select('unit_cost')
-          .eq('reference_type', 'transfer')
-          .eq('reference_id', movement.referenceId!)
-          .eq('product_id', movement.productId!)
-          .eq('type', StockMovementModel.typeTransferOut);
-      if (movement.referenceLineId != null) {
-        query = query.eq('reference_line_id', movement.referenceLineId!);
-      }
-      final rows = await query.limit(2);
-      if (rows.length != 1 || rows.first['unit_cost'] == null) {
-        throw StateError('تكلفة التحويل المصدر غير محددة أو مرجع سطر التحويل ملتبس');
-      }
-      return movement.copyWith(
-        unitCost: (rows.first['unit_cost'] as num).toDouble(),
-      );
-    }
-
     if (movement.movementType == StockMovementModel.typeReversalIn ||
         movement.movementType == StockMovementModel.typeReversalOut) {
       if (movement.reversesMovementId == null) {
@@ -152,7 +129,6 @@ class StockMovementService {
     }
 
     const movingAverageTypes = {
-      StockMovementModel.typeTransferOut,
       StockMovementModel.typeSaleOut,
       StockMovementModel.typeAdjustmentIn,
       StockMovementModel.typeAdjustmentOut,
