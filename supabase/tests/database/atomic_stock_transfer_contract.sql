@@ -17,14 +17,6 @@ BEGIN
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_rpc) THEN
     RAISE EXCEPTION 'Stock transfer RPC must be SECURITY DEFINER';
   END IF;
-  FOREACH v_definition SLICE 0 IN ARRAY ARRAY[
-    'offline_operation_inbox','payload_hash','pg_advisory_xact_lock',
-    'assert_company_branch_write_access','transfer_out','transfer_in',
-    'stock_movement_batch_allocations','from_movement_id','to_movement_id',
-    'duplicate','CONFLICT:'
-  ] LOOP
-    NULL;
-  END LOOP;
   IF position('offline_operation_inbox' IN v_definition)=0
      OR position('payload_hash' IN v_definition)=0
      OR position('pg_advisory_xact_lock' IN v_definition)=0
