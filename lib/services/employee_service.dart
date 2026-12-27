@@ -178,10 +178,25 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'employee_by_party_id',
+          entityId: partyId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
       _setError(e.toString());
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_party_id',
+        entityId: partyId,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
@@ -218,9 +233,24 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'employee_by_user_id',
+          entityId: userId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_user_id',
+        entityId: userId,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
