@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:alqasemysoft/data/offline/offline_database.dart';
 import 'package:alqasemysoft/data/offline/offline_payload_cipher.dart';
 import 'package:alqasemysoft/data/offline/stock_transfer_intent_repository.dart';
+import 'package:alqasemysoft/data/offline/stock_transfer_submission_coordinator.dart';
 
 class _MemoryKeyStore implements OfflineKeyStore {
   final Map<String, String> values = {};
@@ -176,4 +177,74 @@ void main() {
     expect(intents.map((intent) => intent.operationId).toSet(), hasLength(1));
     await database.close();
   });
+  test('retains the idempotency envelope after a lost response and reuses it on retry', () async {
+    final connection = await databaseFactoryFfi.openDatabase(databasePath);
+    final database = OfflineDatabase.testing(connection);
+    await database.createSchemaForTesting();
+    final keyStore = _MemoryKeyStore();
+    final repository = StockTransferIntentRepository(
+      database: database,
+      currentUserId: () async => 'user-1',
+      cipher: OfflinePayloadCipher.testing(keyStore: keyStore),
+    );
+    final coordinator = StockTransferSubmissionCoordinator(
+      repository: repository,
+    );
+
+    const fingerprint = 'company-1|product-1|warehouse-a|warehouse-b|5|memo';
+    final originalPayload = <String, dynamic>{
+      'company_id': 'company-1',
+      'product_id': 'product-1',
+      'from_warehouse_id': 'warehouse-a',
+      'to_warehouse_id': 'warehouse-b',
+      'quantity': 5,
+      'period_id': 'period-2026',
+      'notes': 'memo',
+    };
+    final retryPayload = <String, dynamic>{
+      ...originalPayload,
+      'period_id': 'period-2027',
+    };
+
+    final serverCommittedOperationIds = <String>{};
+    final attemptedOperationIds = <String>[];
+
+    await expectLater(
+      coordinator.submit(
+        companyId: 'company-1',
+        userId: 'user-1',
+        fingerprint: fingerprint,
+        payload: originalPayload,
+        send: (intent) async {
+          attemptedOperationIds.add(intent.operationId);
+          // Simulate server commit followed by a lost HTTP response.
+          serverCommittedOperationIds.add(intent.operationId);
+          throw const SocketException('response lost after server commit');
+        },
+      ),
+      throwsA(isA<SocketException>()),
+    );
+
+    expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
+    await coordinator.submit(
+      companyId: 'company-1',
+      userId: 'user-1',
+      fingerprint: fingerprint,
+      payload: retryPayload,
+      send: (intent) async {
+        attemptedOperationIds.add(intent.operationId);
+        // Replaying the same key must not create a second server operation.
+        serverCommittedOperationIds.add(intent.operationId);
+        expect(intent.payload, originalPayload);
+      },
+    );
+
+    expect(attemptedOperationIds, hasLength(2));
+    expect(attemptedOperationIds.first, attemptedOperationIds.last);
+    expect(serverCommittedOperationIds, hasLength(1));
+    expect(await connection.query('stock_transfer_intents'), isEmpty);
+    await database.close();
+  });
+
 }
