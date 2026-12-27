@@ -12,6 +12,18 @@ VALUES
   ('reversal_out','out')
 ON CONFLICT (type) DO NOTHING;
 
+-- Schema-only CI restores contain no lookup rows. Seed the canonical
+-- currency required by the company-creation trigger; this is test-only data.
+INSERT INTO public.currencies(code,name,name_ar,symbol,iso_numeric,is_active)
+VALUES ('YER','Yemeni Rial','ريال يمني','﷼',886,true)
+ON CONFLICT (code) DO UPDATE SET
+  name=EXCLUDED.name,
+  name_ar=EXCLUDED.name_ar,
+  symbol=EXCLUDED.symbol,
+  iso_numeric=EXCLUDED.iso_numeric,
+  is_active=true;
+
+-- The company trigger creates company_settings from the canonical currency.
 INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active)
 VALUES ('e2222222-2222-4222-8222-222222222222','Sales/purchase/return integration test',
         'alakelalakel341@gmail.com','YER','active',true);
@@ -31,9 +43,13 @@ UPDATE public.user_profiles SET
   role='admin',is_active=true,user_type='admin'
 WHERE id='e1111111-1111-4111-8111-111111111111';
 
-INSERT INTO public.company_settings(company_id,company_name,base_currency_code,base_currency_name,language,country)
-VALUES ('e2222222-2222-4222-8222-222222222222',
-        'Sales/purchase/return integration test','YER','Yemeni Rial','ar','YE');
+UPDATE public.company_settings
+SET company_name='Sales/purchase/return integration test',
+    base_currency_code='YER',
+    base_currency_name='ريال يمني',
+    language='ar',
+    country='YE'
+WHERE company_id='e2222222-2222-4222-8222-222222222222';
 
 INSERT INTO public.company_branches(id,company_id,code,name,name_ar,is_active)
 VALUES ('e3333333-3333-4333-8333-333333333333','e2222222-2222-4222-8222-222222222222',
