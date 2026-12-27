@@ -98,6 +98,17 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
+      final userId = authService.currentUser?.id;
+
+      if (companyId != null && userId != null) {
+        // A newly opened form may release a retry lock only after the sync
+        // worker has recorded server confirmation. An already-open form keeps
+        // its operation ID so a delayed background sync cannot be submitted twice.
+        await _transferIntentRepository.clearCompletedForScope(
+          companyId: companyId,
+          userId: userId,
+        );
+      }
 
       if (companyId != null) {
         final products = await _productService.getProducts(companyId);
