@@ -15,42 +15,6 @@ class RoleService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  // ============================================================
-  // 🔧 دوال مساعدة داخلية
-  // ============================================================
-
-  // ✅ جلب اسم الدور من ID
-  Future<String?> _getRoleNameById(String roleId) async {
-    try {
-      final response = await _supabase
-          .from('roles')
-          .select('name')
-          .eq('id', roleId)
-          .eq('is_active', true)
-          .maybeSingle();
-      return response?['name'] as String?;
-    } catch (e) {
-      debugPrint('❌ Error getting role name: $e');
-      return null;
-    }
-  }
-
-  // ✅ جلب جميع صلاحيات الدور
-  Future<List<String>> _getRolePermissionIds(String roleId) async {
-    try {
-      final response = await _supabase
-          .from('role_permissions')
-          .select('permission_id')
-          .eq('role_id', roleId);
-      return (response as List)
-          .map((p) => p['permission_id'].toString())
-          .toList();
-    } catch (e) {
-      debugPrint('❌ Error getting role permissions: $e');
-      return [];
-    }
-  }
-
   // ✅ ✅ ✅ تحديث app_metadata في JWT للمستخدم
   Future<bool> _updateUserAppMetadata(String userId) async {
     try {

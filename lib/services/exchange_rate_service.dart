@@ -145,8 +145,8 @@ class ExchangeRateService {
       final resolvedAt = effectiveDate?.toUtc() ?? DateTime.now().toUtc();
       return ExchangeRateModel(
         companyId: companyId,
-        fromCurrencyId: fromCurrency.id ?? '',
-        toCurrencyId: toCurrency.id ?? '',
+        fromCurrencyId: fromCurrency.id,
+        toCurrencyId: toCurrency.id,
         rate: rate,
         rateType: rateType.trim().toUpperCase(),
         source: 'SYSTEM_RESOLVED',

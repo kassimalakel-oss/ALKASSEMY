@@ -367,15 +367,6 @@ class PermissionService extends ChangeNotifier {
   }
 
   // ============================================================
-  // 🧹 مسح التخزين المؤقت
-  // ============================================================
-  void _clearCache() {
-    _cachedPermissions = null;
-    _cachedGroupedPermissions = null;
-    _cachedUserPermissions = null;
-  }
-
-  // ============================================================
   // 🔄 تحديث التخزين المؤقت لمستخدم
   // ============================================================
   Future<void> refreshUserPermissions(String userId) async {

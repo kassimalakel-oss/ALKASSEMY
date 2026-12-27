@@ -10,7 +10,6 @@ import '../models/currency_model.dart';
 import 'local_storage_service.dart';
 import '../models/exchange_rate_model.dart';
 import '../models/currency_conversion_result.dart';
-import '../utils/exchange_rate_math.dart';
 import 'notification_service.dart';
 import 'exchange_rate_service.dart';
 
@@ -525,7 +524,7 @@ class CurrencyService {
       }
 
       if (toCode != cashCode) {
-        return convertAmount(
+        return await convertAmount(
           amount: effectiveAmount,
           fromCurrencyCode: cashCode,
           toCurrencyCode: toCode,

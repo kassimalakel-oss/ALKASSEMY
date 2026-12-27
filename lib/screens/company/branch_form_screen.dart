@@ -491,7 +491,9 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                     ),
                   ),
                   value: _isHeadquarters,
-                  onChanged: (v) => setState(() => _isHeadquarters = v),
+                  onChanged: canManageHeadquarters
+                      ? (v) => setState(() => _isHeadquarters = v)
+                      : null,
                   activeThumbColor: pc,
                   activeTrackColor: pc.withValues(alpha: 0.4),
                   contentPadding: EdgeInsets.zero,

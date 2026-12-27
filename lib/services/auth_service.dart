@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../config/supabase_config.dart';
 import '../main.dart';
-import 'role_service.dart';
 import '../models/branch_model.dart';
 import '../services/branch_service.dart';
 import '../services/local_storage_service.dart';
@@ -544,29 +543,6 @@ class AuthService extends ChangeNotifier {
       }).eq('id', companyId);
     } catch (e) {
       debugPrint('❌ Error activating subscription: $e');
-    }
-  }
-
-  Future<void> _createDefaultRolesForCompany(String companyId) async {
-    try {
-      final roleService = RoleService();
-      await roleService.createDefaultRoles(companyId);
-    } catch (e) {
-      debugPrint('⚠️ Error creating default roles: $e');
-    }
-  }
-
-  Future<String?> _getAdminRoleId(String companyId) async {
-    try {
-      final response = await _supabase
-          .from('roles')
-          .select('id')
-          .eq('company_id', companyId)
-          .eq('name', 'admin')
-          .maybeSingle();
-      return response?['id'] as String?;
-    } catch (e) {
-      return null;
     }
   }
 
