@@ -21,7 +21,7 @@ class OfflineDatabase {
 
   static final OfflineDatabase instance = OfflineDatabase._();
 
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
   static const String databaseName = 'alqasemy_offline.db';
 
   Database? _database;
@@ -72,6 +72,9 @@ class OfflineDatabase {
           // older versions did not store user identity. Keep them inaccessible
           // rather than risk exposing one user's records to another.
           await _upgradeOfflineCacheUserScope(db, '');
+        }
+        if (oldVersion < 5) {
+          await _createStockTransferIntentsTable(db);
         }
       },
     );
@@ -158,6 +161,7 @@ class OfflineDatabase {
     ''');
 
     await _createOfflineDocumentsTable(db);
+    await _createStockTransferIntentsTable(db);
     await _createDeviceIdentityTable(db);
   }
 
@@ -228,6 +232,22 @@ class OfflineDatabase {
     ''');
   }
 
+
+  /// Durable idempotency keys for online stock transfers. This is not an
+  /// offline queue: it only preserves the same server operation ID across
+  /// process restarts when a request may have committed before its response.
+  Future<void> _createStockTransferIntentsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS stock_transfer_intents (
+        operation_id TEXT PRIMARY KEY NOT NULL,
+        company_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        fingerprint TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(company_id, user_id, fingerprint)
+      )
+    ''');
+  }
 
   Future<void> _createDeviceIdentityTable(DatabaseExecutor db) async {
     await db.execute('''
