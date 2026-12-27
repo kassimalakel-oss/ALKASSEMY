@@ -59,6 +59,22 @@ class OfflineCacheRecord {
   }
 }
 
+class OfflineCacheDatasetFreshness {
+  const OfflineCacheDatasetFreshness({
+    required this.companyId,
+    required this.branchId,
+    required this.entityType,
+    required this.latestFetchedAt,
+    required this.recordCount,
+  });
+
+  final String companyId;
+  final String branchId;
+  final String entityType;
+  final DateTime latestFetchedAt;
+  final int recordCount;
+}
+
 /// Local reference-data cache, isolated by user, company, and branch.
 class OfflineCacheRepository {
   OfflineCacheRepository({
@@ -176,6 +192,47 @@ class OfflineCacheRepository {
     );
     final value = rows.isEmpty ? null : rows.first['latest_fetched_at']?.toString();
     return value == null ? null : DateTime.tryParse(value)?.toUtc();
+  }
+
+  /// Returns freshness per cached dataset, never mixing users, companies,
+  /// branches, or entity types. Deleted/tombstone rows are excluded from count,
+  /// but still contribute to freshness because they are part of the sync state.
+  Future<List<OfflineCacheDatasetFreshness>> getDatasetFreshness({
+    String? companyId,
+  }) async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) return [];
+    final db = await _offlineDatabase.database;
+    final where = StringBuffer('user_id = ?');
+    final args = <Object?>[userId];
+    if (companyId != null && companyId.isNotEmpty) {
+      where.write(' AND company_id = ?');
+      args.add(companyId);
+    }
+    final rows = await db.rawQuery(
+      'SELECT company_id, branch_id, entity_type, '
+      'MAX(fetched_at) AS latest_fetched_at, '
+      'SUM(CASE WHEN is_deleted = 0 THEN 1 ELSE 0 END) AS record_count '
+      'FROM offline_cache WHERE $where '
+      'GROUP BY company_id, branch_id, entity_type '
+      'ORDER BY entity_type ASC, branch_id ASC',
+      args,
+    );
+    return rows.map((row) {
+      final fetchedAt = DateTime.tryParse(
+        row['latest_fetched_at']?.toString() ?? '',
+      );
+      if (fetchedAt == null) {
+        throw FormatException('Invalid offline cache timestamp for dataset');
+      }
+      return OfflineCacheDatasetFreshness(
+        companyId: row['company_id']! as String,
+        branchId: row['branch_id']! as String,
+        entityType: row['entity_type']! as String,
+        latestFetchedAt: fetchedAt.toUtc(),
+        recordCount: (row['record_count'] as num?)?.toInt() ?? 0,
+      );
+    }).toList();
   }
 
   /// Atomically replaces one cached dataset scope after a successful server read.
