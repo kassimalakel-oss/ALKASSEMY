@@ -2,11 +2,43 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/pos_transaction_model.dart';
 import '../models/pos_transaction_item_model.dart';
 
 class PosTransactionService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _cache = OfflineCacheRepository();
+
+  Future<List<PosTransactionModel>> _readCached(
+    String companyId,
+    String entityType,
+  ) async {
+    final rows = await _cache.getAll(
+      companyId: companyId,
+      entityType: entityType,
+    );
+    return rows.map((row) => PosTransactionModel.fromJson(row.payload)).toList();
+  }
+
+  Future<void> _writeCached(
+    String companyId,
+    String entityType,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    await _cache.replaceScope(
+      companyId: companyId,
+      entityType: entityType,
+      records: rows.map((row) => OfflineCacheRecord(
+        companyId: companyId,
+        branchId: row['branch_id']?.toString() ?? '',
+        entityType: entityType,
+        entityId: row['id'].toString(),
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      )),
+    );
+  }
 
   // ✅ جلب معاملة مع تفاصيلها
   Future<PosTransactionModel?> getTransactionById(String transactionId) async {
@@ -93,7 +125,7 @@ class PosTransactionService {
           .toList();
     } catch (e) {
       debugPrint('Error getting recent transactions: $e');
-      return [];
+      return _readCached(companyId, 'pos_recent_transactions_$limit');
     }
   }
 
@@ -126,7 +158,8 @@ class PosTransactionService {
           .toList();
     } catch (e) {
       debugPrint('Error getting today transactions: $e');
-      return [];
+      final dayKey = DateTime.now().toIso8601String().substring(0, 10);
+      return _readCached(companyId, 'pos_today_transactions_$dayKey');
     }
   }
 
