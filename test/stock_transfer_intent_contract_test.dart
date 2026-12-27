@@ -11,6 +11,7 @@ void main() {
     final service = File('lib/services/stock_movement_service.dart').readAsStringSync();
     final syncWorker = File('lib/services/offline_sync_service.dart').readAsStringSync();
     final outbox = File('lib/data/offline/sync_outbox_repository.dart').readAsStringSync();
+    final statusScreen = File('lib/screens/settings/offline_sync_status_screen.dart').readAsStringSync();
 
     expect(database, contains('static const int schemaVersion = 6;'));
     expect(database, contains('CREATE TABLE IF NOT EXISTS stock_transfer_intents'));
@@ -49,6 +50,8 @@ void main() {
     expect(syncWorker, contains("'sync_stock_transfer_v1'"));
     expect(syncWorker, contains("'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1')"));
     expect(syncWorker, contains('stockTransferAccepted'));
+    expect(statusScreen, contains("case 'stock_transfer.apply':"));
+    expect(statusScreen, contains('offline_op_stock_transfer_apply'));
     expect(repository, contains('clearCompletedForScope'));
     expect(repository, contains('getPending'));
     expect(repository, contains('retryInsufficientStockConflict'));
