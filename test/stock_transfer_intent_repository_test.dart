@@ -24,8 +24,6 @@ class _MemoryKeyStore implements OfflineKeyStore {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   late Directory directory;
   late String databasePath;
 
