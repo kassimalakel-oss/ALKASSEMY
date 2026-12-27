@@ -66,6 +66,7 @@ void main() {
       );
 
       final calls = <Map<String, dynamic>>[];
+      var shouldFail = true;
       final service = OfflineSyncService.testing(
         outbox: SyncOutboxRepository(
           database: database,
@@ -84,6 +85,7 @@ void main() {
         rpc: (functionName, params) async {
           expect(functionName, 'sync_stock_transfer_v1');
           calls.add(params);
+          if (shouldFail) throw const SocketException('simulated network loss');
           return {
             'success': true,
             'transfer_id': 'transfer-1',
@@ -110,11 +112,32 @@ void main() {
         },
       );
 
-      final outboxRows = await connection.query('sync_outbox');
-      final documentRows = await connection.query('offline_documents');
+      var outboxRows = await connection.query('sync_outbox');
+      var documentRows = await connection.query('offline_documents');
+      expect(outboxRows.single['status'], 'failed');
+      expect(documentRows.single['status'], 'failed');
+      expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
+      // Make the retry due, then simulate restored connectivity. The worker
+      // must replay the exact same operation ID and immutable payload.
+      shouldFail = false;
+      await connection.update(
+        'sync_outbox',
+        {'next_attempt_at': DateTime.now().toUtc().subtract(const Duration(minutes: 1)).toIso8601String()},
+        where: 'operation_id = ?',
+        whereArgs: [intent.operationId],
+      );
+      await service.syncPendingNow();
+
+      expect(calls, hasLength(2));
+      expect(calls[1]['p_operation_id'], intent.operationId);
+      expect(calls[1]['p_payload'], calls[0]['p_payload']);
+      outboxRows = await connection.query('sync_outbox');
+      documentRows = await connection.query('offline_documents');
       expect(outboxRows.single['status'], 'synced');
       expect(documentRows.single['status'], 'synced');
       expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
       await repository.clearCompletedForScope(
         companyId: 'company-1',
         userId: 'user-1',
@@ -122,7 +145,7 @@ void main() {
       expect(await connection.query('stock_transfer_intents'), isEmpty);
 
       await service.syncPendingNow();
-      expect(calls, hasLength(1));
+      expect(calls, hasLength(2));
     } finally {
       OfflinePayloadCipher.instanceForTesting = previousCipher;
       await database.close();
