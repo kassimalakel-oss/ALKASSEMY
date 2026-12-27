@@ -8,6 +8,7 @@ import 'offline_database.dart';
 import 'offline_payload_cipher.dart';
 import 'offline_operation_id.dart';
 import 'offline_user_scope.dart';
+import 'sync_outbox_repository.dart';
 
 /// Immutable retry envelope for an online stock transfer.
 class StockTransferIntent {
@@ -31,11 +32,80 @@ class StockTransferIntentRepository {
     OfflinePayloadCipher? cipher,
   })  : _database = database ?? OfflineDatabase.instance,
         _currentUserId = currentUserId ?? OfflineUserScope.currentUserId,
-        _cipher = cipher ?? OfflinePayloadCipher.instance;
+        _cipher = cipher ?? OfflinePayloadCipher.instance,
+        _outbox = SyncOutboxRepository(
+          database: database,
+          userIdResolver: currentUserId,
+          cipher: cipher,
+        );
 
   final OfflineDatabase _database;
   final Future<String?> Function() _currentUserId;
   final OfflinePayloadCipher _cipher;
+  final SyncOutboxRepository _outbox;
+
+  Future<void> _ensureQueued({
+    required Transaction transaction,
+    required String operationId,
+    required String companyId,
+    required String userId,
+    required String deviceId,
+    required Map<String, dynamic> payload,
+    required String encryptedPayload,
+    required DateTime createdAt,
+  }) async {
+    final outboxRows = await transaction.query(
+      'sync_outbox',
+      columns: ['operation_id'],
+      where: 'operation_id = ?',
+      whereArgs: [operationId],
+      limit: 1,
+    );
+    final documentRows = await transaction.query(
+      'offline_documents',
+      columns: ['document_id', 'operation_id'],
+      where: 'document_id = ? AND company_id = ? AND user_id = ?',
+      whereArgs: [operationId, companyId, userId],
+      limit: 1,
+    );
+    if (outboxRows.isNotEmpty || documentRows.isNotEmpty) {
+      if (outboxRows.isEmpty || documentRows.isEmpty) {
+        throw StateError('Stock transfer outbox/document linkage is incomplete.');
+      }
+      return;
+    }
+
+    await _outbox.enqueue(
+      SyncOutboxOperation(
+        operationId: operationId,
+        operationType: 'stock_transfer.apply',
+        companyId: companyId,
+        userId: userId,
+        deviceId: deviceId,
+        payload: {'document_id': operationId},
+        createdAt: createdAt,
+      ),
+      transaction: transaction,
+    );
+    await transaction.insert(
+      'offline_documents',
+      {
+        'document_id': operationId,
+        'operation_id': operationId,
+        'document_type': 'stock_transfer',
+        'company_id': companyId,
+        'branch_id': null,
+        'user_id': userId,
+        'device_id': deviceId,
+        'local_number': 'LOCAL-TRF-${operationId.substring(0, 8)}',
+        'payload_json': encryptedPayload,
+        'status': 'pending',
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'updated_at': createdAt.toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
 
   Future<StockTransferIntent> getOrCreate({
     required String companyId,
@@ -59,13 +129,14 @@ class StockTransferIntentRepository {
 
     final fingerprintDigest = sha256.convert(utf8.encode(fingerprint)).toString();
     final encodedPayload = await _cipher.encryptMap(payload);
+    final deviceId = await _database.getOrCreateDeviceId();
     return _database.transaction((transaction) async {
       // There may be only one unresolved transfer per user/company. If a
       // response was lost, allowing edited form values to create a second
       // operation could duplicate a transfer that already committed remotely.
       final rows = await transaction.query(
         'stock_transfer_intents',
-        columns: ['operation_id', 'fingerprint', 'payload_json'],
+        columns: ['operation_id', 'fingerprint', 'payload_json', 'created_at'],
         where: 'company_id = ? AND user_id = ?',
         whereArgs: [companyId, userId],
       );
@@ -80,13 +151,25 @@ class StockTransferIntentRepository {
         if (stored.isEmpty) {
           throw StateError('Stored transfer retry payload is invalid; refusing to create a new operation.');
         }
+        final operationId = rows.first['operation_id']! as String;
+        await _ensureQueued(
+          transaction: transaction,
+          operationId: operationId,
+          companyId: companyId,
+          userId: userId,
+          deviceId: deviceId,
+          payload: stored,
+          encryptedPayload: rows.first['payload_json']! as String,
+          createdAt: DateTime.parse(rows.first['created_at']! as String),
+        );
         return StockTransferIntent(
-          operationId: rows.first['operation_id']! as String,
+          operationId: operationId,
           payload: Map<String, dynamic>.from(stored),
         );
       }
 
       final operationId = newOfflineOperationId();
+      final createdAt = DateTime.now().toUtc();
       await transaction.insert(
         'stock_transfer_intents',
         {
@@ -95,9 +178,19 @@ class StockTransferIntentRepository {
           'user_id': userId,
           'fingerprint': fingerprintDigest,
           'payload_json': encodedPayload,
-          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'created_at': createdAt.toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.abort,
+      );
+      await _ensureQueued(
+        transaction: transaction,
+        operationId: operationId,
+        companyId: companyId,
+        userId: userId,
+        deviceId: deviceId,
+        payload: payload,
+        encryptedPayload: encodedPayload,
+        createdAt: createdAt,
       );
       return StockTransferIntent(
         operationId: operationId,
