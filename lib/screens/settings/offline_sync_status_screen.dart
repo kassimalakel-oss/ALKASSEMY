@@ -199,7 +199,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                       subtitle: Text(
                         SupabaseConfig.client.auth.currentSession == null
                             ? 'offline_sync_no_session_message'.tr()
-                            : 'offline_sync_session_required'.tr(),
+                            : 'offline_sync_session_active'.tr(),
                       ),
                     ),
                   ),
@@ -230,12 +230,8 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         children: [
                           ListTile(
                             leading: const Icon(Icons.dataset_outlined),
-                            title: Text('offline_sync_cache_last_updated'.tr()),
-                            subtitle: Text(
-                              _datasetFreshness.isEmpty
-                                  ? '—'
-                                  : _datasetFreshness.length.toString(),
-                            ),
+                            title: Text('offline_sync_cache_datasets'.tr()),
+                            subtitle: Text(_datasetFreshness.length.toString()),
                           ),
                           if (_datasetFreshness.isEmpty)
                             const ListTile(
