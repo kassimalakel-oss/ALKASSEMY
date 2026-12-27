@@ -41,7 +41,7 @@ BEGIN
   OR position('p_branch_id' in v_cash)=0
   OR position('p_cost_center_id' in v_cash)=0
   OR position('p_excluded_entry_types' in v_cash)=0
-  OR position('period_id=p_period_id OR period_id IS NULL' in v_cash)=0
+  OR position('e.period_id=p_period_id OR e.period_id IS NULL' in v_cash)=0
   OR position('entry_date<p_start_date' in v_cash)=0
   OR position('CASH_FLOW_RECONCILIATION_FAILED' in v_cash)=0
   OR position('CASH_FLOW_BALANCE_ROLL_FORWARD_FAILED' in v_cash)=0
