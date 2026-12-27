@@ -193,7 +193,6 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           ..._items.map((item) => pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(vertical: 3),
                 child: pw.Row(
-                  textDirection: direction,
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Expanded(flex: 5, child: pw.Text(item.productName, style: pw.TextStyle(font: regular, fontSize: 8))),
