@@ -23,13 +23,13 @@ void main() {
     expect(repository, contains('stock_transfer_intents'));
     expect(repository, contains('Future<void> complete'));
     expect(repository, contains('_currentUserId()'));
-    expect(repository, contains('currentUserId: currentUserId'));
+    expect(repository, contains('currentUserId ?? OfflineUserScope.currentUserId'));
 
     expect(screen, contains('StockTransferIntentRepository'));
     expect(screen, contains('await _transferIntentRepository.getOrCreate'));
     expect(screen, contains('await _transferIntentRepository.complete'));
     expect(screen, contains('jsonEncode(['));
-    expect(screen, contains('periodId: periodId'));
+    expect(screen, contains("periodId: payload['period_id'] as String?"));
     expect(screen, isNot(contains('Uuid().v4()')));
 
     expect(service, contains('Future<String?> resolveTransferPeriodId'));
