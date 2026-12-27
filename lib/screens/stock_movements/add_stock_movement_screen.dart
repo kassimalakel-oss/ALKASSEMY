@@ -319,6 +319,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                 children: [
                   // نوع الحركة (الأنواع اليدوية فقط)
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedType),
                     initialValue: _selectedType,
                     decoration: InputDecoration(
                       labelText: 'lbl_نوع_الحركة'.tr(),
@@ -340,6 +341,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // المنتج
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedProductId),
                     initialValue: _selectedProductId,
                     decoration: InputDecoration(
                       labelText: '_pdf_dynamic_label_0147'.tr(),
@@ -371,6 +373,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // المخزن (المصدر في حالة التحويل)
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedFromWarehouseId),
                     initialValue: _selectedFromWarehouseId,
                     decoration: InputDecoration(
                       labelText: _isTransfer ? 'source_warehouse'.tr() : '_pdf_dynamic_label_0133'.tr(),
@@ -398,6 +401,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                   // المخزن المستقبل — للتحويل فقط
                   if (_isTransfer) ...[
                     DropdownButtonFormField<String>(
+                      key: ValueKey(_selectedToWarehouseId),
                       initialValue: _selectedToWarehouseId,
                       decoration: InputDecoration(
                         labelText: 'lbl_المخزن_المستقبل'.tr(),
