@@ -13,7 +13,14 @@ import 'package:easy_localization/easy_localization.dart';
 /// item_warehouse_stock + branch_inventory بشكل ذرّي.
 /// لا قراءة-ثم-كتابة، لا تحديث يدوي للكميات من الدارت إطلاقاً.
 class StockMovementService {
-  final SupabaseClient _supabase = SupabaseConfig.client;
+  StockMovementService({
+    SupabaseClient? supabase,
+    Future<String?> Function()? currentUserIdProvider,
+  })  : _supabase = supabase ?? SupabaseConfig.client,
+        _currentUserIdProvider = currentUserIdProvider;
+
+  final SupabaseClient _supabase;
+  final Future<String?> Function()? _currentUserIdProvider;
   final OfflineCacheRepository _cache = OfflineCacheRepository();
 
   Future<void> _cacheMovementRows(
@@ -503,13 +510,16 @@ class StockMovementService {
         quantity <= 0) {
       throw ArgumentError('بيانات تحويل المخزون غير صالحة');
     }
-    final actorId = _supabase.auth.currentUser?.id;
+    final actorId = _currentUserIdProvider == null
+        ? _supabase.auth.currentUser?.id
+        : await _currentUserIdProvider!();
     if (actorId == null || actorId != userId) {
       throw StateError('هوية المستخدم لا تطابق جلسة تسجيل الدخول');
     }
 
-    final resolvedPeriod =
-        await _resolvePeriodId(companyId, DateTime.now(), periodId);
+    // periodId is part of the durable idempotency payload. Never resolve it
+    // again here: a retry after a period boundary must send the exact same
+    // bytes/values that were persisted before the first network attempt.
     final response = await _supabase.rpc(
       'sync_stock_transfer_v1',
       params: {
@@ -520,7 +530,7 @@ class StockMovementService {
           'from_warehouse_id': fromWarehouseId,
           'to_warehouse_id': toWarehouseId,
           'quantity': quantity,
-          'period_id': resolvedPeriod,
+          'period_id': periodId,
           'notes': notes,
         },
       },
