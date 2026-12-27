@@ -39,6 +39,7 @@ class AddStockMovementScreen extends StatefulWidget {
 class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
+  final _quantityController = TextEditingController();
   final StockTransferIntentRepository _transferIntentRepository =
       StockTransferIntentRepository();
 
@@ -100,11 +101,16 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       final companyId = await authService.getCurrentCompanyId();
       final userId = authService.currentUser?.id;
 
+      StockTransferIntent? pendingTransfer;
       if (companyId != null && userId != null) {
         // A newly opened form may release a retry lock only after the sync
-        // worker has recorded server confirmation. An already-open form keeps
-        // its operation ID so a delayed background sync cannot be submitted twice.
+        // worker has recorded server confirmation. Unresolved intents are
+        // restored below with the exact original operation payload.
         await _transferIntentRepository.clearCompletedForScope(
+          companyId: companyId,
+          userId: userId,
+        );
+        pendingTransfer = await _transferIntentRepository.getPending(
           companyId: companyId,
           userId: userId,
         );
@@ -118,7 +124,18 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           setState(() {
             _products = products;
             _warehouses = warehouses;
-            if (warehouses.isNotEmpty && _selectedFromWarehouseId == null) {
+            if (pendingTransfer != null) {
+              final payload = pendingTransfer!.payload;
+              _selectedType = _transferType;
+              _selectedProductId = payload['product_id'] as String?;
+              _selectedFromWarehouseId =
+                  payload['from_warehouse_id'] as String?;
+              _selectedToWarehouseId = payload['to_warehouse_id'] as String?;
+              _quantity = (payload['quantity'] as num).toDouble();
+              _quantityController.text = _quantity.toString();
+              _notesController.text = payload['notes'] as String? ?? '';
+            } else if (warehouses.isNotEmpty &&
+                _selectedFromWarehouseId == null) {
               _selectedFromWarehouseId = warehouses.first.id;
             }
           });
@@ -278,6 +295,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   @override
   void dispose() {
     _notesController.dispose();
+    _quantityController.dispose();
     super.dispose();
   }
 
@@ -410,6 +428,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // الكمية
                   TextFormField(
+                    controller: _quantityController,
                     decoration: InputDecoration(
                       labelText: '_pdf_dynamic_label_0121'.tr(),
                       prefixIcon: Icon(_quantityIcon),
