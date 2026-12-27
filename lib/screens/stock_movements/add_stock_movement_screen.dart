@@ -27,6 +27,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'dart:convert';
 import '../../data/offline/stock_transfer_intent_repository.dart';
 import '../../data/offline/stock_transfer_submission_coordinator.dart';
+import '../../data/offline/offline_document_repository.dart';
+import '../../services/offline_sync_service.dart';
 class AddStockMovementScreen extends StatefulWidget {
   const AddStockMovementScreen({super.key});
 
@@ -199,18 +201,23 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           fingerprint: fingerprint,
           payload: requestedPayload,
           send: (intent) async {
-            final payload = intent.payload;
-            await _stockMovementService.transferStock(
-              operationId: intent.operationId,
-              productId: payload['product_id'] as String,
-              fromWarehouseId: payload['from_warehouse_id'] as String,
-              toWarehouseId: payload['to_warehouse_id'] as String,
-              quantity: (payload['quantity'] as num).toDouble(),
-              companyId: payload['company_id'] as String,
-              userId: userId,
-              notes: payload['notes'] as String?,
-              periodId: payload['period_id'] as String?,
+            // The repository has already committed the immutable transfer
+            // document and outbox event in one SQLite transaction. The normal
+            // sync worker uses the authenticated SupabaseClient session and
+            // the server's atomic RPC; no client-side stock is changed here.
+            await OfflineSyncService.instance.syncPendingNow();
+            final document = await OfflineDocumentRepository().getById(
+              companyId: companyId,
+              documentId: intent.operationId,
             );
+            if (document?.status != OfflineDocumentStatus.synced) {
+              final detail = document?.lastError;
+              throw StateError(
+                detail == null || detail.isEmpty
+                    ? 'تم حفظ التحويل محلياً بانتظار الاتصال واعتماد الخادم.'
+                    : 'تم حفظ التحويل محلياً ولم يُعتمد بعد: $detail',
+              );
+            }
           },
         );
       } else {
