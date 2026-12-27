@@ -1,3 +1,4 @@
+import 'dart:async';
 // lib/screens/auth/splash_screen.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:alqasemysoft/config/supabase_config.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart'; // 🆕 إضافة
 import 'package:alqasemysoft/providers/currency_provider.dart'; // 🆕 إضافة
 import 'package:alqasemysoft/services/local_storage_service.dart'; // 🆕 إضافة
+import 'package:alqasemysoft/services/offline_reference_data_warmup.dart';
 import 'login_screen.dart';
 import 'email_confirmation_screen.dart';
 import 'reset_password_screen.dart';
@@ -162,6 +164,13 @@ class _SplashScreenState extends State<SplashScreen>
               _navigateToDashboard();
               return;
             }
+
+            // Refresh local lookup snapshots in the background. Never
+            // block first paint or dashboard navigation on this work.
+            unawaited(OfflineReferenceDataWarmup.instance.refresh(
+              companyId: companyId,
+              branchId: authService.currentBranchId,
+            ));
 
             // 🆕 تحميل العملة المحفوظة
             await _loadSavedCurrency();
