@@ -73,6 +73,62 @@ ALTER TABLE public.stock_movement_batch_allocations
     'legacy_untracked'::text, 'transfer'::text
   ]));
 
+-- Prevent direct client-side INSERTs of either half of a transfer.
+-- The canonical RPC creates the header and processing inbox row first, so
+-- only those transaction-scoped records authorize the paired movements.
+CREATE OR REPLACE FUNCTION public.guard_stock_transfer_movement_write_v1()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','auth','pg_temp'
+AS $guard$
+DECLARE
+  v_transfer public.stock_transfers%ROWTYPE;
+  v_actor uuid;
+BEGIN
+  IF NEW.type NOT IN ('transfer_out','transfer_in') THEN
+    RETURN NEW;
+  END IF;
+  v_actor:=auth.uid();
+  IF NEW.reference_type IS DISTINCT FROM 'transfer'
+     OR NEW.reference_id IS NULL OR v_actor IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='42501',
+      MESSAGE='حركات التحويل لا تُنشأ إلا عبر مسار التحويل الذري الموحد';
+  END IF;
+
+  SELECT st.* INTO v_transfer
+  FROM public.stock_transfers st
+  JOIN public.offline_operation_inbox oi
+    ON oi.operation_id=st.operation_id
+  WHERE st.id=NEW.reference_id
+    AND st.company_id=NEW.company_id
+    AND st.product_id=NEW.product_id
+    AND st.quantity=NEW.quantity
+    AND st.user_id=v_actor
+    AND oi.company_id=st.company_id
+    AND oi.operation_type='stock_transfer.apply'
+    AND oi.created_by=v_actor
+    AND oi.status='processing'
+  FOR UPDATE OF st;
+
+  IF NOT FOUND OR
+     (NEW.type='transfer_out' AND NEW.warehouse_id IS DISTINCT FROM v_transfer.from_warehouse_id)
+     OR (NEW.type='transfer_in' AND NEW.warehouse_id IS DISTINCT FROM v_transfer.to_warehouse_id) THEN
+    RAISE EXCEPTION USING ERRCODE='42501',
+      MESSAGE='مرجع حركة التحويل غير مطابق لمستند التحويل الجاري';
+  END IF;
+  RETURN NEW;
+END;
+$guard$;
+
+REVOKE ALL ON FUNCTION public.guard_stock_transfer_movement_write_v1()
+  FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS a0_guard_stock_transfer_movement_write ON public.stock_movements;
+CREATE TRIGGER a0_guard_stock_transfer_movement_write
+  BEFORE INSERT ON public.stock_movements
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_stock_transfer_movement_write_v1();
+
 CREATE OR REPLACE FUNCTION public.sync_stock_transfer_v1(
   p_operation_id uuid,
   p_payload jsonb
