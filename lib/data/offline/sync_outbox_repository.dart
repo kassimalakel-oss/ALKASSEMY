@@ -234,8 +234,11 @@ class SyncOutboxRepository {
     String? companyId,
     String? userId,
   }) async {
-    final resolvedUserId = userId ?? await _currentUserId();
-    if (resolvedUserId == null) return [];
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || (userId != null && userId != activeUserId)) {
+      return [];
+    }
+    final resolvedUserId = activeUserId;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc();
 
@@ -318,6 +321,8 @@ class SyncOutboxRepository {
   }
 
   Future<void> markSyncing(String operationId) async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
@@ -326,12 +331,13 @@ class SyncOutboxRepository {
         UPDATE sync_outbox
         SET status = ?, attempts = attempts + 1, updated_at = ?,
             last_error = NULL, next_attempt_at = NULL
-        WHERE operation_id = ? AND status IN (?, ?)
+        WHERE operation_id = ? AND user_id = ? AND status IN (?, ?)
         ''',
         [
           SyncOperationStatus.syncing.name,
           now,
           operationId,
+          userId,
           SyncOperationStatus.pending.name,
           SyncOperationStatus.failed.name,
         ],
@@ -344,8 +350,8 @@ class SyncOutboxRepository {
             'last_error': null,
             'updated_at': now,
           },
-          where: 'operation_id = ? AND status IN (?, ?)',
-          whereArgs: [operationId, 'pending', 'failed'],
+          where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
+          whereArgs: [operationId, userId, 'pending', 'failed'],
         );
       }
     });
