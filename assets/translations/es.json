@@ -5641,4 +5641,7 @@
   "offline_op_payment_voucher_create": "Comprobante de egreso",
   "offline_op_invoice_payment_create": "Pago de factura",
   "offline_sync_cache_last_updated": "Última actualización correcta de la caché"
+,
+  "offline_sync_session_active": "La sesión del servidor está activa. Las operaciones pendientes se sincronizarán cuando haya conexión.",
+  "offline_sync_cache_datasets": "Actualización de conjuntos de datos en caché"
 }
