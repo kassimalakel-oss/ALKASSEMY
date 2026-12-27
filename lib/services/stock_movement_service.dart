@@ -473,6 +473,11 @@ class StockMovementService {
     );
   }
 
+  /// Resolves and exposes the fiscal period so the UI can persist it with
+  /// the transfer idempotency key. Retries must send the exact same payload.
+  Future<String?> resolveTransferPeriodId(String companyId) =>
+      _resolvePeriodId(companyId, DateTime.now(), null);
+
   /// The only supported write path for warehouse-to-warehouse transfers.
   /// Server-side RPC creates the transfer header, both stock movements and
   /// exact batch/cost allocations atomically with operation-level idempotency.
