@@ -1,14 +1,26 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'offline_database.dart';
 import 'offline_operation_id.dart';
 import 'offline_user_scope.dart';
 
-/// Persists only the idempotency key and canonical form fingerprint for a
+/// Immutable retry envelope for an online stock transfer.
+class StockTransferIntent {
+  const StockTransferIntent({
+    required this.operationId,
+    required this.payload,
+  });
+
+  final String operationId;
+  final Map<String, dynamic> payload;
+}
+
+/// Persists the idempotency key and the exact server payload for an online
 /// stock transfer. It deliberately does not enqueue offline stock writes.
-/// Keeping the key after an uncertain network result lets the client safely
-/// replay the exact RPC after an app restart and receive the server's cached
-/// idempotent result.
+/// If the process dies after the server commits but before the response is
+/// received, reopening the same form reuses the original payload and key.
 class StockTransferIntentRepository {
   StockTransferIntentRepository({
     OfflineDatabase? database,
@@ -19,30 +31,45 @@ class StockTransferIntentRepository {
   final OfflineDatabase _database;
   final Future<String?> Function() _currentUserId;
 
-  Future<String> getOrCreate({
+  Future<StockTransferIntent> getOrCreate({
     required String companyId,
     required String userId,
     required String fingerprint,
+    required Map<String, dynamic> payload,
   }) async {
     if (companyId.trim().isEmpty ||
         userId.trim().isEmpty ||
-        fingerprint.isEmpty) {
-      throw ArgumentError('Company, user and transfer fingerprint are required.');
+        fingerprint.isEmpty ||
+        payload.isEmpty) {
+      throw ArgumentError('Company, user, fingerprint and transfer payload are required.');
     }
     final activeUserId = await _currentUserId();
     if (activeUserId == null || activeUserId != userId) {
       throw StateError('Cannot persist a stock transfer outside the authenticated user scope.');
     }
+    if (payload['company_id'] != companyId) {
+      throw ArgumentError('Transfer payload company does not match its local scope.');
+    }
 
+    final encodedPayload = jsonEncode(payload);
     return _database.transaction((transaction) async {
       final rows = await transaction.query(
         'stock_transfer_intents',
-        columns: ['operation_id'],
+        columns: ['operation_id', 'payload_json'],
         where: 'company_id = ? AND user_id = ? AND fingerprint = ?',
         whereArgs: [companyId, userId, fingerprint],
         limit: 1,
       );
-      if (rows.isNotEmpty) return rows.first['operation_id']! as String;
+      if (rows.isNotEmpty) {
+        final stored = jsonDecode(rows.first['payload_json']! as String);
+        if (stored is! Map<String, dynamic> || stored.isEmpty) {
+          throw StateError('Stored transfer retry payload is invalid; refusing to create a new operation.');
+        }
+        return StockTransferIntent(
+          operationId: rows.first['operation_id']! as String,
+          payload: Map<String, dynamic>.from(stored),
+        );
+      }
 
       final operationId = newOfflineOperationId();
       await transaction.insert(
@@ -52,11 +79,15 @@ class StockTransferIntentRepository {
           'company_id': companyId,
           'user_id': userId,
           'fingerprint': fingerprint,
+          'payload_json': encodedPayload,
           'created_at': DateTime.now().toUtc().toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.abort,
       );
-      return operationId;
+      return StockTransferIntent(
+        operationId: operationId,
+        payload: Map<String, dynamic>.from(payload),
+      );
     });
   }
 
@@ -65,7 +96,7 @@ class StockTransferIntentRepository {
     required String companyId,
     required String userId,
   }) async {
-    final activeUserId = await OfflineUserScope.currentUserId();
+    final activeUserId = await _currentUserId();
     if (activeUserId == null || activeUserId != userId) {
       throw StateError('Cannot complete a stock transfer outside the authenticated user scope.');
     }
