@@ -43,6 +43,10 @@ void main() {
     );
 
     await cache.put(record('same-record', 'user-a'));
+    expect(
+      await cache.getLatestFetchedAt(companyId: 'company-1'),
+      DateTime.utc(2026, 12, 27),
+    );
     currentUserId = 'user-b';
     await cache.put(record('same-record', 'user-b'));
 
