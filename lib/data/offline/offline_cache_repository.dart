@@ -139,6 +139,26 @@ class OfflineCacheRepository {
         )));
   }
 
+  /// Retrieves one cached entity by its globally unique identifier.
+  /// The authenticated user is always part of the lookup predicate.
+  Future<OfflineCacheRecord?> getByEntityId({
+    required String entityType,
+    required String entityId,
+  }) async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) return null;
+    final db = await _offlineDatabase.database;
+    final rows = await db.query(
+      'offline_cache',
+      where: 'user_id = ? AND entity_type = ? AND entity_id = ? AND is_deleted = 0',
+      whereArgs: [userId, entityType, entityId],
+      orderBy: 'fetched_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return OfflineCacheRecord.fromRow(rows.first, cipher: _cipher);
+  }
+
   /// Atomically replaces one cached dataset scope after a successful server read.
   Future<void> replaceScope({
     required String companyId,
