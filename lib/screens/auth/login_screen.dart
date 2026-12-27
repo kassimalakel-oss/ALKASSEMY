@@ -1,3 +1,4 @@
+import 'dart:async';
 // lib/screens/auth/login_screen.dart
 import 'package:material_ui/material_ui.dart';
 import '../../widgets/common/responsive_page_content.dart';
@@ -8,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../utils/theme_helper.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
+import '../../services/offline_reference_data_warmup.dart';
 import '../dashboard/dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -129,6 +131,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (companyId == null || companyId.isEmpty) {
         _showNoCompanyDialog();
       } else {
+        // Warm reference data without delaying the login transition.
+        unawaited(OfflineReferenceDataWarmup.instance.refresh(
+          companyId: companyId,
+          branchId: authProvider.currentBranchId,
+        ));
         // ✅ التوجيه إلى لوحة التحكم
         Navigator.pushReplacement(
           context,
