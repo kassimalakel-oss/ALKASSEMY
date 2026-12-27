@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../config/supabase_config.dart';
+import '../../services/offline_auth_cache.dart';
 import 'offline_database.dart';
 import 'offline_payload_cipher.dart';
 
@@ -24,7 +26,11 @@ class OfflineCacheRecord {
   final String? serverVersion;
   final bool isDeleted;
 
-  Map<String, Object?> toRow({required String encryptedPayload}) => {
+  Map<String, Object?> toRow({
+    required String encryptedPayload,
+    required String userId,
+  }) => {
+        'user_id': userId,
         'company_id': companyId,
         'branch_id': branchId,
         'entity_type': entityType,
@@ -53,21 +59,51 @@ class OfflineCacheRecord {
 
 /// Local reference-data cache, always isolated by company and branch.
 class OfflineCacheRepository {
-  OfflineCacheRepository({OfflineDatabase? database})
-      : _offlineDatabase = database ?? OfflineDatabase.instance;
+  OfflineCacheRepository({
+    OfflineDatabase? database,
+    Future<String?> Function()? userIdResolver,
+    OfflinePayloadCipher? cipher,
+  })  : _offlineDatabase = database ?? OfflineDatabase.instance,
+        _userIdResolver = userIdResolver,
+        _cipher = cipher ?? OfflinePayloadCipher.instance;
 
   final OfflineDatabase _offlineDatabase;
+  final Future<String?> Function()? _userIdResolver;
+  final OfflinePayloadCipher _cipher;
+
+  Future<String?> _resolveUserId() async {
+    if (_userIdResolver != null) return _userIdResolver!();
+    try {
+      final sessionUserId = SupabaseConfig.client.auth.currentUser?.id;
+      if (sessionUserId != null && sessionUserId.isNotEmpty) {
+        return sessionUserId;
+      }
+    } catch (_) {
+      // Supabase may not be initialized in an isolated local test.
+    }
+    final snapshot = await OfflineAuthCache.instance.read();
+    final cachedUserId = snapshot?['user_id']?.toString();
+    return cachedUserId == null || cachedUserId.isEmpty ? null : cachedUserId;
+  }
+
+  Future<String> _requireUserId() async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) {
+      throw StateError('Offline cache access requires a verified user scope.');
+    }
+    return userId;
+  }
 
   Future<void> put(
     OfflineCacheRecord record, {
     Transaction? transaction,
   }) async {
+    final userId = await _requireUserId();
     final executor = transaction ?? await _offlineDatabase.database;
-    final encrypted = await OfflinePayloadCipher.instance
-        .encryptMap(record.payload);
+    final encrypted = await _cipher.encryptMap(record.payload);
     await executor.insert(
       'offline_cache',
-      record.toRow(encryptedPayload: encrypted),
+      record.toRow(encryptedPayload: encrypted, userId: userId),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
@@ -76,14 +112,14 @@ class OfflineCacheRepository {
     Iterable<OfflineCacheRecord> records, {
     Transaction? transaction,
   }) async {
+    final userId = await _requireUserId();
     final executor = transaction ?? await _offlineDatabase.database;
     final batch = executor.batch();
     for (final record in records) {
-      final encrypted = await OfflinePayloadCipher.instance
-          .encryptMap(record.payload);
+      final encrypted = await _cipher.encryptMap(record.payload);
       batch.insert(
         'offline_cache',
-        record.toRow(encryptedPayload: encrypted),
+        record.toRow(encryptedPayload: encrypted, userId: userId),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
@@ -96,13 +132,15 @@ class OfflineCacheRepository {
     required String entityType,
     bool includeDeleted = false,
   }) async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) return [];
     final db = await _offlineDatabase.database;
     final rows = await db.query(
       'offline_cache',
       where: includeDeleted
-          ? 'company_id = ? AND branch_id = ? AND entity_type = ?'
-          : 'company_id = ? AND branch_id = ? AND entity_type = ? AND is_deleted = 0',
-      whereArgs: [companyId, branchId, entityType],
+          ? 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?'
+          : 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ? AND is_deleted = 0',
+      whereArgs: [userId, companyId, branchId, entityType],
       orderBy: 'entity_id ASC',
     );
     return Future.wait(rows.map(OfflineCacheRecord.fromRow));
@@ -115,17 +153,18 @@ class OfflineCacheRepository {
     required String entityType,
     required Iterable<OfflineCacheRecord> records,
   }) async {
+    final userId = await _requireUserId();
     final db = await _offlineDatabase.database;
     final encryptedRows = <Map<String, Object?>>[];
     for (final record in records) {
-      final encrypted = await OfflinePayloadCipher.instance.encryptMap(record.payload);
-      encryptedRows.add(record.toRow(encryptedPayload: encrypted));
+      final encrypted = await _cipher.encryptMap(record.payload);
+      encryptedRows.add(record.toRow(encryptedPayload: encrypted, userId: userId));
     }
     await db.transaction((transaction) async {
       await transaction.delete(
         'offline_cache',
-        where: 'company_id = ? AND branch_id = ? AND entity_type = ?',
-        whereArgs: [companyId, branchId, entityType],
+        where: 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
+        whereArgs: [userId, companyId, branchId, entityType],
       );
       final batch = transaction.batch();
       for (final row in encryptedRows) {
@@ -144,11 +183,13 @@ class OfflineCacheRepository {
     String branchId = '',
     required String entityType,
   }) async {
+    final userId = await _resolveUserId();
+    if (userId == null || userId.isEmpty) return;
     final db = await _offlineDatabase.database;
     await db.delete(
       'offline_cache',
-      where: 'company_id = ? AND branch_id = ? AND entity_type = ?',
-      whereArgs: [companyId, branchId, entityType],
+      where: 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
+      whereArgs: [userId, companyId, branchId, entityType],
     );
   }
 }
