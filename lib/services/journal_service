@@ -62,25 +62,63 @@ class JournalService {
 
       if (entryResponse == null) return null;
       final entry = JournalEntryModel.fromJson(entryResponse);
-
+      final companyId = entryResponse['company_id']?.toString();
       final detailsResponse = await _supabase
           .from(SupabaseConfig.tableJournalDetails)
           .select('*, accounts:account_id(*)')
           .eq('entry_id', entryId);
 
-      List<JournalDetailModel> details = [];
-      for (var detail in detailsResponse) {
-        var journalDetail = JournalDetailModel.fromJson(detail);
+      final detailRows = List<Map<String, dynamic>>.from(detailsResponse);
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'journal_entry_header',
+          entityId: entryId,
+          payload: Map<String, dynamic>.from(entryResponse),
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+        await _offlineCache.replaceScope(
+          companyId: companyId,
+          entityType: 'journal_entry_details:$entryId',
+          records: detailRows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'journal_entry_details:$entryId',
+            entityId: row['id']?.toString() ?? row['account_id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
+      final details = detailRows.map((detail) {
+        final journalDetail = JournalDetailModel.fromJson(detail);
         if (detail['accounts'] != null) {
           journalDetail.account = AccountModel.fromJson(detail['accounts']);
         }
-        details.add(journalDetail);
-      }
-
+        return journalDetail;
+      }).toList();
       return CompleteJournalEntry(entry: entry, details: details);
     } catch (e) {
       print('❌ Error fetching journal entry details: $e');
-      return null;
+      final header = await _offlineCache.getByEntityId(
+        entityType: 'journal_entry_header',
+        entityId: entryId,
+      );
+      if (header == null) return null;
+      final entry = JournalEntryModel.fromJson(header.payload);
+      final companyId = header.companyId;
+      final cachedDetails = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: 'journal_entry_details:$entryId',
+      );
+      final details = cachedDetails.map((record) {
+        final detail = record.payload;
+        final model = JournalDetailModel.fromJson(detail);
+        if (detail['accounts'] != null) {
+          model.account = AccountModel.fromJson(detail['accounts']);
+        }
+        return model;
+      }).toList();
+      return CompleteJournalEntry(entry: entry, details: details);
     }
   }
 
