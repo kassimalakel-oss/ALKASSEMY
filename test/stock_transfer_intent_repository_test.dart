@@ -72,6 +72,15 @@ void main() {
     );
 
     final rawIntent = (await firstConnection.query('stock_transfer_intents')).single;
+    final firstOutbox = await firstConnection.query('sync_outbox');
+    final firstDocuments = await firstConnection.query('offline_documents');
+    expect(firstOutbox, hasLength(1));
+    expect(firstOutbox.single['operation_type'], 'stock_transfer.apply');
+    expect(firstOutbox.single['operation_id'], firstIntent.operationId);
+    expect(firstDocuments, hasLength(1));
+    expect(firstDocuments.single['document_type'], 'stock_transfer');
+    expect(firstDocuments.single['operation_id'], firstIntent.operationId);
+    expect(firstDocuments.single['payload_json'], isNot(contains('memo')));
     expect(rawIntent['payload_json'], isNot(contains('memo')));
     expect(rawIntent['fingerprint'], isNot(contains('memo')));
 
@@ -106,6 +115,8 @@ void main() {
     expect(recoveredIntent.operationId, firstIntent.operationId);
     expect(recoveredIntent.payload, firstIntent.payload);
     expect(recoveredIntent.payload['period_id'], 'period-2026');
+    expect(await reopenedConnection.query('sync_outbox'), hasLength(1));
+    expect(await reopenedConnection.query('offline_documents'), hasLength(1));
 
     await expectLater(
       StockTransferIntentRepository(
