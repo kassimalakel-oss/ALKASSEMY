@@ -49,6 +49,11 @@ DECLARE
   v_to_branch_id uuid;
   v_lock_warehouse_id uuid;
   v_source_quantity numeric;
+  v_destination_quantity numeric;
+  v_product_source_quantity numeric;
+  v_product_destination_quantity numeric;
+  v_source_branch_quantity numeric;
+  v_destination_branch_quantity numeric;
   v_source_cost numeric;
   v_allocated_quantity numeric;
   v_allocated_value numeric;
@@ -205,9 +210,46 @@ BEGIN
   ORDER BY s.warehouse_id
   FOR UPDATE;
 
-  SELECT COALESCE(s.quantity,0) INTO v_source_quantity
+  SELECT
+    COALESCE(max(ps.quantity) FILTER (WHERE ps.warehouse_id=v_from_warehouse_id),0),
+    COALESCE(max(ps.quantity) FILTER (WHERE ps.warehouse_id=v_to_warehouse_id),0)
+  INTO v_product_source_quantity,v_product_destination_quantity
+  FROM public.product_stock ps
+  WHERE ps.company_id=v_company_id AND ps.product_id=v_product_id
+    AND ps.warehouse_id IN (v_from_warehouse_id,v_to_warehouse_id);
+
+  SELECT
+    COALESCE(max(s.quantity) FILTER (WHERE s.warehouse_id=v_from_warehouse_id),0),
+    COALESCE(max(s.quantity) FILTER (WHERE s.warehouse_id=v_to_warehouse_id),0)
+  INTO v_source_quantity,v_destination_quantity
   FROM public.item_warehouse_stock s
-  WHERE s.product_id=v_product_id AND s.warehouse_id=v_from_warehouse_id;
+  WHERE s.product_id=v_product_id
+    AND s.warehouse_id IN (v_from_warehouse_id,v_to_warehouse_id);
+
+  IF abs(v_product_source_quantity-v_source_quantity)>0.000001
+     OR abs(v_product_destination_quantity-v_destination_quantity)>0.000001 THEN
+    RAISE EXCEPTION USING ERRCODE='23514',
+      MESSAGE='أرصدة المخزون المساعدة غير متطابقة؛ يلزم إجراء مطابقة قبل التحويل';
+  END IF;
+
+  SELECT COALESCE(bi.quantity,0) INTO v_source_branch_quantity
+  FROM public.branch_inventory bi
+  WHERE bi.branch_id=v_from_branch_id AND bi.product_id=v_product_id
+    AND bi.warehouse_id=v_from_warehouse_id;
+  IF NOT FOUND THEN v_source_branch_quantity:=0; END IF;
+
+  SELECT COALESCE(bi.quantity,0) INTO v_destination_branch_quantity
+  FROM public.branch_inventory bi
+  WHERE bi.branch_id=v_to_branch_id AND bi.product_id=v_product_id
+    AND bi.warehouse_id=v_to_warehouse_id;
+  IF NOT FOUND THEN v_destination_branch_quantity:=0; END IF;
+
+  IF abs(v_source_branch_quantity-v_source_quantity)>0.000001
+     OR abs(v_destination_branch_quantity-v_destination_quantity)>0.000001 THEN
+    RAISE EXCEPTION USING ERRCODE='23514',
+      MESSAGE='رصيد الفرع لا يطابق رصيد المخزن؛ يلزم إجراء مطابقة قبل التحويل';
+  END IF;
+
   IF v_source_quantity < v_quantity THEN
     RAISE EXCEPTION USING ERRCODE='P0001',
       MESSAGE='رصيد مخزن المصدر غير كافٍ لإتمام التحويل';
