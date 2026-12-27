@@ -227,6 +227,20 @@ void main() {
 
     expect(await connection.query('stock_transfer_intents'), hasLength(1));
 
+    // Editing the form after an uncertain response must not create a second
+    // operation while the original transfer may already exist on the server.
+    await expectLater(
+      coordinator.submit(
+        companyId: 'company-1',
+        userId: 'user-1',
+        fingerprint: 'changed-transfer-payload',
+        payload: retryPayload,
+        send: (_) async => fail('A changed payload must not be sent.'),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(await connection.query('stock_transfer_intents'), hasLength(1));
+
     await coordinator.submit(
       companyId: 'company-1',
       userId: 'user-1',
