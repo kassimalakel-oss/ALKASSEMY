@@ -632,6 +632,8 @@ class AccountingAdapter {
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
+      final branchId = params['branchId'] as String?;
+      final costCenterId = params['costCenterId'] as String?;
 
       final account =
           await _accountingService.getAccountByCode(companyId, accountCode);
@@ -647,6 +649,8 @@ class AccountingAdapter {
         startDate: fromDate,
         endDate: toDate,
         periodId: periodId,
+        branchId: branchId,
+        costCenterId: costCenterId,
       );
 
       // ✅ الحصول على اسم الحساب للعرض
