@@ -80,6 +80,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # flutter pub get may rewrite the lockfile; analyzer auto-fixes must only commit Dart sources.
+          git restore --worktree -- pubspec.lock
           git add -- '*.dart'
           if git diff --cached --quiet; then
             echo "No Dart source changes to commit."
