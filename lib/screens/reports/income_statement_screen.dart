@@ -151,10 +151,11 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
         }
       }
 
-      final cashBoxId = _cashBoxId ?? filterProvider.selectedCashBox?.id;
-      final branchId = _branchId ?? filterProvider.selectedBranch?.id;
-      final costCenterId =
-          _costCenterId ?? filterProvider.selectedCostCenter?.id;
+      // Financial statements must not inherit global dashboard filters.
+      // Only filters explicitly selected in this report may restrict its ledger.
+      final cashBoxId = _cashBoxId;
+      final branchId = _branchId;
+      final costCenterId = _costCenterId;
 
       if (finalPeriodId == null || finalPeriodId.isEmpty) {
         setState(() {
