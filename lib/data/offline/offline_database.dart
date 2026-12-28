@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -47,14 +48,19 @@ class OfflineDatabase {
   }
 
   Future<Database> _open() async {
-    final root = await getDatabasesPath();
-    final path = p.join(root, databaseName);
+    // Browser databases are named entries in IndexedDB, not filesystem paths.
+    final path = kIsWeb
+        ? databaseName
+        : p.join(await getDatabasesPath(), databaseName);
     return openDatabase(
       path,
       version: schemaVersion,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
-        await db.execute('PRAGMA journal_mode = WAL');
+        // WAL is a filesystem journal mode; the web VFS persists through IndexedDB.
+        if (!kIsWeb) {
+          await db.execute('PRAGMA journal_mode = WAL');
+        }
         await db.execute('PRAGMA busy_timeout = 5000');
       },
       onCreate: (db, version) async => _createSchema(db),
