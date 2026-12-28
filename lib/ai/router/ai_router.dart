@@ -208,6 +208,7 @@ class AIRouter {
     if (registry == null) return '';
 
     final categories = switch (category) {
+      'accounting' => const ['accounting', 'financial_report'],
       'reports' => const [
           'accounting',
           'sales',
