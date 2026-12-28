@@ -124,12 +124,15 @@ class CommandEngine {
         'createReturn': purchaseReturn.createReturn,
         'getReturns': purchaseReturn.getReturns,
         'getReturnById': purchaseReturn.getReturnById,
+        'deleteReturn': purchaseReturn.deleteReturn,
       },
       'VoucherAdapter': {
         'createReceiptVoucher': voucher.createReceiptVoucher,
         'createPaymentVoucher': voucher.createPaymentVoucher,
         'getReceiptVouchers': voucher.getReceiptVouchers,
         'getPaymentVouchers': voucher.getPaymentVouchers,
+        'getReceiptVoucherById': voucher.getReceiptVoucherById,
+        'getPaymentVoucherById': voucher.getPaymentVoucherById,
       },
       'PaymentAdapter': {
         'createReceipt': payment.createReceipt,
@@ -145,6 +148,7 @@ class CommandEngine {
         'createReturn': pos.createReturn,
         'getCashierStats': pos.getCashierStats,
         'getTransactions': pos.getTransactions,
+        'getSessions': pos.getSessions,
       },
       'AccountingAdapter': {
         'createAccount': accounting.createAccount,
@@ -161,7 +165,7 @@ class CommandEngine {
         'createWarehouse': warehouse.createWarehouse,
         'updateWarehouse': warehouse.updateWarehouse,
         'deleteWarehouse': warehouse.deleteWarehouse,
-        'getWarehouseStats': warehouse.getWarehouseStats,
+        'getWarehouseById': warehouse.getWarehouseById,
         'getWarehouseStatsWithParams': warehouse.getWarehouseStatsWithParams,
       },
       'InventoryReportAdapter': {
@@ -189,6 +193,7 @@ class CommandEngine {
         'getFinancialSummary': financialReport.getFinancialSummary,
         'comparePeriods': financialReport.comparePeriods,
         'getMainAccountBalances': financialReport.getMainAccountBalances,
+        'getFinancialRatios': financialReport.getFinancialRatios,
       },
       'SalesReportAdapter': {
         'getSalesReport': salesReport.getSalesReport,
