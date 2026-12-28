@@ -50,6 +50,13 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
+        if (parties.isEmpty) {
+          return {
+            'success': false,
+            'message': 'لم أعثر على عميل بهذا الاسم؛ لم يتم عرض تقرير لجميع العملاء.',
+            'data': {'sales': [], 'summary': {}},
+          };
+        }
         if (parties.length == 1) {
           finalPartyId = parties.single.id;
         } else if (parties.length > 1) {
@@ -288,6 +295,13 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
+        if (parties.isEmpty) {
+          return {
+            'success': false,
+            'message': 'لم أعثر على عميل بهذا الاسم؛ لم يتم عرض تقرير لجميع العملاء.',
+            'data': {'sales': [], 'summary': {}},
+          };
+        }
         if (parties.length == 1) {
           finalPartyId = parties.single.id;
         } else if (parties.length > 1) {
