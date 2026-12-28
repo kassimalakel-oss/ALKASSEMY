@@ -52,7 +52,7 @@ void main() {
           'branchId': 'branch-1',
           'warehouseId': 'warehouse-1',
           'userId': 'user-1',
-          'customer': <String, dynamic>{'id': 'customer-1'},
+          'customer': 'customer-1',
           'items': <Map<String, dynamic>>[],
         },
         'confirmed': false,
