@@ -372,6 +372,11 @@ class AIInterface {
             'companyId': context['companyId'] ?? _companyId,
             'branchId': context['branchId'],
             'userId': context['userId'],
+            'permissions': context['permissions'] is List
+                ? List<String>.from(context['permissions'])
+                : const <String>[],
+            'isAdmin': context['isAdmin'] == true,
+            'isOwner': context['isOwner'] == true,
           };
           return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
         }
@@ -469,7 +474,10 @@ class AIInterface {
         pending['branchId'] != context['branchId'] ||
         pending['userId'] != context['userId']) {
       _pendingCommand = null;
-      return 'أُلغي الأمر المعلّق لأن سياق الشركة أو الفرع أو المستخدم تغيّر. أعد إرسال الطلب في السياق الحالي.';
+      const response =
+          'أُلغي الأمر المعلّق لأن سياق الشركة أو الفرع أو المستخدم تغيّر. أعد إرسال الطلب في السياق الحالي.';
+      _addToHistory(userMessage, response, context);
+      return response;
     }
 
     final answer = userMessage
@@ -510,21 +518,27 @@ class AIInterface {
         'command': pending['command'],
         'parameters': parameters,
         'confirmed': true,
-        'isAdmin': context['isAdmin'] == true,
-        'isOwner': context['isOwner'] == true,
-        'permissions': context['permissions'] is List
-            ? context['permissions']
+        'isAdmin': pending['isAdmin'] == true,
+        'isOwner': pending['isOwner'] == true,
+        'permissions': pending['permissions'] is List
+            ? pending['permissions']
             : const <String>[],
       });
-      return _formatExecutionResult(result);
+      final response = _formatExecutionResult(result);
+      _addToHistory(userMessage, response, context);
+      return response;
     }
 
     if (negative.contains(answer)) {
       _pendingCommand = null;
-      return 'تم إلغاء العملية. لم يتم تنفيذ أي تغيير.';
+      const response = 'تم إلغاء العملية. لم يتم تنفيذ أي تغيير.';
+      _addToHistory(userMessage, response, context);
+      return response;
     }
 
-    return 'يوجد أمر ينتظر التأكيد. أرسل «نعم» لتنفيذه أو «إلغاء» لإلغائه.';
+    const response = 'يوجد أمر ينتظر التأكيد. أرسل «نعم» لتنفيذه أو «إلغاء» لإلغائه.';
+    _addToHistory(userMessage, response, context);
+    return response;
   }
 
   // ============================================================
