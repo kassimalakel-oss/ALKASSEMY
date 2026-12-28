@@ -135,7 +135,6 @@ class SalesAdapter {
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
-      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
 
       // 1. البحث عن العميل أو إنشاؤه
@@ -310,6 +309,7 @@ class SalesAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
       if (customerQuery != null && customerQuery.trim().isNotEmpty) {
@@ -617,6 +617,7 @@ class SalesAdapter {
       final customerQuery = params['customer'] as String?;
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       List<SalesInvoiceModel> invoices;
 
