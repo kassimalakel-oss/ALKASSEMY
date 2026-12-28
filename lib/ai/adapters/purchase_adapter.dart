@@ -1,6 +1,7 @@
 // lib/ai/adapters/purchase_adapter.dart
 
 import '../utils/party_resolver.dart';
+import '../utils/product_resolver.dart';
 import '../../services/purchase_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -90,7 +91,7 @@ class PurchaseAdapter {
       final notes = params['notes'] as String?;
 
       // 1. البحث عن المورد أو إنشاؤه
-      final supplier = await _getOrCreateSupplier(companyId, supplierQuery);
+      final supplier = await _resolveSupplier(companyId, supplierQuery);
 
       // 2. تجهيز الأصناف
       final items = <PurchaseItemModel>[];
@@ -526,51 +527,36 @@ class PurchaseAdapter {
   // ============================================================
   // 🏭 دوال مساعدة
   // ============================================================
-  Future<PartyModel> _getOrCreateSupplier(
-      String companyId, String query) async {
-    final parties = await _partyService.searchParties(
-      companyId,
-      query,
+  Future<PartyModel> _resolveSupplier(
+    String companyId,
+    String query,
+  ) async {
+    final resolution = await AIPartyResolver.resolve(
+      service: _partyService,
+      companyId: companyId,
+      query: query,
+      entityLabel: 'المورد',
       role: 'supplier',
     );
-
-    if (parties.isNotEmpty) {
-      return parties.first;
+    if (!resolution.success) {
+      throw StateError(resolution.error ?? 'تعذر تحديد المورد.');
     }
-
-    // إنشاء مورد جديد
-    final code = await _generatePartyCode(companyId, 'supplier');
-    final party = PartyModel(
-      companyId: companyId,
-      partyType: 'supplier',
-      roles: ['supplier'],
-      code: code,
-      firstName: query,
-      fullName: query,
-      isActive: true,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
-    final created = await _partyService.createParty(party);
-    if (created != null) {
-      await _partyService.createSupplierAccount(created);
-      return created;
-    }
-
-    throw Exception('tr_local_6ffb06'.tr());
+    return resolution.party!;
   }
 
   Future<ProductModel?> _getProduct(String companyId, String query) async {
-    final products = await _productService.searchProducts(companyId, query);
-    return products.isNotEmpty ? products.first : null;
+    final resolution = await AIProductResolver.resolve(
+      service: _productService,
+      companyId: companyId,
+      query: query,
+    );
+    if (!resolution.success) {
+      if (resolution.candidates.isNotEmpty) {
+        throw StateError(resolution.error ?? 'اسم المنتج غير محدد.');
+      }
+      return null;
+    }
+    return resolution.product;
   }
 
-  Future<String> _generatePartyCode(String companyId, String role) async {
-    final prefix = role == 'customer' ? 'CUST' : 'SUPP';
-    final parties =
-        await _partyService.searchParties(companyId, '', role: role);
-    final count = parties.length + 1;
-    return '$prefix-${count.toString().padLeft(5, '0')}';
-  }
 }
