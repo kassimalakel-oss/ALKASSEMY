@@ -84,9 +84,15 @@ class OfflineAuthCache {
     if (record == null ||
         record['version'] != 1 ||
         record['password_hash'] is! String ||
-        record['user_id'] != userId ||
-        record['company_id'] != companyId ||
-        profile['company_id']?.toString() != companyId ||
+        record['user_id'] != userId) return;
+
+    // If the server now places this user in another company, invalidate the
+    // old tenant snapshot instead of leaving it available for offline unlock.
+    if (record['company_id'] != companyId) {
+      await _storage.delete(key: _key);
+      return;
+    }
+    if (profile['company_id']?.toString() != companyId ||
         profile['is_active'] != true ||
         !emailConfirmed ||
         role.trim().isEmpty) return;
