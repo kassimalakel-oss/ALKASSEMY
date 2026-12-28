@@ -61,7 +61,7 @@ void main() {
         },
       );
 
-      expect(prompt, contains('تأكيد'));
+      expect(prompt, startsWith('🔐'));
       ai.updateAuthorizationContext(
         isAdmin: false,
         isOwner: false,
