@@ -37,6 +37,7 @@ class PurchaseReportAdapter {
       final partyId = params['partyId'] as String?;
       final status = params['status'] as String?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchaseReport(
         companyId: companyId,
@@ -45,6 +46,7 @@ class PurchaseReportAdapter {
         partyId: partyId,
         status: status,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
@@ -179,6 +181,7 @@ class PurchaseReportAdapter {
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final statement = await _purchaseReportService.getPartyStatement(
         companyId: companyId,
@@ -186,6 +189,7 @@ class PurchaseReportAdapter {
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
