@@ -20,13 +20,14 @@ void main() {
           File('lib/ai/engine/command_engine.dart').readAsStringSync();
 
       for (final capability in registry.allCommands) {
-        final adapterFileName = capability.adapter
-                .replaceAllMapped(
-                  RegExp(r'[A-Z]'),
-                  (match) => '_${match.group(0)!.toLowerCase()}',
-                )
-                .substring(1) +
-            '_adapter.dart';
+        final adapterStem = capability.adapter
+            .replaceFirst('Adapter', '')
+            .replaceAllMapped(
+              RegExp(r'[A-Z]'),
+              (match) => '_${match.group(0)!.toLowerCase()}',
+            )
+            .substring(1);
+        final adapterFileName = '${adapterStem}_adapter.dart';
         final adapterSource = File('lib/ai/adapters/$adapterFileName')
             .readAsStringSync();
 
