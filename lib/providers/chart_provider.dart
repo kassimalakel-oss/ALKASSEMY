@@ -109,6 +109,13 @@ class ChartProvider extends ChangeNotifier {
     // Hydrate the UI from encrypted SQLite before attempting any network read.
     // The snapshot key includes the complete company/filter scope.
     if (_loadedScopeKey != scopeKey) {
+      _weeklySales = {};
+      _weeklyExpenses = {};
+      _monthlySales = {};
+      _monthlyExpenses = {};
+      _totalProducts = 0;
+      _lowStockProducts = 0;
+      _outOfStockProducts = 0;
       try {
         final cached = await _snapshotCache.read(
           entityType: 'dashboard_charts_v1',
