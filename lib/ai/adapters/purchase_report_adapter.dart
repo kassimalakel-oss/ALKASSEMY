@@ -149,7 +149,7 @@ class PurchaseReportAdapter {
         } else if (matches.length > 1) {
           final normalizedName = partyName.toLowerCase();
           final exactMatches = matches.where((party) =>
-              party.displayName.trim().toLowerCase() == normalizedName ||
+              party.fullName.trim().toLowerCase() == normalizedName ||
               party.code.trim().toLowerCase() == normalizedName).toList();
           if (exactMatches.length == 1) {
             resolvedPartyId = exactMatches.single.id;
@@ -161,7 +161,7 @@ class PurchaseReportAdapter {
               'data': {
                 'candidates': matches.take(8).map((party) => {
                   'id': party.id,
-                  'name': party.displayName,
+                  'name': party.fullName,
                   'code': party.code,
                   'type': party.partyType,
                 }).toList(),
