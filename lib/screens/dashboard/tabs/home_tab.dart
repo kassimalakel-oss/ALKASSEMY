@@ -200,7 +200,9 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
       }
 
       if (_companyId != null && _companyId!.isNotEmpty) {
-        await _loadDataWithFilters();
+        // Render immediately; providers hydrate their encrypted local snapshots
+        // before refreshing the server in the background.
+        unawaited(_loadDataWithFilters());
         _isDataLoaded = true;
       } else {
         _error = 'tr_local_3c5d7b'.tr();
