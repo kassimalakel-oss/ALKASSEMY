@@ -76,6 +76,21 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final activeCompanyId =
+        Provider.of<CompanyProvider>(context).currentCompanyId;
+    if (_isInitialized &&
+        activeCompanyId != null &&
+        activeCompanyId.isNotEmpty &&
+        activeCompanyId != _companyId) {
+      _companyId = activeCompanyId;
+      _isDataLoaded = false;
+      unawaited(_loadDataWithFilters(forceRefresh: true));
+    }
+  }
+
+  @override
   void didUpdateWidget(HomeTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.period != oldWidget.period ||
@@ -786,6 +801,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           const SizedBox(height: 6),
           Expanded(
             child: StatsSummaryCard(
+              companyId: _companyId,
               periodId: widget.period?.id,
               cashBoxId: widget.cashBox?.id,
               branchId: widget.branch?.id,
