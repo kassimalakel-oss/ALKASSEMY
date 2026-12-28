@@ -569,7 +569,11 @@ class CommandEngine {
       'timestamp': DateTime.now().toIso8601String(),
       'command': command,
       'parameters': params,
-      'success': result is AIResponse ? result.success : true,
+      'success': result is AIResponse
+          ? result.success
+          : result is Map
+              ? result['success'] == true
+              : true,
       'durationMs': durationMs,
     });
 
@@ -647,7 +651,9 @@ class CommandEngine {
     final capability = _registry.find(commandName);
     if (capability == null) return false;
     final adapter = _adapters[capability.adapter];
-    return adapter is Map && adapter.containsKey(capability.method);
+    if (adapter is! Map) return false;
+    final method = adapter[capability.method];
+    return method is Future<dynamic> Function(Map<String, dynamic>);
   }
 
   /// الحصول على معلومات عن أمر معين
