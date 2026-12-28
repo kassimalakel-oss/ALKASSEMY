@@ -55,9 +55,13 @@ subprojects {
         // Some Flutter plugins assign compileSdk = 33 in their own build
         // scripts. finalizeDsl runs after their DSL configuration but before
         // AGP reads/finalizes compileSdk for variant and AAR metadata tasks.
+        // Align Java bytecode with the Kotlin JVM 17 target for every Android
+        // library, including plugins such as flutter_tts (previously Java 11).
         extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
             finalizeDsl { libraryExtension ->
                 libraryExtension.compileSdk = 36
+                libraryExtension.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                libraryExtension.compileOptions.targetCompatibility = JavaVersion.VERSION_17
             }
         }
     }
