@@ -84,7 +84,7 @@ class AccountingCapabilities {
         ],
         keywords: ['إضافة حساب', 'إنشاء حساب', 'شجرة الحسابات', 'حساب جديد'],
         requiresApproval: true,
-        permissionLevel: 'admin',
+        permissionLevel: 'accounts.create',
         expectedExecutionTimeMs: 500,
         requiresDatabase: true,
         isProductionReady: true,
