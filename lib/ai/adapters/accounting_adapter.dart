@@ -653,28 +653,26 @@ class AccountingAdapter {
       final accountName =
           account.nameAr.isNotEmpty ? account.nameAr : account.name;
 
-      // حساب الإجماليات
-      double totalDebit = 0;
-      double totalCredit = 0;
-      for (final entry in ledger) {
-        totalDebit += entry.debit;
-        totalCredit += entry.credit;
-      }
+      // استبعاد صف الرصيد الافتتاحي من إجماليات حركات الفترة.
+      final periodEntries = ledger.periodEntries;
+      final totalDebit =
+          periodEntries.fold<double>(0, (sum, entry) => sum + entry.debit);
+      final totalCredit =
+          periodEntries.fold<double>(0, (sum, entry) => sum + entry.credit);
 
       return {
         'success': true,
-        'message': '✅ تم جلب ${ledger.length} حركة للحساب',
+        'message': '✅ تم جلب ${periodEntries.length} حركة للحساب',
         'data': {
           'accountCode': account.code,
           'accountName': accountName,
           'accountType': account.type,
-          'totalEntries': ledger.length,
+          'totalEntries': periodEntries.length,
           'totalDebit': totalDebit,
           'totalCredit': totalCredit,
-          'openingBalance': ledger.isNotEmpty
-              ? ledger.first.balance - ledger.first.debit + ledger.first.credit
-              : 0,
-          'closingBalance': ledger.isNotEmpty ? ledger.last.balance : 0,
+          'openingBalance': ledger.openingBalance,
+          'closingBalance':
+              ledger.isNotEmpty ? ledger.last.balance : ledger.openingBalance,
           'entries': ledger
               .map((entry) => ({
                     'date': entry.date.toString(),
