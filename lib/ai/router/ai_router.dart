@@ -34,8 +34,10 @@ class AIRouter {
     double topP = 0.95,
     int maxOutputTokens = 2048,
     String model = 'gemini-3.8-flash',
+    GenerativeModel? routerModel,
+    GenerativeModel? responseModel,
   })  : _registry = registry,
-        _routerModel = GenerativeModel(
+        _routerModel = routerModel ?? GenerativeModel(
           model: model,
           generationConfig: {
             'temperature': temperature,
@@ -44,14 +46,15 @@ class AIRouter {
             'responseMimeType': 'application/json',
           },
         ),
-        _responseModel = GenerativeModel(
-          model: model,
-          generationConfig: {
-            'temperature': 0.2,
-            'topP': 0.9,
-            'maxOutputTokens': maxOutputTokens,
-          },
-        );
+        _responseModel = responseModel ??
+            GenerativeModel(
+              model: model,
+              generationConfig: {
+                'temperature': 0.2,
+                'topP': 0.9,
+                'maxOutputTokens': maxOutputTokens,
+              },
+            );
 
   String get model => _responseModel.model;
 
