@@ -134,12 +134,14 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
       final limit = params['limit'] as int? ?? 20;
 
       final report = await _salesReportService.getSalesByPartyReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       // ترتيب حسب إجمالي المبيعات (تنازلي)
@@ -275,6 +277,7 @@ class SalesReportAdapter {
       final partyId = params['partyId'] as String?;
       final customerName = params['customerName'] as String?;
       final status = params['status'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? finalPartyId = partyId;
       if (customerName != null &&
@@ -285,8 +288,29 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = customerName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.fullName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من عميل مطابق. حدّد الاسم الكامل أو رمز العميل.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.fullName,
+                  'code': party.code,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
@@ -295,6 +319,7 @@ class SalesReportAdapter {
         startDate: startDate,
         endDate: endDate,
         partyId: finalPartyId,
+        branchId: branchId,
       );
 
       var returns = report['returns'] as List<Map<String, dynamic>>;
@@ -340,7 +365,8 @@ class SalesReportAdapter {
       }
 
       final date = params['date'] as DateTime? ?? DateTime.now();
-      
+      final branchId = params['branchId'] as String?;
+
       final startDate = DateTime(date.year, date.month, date.day);
       final endDate = startDate.add(const Duration(days: 1));
 
@@ -348,6 +374,7 @@ class SalesReportAdapter {
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;
@@ -391,6 +418,7 @@ class SalesReportAdapter {
       }
 
       final year = params['year'] as int? ?? DateTime.now().year;
+      final branchId = params['branchId'] as String?;
 
       final monthlyData = <Map<String, dynamic>>[];
       double totalYearSales = 0;
@@ -405,6 +433,7 @@ class SalesReportAdapter {
           companyId: companyId,
           startDate: startDate,
           endDate: endDate,
+          branchId: branchId,
         );
 
         final summary = report['summary'] as Map<String, dynamic>;
@@ -457,13 +486,15 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
-                  final limit = params['limit'] as int? ?? 20;
+      final branchId = params['branchId'] as String?;
+      final limit = params['limit'] as int? ?? 20;
 
       // جلب جميع فواتير المبيعات
       final report = await _salesReportService.getSalesReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;
@@ -534,11 +565,13 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _salesReportService.getSalesReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;
