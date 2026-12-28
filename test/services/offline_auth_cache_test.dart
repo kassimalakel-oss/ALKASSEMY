@@ -79,6 +79,25 @@ void main() {
       expect(await cache.verify(_email, 'old-password'), isTrue);
     });
 
+    test('rejects a profile whose user id differs from the snapshot user', () async {
+      await _save(cache);
+      final record = Map<String, dynamic>.from(jsonDecode(storage.value!) as Map);
+      final profile = Map<String, dynamic>.from(record['profile'] as Map);
+      profile['id'] = 'different-user';
+      record['profile'] = profile;
+      storage.value = jsonEncode(record);
+
+      expect(await cache.read(), isNull);
+      expect(
+        await cache.readForIdentity(
+          expectedUserId: _userId,
+          expectedEmail: _email,
+          expectedCompanyId: _companyId,
+        ),
+        isNull,
+      );
+    });
+
     test('rejects another user and another company', () async {
       await _save(cache);
 
