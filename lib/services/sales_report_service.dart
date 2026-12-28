@@ -67,6 +67,14 @@ class SalesReportService {
         if (branchId != null && branchId.isNotEmpty) {
           invoiceQuery = invoiceQuery.eq('branch_id', branchId);
         }
+        if (status != null && status.isNotEmpty) {
+          invoiceQuery = invoiceQuery.eq('status', status);
+        } else {
+          invoiceQuery = invoiceQuery.inFilter('status', [
+            SalesInvoiceModel.statusConfirmed,
+            SalesInvoiceModel.statusCompleted,
+          ]);
+        }
         final invoiceResponse =
             await invoiceQuery.order('date', ascending: false);
 
@@ -87,6 +95,7 @@ class SalesReportService {
         if (branchId != null && branchId.isNotEmpty) {
           posQuery = posQuery.eq('branch_id', branchId);
         }
+        posQuery = posQuery.eq('status', 'completed');
         final posResponse =
             await posQuery.order('created_at', ascending: false);
 
@@ -328,7 +337,11 @@ class SalesReportService {
             .select(
                 'total_amount, paid_amount, remaining_amount, tax_amount, status, date, currency, exchange_rate')
             .eq('company_id', companyId)
-            .eq('party_id', party['id']);
+            .eq('party_id', party['id'])
+            .inFilter('status', [
+              SalesInvoiceModel.statusConfirmed,
+              SalesInvoiceModel.statusCompleted,
+            ]);
         if (branchId != null && branchId.isNotEmpty) {
           salesQuery = salesQuery.eq('branch_id', branchId);
         }
