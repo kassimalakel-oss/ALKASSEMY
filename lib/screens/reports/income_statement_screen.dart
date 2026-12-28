@@ -512,6 +512,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
         children: [
           // ✅ شريط الفلاتر المدمج - مع تأجيل (addPostFrameCallback) لحل مشكلة Build Phase
           FilterBarWidget(
+            isolateFilters: true,
             showPeriod: _hasMultiplePeriods,
             showBranch: _hasMultipleBranches,
             showCashBox: _hasMultipleCashBoxes,
