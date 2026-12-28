@@ -94,17 +94,16 @@ BEGIN
   LIMIT 1;
 
   IF FOUND THEN
+    v_transaction_type := CASE
+      WHEN p_party_type = 'customer' AND p_amount > 0 THEN 'debit'
+      WHEN p_party_type = 'customer' THEN 'credit'
+      WHEN p_amount > 0 THEN 'credit'
+      ELSE 'debit'
+    END;
     IF v_existing.amount IS DISTINCT FROM abs(p_amount)
-       OR v_existing.type IS DISTINCT FROM
-          CASE
-            WHEN p_party_type = 'customer' AND p_amount > 0 THEN 'debit'
-            WHEN p_party_type = 'customer' THEN 'credit'
-            WHEN p_amount > 0 THEN 'credit'
-            ELSE 'debit'
-          END THEN
+       OR v_existing.type IS DISTINCT FROM v_transaction_type THEN
       RAISE EXCEPTION 'مفتاح العملية مستخدم برصيد مختلف؛ لا يمكن تكرار الرصيد الافتتاحي';
     END IF;
-
     RETURN jsonb_build_object(
       'success', true,
       'duplicate', true,
