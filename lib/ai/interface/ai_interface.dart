@@ -272,6 +272,11 @@ class AIInterface {
           'parameters': params,
           // لا نثق بموافقة يولدها النموذج؛ التأكيد يأتي برسالة لاحقة صريحة من المستخدم.
           'confirmed': false,
+          'isAdmin': context['isAdmin'] == true,
+          'isOwner': context['isOwner'] == true,
+          'permissions': context['permissions'] is List
+              ? context['permissions']
+              : const <String>[],
         });
 
         if (result.requiresConfirmation) {
@@ -423,6 +428,11 @@ class AIInterface {
         'command': pending['command'],
         'parameters': parameters,
         'confirmed': true,
+        'isAdmin': context['isAdmin'] == true,
+        'isOwner': context['isOwner'] == true,
+        'permissions': context['permissions'] is List
+            ? context['permissions']
+            : const <String>[],
       });
       return _formatExecutionResult(result);
     }
