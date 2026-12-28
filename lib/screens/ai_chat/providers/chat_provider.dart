@@ -107,7 +107,6 @@ class ChatProvider extends ChangeNotifier {
   void updateUserId(String? newUserId) {
     if (_userId != newUserId) {
       _userId = newUserId;
-      _resetSubmissionDeduplication();
       _ai.updateContext(
         userId: newUserId,
         clearUserId: newUserId == null,
