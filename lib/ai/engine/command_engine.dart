@@ -241,27 +241,35 @@ class CommandEngine {
 
   String? _validateParameters(
       AICapability capability, Map<String, dynamic> params) {
-    // التحقق من المعاملات المطلوبة
-    for (final param in capability.requiredParameters) {
-      if (!params.containsKey(param.name) || params[param.name] == null) {
-        return 'المعطى "${param.name}" مطلوب (${param.description})';
+    // التحقق من جميع المعاملات، بما فيها الاختيارية عند إرسالها.
+    for (final param in capability.parameters) {
+      final hasValue = params.containsKey(param.name) &&
+          params[param.name] != null;
+      if (!hasValue) {
+        if (param.required) {
+          return 'المعطى "${param.name}" مطلوب (${param.description})';
+        }
+        continue;
       }
 
-      // التحقق من نوع المعامل (إذا كان له نوع محدد)
       final value = params[param.name];
       final validationError = _validateParameterType(param, value);
       if (validationError != null) {
         return validationError;
       }
-    }
 
-    // التحقق من القيم المسموح بها (enumValues)
-    for (final param in capability.parameters) {
-      if (params.containsKey(param.name) && param.enumValues != null) {
-        final value = params[param.name];
-        if (value is String && !param.enumValues!.contains(value)) {
-          return 'القيمة "$value" ${'tr_local_e46c2c'.tr()} "${param.name}". القيم المسموحة: ${param.enumValues!.join(', ')}';
-        }
+      // النموذج يرسل التواريخ كنصوص ISO؛ حوّلها إلى DateTime قبل وصولها
+      // إلى الـ Adapters التي تقرأها باستخدام (as DateTime?).
+      if ((param.type == ParameterType.date ||
+              param.type == ParameterType.datetime) &&
+          value is String) {
+        params[param.name] = DateTime.parse(value);
+      }
+
+      if (param.enumValues != null &&
+          value is String &&
+          !param.enumValues!.contains(value)) {
+        return 'القيمة "$value" ${'tr_local_e46c2c'.tr()} "${param.name}". القيم المسموحة: ${param.enumValues!.join(', ')}';
       }
     }
 
@@ -301,13 +309,15 @@ class CommandEngine {
         break;
 
       case ParameterType.date:
-        if (value is! String || !_isValidDate(value)) {
+        if (value is! DateTime &&
+            (value is! String || !_isValidDate(value))) {
           return 'المعطى "${param.name}" يجب أن يكون تاريخاً (YYYY-MM-DD)';
         }
         break;
 
       case ParameterType.datetime:
-        if (value is! String || !_isValidDateTime(value)) {
+        if (value is! DateTime &&
+            (value is! String || !_isValidDateTime(value))) {
           return 'المعطى "${param.name}" يجب أن يكون تاريخاً ووقتاً (YYYY-MM-DDTHH:mm:ss)';
         }
         break;
