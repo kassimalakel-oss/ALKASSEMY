@@ -83,12 +83,14 @@ class PurchaseReportAdapter {
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchasesByPartyReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       // ترتيب حسب إجمالي المشتريات (تنازلي)
@@ -227,6 +229,7 @@ class PurchaseReportAdapter {
       final endDate = params['endDate'] as DateTime?;
       final partyId = params['partyId'] as String?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchaseReturnsReport(
         companyId: companyId,
@@ -234,6 +237,7 @@ class PurchaseReportAdapter {
         endDate: endDate,
         partyId: partyId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
@@ -269,6 +273,7 @@ class PurchaseReportAdapter {
 
       final date = params['date'] as DateTime? ?? DateTime.now();
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final startDate = DateTime(date.year, date.month, date.day);
       final endDate = startDate.add(const Duration(days: 1));
@@ -278,6 +283,7 @@ class PurchaseReportAdapter {
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       final summary = report['summary'] as Map<String, dynamic>;
