@@ -417,6 +417,13 @@ class CommandEngine {
 
   String? _validateParameters(
       AICapability capability, Map<String, dynamic> params) {
+    for (final requiredName in capability.requiredParameterNames) {
+      if (!params.containsKey(requiredName) || params[requiredName] == null) {
+        return capability.getMissingParameterMessage(requiredName) ??
+            'المعطى "$requiredName" مطلوب';
+      }
+    }
+
     // التحقق من جميع المعاملات، بما فيها الاختيارية عند إرسالها.
     for (final param in capability.parameters) {
       final hasValue = params.containsKey(param.name) &&
@@ -634,6 +641,14 @@ class CommandEngine {
   // ============================================================
   // 🧪 أوامر مساعدة
   // ============================================================
+
+  /// Whether a registered command has a concrete adapter method.
+  bool hasAdapterMethodForCommand(String commandName) {
+    final capability = _registry.find(commandName);
+    if (capability == null) return false;
+    final adapter = _adapters[capability.adapter];
+    return adapter is Map && adapter.containsKey(capability.method);
+  }
 
   /// الحصول على معلومات عن أمر معين
   Map<String, dynamic> getCommandInfo(String commandName) {
