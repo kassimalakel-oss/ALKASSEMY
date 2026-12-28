@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات تقارير المشتريات
 class PurchaseReportCapabilities {
   /// الحصول على قائمة قدرات تقارير المشتريات
@@ -76,8 +77,7 @@ class PurchaseReportCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchases_by_party',
-        description:
-            'tr_local_75d6f9'.tr(),
+        description: 'tr_local_75d6f9'.tr(),
         descriptionEn:
             'Purchase report grouped by parties (suppliers) with currency support',
         category: 'purchase_report',
@@ -126,8 +126,7 @@ class PurchaseReportCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchase_party_statement',
-        description:
-            'tr_local_d54249'.tr(),
+        description: 'tr_local_d54249'.tr(),
         descriptionEn:
             'Party statement (supplier) with all transactions and balances with currency support',
         category: 'purchase_report',
@@ -155,7 +154,7 @@ class PurchaseReportCapabilities {
             type: ParameterType.string,
             required: false,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'partyName',
             description: 'اسم المورد أو الجهة',
             type: ParameterType.string,

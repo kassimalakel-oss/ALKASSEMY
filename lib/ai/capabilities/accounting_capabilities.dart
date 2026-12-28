@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات المحاسبة والتقارير المالية
 class AccountingCapabilities {
   /// الحصول على قائمة قدرات المحاسبة
@@ -12,7 +13,7 @@ class AccountingCapabilities {
       // ============================================================
       // 🧾 إنشاء حساب في شجرة الحسابات
       // ============================================================
-      AICapability(
+      const AICapability(
         command: 'create_account',
         description: 'إنشاء حساب جديد في شجرة الحسابات',
         descriptionEn: 'Create a chart of accounts entry',
@@ -224,13 +225,13 @@ class AccountingCapabilities {
             type: ParameterType.string,
             required: false,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'asOfDate',
             description: 'تاريخ احتساب الرصيد حتى هذا اليوم',
             type: ParameterType.date,
             required: false,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'cashBoxId',
             description: 'معرّف الصندوق عند تصفية الحسابات النقدية',
             type: ParameterType.string,
@@ -254,8 +255,7 @@ class AccountingCapabilities {
       // ============================================================
       AICapability(
         command: 'get_dashboard_summary',
-        description:
-            'tr_local_c92344'.tr(),
+        description: 'tr_local_c92344'.tr(),
         descriptionEn: 'Get comprehensive financial dashboard summary',
         category: 'accounting',
         adapter: 'AccountingAdapter',
@@ -355,6 +355,6 @@ class AccountingCapabilities {
       // ============================================================
       // 📊 مقارنة الفترات المالية
       // ============================================================
-      ];
+    ];
   }
 }

@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات المبيعات
 class SalesCapabilities {
   /// الحصول على قائمة قدرات المبيعات
@@ -14,8 +15,7 @@ class SalesCapabilities {
       // ============================================================
       AICapability(
         command: 'create_sales_invoice',
-        description:
-            'tr_local_5dff83'.tr(),
+        description: 'tr_local_5dff83'.tr(),
         descriptionEn:
             'Create a new sales invoice for customer with automatic stock update and accounting posting',
         category: 'sales',
@@ -50,15 +50,16 @@ class SalesCapabilities {
             type: ParameterType.string,
             required: true,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'warehouseId',
             description: 'معرّف المخزن عند توفره؛ لا تخمّنه',
             type: ParameterType.string,
             required: false,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'warehouseName',
-            description: 'اسم المخزن كما يظهر في النظام؛ عند وجود مخزن واحد في الفرع سيختاره النظام تلقائياً',
+            description:
+                'اسم المخزن كما يظهر في النظام؛ عند وجود مخزن واحد في الفرع سيختاره النظام تلقائياً',
             type: ParameterType.string,
             required: false,
           ),
@@ -137,13 +138,14 @@ class SalesCapabilities {
             defaultValue: '0',
             example: '1000',
           ),
-          AIParameter(
+          const AIParameter(
             name: 'currency',
-            description: 'عملة الفاتورة؛ اتركها فارغة لاستخدام العملة الأساسية للشركة',
+            description:
+                'عملة الفاتورة؛ اتركها فارغة لاستخدام العملة الأساسية للشركة',
             type: ParameterType.string,
             required: false,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'invoiceDate',
             description: 'تاريخ إصدار فاتورة المبيعات؛ الافتراضي اليوم',
             type: ParameterType.date,
@@ -182,8 +184,7 @@ class SalesCapabilities {
       // ============================================================
       AICapability(
         command: 'get_sales_invoices',
-        description:
-            'tr_local_0aa950'.tr(),
+        description: 'tr_local_0aa950'.tr(),
         descriptionEn:
             'Get sales invoices list with filtering by customer, date and status',
         category: 'sales',
@@ -261,8 +262,7 @@ class SalesCapabilities {
       // ============================================================
       AICapability(
         command: 'get_sales_invoice',
-        description:
-            'tr_local_93ac64'.tr(),
+        description: 'tr_local_93ac64'.tr(),
         descriptionEn:
             'Get detailed sales invoice with all items and information',
         category: 'sales',
@@ -305,8 +305,7 @@ class SalesCapabilities {
       // ============================================================
       AICapability(
         command: 'cancel_sales_invoice',
-        description:
-            'tr_local_e8f952'.tr(),
+        description: 'tr_local_e8f952'.tr(),
         descriptionEn:
             'Cancel an existing sales invoice and reverse its effect on stock and accounting',
         category: 'sales',
@@ -314,8 +313,7 @@ class SalesCapabilities {
         method: 'cancelInvoice',
         requiredParameterNames: ['companyId', 'invoiceNumber'],
         requiresApproval: true,
-        confirmationMessage:
-            'tr_local_a88ef9'.tr(),
+        confirmationMessage: 'tr_local_a88ef9'.tr(),
         isProductionReady: true,
         expectedExecutionTimeMs: 400,
         keywords: ['إلغاء', 'فاتورة', 'حذف', 'مبيعات'],
@@ -352,8 +350,7 @@ class SalesCapabilities {
       // ============================================================
       AICapability(
         command: 'get_sales_stats',
-        description:
-            'tr_local_603eff'.tr(),
+        description: 'tr_local_603eff'.tr(),
         descriptionEn:
             'Sales statistics (total, paid, remaining, taxes) with currency support',
         category: 'sales',

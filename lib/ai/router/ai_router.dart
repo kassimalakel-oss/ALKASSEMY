@@ -181,7 +181,7 @@ class AIRouter {
     }
 
     final commandCatalog = _buildCommandCatalog(category);
-    final commandRules = '''
+    const commandRules = '''
 قواعد تنفيذ صارمة:
 - استخدم أسماء الأوامر والمعاملات من كتالوج الأوامر الفعلي فقط.
 - لا تخترع حقولاً أو معرفات أو مبالغ أو تواريخ غير مذكورة.
