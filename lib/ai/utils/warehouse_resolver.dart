@@ -27,11 +27,14 @@ class AIWarehouseResolver {
     String? warehouseId,
   }) async {
     final warehouses = await service.getWarehouses(companyId);
-    final scoped = branchId == null || branchId.isEmpty
-        ? warehouses
-        : warehouses
-            .where((item) => item.branchId == null || item.branchId == branchId)
-            .toList();
+    final scoped = warehouses
+        .where((item) =>
+            item.isActive &&
+            (branchId == null ||
+                branchId.isEmpty ||
+                item.branchId == null ||
+                item.branchId == branchId))
+        .toList();
 
     if (warehouseId != null && warehouseId.isNotEmpty) {
       final matches = scoped.where((item) => item.id == warehouseId).toList();
