@@ -135,7 +135,6 @@ class PurchaseAdapter {
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
-      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
 
       // 1. البحث عن المورد أو إنشاؤه
@@ -295,6 +294,7 @@ class PurchaseAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
       if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
@@ -426,6 +426,7 @@ class PurchaseAdapter {
       final supplierQuery = params['supplier'] as String?;
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       List<PurchaseModel> purchases;
 
