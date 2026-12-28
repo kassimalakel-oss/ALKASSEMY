@@ -121,9 +121,14 @@ class PurchaseCapabilities {
             description: 'invoice_currency'.tr(),
             type: ParameterType.string,
             required: false,
-            enumValues: ['YER', 'SAR', 'USD', 'AED'],
-            defaultValue: 'YER',
             example: 'SAR',
+          ),
+          AIParameter(
+            name: 'paidAmount',
+            description: 'المبلغ المدفوع فعلياً عند إنشاء فاتورة الشراء',
+            type: ParameterType.number,
+            required: false,
+            defaultValue: '0',
           ),
           AIParameter(
             name: 'dueDate',
