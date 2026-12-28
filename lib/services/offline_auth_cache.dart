@@ -3,16 +3,47 @@ import 'dart:convert';
 import 'package:bcrypt/bcrypt.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// Minimal storage contract so the authorization cache can be tested without
+/// depending on a platform keystore or method channel.
+abstract interface class OfflineAuthStorage {
+  Future<String?> read({required String key});
+  Future<void> write({required String key, required String value});
+  Future<void> delete({required String key});
+}
+
+class _FlutterSecureAuthStorage implements OfflineAuthStorage {
+  const _FlutterSecureAuthStorage(this.storage);
+
+  final FlutterSecureStorage storage;
+
+  @override
+  Future<String?> read({required String key}) => storage.read(key: key);
+
+  @override
+  Future<void> write({required String key, required String value}) =>
+      storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete({required String key}) => storage.delete(key: key);
+}
+
 /// Device-local unlock cache. Passwords are never persisted; only a salted
 /// bcrypt verifier and the minimum authorization snapshot are stored in the
 /// platform secure keystore.
 class OfflineAuthCache {
-  OfflineAuthCache._();
-  static final OfflineAuthCache instance = OfflineAuthCache._();
+  OfflineAuthCache._(this._storage);
 
-  static const _storage = FlutterSecureStorage();
+  /// Test-only constructor accepting an in-memory storage implementation.
+  OfflineAuthCache.forTesting(OfflineAuthStorage storage) : _storage = storage;
+
+  static final OfflineAuthCache instance = OfflineAuthCache._(
+    const _FlutterSecureAuthStorage(FlutterSecureStorage()),
+  );
+
   static const _key = 'alqasemy.offline_auth.v1';
-  static const Duration _maxSnapshotAge = Duration(days: 30);
+  static const Duration maxSnapshotAge = Duration(days: 30);
+
+  final OfflineAuthStorage _storage;
 
   static String hashPassword(String password) =>
       BCrypt.hashpw(password, BCrypt.gensalt());
@@ -69,9 +100,9 @@ class OfflineAuthCache {
     required List<String> permissions,
     required bool emailConfirmed,
   }) async {
-    // This update is called only after a successful online authorization
-    // refresh. Read the stored verifier directly so an expired snapshot can
-    // be refreshed without requiring the user to sign in again.
+    // Called after successful online authorization. It deliberately reads the
+    // raw record so an expired snapshot can be renewed without changing the
+    // existing password verifier.
     Map<String, dynamic>? record;
     try {
       final raw = await _storage.read(key: _key);
@@ -85,10 +116,12 @@ class OfflineAuthCache {
     if (record == null ||
         record['version'] != 1 ||
         record['password_hash'] is! String ||
-        record['user_id'] != userId) return;
+        record['user_id'] != userId) {
+      return;
+    }
 
-    // If the server now places this user in another company, invalidate the
-    // old tenant snapshot instead of leaving it available for offline unlock.
+    // A tenant change invalidates the old snapshot; never carry its verifier
+    // or permissions into another company.
     if (record['company_id'] != companyId) {
       await _storage.delete(key: _key);
       return;
@@ -96,7 +129,9 @@ class OfflineAuthCache {
     if (profile['company_id']?.toString() != companyId ||
         profile['is_active'] != true ||
         !emailConfirmed ||
-        role.trim().isEmpty) return;
+        role.trim().isEmpty) {
+      return;
+    }
     record['company_id'] = companyId;
     record['profile'] = profile;
     record['role'] = role;
@@ -149,7 +184,7 @@ class OfflineAuthCache {
       final savedAt = DateTime.tryParse(record['saved_at']?.toString() ?? '');
       if (savedAt == null) return null;
       final age = DateTime.now().toUtc().difference(savedAt.toUtc());
-      if (age.isNegative || age > _maxSnapshotAge) return null;
+      if (age.isNegative || age > maxSnapshotAge) return null;
 
       return record;
     } catch (_) {
@@ -157,12 +192,27 @@ class OfflineAuthCache {
     }
   }
 
-  Future<bool> verify(String email, String password) async {
+  /// Returns a snapshot only when all supplied identity constraints match.
+  Future<Map<String, dynamic>?> readForIdentity({
+    String? expectedUserId,
+    String? expectedEmail,
+    String? expectedCompanyId,
+  }) async {
     final record = await read();
     if (record == null ||
-        record['email'] != email.trim().toLowerCase()) {
-      return false;
+        (expectedUserId != null && record['user_id'] != expectedUserId) ||
+        (expectedEmail != null &&
+            record['email'] != expectedEmail.trim().toLowerCase()) ||
+        (expectedCompanyId != null &&
+            record['company_id'] != expectedCompanyId)) {
+      return null;
     }
+    return record;
+  }
+
+  Future<bool> verify(String email, String password) async {
+    final record = await readForIdentity(expectedEmail: email);
+    if (record == null) return false;
     return verifyPassword(password, record['password_hash'] as String);
   }
 
