@@ -178,7 +178,7 @@ class OfflineSyncService with WidgetsBindingObserver {
       });
 
       _initialized = true;
-      if (_supabase!.auth.currentSession != null) {
+      if (_supabase.auth.currentSession != null) {
         unawaited(syncPendingNow());
       }
     } catch (_) {
