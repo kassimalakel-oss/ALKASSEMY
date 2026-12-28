@@ -343,7 +343,7 @@ class PermissionProvider extends ChangeNotifier {
       }
 
       _userPermissions = permissions.toList()..sort();
-      debugPrint('Loaded database-authorized permissions: ' + _userPermissions.length.toString());
+      debugPrint('Loaded database-authorized permissions: ${_userPermissions.length}');
     } catch (e) {
       debugPrint('❌ Error loading database-authorized permissions: $e');
       _userPermissions = [];
