@@ -1,5 +1,6 @@
 // lib/ai/interface/generative_model.dart
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -12,7 +13,7 @@ class GenerativeModel {
 
   GenerativeModel({
     required this.apiKey,
-    this.model = 'gemini-3.5-flash', // ✅ الاحتفاظ بالنموذج الذي يعمل معك
+    this.model = 'gemini-3.8-flash',
     Map<String, dynamic>? generationConfig,
   }) : generationConfig = generationConfig ??
             {
@@ -30,33 +31,53 @@ class GenerativeModel {
   Future<GMGenerateContentResponse> generateContent(
     List<GMChatContent> contents,
   ) async {
-    try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
-      );
-
-      final requestBody = {
-        'contents': contents.map((c) => c.toJson()).toList(),
-        'generationConfig': generationConfig,
-      };
-
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return GMGenerateContentResponse.fromJson(data);
-      } else {
-        throw Exception('API Error: ${response.statusCode} - ${response.body}');
-      }
-    } catch (e) {
-      throw Exception('Failed to generate content: $e');
+    if (apiKey.trim().isEmpty) {
+      throw StateError('GEMINI_API_KEY is not configured.');
     }
+
+    final url = Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
+    );
+    final requestBody = {
+      'contents': contents.map((content) => content.toJson()).toList(),
+      'generationConfig': generationConfig,
+    };
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final response = await http
+            .post(
+              url,
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey,
+              },
+              body: jsonEncode(requestBody),
+            )
+            .timeout(const Duration(seconds: 45));
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          return GMGenerateContentResponse.fromJson(data);
+        }
+
+        const retryableStatusCodes = {429, 500, 502, 503, 504};
+        if (!retryableStatusCodes.contains(response.statusCode) ||
+            attempt == 2) {
+          throw Exception(
+            'Gemini API request failed with HTTP ${response.statusCode}.',
+          );
+        }
+      } on TimeoutException {
+        if (attempt == 2) rethrow;
+      } on http.ClientException {
+        if (attempt == 2) rethrow;
+      }
+
+      await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
+    }
+
+    throw StateError('Gemini API request failed after retries.');
   }
 }
 
