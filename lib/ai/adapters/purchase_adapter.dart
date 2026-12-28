@@ -124,7 +124,7 @@ class PurchaseAdapter {
               fromCurrencyCode: baseCurrency.code,
               toCurrencyCode: currency,
               companyId: companyId,
-              date: DateTime.now(),
+              date: invoiceDate,
             );
       if (exchangeRate == null || exchangeRate <= 0) {
         return {
@@ -132,6 +132,7 @@ class PurchaseAdapter {
           'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء فاتورة الشراء.',
         };
       }
+      final invoiceDate = params['invoiceDate'] as DateTime? ?? DateTime.now();
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
@@ -214,7 +215,7 @@ class PurchaseAdapter {
         partyId: supplier.id!,
         branchId: branchId,
         warehouseId: warehouseId,
-        date: DateTime.now(),
+        date: invoiceDate,
         dueDate: dueDate,
         items: items,
         discountPercent: discountPercent,
