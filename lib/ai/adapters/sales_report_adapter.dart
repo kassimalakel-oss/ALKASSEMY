@@ -166,7 +166,9 @@ class SalesReportAdapter {
       final endDate = params['endDate'] as DateTime?;
 
       String? finalPartyId = partyId;
-      if (partyName != null && partyName.isNotEmpty && finalPartyId == null) {
+      if (partyName != null &&
+          partyName.isNotEmpty &&
+          (finalPartyId == null || finalPartyId.isEmpty)) {
         final parties = await _partyService.searchParties(
           companyId,
           partyName,
@@ -198,7 +200,7 @@ class SalesReportAdapter {
         }
       }
 
-      if (finalPartyId == null) {
+      if (finalPartyId == null || finalPartyId.isEmpty) {
         return {
           'success': false,
           'message': 'tr_local_21ba94'.tr(),
