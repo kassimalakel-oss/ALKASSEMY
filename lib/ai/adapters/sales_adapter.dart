@@ -667,8 +667,11 @@ class SalesAdapter {
   // ============================================================
   Future<PartyModel> _resolveCustomer(
     String companyId,
-    String query,
+    String? query,
   ) async {
+    if (query == null || query.trim().isEmpty) {
+      throw StateError('اسم العميل مطلوب لإنشاء فاتورة المبيعات.');
+    }
     final resolution = await AIPartyResolver.resolve(
       service: _partyService,
       companyId: companyId,
