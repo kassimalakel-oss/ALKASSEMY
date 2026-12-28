@@ -4,6 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/ai/ai.dart';
 import 'package:alqasemysoft/screens/ai_chat/providers/chat_provider.dart';
 
+class _SequencedFakeAIInterface extends _FakeAIInterface {
+  @override
+  Future<String> chat(
+    String userMessage, {
+    String? companyId,
+    String? branchId,
+    String? userId,
+    Map<String, dynamic>? additionalContext,
+  }) async {
+    callCount++;
+    return 'تم';
+  }
+}
+
 class _FakeAIInterface extends AIInterface {
   _FakeAIInterface() : this._(CommandRegistry());
 
@@ -67,17 +81,16 @@ void main() {
       expect(provider.userMessageCount, 1);
     });
 
-    test('suppresses an immediate repeated command after a fast response', () async {
-      final ai = _FakeAIInterface();
-      ai.response.complete('تم');
+    test('allows the same command again after the previous response completes', () async {
+      final ai = _SequencedFakeAIInterface();
       final provider = ChatProvider(ai, companyId: 'company-1');
 
       await provider.sendMessage('اعرض مبيعات اليوم');
       await provider.sendMessage('اعرض مبيعات اليوم');
 
-      expect(ai.callCount, 1);
-      expect(provider.userMessageCount, 1);
-      expect(provider.aiMessageCount, 1);
+      expect(ai.callCount, 2);
+      expect(provider.userMessageCount, 2);
+      expect(provider.aiMessageCount, 2);
     });
 
     test('fails closed when there is no active company context', () async {
