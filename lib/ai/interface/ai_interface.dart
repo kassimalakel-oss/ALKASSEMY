@@ -47,7 +47,13 @@ class AIInterface {
         _companyId = companyId,
         _branchId = branchId,
         _userId = userId,
-        _router = AIRouter(apiKey: apiKey, registry: registry);
+        _router = AIRouter(
+          apiKey: apiKey,
+          registry: registry,
+          temperature: temperature,
+          topP: topP,
+          maxOutputTokens: maxOutputTokens,
+        );
 
   // ============================================================
   // ✅ Getters
@@ -543,7 +549,7 @@ class AIInterface {
       'companyId': _companyId,
       'branchId': _branchId,
       'userId': _userId,
-      'model': 'gemini-3.5-flash',
+      'model': _router.model,
       'temperature': temperature,
       'topP': topP,
       'maxOutputTokens': maxOutputTokens,
@@ -600,6 +606,6 @@ class AIInterface {
 
   @override
   String toString() {
-    return 'AIInterface(model: gemini-3.5-flash, companyId: $_companyId, branchId: $_branchId, historySize: ${_chatHistory.length}, commands: ${_registry.totalCommands})';
+    return 'AIInterface(model: ${_router.model}, companyId: $_companyId, branchId: $_branchId, historySize: ${_chatHistory.length}, commands: ${_registry.totalCommands})';
   }
 }
