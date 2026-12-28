@@ -1,6 +1,7 @@
 // lib/screens/ai_chat/providers/chat_provider.dart
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:easy_localization/easy_localization.dart';
 import '../../../ai/ai.dart';
 
@@ -255,6 +256,11 @@ class ChatProvider extends ChangeNotifier {
             companyId: _companyId,
             branchId: _branchId,
             userId: _userId,
+            additionalContext: {
+              'isAdmin': _isAdmin,
+              'isOwner': _isOwner,
+              'permissions': _permissions,
+            },
           );
           addAIMessage(response);
           return;
