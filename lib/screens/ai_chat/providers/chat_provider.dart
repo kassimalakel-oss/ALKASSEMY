@@ -262,51 +262,12 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> sendMessageWithRetry(String text, {int maxRetries = 2}) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty || _isLoading) return;
-
-    _isLoading = true;
-    addUserMessage(trimmedText);
-    clearInputText();
-    notifyListeners();
-
-    int attempts = 0;
-    String? lastError;
-
-    try {
-      while (attempts < maxRetries) {
-        try {
-          attempts++;
-          final response = await _ai.chat(
-            trimmedText,
-            companyId: _companyId,
-            branchId: _branchId,
-            userId: _userId,
-            additionalContext: {
-              'isAdmin': _isAdmin,
-              'isOwner': _isOwner,
-              'permissions': _permissions,
-            },
-          );
-          addAIMessage(response);
-          return;
-        } catch (e) {
-          lastError = e.toString();
-          if (attempts < maxRetries) {
-            await Future.delayed(Duration(seconds: attempts));
-          }
-        }
-      }
-
-      addAIMessage(
-        'lbl_فشل_إرسال_الرسالة_بعد_محاولات'
-            .tr(args: [maxRetries.toString(), lastError.toString()]),
-      );
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+  /// Compatibility wrapper retained for existing callers.
+  /// A failed AI request is not replayed because the gateway may have already
+  /// completed inference before the client observed a network failure.
+  @Deprecated('Use sendMessage; automatic replay is intentionally disabled.')
+  Future<void> sendMessageWithRetry(String text, {int maxRetries = 2}) {
+    return sendMessage(text);
   }
 
   void clearChat() {
