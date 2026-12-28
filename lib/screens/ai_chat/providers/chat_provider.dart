@@ -150,7 +150,16 @@ class ChatProvider extends ChangeNotifier {
       _userId = userId;
       updated = true;
     }
-    if (updated) notifyListeners();
+    if (updated) {
+      _ai.updateContext(
+        companyId: _companyId,
+        branchId: _branchId,
+        userId: _userId,
+        clearBranchId: _branchId == null,
+        clearUserId: _userId == null,
+      );
+      notifyListeners();
+    }
   }
 
   void updateInputText(String text) {
