@@ -612,10 +612,13 @@ class PartyService extends ChangeNotifier {
     String partyId,
     String accountId,
   ) async {
-    await _supabase.from('parties').update({
+    final linked = await _supabase.from('parties').update({
       'customer_account_id': accountId,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', partyId);
+    }).eq('id', partyId).select('id, customer_account_id').single();
+    if (linked['customer_account_id'] != accountId) {
+      throw StateError('Customer account link was not persisted.');
+    }
   }
 
   // ============================================================
@@ -626,10 +629,13 @@ class PartyService extends ChangeNotifier {
     String partyId,
     String accountId,
   ) async {
-    await _supabase.from('parties').update({
+    final linked = await _supabase.from('parties').update({
       'supplier_account_id': accountId,
       'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', partyId);
+    }).eq('id', partyId).select('id, supplier_account_id').single();
+    if (linked['supplier_account_id'] != accountId) {
+      throw StateError('Supplier account link was not persisted.');
+    }
   }
 
   // ============================================================
