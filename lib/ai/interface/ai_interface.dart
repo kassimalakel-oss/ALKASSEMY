@@ -254,11 +254,17 @@ class AIInterface {
         final params =
             jsonResponse['parameters'] as Map<String, dynamic>? ?? {};
         params['companyId'] = context['companyId'] ?? _companyId;
-        if (context.containsKey('branchId')) {
+        if (context['branchId'] is String &&
+            (context['branchId'] as String).isNotEmpty) {
           params['branchId'] = context['branchId'];
+        } else {
+          params.remove('branchId');
         }
-        if (context.containsKey('userId')) {
+        if (context['userId'] is String &&
+            (context['userId'] as String).isNotEmpty) {
           params['userId'] = context['userId'];
+        } else {
+          params.remove('userId');
         }
 
         final result = await _engine.executeCommand({
@@ -289,12 +295,14 @@ class AIInterface {
 
       return null;
     } on FormatException {
-      return null;
+      return aiResponse.trimLeft().startsWith('{')
+          ? 'تعذر تحليل استجابة المساعد. لم يتم تنفيذ أي أمر؛ أعد صياغة الطلب.'
+          : null;
     } catch (e) {
       if (kDebugMode) {
         print('⚠️ Error executing command: $e');
       }
-      return null;
+      return '❌ تعذر تنفيذ الأمر بأمان: $e';
     }
   }
 
@@ -398,11 +406,17 @@ class AIInterface {
         pending['parameters'] as Map<String, dynamic>? ?? {},
       );
       parameters['companyId'] = context['companyId'] ?? _companyId;
-      if (context.containsKey('branchId')) {
+      if (context['branchId'] is String &&
+          (context['branchId'] as String).isNotEmpty) {
         parameters['branchId'] = context['branchId'];
+      } else {
+        parameters.remove('branchId');
       }
-      if (context.containsKey('userId')) {
+      if (context['userId'] is String &&
+          (context['userId'] as String).isNotEmpty) {
         parameters['userId'] = context['userId'];
+      } else {
+        parameters.remove('userId');
       }
 
       final result = await _engine.executeCommand({
@@ -498,8 +512,18 @@ class AIInterface {
     if (context.isEmpty) return '';
 
     final parts = <String>[];
+    const privateContextKeys = {
+      'companyId',
+      'branchId',
+      'userId',
+      'permissions',
+      'isAdmin',
+      'isOwner',
+    };
     context.forEach((key, value) {
-      parts.add('$key: $value');
+      if (!privateContextKeys.contains(key)) {
+        parts.add('$key: $value');
+      }
     });
     return parts.join('، ');
   }
