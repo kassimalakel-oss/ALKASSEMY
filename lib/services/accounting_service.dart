@@ -2356,12 +2356,20 @@ class AccountingService extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? branchId,
+    String? costCenterId,
   }) async {
     try {
       _setLoading(true);
       _clearError();
 
       final params = <String, dynamic>{'p_account_id': accountId};
+      if (_isValidFilter(branchId)) {
+        params['p_branch_id'] = branchId;
+      }
+      if (_isValidFilter(costCenterId)) {
+        params['p_cost_center_id'] = costCenterId;
+      }
 
       if (_isValidFilter(periodId)) {
         params['p_period_id'] = periodId;
