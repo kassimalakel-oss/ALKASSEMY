@@ -27,16 +27,26 @@ class AIRouter {
   final GenerativeModel _model;
   final CommandRegistry? _registry;
 
-  AIRouter({required String apiKey, CommandRegistry? registry})
-      : _registry = registry,
+  AIRouter({
+    required String apiKey,
+    CommandRegistry? registry,
+    double temperature = 0.1,
+    double topP = 0.95,
+    int maxOutputTokens = 2048,
+    String model = 'gemini-3.8-flash',
+  })  : _registry = registry,
         _model = GenerativeModel(
-          model: 'gemini-3.5-flash', // ✅ استخدام النموذج المحلي
+          model: model,
           apiKey: apiKey,
           generationConfig: {
-            'temperature': 0.1,
-            'maxOutputTokens': 512,
+            'temperature': temperature,
+            'topP': topP,
+            'maxOutputTokens': maxOutputTokens,
+            'responseMimeType': 'application/json',
           },
         );
+
+  String get model => _model.model;
 
   /// تحديد نوع الطلب وتوجيهه
   Future<String> route(
