@@ -52,6 +52,30 @@ void main() {
       }
     });
 
+    test('does not retry an adapter when it throws ArgumentError internally', () async {
+      var invocationCount = 0;
+      final engine = CommandEngine(
+        registry: registry,
+        adapters: {
+          'FinancialReportAdapter': {
+            'getTrialBalance': (Map<String, dynamic> params) async {
+              invocationCount++;
+              throw ArgumentError('service validation failed after invocation');
+            },
+          },
+        },
+      );
+
+      final result = await engine.executeCommand({
+        'command': 'get_trial_balance',
+        'parameters': {'companyId': 'company-test'},
+      });
+
+      expect(result.success, isFalse);
+      expect(invocationCount, 1,
+          reason: 'An internal ArgumentError must never trigger a second call.');
+    });
+
     test('dispatches a command through its explicit adapter method table', () async {
       final engine = CommandEngine(
         registry: registry,
