@@ -115,8 +115,7 @@ class OfflineAuthCache {
     } catch (_) {
       return;
     }
-    if (record == null ||
-        record['version'] != 1 ||
+    if (record['version'] != 1 ||
         record['password_hash'] is! String ||
         record['user_id'] != userId) {
       return;
