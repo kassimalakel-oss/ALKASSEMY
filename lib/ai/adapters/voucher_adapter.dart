@@ -480,4 +480,69 @@ class VoucherAdapter {
       };
     }
   }
+
+  /// Fetches a receipt voucher by id with its current party and cash balances.
+  Future<Map<String, dynamic>> getReceiptVoucherById(
+    Map<String, dynamic> params,
+  ) async {
+    final voucherId = params['voucherId'] as String?;
+    if (voucherId == null || voucherId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف سند القبض مطلوب.'};
+    }
+    try {
+      final result = await _voucherService.getReceiptVoucherWithBalance(voucherId);
+      if (result['exists'] != true || result['voucher'] == null) {
+        return {'success': false, 'message': result['error'] ?? 'سند القبض غير موجود.'};
+      }
+      final voucher = result['voucher'];
+      final voucherData = Map<String, dynamic>.from(voucher.toJson() as Map);
+      voucherData['id'] = voucher.id;
+      return {
+        'success': true,
+        'message': 'تم جلب سند القبض.',
+        'data': {
+          'voucher': voucherData,
+          'partyBalance': result['partyBalance'],
+          'cashBalances': result['cashBalances'],
+          'cashBoxName': result['cashBoxName'],
+        },
+        'command': 'get_receipt_voucher_by_id',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر جلب سند القبض: $error'};
+    }
+  }
+
+  /// Fetches a payment voucher by id with its current party and cash balances.
+  Future<Map<String, dynamic>> getPaymentVoucherById(
+    Map<String, dynamic> params,
+  ) async {
+    final voucherId = params['voucherId'] as String?;
+    if (voucherId == null || voucherId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف سند الصرف مطلوب.'};
+    }
+    try {
+      final result = await _voucherService.getPaymentVoucherWithBalance(voucherId);
+      if (result['exists'] != true || result['voucher'] == null) {
+        return {'success': false, 'message': result['error'] ?? 'سند الصرف غير موجود.'};
+      }
+      final voucher = result['voucher'];
+      final voucherData = Map<String, dynamic>.from(voucher.toJson() as Map);
+      voucherData['id'] = voucher.id;
+      return {
+        'success': true,
+        'message': 'تم جلب سند الصرف.',
+        'data': {
+          'voucher': voucherData,
+          'partyBalance': result['partyBalance'],
+          'cashBalances': result['cashBalances'],
+          'cashBoxName': result['cashBoxName'],
+        },
+        'command': 'get_payment_voucher_by_id',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر جلب سند الصرف: $error'};
+    }
+  }
+
 }
