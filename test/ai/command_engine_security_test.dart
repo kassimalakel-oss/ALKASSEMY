@@ -9,7 +9,7 @@ void main() {
 
     setUp(() {
       final registry = CommandRegistry();
-      engine = CommandEngine(registry: registry);
+      engine = CommandEngine(registry: registry, adapters: const {});
     });
 
     test('purchase statement command maps to the implemented adapter method', () {
