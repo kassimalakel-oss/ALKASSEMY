@@ -595,6 +595,7 @@ class PosAdapter {
         limit: limit.clamp(1, 500).toInt(),
         offset: offset < 0 ? 0 : offset,
         status: status,
+        branchId: branchId,
       );
       final sessions = branchId == null || branchId.isEmpty
           ? fetchedSessions
