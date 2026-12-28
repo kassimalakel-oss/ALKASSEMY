@@ -97,12 +97,49 @@ class AIInterface {
   // ============================================================
   // 📋 الحصول على سجل المحادثة
   // ============================================================
+  String _historyKey({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) =>
+      '$companyId::${branchId ?? ''}::${userId ?? ''}';
+
   List<GMChatContent> get _chatHistory {
-    return _chatHistoryMap[_companyId] ?? [];
+    return _chatHistoryMap[
+            _historyKey(companyId: _companyId, branchId: _branchId, userId: _userId)] ??
+        [];
   }
 
   List<GMChatContent> getChatHistoryForCompany(String companyId) {
-    return _chatHistoryMap[companyId] ?? [];
+    final prefix = '$companyId::';
+    return _chatHistoryMap.entries
+        .where((entry) => entry.key.startsWith(prefix))
+        .expand((entry) => entry.value)
+        .toList();
+  }
+
+  List<GMChatContent> getChatHistoryForContext({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) {
+    return _chatHistoryMap[
+            _historyKey(companyId: companyId, branchId: branchId, userId: userId)] ??
+        [];
+  }
+
+  void _setActiveContext({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) {
+    final changed = _companyId != companyId ||
+        _branchId != branchId ||
+        _userId != userId;
+    _companyId = companyId;
+    _branchId = branchId;
+    _userId = userId;
+    if (changed) _pendingCommand = null;
   }
 
   // ============================================================
@@ -123,9 +160,11 @@ class AIInterface {
         return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
       }
 
-      _companyId = effectiveCompanyId;
-      _branchId = effectiveBranchId;
-      _userId = effectiveUserId;
+      _setActiveContext(
+        companyId: effectiveCompanyId,
+        branchId: effectiveBranchId,
+        userId: effectiveUserId,
+      );
 
       final context = <String, dynamic>{
         if (additionalContext != null) ...additionalContext,
@@ -479,8 +518,12 @@ class AIInterface {
     String aiResponse,
     Map<String, dynamic> context,
   ) {
-    final companyId = context['companyId'] as String? ?? _companyId;
-    final history = _chatHistoryMap[companyId] ?? [];
+    final key = _historyKey(
+      companyId: context['companyId'] as String? ?? _companyId,
+      branchId: context['branchId'] as String?,
+      userId: context['userId'] as String?,
+    );
+    final history = _chatHistoryMap[key] ?? [];
 
     history.add(GMChatContent.text('المستخدم: $userMessage', role: 'user'));
     history.add(GMChatContent.text('الذكاء: $aiResponse', role: 'model'));
@@ -489,17 +532,20 @@ class AIInterface {
       history.removeAt(0);
     }
 
-    _chatHistoryMap[companyId] = history;
+    _chatHistoryMap[key] = history;
   }
 
   void clearHistory() {
-    _chatHistoryMap.remove(_companyId);
+    _chatHistoryMap.remove(
+      _historyKey(companyId: _companyId, branchId: _branchId, userId: _userId),
+    );
     _pendingCommand = null;
     _engine.clearExecutionLog();
   }
 
   void clearHistoryForCompany(String companyId) {
-    _chatHistoryMap.remove(companyId);
+    final prefix = '$companyId::';
+    _chatHistoryMap.removeWhere((key, _) => key.startsWith(prefix));
     if (_pendingCommand?['companyId'] == companyId) {
       _pendingCommand = null;
     }
@@ -520,7 +566,7 @@ class AIInterface {
   }
 
   List<Map<String, dynamic>> getHistoryForCompany(String companyId) {
-    final history = _chatHistoryMap[companyId] ?? [];
+    final history = getChatHistoryForCompany(companyId);
     return history.map((content) {
       final text = content.parts.isNotEmpty ? content.parts.first.text : '';
       return {
@@ -530,9 +576,13 @@ class AIInterface {
     }).toList();
   }
 
-    String _buildConversationHistory(Map<String, dynamic> context) {
-    final companyId = context['companyId'] as String? ?? _companyId;
-    final history = _chatHistoryMap[companyId] ?? const <GMChatContent>[];
+  String _buildConversationHistory(Map<String, dynamic> context) {
+    final key = _historyKey(
+      companyId: context['companyId'] as String? ?? _companyId,
+      branchId: context['branchId'] as String?,
+      userId: context['userId'] as String?,
+    );
+    final history = _chatHistoryMap[key] ?? const <GMChatContent>[];
     final recent = history.length > 12
         ? history.sublist(history.length - 12)
         : history;
