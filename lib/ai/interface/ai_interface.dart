@@ -79,17 +79,19 @@ class AIInterface {
     this.temperature = 0.1,
     this.topP = 0.95,
     this.maxOutputTokens = 2048,
+    AIRouter? router,
   })  : _registry = registry,
         _engine = engine,
         _companyId = companyId,
         _branchId = branchId,
         _userId = userId,
-        _router = AIRouter(
-          registry: registry,
-          temperature: temperature,
-          topP: topP,
-          maxOutputTokens: maxOutputTokens,
-        );
+        _router = router ??
+            AIRouter(
+              registry: registry,
+              temperature: temperature,
+              topP: topP,
+              maxOutputTokens: maxOutputTokens,
+            );
 
   // ============================================================
   // ✅ Getters
