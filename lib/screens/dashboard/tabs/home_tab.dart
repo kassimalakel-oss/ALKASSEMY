@@ -62,6 +62,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   String _roleDisplayName = 'viewer'.tr();
 
   List<Widget> _pages = [];
+  final GlobalKey<StatsSummaryCardState> _statsSummaryKey =
+      GlobalKey<StatsSummaryCardState>();
 
   @override
   void initState() {
@@ -183,7 +185,10 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> refreshData() async {
-    await _loadDataWithFilters(forceRefresh: true);
+    await Future.wait([
+      _loadDataWithFilters(forceRefresh: true),
+      _statsSummaryKey.currentState?.refresh() ?? Future<void>.value(),
+    ]);
   }
 
   void refreshDisplayCurrency() {
@@ -801,6 +806,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           const SizedBox(height: 6),
           Expanded(
             child: StatsSummaryCard(
+              key: _statsSummaryKey,
               companyId: _companyId,
               periodId: widget.period?.id,
               cashBoxId: widget.cashBox?.id,
