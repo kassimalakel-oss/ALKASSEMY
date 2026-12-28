@@ -134,6 +134,11 @@ class ChatProvider extends ChangeNotifier {
     _isAdmin = isAdmin;
     _isOwner = isOwner;
     _permissions = nextPermissions;
+    _ai.updateAuthorizationContext(
+      isAdmin: _isAdmin,
+      isOwner: _isOwner,
+      permissions: _permissions,
+    );
     notifyListeners();
   }
 
