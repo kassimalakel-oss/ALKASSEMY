@@ -98,12 +98,13 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
     if (!mounted || generation != _loadGeneration) return;
 
     if (cached != null) {
+      final localSnapshot = cached;
       setState(() {
-        _totalSales = (cached!['total_sales'] as num?)?.toDouble() ?? 0;
+        _totalSales = (localSnapshot['total_sales'] as num?)?.toDouble() ?? 0;
         _totalPurchases =
-            (cached['total_purchases'] as num?)?.toDouble() ?? 0;
-        _cashBalance = (cached['cash_balance'] as num?)?.toDouble() ?? 0;
-        _netProfit = (cached['net_profit'] as num?)?.toDouble() ?? 0;
+            (localSnapshot['total_purchases'] as num?)?.toDouble() ?? 0;
+        _cashBalance = (localSnapshot['cash_balance'] as num?)?.toDouble() ?? 0;
+        _netProfit = (localSnapshot['net_profit'] as num?)?.toDouble() ?? 0;
         _isLoading = false;
         _error = null;
       });
