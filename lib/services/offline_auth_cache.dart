@@ -68,8 +68,21 @@ class OfflineAuthCache {
     required List<String> permissions,
     required bool emailConfirmed,
   }) async {
-    final record = await read();
-    if (record == null ||
+    // This update is called only after a successful online authorization
+    // refresh. Read the stored verifier directly so an expired snapshot can
+    // be refreshed without requiring the user to sign in again.
+    Map<String, dynamic>? record;
+    try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      record = Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      return;
+    }
+    if (record['version'] != 1 ||
+        record['password_hash'] is! String ||
         record['user_id'] != userId ||
         record['company_id'] != companyId ||
         profile['company_id']?.toString() != companyId ||
