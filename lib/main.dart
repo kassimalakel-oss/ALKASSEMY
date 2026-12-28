@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart' as material_ui show GlobalMaterial
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:app_links/app_links.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'config/supabase_config.dart';
 import 'data/offline/offline_database.dart';
 import 'services/auth_service.dart';
@@ -105,19 +104,6 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Environment files are optional and must never be committed or bundled.
-  // The AI client falls back safely when no development key is supplied.
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (error) {
-    debugPrint('Optional local environment file is unavailable: $error');
-  }
-
-  final geminiApiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-  if (geminiApiKey.isEmpty) {
-    debugPrint('Gemini API key is not configured; AI requests will be disabled until server credentials are configured.');
-  }
 
   await EasyLocalization.ensureInitialized();
 
@@ -256,16 +242,9 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
       _commandRegistry = CommandRegistry();
       _commandEngine = CommandEngine(registry: _commandRegistry);
 
-      final apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-
-      if (apiKey.isEmpty) {
-        debugPrint('Gemini API key is not configured; AI fallback mode is active.');
-      }
-
       _aiInterface = AIInterface(
         registry: _commandRegistry,
         engine: _commandEngine,
-        apiKey: apiKey,
         companyId: '',
       );
 
