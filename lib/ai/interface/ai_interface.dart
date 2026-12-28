@@ -35,7 +35,6 @@ class AIInterface {
   AIInterface({
     required CommandRegistry registry,
     required CommandEngine engine,
-    required String apiKey,
     required String companyId,
     String? branchId,
     String? userId,
@@ -48,7 +47,6 @@ class AIInterface {
         _branchId = branchId,
         _userId = userId,
         _router = AIRouter(
-          apiKey: apiKey,
           registry: registry,
           temperature: temperature,
           topP: topP,
