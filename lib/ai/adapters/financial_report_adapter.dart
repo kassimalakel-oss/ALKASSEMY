@@ -53,6 +53,7 @@ class FinancialReportAdapter {
         startDate: finalStartDate,
         endDate: finalEndDate,
         periodId: finalPeriodId,
+        branchId: params['branchId'] as String?,
       );
 
       double totalDebit = 0;
@@ -123,6 +124,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -206,6 +208,7 @@ class FinancialReportAdapter {
         companyId: companyId,
         asOfDate: asOfDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -318,6 +321,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -397,6 +401,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -473,6 +478,7 @@ class FinancialReportAdapter {
         previousEnd: previousEnd,
         currentPeriodId: currentPeriodId,
         previousPeriodId: previousPeriodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -513,6 +519,7 @@ class FinancialReportAdapter {
         companyId: companyId,
         asOfDate: asOfDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
