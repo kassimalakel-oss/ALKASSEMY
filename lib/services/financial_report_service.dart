@@ -809,6 +809,7 @@ class FinancialReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId); // 🆕
@@ -834,18 +835,24 @@ class FinancialReportService {
       }
 
       final dashboardSummary = await _accountingService
-          .getDashboardSummary(companyId, periodId: periodId);
+          .getDashboardSummary(
+        companyId,
+        periodId: periodId,
+        branchId: branchId,
+      );
 
       final incomeStatement = await getIncomeStatement(
         companyId: companyId,
         startDate: effectiveStartDate,
         endDate: effectiveEndDate,
         periodId: periodId,
+        branchId: branchId,
       );
 
       final balanceSheet = await getBalanceSheet(
         companyId: companyId,
         periodId: periodId,
+        branchId: branchId,
       );
 
       return {
@@ -903,6 +910,7 @@ class FinancialReportService {
     required String companyId,
     DateTime? asOfDate,
     String? periodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId);
@@ -1013,6 +1021,7 @@ class FinancialReportService {
     required DateTime previousEnd,
     String? currentPeriodId,
     String? previousPeriodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId); // 🆕
