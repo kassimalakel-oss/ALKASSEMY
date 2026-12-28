@@ -12,6 +12,7 @@ class OfflineAuthCache {
 
   static const _storage = FlutterSecureStorage();
   static const _key = 'alqasemy.offline_auth.v1';
+  static const Duration _maxSnapshotAge = Duration(days: 30);
 
   static String hashPassword(String password) =>
       BCrypt.hashpw(password, BCrypt.gensalt());
