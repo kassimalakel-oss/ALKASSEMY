@@ -32,7 +32,7 @@ void main() {
       expect(result.message, contains('الصلاحية'));
     });
 
-    test('requires explicit confirmation even for an admin user', () async {
+    test('requires explicit confirmation for a user with accounts.create', () async {
       final result = await engine.executeCommand({
         'command': 'create_account',
         'parameters': {
@@ -41,9 +41,9 @@ void main() {
           'name': 'Cash',
           'type': 'asset',
         },
-        'isAdmin': true,
+        'isAdmin': false,
         'isOwner': false,
-        'permissions': <String>[],
+        'permissions': ['accounts.create'],
         'confirmed': false,
       });
 
