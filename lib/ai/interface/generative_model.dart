@@ -44,30 +44,34 @@ class GenerativeModel {
       'generationConfig': generationConfig,
     };
 
-    const retryableStatusCodes = {429, 500, 502, 503, 504};
-    for (var attempt = 0; attempt < 2; attempt++) {
-      try {
-        final data = await _sendToGateway(requestBody)
-            .timeout(const Duration(seconds: 35));
-        return GMGenerateContentResponse.fromJson(data);
-      } on FunctionException catch (error) {
-        if (!retryableStatusCodes.contains(error.status) || attempt == 1) {
-          throw StateError(
-            'AI gateway request failed with HTTP ${error.status}.',
-          );
-        }
-      } on TimeoutException {
-        if (attempt == 1) rethrow;
-      } on FormatException {
-        rethrow;
-      } catch (_) {
-        if (attempt == 1) rethrow;
+    // The Edge Function owns the single upstream retry policy. Retrying here
+    // would multiply Gemini calls (and cost) and could duplicate inference
+    // after an ambiguous client timeout. The client therefore makes one
+    // authenticated gateway request and reports failures without replaying it.
+    try {
+      final data = await _sendToGateway(requestBody)
+          .timeout(const Duration(seconds: 35));
+      final response = GMGenerateContentResponse.fromJson(data);
+      final generatedText = response.text?.trim();
+
+      if (generatedText == null || generatedText.isEmpty) {
+        final finishReason = response.candidates.isNotEmpty
+            ? response.candidates.first.finishReason ?? 'UNKNOWN'
+            : 'NO_CANDIDATE';
+        throw StateError(
+          'AI provider returned no usable text (finishReason: $finishReason).',
+        );
       }
 
-      await Future.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+      return response;
+    } on FunctionException catch (error) {
+      throw StateError(
+        'AI gateway request failed with HTTP ${error.status}.',
+      );
+    } on TimeoutException {
+      // Do not replay a request whose upstream completion is unknown.
+      rethrow;
     }
-
-    throw StateError('AI gateway request failed after retries.');
   }
 
   Future<Map<String, dynamic>> _sendToGateway(
