@@ -1,5 +1,6 @@
 // lib/ai/adapters/product_adapter.dart
 
+import '../utils/product_resolver.dart';
 import '../../services/product_service.dart';
 import '../../models/product_model.dart';
 
@@ -224,15 +225,19 @@ class ProductAdapter {
       final notes = params['notes'] as String?;
 
       // البحث عن المنتج
-      final products =
-          await _productService.searchProducts(companyId, productQuery);
-      if (products.isEmpty) {
+      final resolution = await AIProductResolver.resolve(
+        service: _productService,
+        companyId: companyId,
+        query: productQuery,
+      );
+      if (!resolution.success) {
         return {
           'success': false,
-          'message': 'tr_local_75edee'.tr(),
+          'message': resolution.error,
+          'data': {'candidates': resolution.candidates},
         };
       }
-      final product = products.first;
+      final product = resolution.product!;
 
       // تحديث المخزون
       final success = await _productService.updateProductQuantity(
@@ -294,9 +299,10 @@ class ProductAdapter {
       List<ProductModel> products;
 
       if (productQuery != null && productQuery.isNotEmpty) {
-        final searched =
-            await _productService.searchProducts(companyId, productQuery);
-        products = searched.isNotEmpty ? [searched.first] : [];
+        final product = await _productService.getProductById(productQuery);
+        products = product != null && product.companyId == companyId
+            ? [product]
+            : [];
       } else {
         products = await _productService.getProducts(companyId);
       }
