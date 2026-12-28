@@ -116,7 +116,7 @@ void main() async {
 
   final geminiApiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
   if (geminiApiKey.isEmpty) {
-    debugPrint('Gemini API key is not configured; AI fallback mode is active.');
+    debugPrint('Gemini API key is not configured; AI requests will be disabled until server credentials are configured.');
   }
 
   await EasyLocalization.ensureInitialized();
@@ -265,7 +265,7 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
       _aiInterface = AIInterface(
         registry: _commandRegistry,
         engine: _commandEngine,
-        apiKey: apiKey.isNotEmpty ? apiKey : 'dummy_key_for_fallback',
+        apiKey: apiKey,
         companyId: '',
       );
 
