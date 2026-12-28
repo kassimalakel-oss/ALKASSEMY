@@ -10,6 +10,87 @@ class AccountingCapabilities {
   static List<AICapability> getCapabilities() {
     return [
       // ============================================================
+      // 🧾 إنشاء حساب في شجرة الحسابات
+      // ============================================================
+      AICapability(
+        command: 'create_account',
+        description: 'إنشاء حساب جديد في شجرة الحسابات',
+        descriptionEn: 'Create a chart of accounts entry',
+        category: 'accounting',
+        adapter: 'AccountingAdapter',
+        method: 'createAccount',
+        requiredParameterNames: ['companyId', 'code', 'name', 'type'],
+        parameters: [
+          AIParameter(
+            name: 'companyId',
+            description: 'معرّف الشركة النشطة',
+            type: ParameterType.string,
+            required: true,
+          ),
+          AIParameter(
+            name: 'code',
+            description: 'رمز الحساب الفريد داخل الشركة',
+            type: ParameterType.string,
+            required: true,
+          ),
+          AIParameter(
+            name: 'name',
+            description: 'اسم الحساب',
+            type: ParameterType.string,
+            required: true,
+          ),
+          AIParameter(
+            name: 'nameAr',
+            description: 'اسم الحساب بالعربية',
+            type: ParameterType.string,
+            required: false,
+          ),
+          AIParameter(
+            name: 'type',
+            description: 'تصنيف الحساب',
+            type: ParameterType.string,
+            required: true,
+            enumValues: ['asset', 'liability', 'equity', 'revenue', 'expense'],
+          ),
+          AIParameter(
+            name: 'parentId',
+            description: 'معرّف الحساب الأب عند إنشاء حساب فرعي',
+            type: ParameterType.string,
+            required: false,
+          ),
+          AIParameter(
+            name: 'isParent',
+            description: 'هل يسمح الحساب بوجود حسابات فرعية؟',
+            type: ParameterType.boolean,
+            required: false,
+          ),
+          AIParameter(
+            name: 'isContra',
+            description: 'هل الحساب حساب مقابل؟',
+            type: ParameterType.boolean,
+            required: false,
+          ),
+          AIParameter(
+            name: 'normalBalance',
+            description: 'الطبيعة المحاسبية للحساب',
+            type: ParameterType.string,
+            required: false,
+            enumValues: ['debit', 'credit'],
+          ),
+        ],
+        examples: [
+          'أضف حساب مصروفات برمز 6301',
+          'أنشئ حساب بنك فرعي تحت الأصول المتداولة',
+        ],
+        keywords: ['إضافة حساب', 'إنشاء حساب', 'شجرة الحسابات', 'حساب جديد'],
+        requiresApproval: true,
+        permissionLevel: 'admin',
+        expectedExecutionTimeMs: 500,
+        requiresDatabase: true,
+        isProductionReady: true,
+      ),
+
+      // ============================================================
       // 📊 ميزان المراجعة (الميزانية العمومية)
       // ============================================================
       AICapability(
