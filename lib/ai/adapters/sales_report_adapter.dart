@@ -38,6 +38,7 @@ class SalesReportAdapter {
       final status = params['status'] as String?;
       final paymentStatus = params['paymentStatus'] as String?;
       final transactionType = params['transactionType'] as String? ?? 'all';
+      final branchId = params['branchId'] as String?;
 
       // إذا تم إعطاء اسم العميل، نبحث عن partyId
       String? finalPartyId = partyId;
@@ -49,8 +50,29 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = customerName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.displayName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من عميل مطابق. حدّد الاسم الكامل أو رمز العميل.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.displayName,
+                  'code': party.code,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
@@ -165,6 +187,7 @@ class SalesReportAdapter {
       final partyName = params['partyName'] as String?;
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       String? finalPartyId = partyId;
       if (partyName != null &&
