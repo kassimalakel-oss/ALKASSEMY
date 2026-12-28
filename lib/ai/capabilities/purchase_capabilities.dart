@@ -130,6 +130,12 @@ class PurchaseCapabilities {
             defaultValue: '0',
           ),
           AIParameter(
+            name: 'invoiceDate',
+            description: 'تاريخ إصدار فاتورة الشراء؛ الافتراضي اليوم',
+            type: ParameterType.date,
+            required: false,
+          ),
+          AIParameter(
             name: 'dueDate',
             description: '_pdf_dynamic_label_0160'.tr(),
             type: ParameterType.date,
