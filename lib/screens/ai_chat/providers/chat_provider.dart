@@ -8,13 +8,13 @@ class ChatMessage {
   final String text;
   final bool isUser;
   final DateTime timestamp;
-  final bool isVoice; // ✅ جديد: تمييز الرسائل الصوتية
+  final bool isVoice;
 
   ChatMessage({
     required this.text,
     required this.isUser,
     required this.timestamp,
-    this.isVoice = false, // ✅ افتراضي false
+    this.isVoice = false,
   });
 
   factory ChatMessage.user(String text, {bool isVoice = false}) {
@@ -52,15 +52,14 @@ class ChatMessage {
 class ChatProvider extends ChangeNotifier {
   final AIInterface _ai;
   String _companyId;
-  String? _branchId; // ✅ إضافة branchId
-  String? _userId; // ✅ إضافة userId
+  String? _branchId;
+  String? _userId;
 
   final List<ChatMessage> _messages = [];
   bool _isLoading = false;
   String _inputText = '';
   bool _isVoiceMode = false;
 
-  // ✅ المُنشئ مع معلمات مسماة
   ChatProvider(
     this._ai, {
     String companyId = 'default',
@@ -70,9 +69,6 @@ class ChatProvider extends ChangeNotifier {
         _branchId = branchId,
         _userId = userId;
 
-  // ============================================================
-  // ✅ Getters
-  // ============================================================
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get isLoading => _isLoading;
   String get inputText => _inputText;
@@ -82,9 +78,6 @@ class ChatProvider extends ChangeNotifier {
   String? get branchId => _branchId;
   String? get userId => _userId;
 
-  // ============================================================
-  // ✅ تحديث السياق
-  // ============================================================
   void updateCompanyId(String newCompanyId) {
     if (_companyId != newCompanyId && newCompanyId.isNotEmpty) {
       _companyId = newCompanyId;
@@ -127,9 +120,6 @@ class ChatProvider extends ChangeNotifier {
     if (updated) notifyListeners();
   }
 
-  // ============================================================
-  // ✅ دوال الإدخال
-  // ============================================================
   void updateInputText(String text) {
     _inputText = text;
     notifyListeners();
@@ -145,9 +135,6 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ============================================================
-  // ✅ إدارة الرسائل
-  // ============================================================
   void addMessage(ChatMessage message) {
     _messages.add(message);
     notifyListeners();
@@ -171,46 +158,21 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ إرسال الرسائل
-  // ============================================================
   Future<void> sendMessage(String text) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
-
-    addUserMessage(trimmedText);
-    clearInputText();
-
-    _isLoading = true;
-    notifyListeners();
-
-    try {
-      // ✅ تمرير السياق إلى AI
-      final response = await _ai.chat(
-        trimmedText,
-        companyId: _companyId,
-        branchId: _branchId,
-        userId: _userId,
-      );
-      addAIMessage(response);
-    } catch (e) {
-      addAIMessage('lbl_عذرا_حدث_خطأ'.tr(args: [e.toString()]));
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    await _sendMessage(text);
   }
 
-  /// ✅ إرسال رسالة صوتية (مع تمييز)
   Future<void> sendVoiceMessage(String text) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
+    await _sendMessage(text, isVoice: true);
+  }
 
-    // ✅ إضافة رسالة المستخدم مع علامة صوتية
-    addUserMessage(trimmedText, isVoice: true);
-    clearInputText();
+  Future<void> _sendMessage(String text, {bool isVoice = false}) async {
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty || _isLoading) return;
 
     _isLoading = true;
+    addUserMessage(trimmedText, isVoice: isVoice);
+    clearInputText();
     notifyListeners();
 
     try {
@@ -229,47 +191,46 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ دوال مساعدة
-  // ============================================================
   Future<void> sendMessageWithRetry(String text, {int maxRetries = 2}) async {
     final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
-
-    addUserMessage(trimmedText);
-    clearInputText();
+    if (trimmedText.isEmpty || _isLoading) return;
 
     _isLoading = true;
+    addUserMessage(trimmedText);
+    clearInputText();
     notifyListeners();
 
     int attempts = 0;
     String? lastError;
 
-    while (attempts < maxRetries) {
-      try {
-        attempts++;
-        final response = await _ai.chat(
-          trimmedText,
-          companyId: _companyId,
-          branchId: _branchId,
-          userId: _userId,
-        );
-        addAIMessage(response);
-        _isLoading = false;
-        notifyListeners();
-        return;
-      } catch (e) {
-        lastError = e.toString();
-        if (attempts < maxRetries) {
-          await Future.delayed(Duration(seconds: attempts));
+    try {
+      while (attempts < maxRetries) {
+        try {
+          attempts++;
+          final response = await _ai.chat(
+            trimmedText,
+            companyId: _companyId,
+            branchId: _branchId,
+            userId: _userId,
+          );
+          addAIMessage(response);
+          return;
+        } catch (e) {
+          lastError = e.toString();
+          if (attempts < maxRetries) {
+            await Future.delayed(Duration(seconds: attempts));
+          }
         }
       }
-    }
 
-    addAIMessage(
-        'lbl_فشل_إرسال_الرسالة_بعد_محاولات'.tr(args: [maxRetries.toString(), lastError.toString()]));
-    _isLoading = false;
-    notifyListeners();
+      addAIMessage(
+        'lbl_فشل_إرسال_الرسالة_بعد_محاولات'
+            .tr(args: [maxRetries.toString(), lastError.toString()]),
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   void clearChat() {
@@ -286,9 +247,6 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ إحصائيات
-  // ============================================================
   int get messageCount => _messages.length;
   int get userMessageCount => _messages.where((m) => m.isUser).length;
   int get aiMessageCount => _messages.where((m) => !m.isUser).length;
@@ -304,9 +262,6 @@ class ChatProvider extends ChangeNotifier {
 
   bool get hasVoiceMessages => voiceMessageCount > 0;
 
-  // ============================================================
-  // ✅ التخلص من الموارد
-  // ============================================================
   @override
   void dispose() {
     _messages.clear();
