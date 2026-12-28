@@ -128,7 +128,8 @@ class OfflineAuthCache {
       await _storage.delete(key: _key);
       return;
     }
-    if (profile['company_id']?.toString() != companyId ||
+    if (profile['id']?.toString() != userId ||
+        profile['company_id']?.toString() != companyId ||
         profile['is_active'] != true ||
         !emailConfirmed ||
         role.trim().isEmpty) {
