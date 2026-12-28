@@ -84,7 +84,6 @@ class PurchaseReturnAdapter {
       final reason = params['reason'] as String?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
-      final branchId = params['branchId'] as String?;
 
       // 1. جلب معلومات فاتورة الشراء الأصلية
       final originalPurchase =
@@ -233,6 +232,7 @@ class PurchaseReturnAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
       if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
