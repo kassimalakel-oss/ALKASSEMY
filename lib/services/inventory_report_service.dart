@@ -331,10 +331,11 @@ class InventoryReportService {
       }
 
       if (branchId != null && branchId.isNotEmpty) {
-        final branchWarehouses = await _warehouseService.getWarehousesByBranch(
-          companyId: companyId,
-          branchId: branchId,
-        );
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        final branchWarehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
         final warehouseIds = branchWarehouses
             .map((warehouse) => warehouse.id)
             .whereType<String>()
