@@ -528,9 +528,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   isTablet,
                   _filteredScreens,
                   isDark,
-                  _navigationItems
-                      .firstWhere((item) => item.module == 'dashboard')
-                      .screen,
+                  _permissionProvider.hasPermission('dashboard.view')
+                      ? _navigationItems
+                          .firstWhere((item) => item.module == 'dashboard')
+                          .screen
+                      : null,
                 ),
                 floatingActionButton: (!isDesktop && _selectedIndex == 0)
                     ? FloatingActionButton.extended(
@@ -630,12 +632,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool isTablet,
     List<Widget> screens,
     bool isDark,
-    Widget homeScreen,
+    Widget? homeScreen,
   ) {
     final currentScreen = _selectedIndex < screens.length
         ? screens[_selectedIndex]
         : screens.first;
-    final bodyScreen = identical(currentScreen, homeScreen)
+    final bodyScreen = homeScreen == null || identical(currentScreen, homeScreen)
         ? currentScreen
         : Stack(
             fit: StackFit.expand,
