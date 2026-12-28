@@ -89,6 +89,13 @@ class PurchaseAdapter {
       final discountPercent =
           (params['discountPercent'] as num?)?.toDouble() ?? 0;
       final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
+      final paidAmount = (params['paidAmount'] as num?)?.toDouble() ?? 0;
+      if (discountPercent < 0 || discountPercent > 100 || paidAmount < 0) {
+        return {
+          'success': false,
+          'message': 'نسبة الخصم يجب أن تكون بين 0 و100، والمبلغ المدفوع لا يمكن أن يكون سالباً.',
+        };
+      }
       final baseCurrency =
           await _currencyService.getCompanyBaseCurrency(companyId);
       if (baseCurrency == null || baseCurrency.code.trim().isEmpty) {
@@ -183,6 +190,27 @@ class PurchaseAdapter {
       }
 
       // 3. إنشاء الفاتورة
+      final estimatedGross =
+          items.fold<double>(0, (total, item) => total + item.total);
+      final estimatedNet =
+          estimatedGross * (1 - (discountPercent / 100));
+      if (paymentMethod != 'credit' && paidAmount <= 0) {
+        return {
+          'success': false,
+          'message': 'حدّد المبلغ المدفوع عند اختيار طريقة دفع غير آجلة.',
+        };
+      }
+      if (paidAmount > estimatedNet + 0.000001) {
+        return {
+          'success': false,
+          'message': 'المبلغ المدفوع يتجاوز صافي قيمة فاتورة الشراء.',
+        };
+      }
+      final paymentStatus = paidAmount <= 0
+          ? PurchaseModel.paymentUnpaid
+          : paidAmount + 0.000001 >= estimatedNet
+              ? PurchaseModel.paymentPaid
+              : PurchaseModel.paymentPartial;
       final purchase = await _purchaseService.createPurchase(
         partyId: supplier.id!,
         branchId: branchId,
@@ -197,8 +225,8 @@ class PurchaseAdapter {
         currency: currency,
         exchangeRate: exchangeRate,
         paymentMethod: paymentMethod,
-        paidAmount: 0,
-        paymentStatus: PurchaseModel.paymentUnpaid,
+        paidAmount: paidAmount,
+        paymentStatus: paymentStatus,
         notes: notes,
         companyId: companyId,
         userId: userId,
