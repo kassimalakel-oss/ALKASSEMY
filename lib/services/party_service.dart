@@ -11,6 +11,7 @@ import '../models/journal_detail_model.dart';
 import 'accounting_service.dart';
 import 'currency_service.dart';
 import 'exchange_rate_service.dart';
+import 'period_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class PartyService extends ChangeNotifier {
@@ -19,6 +20,7 @@ class PartyService extends ChangeNotifier {
   final AccountingService _accountingService = AccountingService();
   final CurrencyService _currencyService = CurrencyService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
+  final PeriodService _periodService = PeriodService();
 
   bool _isLoading = false;
   String? _error;
@@ -748,6 +750,18 @@ class PartyService extends ChangeNotifier {
         return false;
       }
 
+      final transactionDate = DateTime.now();
+      final period = await _periodService.getOrCreatePeriod(
+        companyId: party.companyId,
+        date: transactionDate,
+        autoCreate: true,
+        autoOpenClosed: false,
+      );
+      if (period?.id == null) {
+        debugPrint('Could not resolve an open fiscal period for opening balance.');
+        return false;
+      }
+
       final description = partyType == 'customer'
           ? 'رصيد افتتاحي للعميل ${party.fullName}'
           : 'رصيد افتتاحي للمورد ${party.fullName}';
@@ -757,12 +771,13 @@ class PartyService extends ChangeNotifier {
           'p_company_id': party.companyId,
           'p_party_id': partyId,
           'p_party_type': partyType,
+          'p_period_id': period!.id,
           'p_amount': amount,
           'p_opening_account_id': openingAccount!.id,
           'p_currency_code': entryCurrency,
           'p_exchange_rate': effectiveRate,
           'p_transaction_date':
-              DateTime.now().toIso8601String().split('T').first,
+              transactionDate.toIso8601String().split('T').first,
           'p_description': description,
           'p_idempotency_key':
               'party-opening:${party.companyId}:$partyId:$partyType',
