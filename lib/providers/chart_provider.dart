@@ -169,15 +169,19 @@ class ChartProvider extends ChangeNotifier {
       _lowStockProducts = _chartService!.lowStockProducts;
       _outOfStockProducts = _chartService!.outOfStockProducts;
 
-      await _snapshotCache.write(
-        entityType: 'dashboard_charts_v1',
-        companyId: companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-        payload: _snapshotPayload(),
-      );
+      try {
+        await _snapshotCache.write(
+          entityType: 'dashboard_charts_v1',
+          companyId: companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+          payload: _snapshotPayload(),
+        );
+      } catch (cacheError) {
+        debugPrint('Dashboard chart snapshot write failed: $cacheError');
+      }
 
       debugPrint('📊 Dashboard chart snapshot refreshed: '
           'sales=${_weeklySales.values.fold(0.0, (a, b) => a + b)}, '
