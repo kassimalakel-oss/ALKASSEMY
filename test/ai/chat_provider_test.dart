@@ -95,6 +95,23 @@ void main() {
       expect(provider.aiMessageCount, 2);
     });
 
+    test('does not replay an AI request after an ambiguous failure', () async {
+      final ai = _FakeAIInterface();
+      final provider = ChatProvider(ai, companyId: 'company-1');
+
+      final pending = provider.sendMessageWithRetry(
+        'أنشئ فاتورة مبيعات',
+        maxRetries: 3,
+      );
+      ai.response.completeError(StateError('network response lost'));
+      await pending;
+
+      expect(ai.callCount, 1);
+      expect(provider.userMessageCount, 1);
+      expect(provider.aiMessageCount, 1);
+      expect(provider.isLoading, isFalse);
+    });
+
     test('fails closed when there is no active company context', () async {
       final ai = _FakeAIInterface();
       final provider = ChatProvider(ai);
