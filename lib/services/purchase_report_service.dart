@@ -170,7 +170,8 @@ class PurchaseReportService {
     required String companyId,
     DateTime? startDate,
     DateTime? endDate,
-    String? targetCurrencyCode, // ✅ دعم العملات
+    String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
       final partiesResponse = await _supabase
@@ -191,12 +192,16 @@ class PurchaseReportService {
       final List<Map<String, dynamic>> report = [];
 
       for (var party in partiesResponse) {
-        final purchasesResponse = await _supabase
+        dynamic purchasesQuery = _supabase
             .from(SupabaseConfig.tablePurchases)
             .select(
                 'total_amount, paid_amount, remaining_amount, tax_amount, status, date, currency')
             .eq('company_id', companyId)
             .eq('party_id', party['id']);
+        if (branchId != null && branchId.isNotEmpty) {
+          purchasesQuery = purchasesQuery.eq('branch_id', branchId);
+        }
+        final purchasesResponse = await purchasesQuery;
 
         var purchases = purchasesResponse
             .map((json) => PurchaseModel.fromJson(json))
@@ -514,14 +519,18 @@ class PurchaseReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? partyId,
-    String? targetCurrencyCode, // ✅ دعم العملات
+    String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
-      final response = await _supabase
+      dynamic returnsQuery = _supabase
           .from('purchase_returns')
           .select('*, party:party_id(*)')
-          .eq('company_id', companyId)
-          .order('return_date', ascending: false);
+          .eq('company_id', companyId);
+      if (branchId != null && branchId.isNotEmpty) {
+        returnsQuery = returnsQuery.eq('branch_id', branchId);
+      }
+      final response = await returnsQuery.order('return_date', ascending: false);
 
       var returns = response.toList();
       String? startDateStr = startDate?.toIso8601String().split('T').first;
