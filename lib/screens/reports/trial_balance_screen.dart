@@ -518,6 +518,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
       body: Column(
         children: [
           FilterBarWidget(
+            isolateFilters: true,
             showPeriod: _hasMultiplePeriods,
             showBranch: _hasMultipleBranches,
             showCashBox: _hasMultipleCashBoxes,
