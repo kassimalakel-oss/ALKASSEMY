@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-analyze-${{ github.ref }}
@@ -34,6 +34,17 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Apply supported Dart analyzer fixes
+        run: dart fix --apply
+      - name: Format changed Dart files
+        shell: bash
+        run: |
+          changed="$(git diff --name-only -- '*.dart')"
+          if [[ -n "$changed" ]]; then
+            printf '%s\\n' "$changed" | while IFS= read -r file; do
+              dart format "$file"
+            done
+          fi
       - name: Export resolved dependency lockfile
         uses: actions/upload-artifact@v4
         with:
@@ -45,3 +56,15 @@ jobs:
         run: flutter analyze --no-pub --no-fatal-infos
       - name: Run unit tests
         run: flutter test --no-pub --reporter expanded
+      - name: Commit verified Dart fixes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.dart'
+          if git diff --cached --quiet; then
+            echo "No Dart source changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: apply verified Dart analyzer fixes"
+          git push origin HEAD:${GITHUB_REF_NAME}
