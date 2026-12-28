@@ -1,5 +1,6 @@
 // lib/ai/adapters/party_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/party_service.dart';
 import '../../services/currency_service.dart';
 import '../../models/party_model.dart';
@@ -182,20 +183,27 @@ class PartyAdapter {
       final role = params['role'] as String?;
       final targetCurrency = params['currency'] as String?;
 
-      final parties = await _partyService.searchParties(
-        companyId,
-        query,
+      final resolution = await AIPartyResolver.resolve(
+        service: _partyService,
+        companyId: companyId,
+        query: query,
+        entityLabel: role == 'supplier'
+            ? 'المورد'
+            : role == 'customer'
+                ? 'العميل'
+                : 'الجهة',
         role: role,
       );
 
-      if (parties.isEmpty) {
+      if (!resolution.success) {
         return {
           'success': false,
-          'message': 'tr_local_5e3951'.tr(),
+          'message': resolution.error,
+          'data': {'candidates': resolution.candidates},
         };
       }
 
-      final party = parties.first;
+      final party = resolution.party!;
 
       // جلب الرصيد إذا كان عميل
       Map<String, dynamic>? balanceData;
