@@ -290,21 +290,18 @@ class CommandEngine {
         );
       }
 
-      // 7. تنفيذ الأمر
-      final method = adapter[capability.method] as Function;
-
-      // ✅ تنفيذ الدالة مع أو بدون معاملات
-      dynamic result;
-      try {
-        // ✅ محاولة تنفيذ الدالة مع params
-        result = await method(params);
-      } on ArgumentError {
-        // ✅ إذا فشلت، جرب تنفيذها بدون params
-        result = await method();
-      } catch (e) {
-        // ✅ إذا كان خطأ آخر، أعده
-        rethrow;
+      // 7. تنفيذ الأمر مرة واحدة فقط.
+      // لا تعاود الاستدعاء عند ArgumentError: قد يصدر الخطأ من داخل
+      // الخدمة بعد بدء معاملة أو كتابة بيانات، وإعادة المحاولة هنا قد
+      // تنفذ الأثر الجانبي مرتين. جميع دوال الـ adapters تستقبل params.
+      final method = adapter[capability.method];
+      if (method is! Future<dynamic> Function(Map<String, dynamic>)) {
+        return AIResponse.error(
+          'تعريف دالة التنفيذ غير صالح: ${capability.adapter}.${capability.method}',
+          command: commandName,
+        );
       }
+      final result = await method(params);
 
       // 8. تسجيل التنفيذ
       _logExecution(commandName, params, result, stopwatch.elapsedMilliseconds);
