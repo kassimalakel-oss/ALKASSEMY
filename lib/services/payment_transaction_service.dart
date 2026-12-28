@@ -2,59 +2,98 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/payment_transaction_model.dart';
 
 class PaymentTransactionService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+
+  Future<void> _cacheRows(
+    String companyId,
+    String cacheType,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    await _offlineCache.replaceScope(
+      companyId: companyId,
+      entityType: cacheType,
+      records: rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            branchId: '',
+            entityType: cacheType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+    );
+  }
+
+  Future<List<PaymentTransactionModel>> _readCachedRows(
+    String companyId,
+    String cacheType,
+  ) async {
+    final rows = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: cacheType,
+    );
+    return rows
+        .map((record) => PaymentTransactionModel.fromJson(record.payload))
+        .toList();
+  }
 
   // ============================================================
   // 📋 جلب جميع عمليات الدفع لشركة معينة (مع دعم الصندوق والفترة)
   // ============================================================
   Future<List<PaymentTransactionModel>> getPaymentTransactions(
     String companyId, {
-    String? cashBoxId, // 🆕
-    String? periodId, // 🆕
+    String? cashBoxId,
+    String? periodId,
     String? status,
   }) async {
+    final cacheType =
+        'payment_transactions|${cashBoxId ?? ''}|${periodId ?? ''}|${status ?? ''}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
             party:party_id(*),
-            cash_box:cash_boxes(id, code, name_ar), // 🆕
-            period:fiscal_periods(id, period_name) // 🆕
+            cash_box:cash_boxes(id, code, name_ar),
+            period:fiscal_periods(id, period_name)
           ''').eq('company_id', companyId);
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
-      if (periodId != null) {
-        query = query.eq('period_id', periodId);
-      }
-
-      if (status != null) {
-        query = query.eq('status', status);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
+      if (periodId != null) query = query.eq('period_id', periodId);
+      if (status != null) query = query.eq('status', status);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+              companyId: companyId,
+              entityType: cacheType,
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+      );
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching payment transactions: $e');
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
+      return cached
+          .map((record) => PaymentTransactionModel.fromJson(record.payload))
+          .toList();
     }
   }
 
-  // ============================================================
-  // 📋 جلب عمليات الدفع حسب الحالة (مع دعم الصندوق)
-  // ============================================================
   Future<List<PaymentTransactionModel>> getTransactionsByStatus(
     String companyId,
     String status, {
-    String? cashBoxId, // 🆕
+    String? cashBoxId,
   }) async {
+    final cacheType = 'payment_status|$status|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -62,19 +101,14 @@ class PaymentTransactionService {
             cash_box:cash_boxes(id, code, name_ar),
             period:fiscal_periods(id, period_name)
           ''').eq('company_id', companyId).eq('status', status);
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheRows(companyId, cacheType, rows);
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching transactions by status: $e');
-      return [];
+      return _readCachedRows(companyId, cacheType);
     }
   }
 
@@ -84,8 +118,9 @@ class PaymentTransactionService {
   Future<List<PaymentTransactionModel>> getTransactionsByMethod(
     String companyId,
     String paymentMethod, {
-    String? cashBoxId, // 🆕
+    String? cashBoxId,
   }) async {
+    final cacheType = 'payment_method|$paymentMethod|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -93,19 +128,14 @@ class PaymentTransactionService {
             cash_box:cash_boxes(id, code, name_ar),
             period:fiscal_periods(id, period_name)
           ''').eq('company_id', companyId).eq('payment_method', paymentMethod);
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheRows(companyId, cacheType, rows);
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching transactions by method: $e');
-      return [];
+      return _readCachedRows(companyId, cacheType);
     }
   }
 
@@ -115,8 +145,9 @@ class PaymentTransactionService {
   Future<List<PaymentTransactionModel>> getTransactionsByParty(
     String companyId,
     String partyId, {
-    String? cashBoxId, // 🆕
+    String? cashBoxId,
   }) async {
+    final cacheType = 'payment_party|$partyId|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -124,19 +155,14 @@ class PaymentTransactionService {
             cash_box:cash_boxes(id, code, name_ar),
             period:fiscal_periods(id, period_name)
           ''').eq('company_id', companyId).eq('party_id', partyId);
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheRows(companyId, cacheType, rows);
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching transactions by party: $e');
-      return [];
+      return _readCachedRows(companyId, cacheType);
     }
   }
 
@@ -151,24 +177,39 @@ class PaymentTransactionService {
             cash_box:cash_boxes(id, code, name_ar),
             period:fiscal_periods(id, period_name)
           ''').eq('id', id).maybeSingle();
-
       if (response == null) return null;
-      return PaymentTransactionModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'payment_transaction_by_id',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return PaymentTransactionModel.fromJson(row);
     } catch (e) {
       if (kDebugMode) print('Error fetching transaction by id: $e');
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'payment_transaction_by_id',
+        entityId: id,
+      );
+      return cached == null
+          ? null
+          : PaymentTransactionModel.fromJson(cached.payload);
     }
   }
 
-  // ============================================================
-  // 📋 جلب عمليات الدفع حسب التاريخ (مع دعم الصندوق)
-  // ============================================================
   Future<List<PaymentTransactionModel>> getTransactionsByDateRange(
     String companyId,
     DateTime startDate,
     DateTime endDate, {
-    String? cashBoxId, // 🆕
+    String? cashBoxId,
   }) async {
+    final cacheType =
+        'payment_range|${startDate.toUtc().toIso8601String()}|${endDate.toUtc().toIso8601String()}|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase
           .from('payment_transactions')
@@ -181,19 +222,14 @@ class PaymentTransactionService {
           .eq('company_id', companyId)
           .gte('transaction_date', startDate.toIso8601String())
           .lte('transaction_date', endDate.toIso8601String());
-
-      if (cashBoxId != null) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
-
+      if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       final response = await query.order('transaction_date', ascending: false);
-
-      return response
-          .map((json) => PaymentTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheRows(companyId, cacheType, rows);
+      return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching transactions by date range: $e');
-      return [];
+      return _readCachedRows(companyId, cacheType);
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/cash_box_transaction_model.dart';
 
 import 'cash_box_service.dart';
@@ -13,6 +14,15 @@ import 'exchange_rate_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 class CashBoxTransactionService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+
+  String _cacheType({String? cashBoxId, DateTime? startDate, DateTime? endDate, String? transactionType, String? transactionSource, bool? isReconciled, required int limit}) =>
+      'cash_box_transactions|${cashBoxId ?? ''}|${startDate?.toUtc().toIso8601String() ?? ''}|${endDate?.toUtc().toIso8601String() ?? ''}|${transactionType ?? ''}|${transactionSource ?? ''}|${isReconciled?.toString() ?? ''}|$limit';
+
+  Future<List<CashBoxTransactionModel>> _cachedTransactions(String companyId, String cacheType) async {
+    final rows = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+    return rows.map((row) => CashBoxTransactionModel.fromJson(row.payload)).toList();
+  }
 
   final CashBoxService _cashBoxService = CashBoxService();
 
@@ -34,6 +44,8 @@ class CashBoxTransactionService {
     bool? isReconciled,
     int limit = 100,
   }) async {
+    final safeLimit = limit > 0 ? limit : 100;
+    final cacheType = _cacheType(cashBoxId: cashBoxId, startDate: startDate, endDate: endDate, transactionType: transactionType, transactionSource: transactionSource, isReconciled: isReconciled, limit: safeLimit);
     try {
       var query = _supabase.from('cash_box_transactions').select('''
             *,
@@ -94,8 +106,6 @@ class CashBoxTransactionService {
         );
       }
 
-      final safeLimit = limit > 0 ? limit : 100;
-
       final response = await query
           .order(
             'created_at',
@@ -103,19 +113,25 @@ class CashBoxTransactionService {
           )
           .limit(safeLimit);
 
-      return response
-          .map(
-            (json) => CashBoxTransactionModel.fromJson(
-              json,
-            ),
-          )
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map(CashBoxTransactionModel.fromJson).toList();
     } catch (e) {
       debugPrint(
         '❌ Error getting transactions: $e',
       );
 
-      return [];
+      return _cachedTransactions(companyId, cacheType);
     }
   }
 

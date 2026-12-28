@@ -6,7 +6,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../providers/filter_provider.dart';
 import '../../services/auth_service.dart';
-import '../../services/payment_service.dart';
+import '../../services/voucher_service.dart';
 import '../../services/party_service.dart';
 import '../../services/accounting_service.dart';
 import '../../services/sales_service.dart';
@@ -24,6 +24,7 @@ import '../../models/cash_box_model.dart';
 import '../../models/cost_center_model.dart';
 import '../../models/fiscal_period_model.dart';
 import '../../utils/theme_helper.dart';
+import '../vouchers/vouchers_list_screen.dart';
 
 class AddPaymentScreen extends StatefulWidget {
   const AddPaymentScreen({super.key});
@@ -68,7 +69,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   PartyModel? _selectedParty;
   bool _initialized = false;
 
-  final PaymentService _paymentService = PaymentService();
+  final VoucherService _voucherService = VoucherService();
   final PartyService _partyService = PartyService();
   final AccountingService _accountingService = AccountingService();
   final SalesService _salesService = SalesService();
@@ -117,13 +118,30 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       final companyId = await authService.getCurrentCompanyId();
       if (companyId != null) {
         await _loadPartiesForType(companyId);
-        final inv = await _salesService.getSalesInvoices(companyId);
-        final pur = await _purchaseService.getPurchases(companyId);
+        final inv = await _salesService.getSalesInvoices(
+          companyId,
+          branchId: _selectedBranchId,
+        );
+        final pur = await _purchaseService.getPurchases(
+          companyId,
+          branchId: _selectedBranchId,
+        );
         _invoices = inv.where((i) => i.remainingAmount > 0).toList();
         _purchases = pur.where((p) => p.remainingAmount > 0).toList();
         _branches = await _branchService.getBranches(companyId);
-        _cashBoxes = await _cashBoxService.getActiveCashBoxes(companyId);
-        _costCenters = await _costCenterService.getActiveCostCenters(companyId);
+        // Branch access is user-scoped. On an offline unlock, use only the
+        // branches stored in this same user's verified auth snapshot.
+        if (_branches.isEmpty && authService.isOfflineSession) {
+          _branches = List<BranchModel>.from(authService.userBranches);
+        }
+        _cashBoxes = await _cashBoxService.getActiveCashBoxes(
+          companyId,
+          branchId: _selectedBranchId,
+        );
+        _costCenters = await _costCenterService.getActiveCostCenters(
+          companyId,
+          branchId: _selectedBranchId,
+        );
         _periods = await _periodService.getOpenPeriods(companyId);
 
         if (_cashBoxes.isNotEmpty && _selectedCashBoxId == null) {
@@ -232,51 +250,72 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         if (_selectedPartyId == null || _selectedInvoiceId == null) {
           throw Exception('tr_local_256bdf'.tr());
         }
-        result = await _paymentService.createPartyReceipt(
+        result = await _voucherService.createReceiptVoucher(
+          date: _selectedDate,
+          branchId: _selectedBranchId!,
           partyId: _selectedPartyId!,
-          invoiceId: _selectedInvoiceId!,
-          branchId: _selectedBranchId ?? '',
+          partyName: _selectedParty!.displayName,
           amount: amount,
           paymentMethod: _paymentMethod,
-          paymentDate: _selectedDate,
-          referenceNumber: _referenceController.text.isNotEmpty ? _referenceController.text : null,
-          bankName: _bankNameController.text.isNotEmpty ? _bankNameController.text : null,
-          notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+          referenceNumber: _referenceController.text.trim().isNotEmpty
+              ? _referenceController.text.trim()
+              : null,
+          bankName: _bankNameController.text.trim().isNotEmpty
+              ? _bankNameController.text.trim()
+              : null,
+          notes: _notesController.text.trim().isNotEmpty
+              ? _notesController.text.trim()
+              : null,
           companyId: companyId!,
           userId: authService.currentUser?.id ?? '',
-          currencyCode: settings.displayCurrencyCode,
+          currency: settings.displayCurrencyCode,
           exchangeRate: settings.displayExchangeRate,
           cashBoxId: _selectedCashBoxId,
           periodId: _selectedPeriodId,
           costCenterId: _selectedCostCenterId,
+          sourceDocumentType: 'sales_invoice',
+          sourceDocumentId: _selectedInvoiceId!,
         );
       } else {
         if (_selectedPartyId == null || _selectedPurchaseId == null) {
           throw Exception('tr_local_ad7b74'.tr());
         }
-        result = await _paymentService.createPartyPayment(
+        result = await _voucherService.createPaymentVoucher(
+          date: _selectedDate,
+          branchId: _selectedBranchId!,
           partyId: _selectedPartyId!,
-          purchaseId: _selectedPurchaseId!,
-          branchId: _selectedBranchId ?? '',
+          partyName: _selectedParty!.displayName,
           amount: amount,
           paymentMethod: _paymentMethod,
-          paymentDate: _selectedDate,
-          referenceNumber: _referenceController.text.isNotEmpty ? _referenceController.text : null,
-          bankName: _bankNameController.text.isNotEmpty ? _bankNameController.text : null,
-          notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+          referenceNumber: _referenceController.text.trim().isNotEmpty
+              ? _referenceController.text.trim()
+              : null,
+          bankName: _bankNameController.text.trim().isNotEmpty
+              ? _bankNameController.text.trim()
+              : null,
+          notes: _notesController.text.trim().isNotEmpty
+              ? _notesController.text.trim()
+              : null,
           companyId: companyId!,
           userId: authService.currentUser?.id ?? '',
-          currencyCode: settings.displayCurrencyCode,
+          currency: settings.displayCurrencyCode,
           exchangeRate: settings.displayExchangeRate,
           cashBoxId: _selectedCashBoxId,
           periodId: _selectedPeriodId,
           costCenterId: _selectedCostCenterId,
+          sourceDocumentType: 'purchase_invoice',
+          sourceDocumentId: _selectedPurchaseId!,
         );
       }
 
       if (result != null && mounted) {
         _showSnackBar('tr_local_d82832'.tr(), Colors.green);
-        Navigator.pop(context, true);
+        // Invoice-linked payments are now vouchers queued through the durable
+        // offline outbox; show them in their authoritative voucher register.
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const VouchersListScreen()),
+        );
       } else {
         throw Exception('tr_local_3c19e0'.tr());
       }

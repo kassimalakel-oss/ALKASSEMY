@@ -52,6 +52,7 @@ class SalesReportService {
     String? partyId,
     String? status,
     String? transactionType, // 'invoices', 'pos', أو null للكل
+    String? branchId,
   }) async {
     try {
       // ==========================================
@@ -59,11 +60,23 @@ class SalesReportService {
       // ==========================================
       List<SalesInvoiceModel> invoices = [];
       if (transactionType == null || transactionType == 'invoices') {
-        final invoiceResponse = await _supabase
+        dynamic invoiceQuery = _supabase
             .from(SupabaseConfig.tableSalesInvoices)
             .select('*, party:party_id(*), warehouse:warehouse_id(*)')
-            .eq('company_id', companyId)
-            .order('date', ascending: false);
+            .eq('company_id', companyId);
+        if (branchId != null && branchId.isNotEmpty) {
+          invoiceQuery = invoiceQuery.eq('branch_id', branchId);
+        }
+        if (status != null && status.isNotEmpty) {
+          invoiceQuery = invoiceQuery.eq('status', status);
+        } else {
+          invoiceQuery = invoiceQuery.inFilter('status', [
+            SalesInvoiceModel.statusConfirmed,
+            SalesInvoiceModel.statusCompleted,
+          ]);
+        }
+        final invoiceResponse =
+            await invoiceQuery.order('date', ascending: false);
 
         invoices = invoiceResponse
             .map((json) => SalesInvoiceModel.fromJson(json))
@@ -75,11 +88,16 @@ class SalesReportService {
       // ==========================================
       List<PosTransactionModel> posTransactions = [];
       if (transactionType == null || transactionType == 'pos') {
-        final posResponse = await _supabase
+        dynamic posQuery = _supabase
             .from('pos_transactions')
             .select()
-            .eq('company_id', companyId)
-            .order('created_at', ascending: false);
+            .eq('company_id', companyId);
+        if (branchId != null && branchId.isNotEmpty) {
+          posQuery = posQuery.eq('branch_id', branchId);
+        }
+        posQuery = posQuery.eq('status', 'completed');
+        final posResponse =
+            await posQuery.order('created_at', ascending: false);
 
         posTransactions = posResponse
             .map((json) => PosTransactionModel.fromJson(json))
@@ -299,6 +317,7 @@ class SalesReportService {
     required String companyId,
     DateTime? startDate,
     DateTime? endDate,
+    String? branchId,
   }) async {
     try {
       final partiesResponse = await _supabase
@@ -313,12 +332,20 @@ class SalesReportService {
       final List<Map<String, dynamic>> report = [];
 
       for (var party in partiesResponse) {
-        final salesResponse = await _supabase
+        dynamic salesQuery = _supabase
             .from(SupabaseConfig.tableSalesInvoices)
             .select(
                 'total_amount, paid_amount, remaining_amount, tax_amount, status, date, currency, exchange_rate')
             .eq('company_id', companyId)
-            .eq('party_id', party['id']);
+            .eq('party_id', party['id'])
+            .inFilter('status', [
+              SalesInvoiceModel.statusConfirmed,
+              SalesInvoiceModel.statusCompleted,
+            ]);
+        if (branchId != null && branchId.isNotEmpty) {
+          salesQuery = salesQuery.eq('branch_id', branchId);
+        }
+        final salesResponse = await salesQuery;
 
         var sales = salesResponse
             .map((json) => SalesInvoiceModel.fromJson(json))
@@ -397,33 +424,42 @@ class SalesReportService {
     required String partyId,
     DateTime? startDate,
     DateTime? endDate,
+    String? branchId,
   }) async {
     try {
       final partyResponse = await _supabase
           .from('parties')
           .select()
           .eq('id', partyId)
+          .eq('company_id', companyId)
           .maybeSingle();
       final party =
           partyResponse != null ? PartyModel.fromJson(partyResponse) : null;
 
-      final salesResponse = await _supabase
+      dynamic salesQuery = _supabase
           .from(SupabaseConfig.tableSalesInvoices)
           .select()
           .eq('company_id', companyId)
-          .eq('party_id', partyId)
-          .order('date', ascending: true);
+          .eq('party_id', partyId);
+      if (branchId != null && branchId.isNotEmpty) {
+        salesQuery = salesQuery.eq('branch_id', branchId);
+      }
+      final salesResponse = await salesQuery.order('date', ascending: true);
 
       var sales = salesResponse
           .map((json) => SalesInvoiceModel.fromJson(json))
           .toList();
 
-      final paymentsResponse = await _supabase
+      dynamic paymentsQuery = _supabase
           .from('payments')
           .select()
           .eq('company_id', companyId)
-          .eq('party_id', partyId)
-          .order('payment_date', ascending: true);
+          .eq('party_id', partyId);
+      if (branchId != null && branchId.isNotEmpty) {
+        paymentsQuery = paymentsQuery.eq('branch_id', branchId);
+      }
+      final paymentsResponse =
+          await paymentsQuery.order('payment_date', ascending: true);
 
       var payments = paymentsResponse.map((json) => json).toList();
 
@@ -578,13 +614,17 @@ class SalesReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? partyId,
+    String? branchId,
   }) async {
     try {
-      final response = await _supabase
+      dynamic returnsQuery = _supabase
           .from('sales_returns')
           .select('*, party:party_id(*)')
-          .eq('company_id', companyId)
-          .order('return_date', ascending: false);
+          .eq('company_id', companyId);
+      if (branchId != null && branchId.isNotEmpty) {
+        returnsQuery = returnsQuery.eq('branch_id', branchId);
+      }
+      final response = await returnsQuery.order('return_date', ascending: false);
 
       var returns = response.toList();
       String? startDateStr = startDate?.toIso8601String().split('T').first;

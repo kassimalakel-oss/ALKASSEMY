@@ -924,41 +924,36 @@ class PartyService extends ChangeNotifier {
   Future<List<PartyModel>> getPartiesForPurchases(
     String companyId,
   ) async {
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
-          .order(
-            'full_name',
-          );
-
-      final parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
-          .toList();
-
-      return parties
-          .where(
-            (party) => party.canBuyFrom,
-          )
-          .toList();
-    } catch (e) {
-      debugPrint(
-        '❌ getPartiesForPurchases: $e',
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('full_name');
+      final rows = List<Map<String, dynamic>>.from(response);
+      await cache.replaceScope(
+        companyId: companyId,
+        entityType: 'purchase_parties',
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'purchase_parties',
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
       );
-
-      return [];
+      return rows.map(PartyModel.fromJson)
+          .where((party) => party.canBuyFrom).toList();
+    } catch (e) {
+      debugPrint('❌ getPartiesForPurchases; using local snapshot: $e');
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: 'purchase_parties',
+      );
+      return cached.map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.canBuyFrom).toList();
     }
   }
 

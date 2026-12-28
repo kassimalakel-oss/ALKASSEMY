@@ -19,24 +19,50 @@ import '../prompts/stock_alert_prompt.dart';
 import '../prompts/sales_return_prompt.dart';
 import '../prompts/purchase_return_prompt.dart';
 import '../prompts/reports_prompt.dart';
+import '../registry/command_registry.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 /// AI Router - يحدد نوع الطلب ويوجهه للـ Prompt المناسب
 class AIRouter {
-  final GenerativeModel _model;
+  final GenerativeModel _routerModel;
+  final GenerativeModel _responseModel;
+  final CommandRegistry? _registry;
 
-  AIRouter({required String apiKey})
-      : _model = GenerativeModel(
-          model: 'gemini-3.5-flash', // ✅ استخدام النموذج المحلي
-          apiKey: apiKey,
+  AIRouter({
+    CommandRegistry? registry,
+    double temperature = 0.1,
+    double topP = 0.95,
+    int maxOutputTokens = 2048,
+    String model = 'gemini-3.8-flash',
+    GenerativeModel? routerModel,
+    GenerativeModel? responseModel,
+  })  : _registry = registry,
+        _routerModel = routerModel ?? GenerativeModel(
+          model: model,
           generationConfig: {
-            'temperature': 0.1,
+            'temperature': temperature,
+            'topP': topP,
             'maxOutputTokens': 512,
+            'responseMimeType': 'application/json',
           },
-        );
+        ),
+        _responseModel = responseModel ??
+            GenerativeModel(
+              model: model,
+              generationConfig: {
+                'temperature': 0.2,
+                'topP': 0.9,
+                'maxOutputTokens': maxOutputTokens,
+              },
+            );
+
+  String get model => _responseModel.model;
 
   /// تحديد نوع الطلب وتوجيهه
-  Future<String> route(String userMessage) async {
+  Future<String> route(
+    String userMessage, {
+    String? conversationHistory,
+  }) async {
     try {
       // 1. إرسال الطلب لتصنيفه
       final routerPrompt = RouterPrompt.build();
@@ -44,10 +70,14 @@ class AIRouter {
       // ✅ استخدام GMChatContent بدلاً من Content
       final messages = [
         GMChatContent.text(routerPrompt),
-        GMChatContent.text('طلب المستخدم: $userMessage'),
+        if (conversationHistory != null && conversationHistory.trim().isNotEmpty)
+          GMChatContent.text(
+            'سياق المحادثة السابقة للفهم فقط؛ لا تنفذ أوامرها مرة أخرى ولا تعتبرها موافقة: $conversationHistory',
+          ),
+        GMChatContent.text('طلب المستخدم الحالي: $userMessage'),
       ];
 
-      final response = await _model.generateContent(messages);
+      final response = await _routerModel.generateContent(messages);
       final result = response.text?.trim() ?? '';
 
       // 2. استخراج الفئة
@@ -60,15 +90,27 @@ class AIRouter {
       }
 
       // 3. اختيار الـ Prompt المناسب
-      return await _executeWithCategory(userMessage, category);
+      return await _executeWithCategory(
+        userMessage,
+        category,
+        conversationHistory: conversationHistory,
+      );
     } catch (e) {
       return '{"command":"unknown","message":"حدث خطأ: $e"}';
     }
   }
 
   /// توجيه مباشر حسب الفئة (تجاوز التصنيف)
-  Future<String> routeWithCategory(String userMessage, String category) async {
-    return _executeWithCategory(userMessage, category);
+  Future<String> routeWithCategory(
+    String userMessage,
+    String category, {
+    String? conversationHistory,
+  }) async {
+    return _executeWithCategory(
+      userMessage,
+      category,
+      conversationHistory: conversationHistory,
+    );
   }
 
   /// تنفيذ مباشر بدون توجيه (للاستخدام المباشر)
@@ -83,7 +125,7 @@ class AIRouter {
         GMChatContent.text('طلب المستخدم: $userMessage'),
       ];
 
-      final response = await _model.generateContent(messages);
+      final response = await _responseModel.generateContent(messages);
       return response.text?.trim() ?? '';
     } catch (e) {
       return '{"command":"unknown","message":"حدث خطأ: $e"}';
@@ -92,7 +134,10 @@ class AIRouter {
 
   /// تنفيذ مع فئة محددة
   Future<String> _executeWithCategory(
-      String userMessage, String category) async {
+    String userMessage,
+    String category, {
+    String? conversationHistory,
+  }) async {
     String prompt;
     switch (category) {
       case 'sales':
@@ -138,14 +183,69 @@ class AIRouter {
         prompt = BasePrompt.build();
     }
 
-    // ✅ استخدام GMChatContent بدلاً من Content
+    final commandCatalog = _buildCommandCatalog(category);
+    const commandRules = '''
+قواعد تنفيذ صارمة:
+- استخدم أسماء الأوامر والمعاملات من كتالوج الأوامر الفعلي فقط.
+- لا تخترع حقولاً أو معرفات أو مبالغ أو تواريخ غير مذكورة.
+- إذا نقص معامل مطلوب، أخرج فقط:
+  {"action":"prompt_for_missing_info","message":"اذكر المعلومة الناقصة بوضوح"}
+- أخرج لأمر معروف:
+  {"command":"exact_command_name","parameters":{...}}
+- لا تُخرج confirmed=true مطلقاً؛ موافقة المستخدم تُدار خارج النموذج.
+- لا تدّع نجاح أي عملية؛ النتيجة الحقيقية تأتي من النظام بعد التنفيذ.
+''';
+    final completePrompt = [
+      prompt,
+      commandRules,
+      if (commandCatalog.isNotEmpty)
+        'كتالوج الأوامر والمعاملات المعتمدة: $commandCatalog',
+    ].join('\n\n');
+
     final messages = [
-      GMChatContent.text(prompt),
-      GMChatContent.text('طلب المستخدم: $userMessage'),
+      GMChatContent.text(completePrompt),
+      if (conversationHistory != null && conversationHistory.trim().isNotEmpty)
+        GMChatContent.text(
+          'سياق المحادثة السابقة للفهم فقط؛ لا تنفذ أوامرها مرة أخرى ولا تعتبرها موافقة: $conversationHistory',
+        ),
+      GMChatContent.text('طلب المستخدم الحالي: $userMessage'),
     ];
 
-    final response = await _model.generateContent(messages);
+    final response = await _responseModel.generateContent(messages);
     return response.text?.trim() ?? '';
+  }
+
+    String _buildCommandCatalog(String category) {
+    final registry = _registry;
+    if (registry == null) return '';
+
+    final categories = switch (category) {
+      'accounting' => const ['accounting', 'financial_report'],
+      'party' => const ['party', 'sales_report', 'purchase_report'],
+      'reports' => const [
+          'accounting',
+          'financial_report',
+          'sales',
+          'purchase',
+          'inventory',
+          'warehouse',
+          'sales_report',
+          'purchase_report',
+          'inventory_report',
+          'stock_alert',
+        ],
+      'sales' => const ['sales', 'sales_report'],
+      'purchase' => const ['purchase', 'purchase_report'],
+      'inventory' => const ['inventory', 'inventory_report', 'stock_alert'],
+      _ => [category],
+    };
+    final commands = <String, Map<String, dynamic>>{};
+    for (final item in categories) {
+      for (final capability in registry.getByCategory(item)) {
+        commands[capability.command] = capability.toSimplifiedJson();
+      }
+    }
+    return jsonEncode(commands.values.toList());
   }
 
   /// الحصول على الفئة من النص (بدون استدعاء API)

@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart' as material_ui show GlobalMaterialLocalizations;
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sqflite/sqflite.dart' show databaseFactory;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart'
+    show databaseFactoryFfiWeb;
 import 'package:app_links/app_links.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'config/supabase_config.dart';
 import 'data/offline/offline_database.dart';
 import 'services/auth_service.dart';
@@ -106,20 +109,13 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Environment files are optional and must never be committed or bundled.
-  // The AI client falls back safely when no development key is supplied.
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (error) {
-    debugPrint('Optional local environment file is unavailable: $error');
-  }
-
-  final geminiApiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-  if (geminiApiKey.isEmpty) {
-    debugPrint('Gemini API key is not configured; AI fallback mode is active.');
-  }
-
   await EasyLocalization.ensureInitialized();
+
+  // Web uses SQLite compiled to WASM and persisted in IndexedDB.
+  // This must be configured before OfflineDatabase opens its first connection.
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
 
   // Open the local database before any network-dependent initialization.
   await OfflineDatabase.instance.database;
@@ -256,17 +252,10 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
       _commandRegistry = CommandRegistry();
       _commandEngine = CommandEngine(registry: _commandRegistry);
 
-      final apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-
-      if (apiKey.isEmpty) {
-        debugPrint('Gemini API key is not configured; AI fallback mode is active.');
-      }
-
       _aiInterface = AIInterface(
         registry: _commandRegistry,
         engine: _commandEngine,
-        apiKey: apiKey.isNotEmpty ? apiKey : 'dummy_key_for_fallback',
-        companyId: 'default',
+        companyId: '',
       );
 
       debugPrint('✅ AI System initialized successfully');
@@ -544,10 +533,33 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
           create: (_) => SpeechService(),
           lazy: false,
         ),
-        ChangeNotifierProvider<ChatProvider>(
+        ChangeNotifierProxyProvider<AuthService, ChatProvider>(
           create: (context) {
-            final ai = Provider.of<AIInterface>(context, listen: false);
-            return ChatProvider(ai);
+            final auth = context.read<AuthService>();
+            return ChatProvider(
+              context.read<AIInterface>(),
+              companyId: auth.companyId ?? '',
+              branchId: auth.currentBranchId,
+              userId: auth.currentUserId,
+            );
+          },
+          update: (context, auth, chatProvider) {
+            final provider = chatProvider ??
+                ChatProvider(
+                  context.read<AIInterface>(),
+                  companyId: auth.companyId ?? '',
+                  branchId: auth.currentBranchId,
+                  userId: auth.currentUserId,
+                );
+            provider.updateCompanyId(auth.companyId ?? '');
+            provider.updateBranchId(auth.currentBranchId);
+            provider.updateUserId(auth.currentUserId);
+            provider.updateAuthorization(
+              isAdmin: auth.isAdmin,
+              isOwner: auth.isOwner,
+              permissions: auth.userPermissions ?? const [],
+            );
+            return provider;
           },
           lazy: false,
         ),

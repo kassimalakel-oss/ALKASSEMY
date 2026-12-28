@@ -11,8 +11,10 @@ import '../main.dart';
 import '../models/branch_model.dart';
 import '../services/branch_service.dart';
 import '../services/local_storage_service.dart';
+import '../services/offline_auth_cache.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class AuthService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
 
@@ -29,6 +31,7 @@ class AuthService extends ChangeNotifier {
   List<String>? _userPermissions;
 
   bool _isInitialized = false;
+  bool _offlineSession = false;
   bool _isSettingUpUser = false;
   bool _isRefreshingJWT = false;
   bool _isLoadingPermissions = false;
@@ -44,6 +47,7 @@ class AuthService extends ChangeNotifier {
   // ✅ Getters
   // ============================================================
   bool get isLoading => _isLoading;
+  bool get isOfflineSession => _offlineSession;
   String? get error => _error;
   User? get currentUser => _currentUser;
   Map<String, dynamic>? get userProfile => _userProfile;
@@ -57,7 +61,8 @@ class AuthService extends ChangeNotifier {
   List<BranchModel> get userBranches => _userBranches;
   bool get hasMultipleBranches => _userBranches.length > 1;
   bool get hasAnyBranch => _userBranches.isNotEmpty;
-  String get currentBranchName => _currentBranch?.displayName ?? 'not_specified'.tr();
+  String get currentBranchName =>
+      _currentBranch?.displayName ?? 'not_specified'.tr();
   String? get currentUserId => _currentUser?.id;
   // ✅ تحديد نوع المستخدم بشكل صحيح
   // The single platform identity is pinned by immutable auth user id.
@@ -100,13 +105,15 @@ class AuthService extends ChangeNotifier {
     _currentUser = _supabase.auth.currentUser;
     _initAuthListener();
     _loadUserRoleFromJWT();
+
     if (_currentUser != null && isEmailConfirmed) {
       try {
         final profile = await _supabase
             .from(SupabaseConfig.tableUserProfiles)
             .select('id, is_active, company_id')
             .eq('id', _currentUser!.id)
-            .maybeSingle();
+            .maybeSingle()
+            .timeout(const Duration(seconds: 5));
 
         if (profile == null || profile['is_active'] != true) {
           await signOut();
@@ -117,7 +124,8 @@ class AuthService extends ChangeNotifier {
                 .from(SupabaseConfig.tableCompanies)
                 .select('is_active')
                 .eq('id', companyId)
-                .maybeSingle();
+                .maybeSingle()
+                .timeout(const Duration(seconds: 5));
             if (company == null || company['is_active'] != true) {
               await signOut();
             } else {
@@ -131,10 +139,23 @@ class AuthService extends ChangeNotifier {
             await _loadUserData();
             await _loadUserPermissionsFromDB();
           }
+          await _persistOfflineAuthCache();
         }
       } catch (e) {
-        debugPrint('Session revalidation failed; denying cached authorization: $e');
-        await signOut();
+        if (_isNetworkUnavailable(e)) {
+          // A transport failure is not evidence that the account was revoked.
+          // Restore only the last server-authorized snapshot and retain the
+          // persisted session for refresh/re-authentication when online.
+          debugPrint(
+              'Auth revalidation unavailable; trying secure offline snapshot: $e');
+          await _restoreOfflineSnapshot(expectedUserId: _currentUser!.id);
+        } else {
+          // RLS denials, missing profiles, and server-side authorization errors
+          // must never be converted into an offline authorization bypass.
+          debugPrint(
+              'Auth revalidation rejected; clearing local authorization: $e');
+          await signOut();
+        }
       }
     }
     _isInitialized = true;
@@ -205,12 +226,27 @@ class AuthService extends ChangeNotifier {
       }
       _userPermissions = permissions.toList()..sort();
     } catch (e) {
-      _userPermissions = [];
+      if (_isNetworkUnavailable(e)) {
+        // Keep the last server-authorized permission snapshot during a
+        // transient network outage; never manufacture permissions locally.
+        final cached = await OfflineAuthCache.instance.read();
+        if (cached != null && cached['user_id'] == _currentUser?.id) {
+          _userRole = cached['role']?.toString() ?? 'user';
+          _userPermissions = (cached['permissions'] as List? ?? const [])
+              .map((value) => value.toString())
+              .toList();
+        } else {
+          _userPermissions = [];
+        }
+      } else {
+        _userPermissions = [];
+      }
       debugPrint('Failed to load database-authorized permissions: $e');
     } finally {
       _isLoadingPermissions = false;
     }
   }
+
   Future<void> refreshPermissions() async {
     await _loadUserPermissionsFromDB();
     notifyListeners();
@@ -316,8 +352,7 @@ class AuthService extends ChangeNotifier {
         }
         if (_currentBranch == null) {
           await _loadCachedBranch();
-          if (_currentBranch != null &&
-              !await _canUseBranch(_currentBranch!)) {
+          if (_currentBranch != null && !await _canUseBranch(_currentBranch!)) {
             await clearCurrentBranch();
           }
 
@@ -477,8 +512,7 @@ class AuthService extends ChangeNotifier {
         },
       );
 
-      if (companyResponse is! Map ||
-          companyResponse['company_id'] == null) {
+      if (companyResponse is! Map || companyResponse['company_id'] == null) {
         throw StateError('تعذر إنشاء الشركة عبر المسار الآمن');
       }
 
@@ -697,7 +731,8 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await _supabase.auth
-          .signInWithPassword(email: email.trim(), password: password);
+          .signInWithPassword(email: email.trim(), password: password)
+          .timeout(const Duration(seconds: 8));
       _currentUser = response.user;
       _loadUserRoleFromJWT();
 
@@ -714,7 +749,8 @@ class AuthService extends ChangeNotifier {
           .from(SupabaseConfig.tableUserProfiles)
           .select('id, is_active, company_id')
           .eq('id', _currentUser!.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 5));
 
       if (profile == null && !_isSettingUpUser) {
         await _setupUserIfFirstTime(_currentUser!);
@@ -737,7 +773,8 @@ class AuthService extends ChangeNotifier {
               .from(SupabaseConfig.tableCompanies)
               .select('is_active')
               .eq('id', companyId)
-              .maybeSingle();
+              .maybeSingle()
+              .timeout(const Duration(seconds: 5));
           if (company == null || company['is_active'] != true) {
             _error = 'tr_local_a5f79f'.tr();
             await _supabase.auth.signOut();
@@ -751,6 +788,8 @@ class AuthService extends ChangeNotifier {
 
       await _loadUserData();
       await _loadUserPermissionsFromDB();
+      await _persistOfflineAuthCache(password: password);
+      _offlineSession = false;
       _isLoading = false;
       notifyListeners();
 
@@ -763,11 +802,143 @@ class AuthService extends ChangeNotifier {
 
       return true;
     } catch (e) {
+      // Never turn invalid credentials, disabled accounts, or RLS denials
+      // into an offline bypass. Local unlock is permitted only on transport
+      // failure, and only with the last device-verified password.
+      final networkUnavailable = _isNetworkUnavailable(e);
+      final unlocked = networkUnavailable
+          ? await _tryOfflineSignIn(email: email, password: password)
+          : false;
+      if (unlocked) {
+        _isLoading = false;
+        notifyListeners();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (navigatorKey.currentContext != null) {
+            Navigator.of(navigatorKey.currentContext!, rootNavigator: true)
+                .pushNamedAndRemoveUntil('/dashboard', (route) => false);
+          }
+        });
+        return true;
+      }
       _error = _getErrorMessage(e.toString());
       _isLoading = false;
       notifyListeners();
       return false;
     }
+  }
+
+  bool _isNetworkUnavailable(Object error) {
+    final message = error.toString().toLowerCase();
+    return const [
+      'socketexception',
+      'authretryablefetchexception',
+      'failed host lookup',
+      'network is unreachable',
+      'connection refused',
+      'connection reset',
+      'clientexception',
+      'handshakeexception',
+      'connection timed out',
+      'timeoutexception',
+      'failed to fetch',
+      'xmlhttprequest error',
+      'network_error',
+    ].any(message.contains);
+  }
+
+  Future<void> _persistOfflineAuthCache({String? password}) async {
+    final user = _currentUser;
+    final companyId = _cachedCompanyId;
+    if (user == null || companyId == null || companyId.isEmpty) return;
+    final profile = Map<String, dynamic>.from(_userProfile ?? {});
+    profile['assigned_branches'] =
+        _userBranches.map((b) => b.toJson()).toList();
+    try {
+      if (password != null) {
+        await OfflineAuthCache.instance.save(
+          email: user.email ?? '',
+          password: password,
+          userId: user.id,
+          companyId: companyId,
+          profile: profile,
+          role: _userRole ?? 'user',
+          permissions: _userPermissions ?? const <String>[],
+          emailConfirmed: isEmailConfirmed,
+        );
+      } else {
+        // Refresh authorization/profile snapshots without changing the
+        // previously stored password verifier.
+        await OfflineAuthCache.instance.updateSnapshot(
+          userId: user.id,
+          companyId: companyId,
+          profile: profile,
+          role: _userRole ?? 'user',
+          permissions: _userPermissions ?? const <String>[],
+          emailConfirmed: isEmailConfirmed,
+        );
+      }
+    } catch (error) {
+      // Secure storage is optional on unsupported targets (for example web);
+      // it must never turn a successful online login into a failed login.
+      debugPrint('Offline auth cache could not be saved: $error');
+    }
+  }
+
+  Future<bool> _restoreOfflineSnapshot({String? expectedUserId}) async {
+    final record = await OfflineAuthCache.instance.read();
+    if (record == null ||
+        (expectedUserId != null && record['user_id'] != expectedUserId)) {
+      return false;
+    }
+    final profile = Map<String, dynamic>.from(record['profile'] as Map);
+    if (profile['is_active'] == false) return false;
+    final companyId = record['company_id']?.toString();
+    if (companyId == null || companyId.isEmpty) return false;
+    _cachedCompanyId = companyId;
+    _userProfile = profile;
+    _offlineSession = true;
+    _userRole = record['role']?.toString() ?? 'user';
+    _userPermissions = (record['permissions'] as List? ?? const [])
+        .map((value) => value.toString())
+        .toList();
+    _userBranches = ((profile['assigned_branches'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((value) => BranchModel.fromJson(Map<String, dynamic>.from(value)))
+        .toList();
+    await LocalStorageService.saveLastCompanyId(companyId);
+    _currentUser ??= User.fromJson({
+      'id': record['user_id'],
+      'app_metadata': <String, dynamic>{},
+      'user_metadata': <String, dynamic>{},
+      'aud': 'authenticated',
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'email': record['email'],
+      'email_confirmed_at': record['email_confirmed'] == true
+          ? DateTime.now().toUtc().toIso8601String()
+          : null,
+    });
+    _isInitialized = true;
+    return true;
+  }
+
+  Future<bool> _tryOfflineSignIn({
+    required String email,
+    required String password,
+  }) async {
+    final valid = await OfflineAuthCache.instance.verify(email, password);
+    if (!valid) return false;
+    final record = await OfflineAuthCache.instance.read();
+    if (record == null ||
+        (_currentUser != null && _currentUser!.id != record['user_id'])) {
+      return false;
+    }
+    final restored = await _restoreOfflineSnapshot(
+      expectedUserId: _currentUser?.id,
+    );
+    if (!restored || !isEmailConfirmed) return false;
+    debugPrint(
+        'Offline login unlocked from the last verified device snapshot.');
+    return true;
   }
 
   // ============================================================
@@ -905,10 +1076,12 @@ class AuthService extends ChangeNotifier {
           .single();
 
       if (companyData['currency_code'] != selectedCurrencyCode ||
-          settingsData['base_currency_id']?.toString() != currencyData['id'].toString() ||
+          settingsData['base_currency_id']?.toString() !=
+              currencyData['id'].toString() ||
           settingsData['base_currency_code'] != selectedCurrencyCode ||
           result['base_currency_code'] != selectedCurrencyCode) {
-        throw Exception('Company registration did not persist the selected base currency consistently');
+        throw Exception(
+            'Company registration did not persist the selected base currency consistently');
       }
 
       // Save only the non-financial company language/name preferences here.
@@ -930,8 +1103,11 @@ class AuthService extends ChangeNotifier {
       }
 
       // 6. تحديث البيانات المحلية بعد إنشاء الشركة
+      _currentUser = _supabase.auth.currentUser;
+      _loadUserRoleFromJWT();
       await _loadUserData();
       await _loadUserPermissionsFromDB();
+      await _persistOfflineAuthCache(password: password);
 
       _isLoading = false;
       notifyListeners();
@@ -1029,27 +1205,32 @@ class AuthService extends ChangeNotifier {
   // ============================================================
 
   Future<void> signOut() async {
+    _isLoading = true;
+    notifyListeners();
     try {
-      _isLoading = true;
-      notifyListeners();
+      // Supabase sign-out clears its local session; the local unlock cache is
+      // cleared even if the SDK has no online session (offline-only login).
       await _supabase.auth.signOut();
-      _currentUser = null;
-      _userProfile = null;
-      _cachedCompanyId = null;
-      _currentBranch = null;
-      _userRole = null;
-      _userPermissions = null;
-      _isInitialized = false;
-      _isSettingUpUser = false;
-      _isRefreshingJWT = false;
-      await _preferences?.remove(_keyCurrentBranch);
-      await _preferences?.remove(_keyCurrentBranchId);
     } catch (e) {
-      debugPrint('❌ Error during sign out: $e');
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      debugPrint('Supabase sign-out completed with a local/offline error: $e');
     }
+    await OfflineAuthCache.instance.clear();
+    _currentUser = null;
+    _offlineSession = false;
+    _userProfile = null;
+    _cachedCompanyId = null;
+    _currentBranch = null;
+    _userBranches = [];
+    _userRole = null;
+    _userPermissions = null;
+    _isInitialized = false;
+    _isSettingUpUser = false;
+    _isRefreshingJWT = false;
+    await _preferences?.remove(_keyCurrentBranch);
+    await _preferences?.remove(_keyCurrentBranchId);
+    await LocalStorageService.clearLastCompanyId();
+    _isLoading = false;
+    notifyListeners();
   }
 
   // ============================================================

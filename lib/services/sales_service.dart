@@ -498,6 +498,9 @@ class SalesService {
     String? branchId,
     String? costCenterId,
   }) async {
+    final cacheBranchId = branchId ?? '';
+    var serverInvoices = <SalesInvoiceModel>[];
+    var serverReadSucceeded = false;
     try {
       var query = _supabase.from(SupabaseConfig.tableSalesInvoices).select('''
           *,
@@ -521,49 +524,94 @@ class SalesService {
       }
 
       final response = await query.order('date', ascending: false);
-      final serverInvoices = response
-          .map((json) => SalesInvoiceModel.fromJson(json))
-          .toList();
-      final queuedCancellationIds = await _getQueuedSalesInvoiceCancellationIds(
-        companyId: companyId,
-        branchId: branchId,
-      );
-      serverInvoices.removeWhere(
-        (invoice) => queuedCancellationIds.contains(invoice.id),
-      );
-      final serverIds = serverInvoices
-          .map((invoice) => invoice.id)
-          .whereType<String>()
-          .toSet();
-      final localInvoices = await _getOfflineSalesInvoices(
-        companyId: companyId,
-        branchId: branchId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        costCenterId: costCenterId,
-        serverIds: serverIds,
-      );
-      return [
-        ...localInvoices.where((invoice) => !serverIds.contains(invoice.id)),
-        ...serverInvoices,
-      ];
+      final rows = List<Map<String, dynamic>>.from(response);
+      serverInvoices = rows.map(SalesInvoiceModel.fromJson).toList();
+      serverReadSucceeded = true;
+
+      // Cache only an unfiltered dataset. A filtered report/list response must
+      // never replace the broader offline read model with a partial result.
+      final cacheable = (periodId == null || periodId.isEmpty) &&
+          (cashBoxId == null || cashBoxId.isEmpty) &&
+          (costCenterId == null || costCenterId.isEmpty);
+      if (cacheable) {
+        try {
+          await _offlineCache.replaceScope(
+            companyId: companyId,
+            branchId: cacheBranchId,
+            entityType: 'sales_invoices',
+            records: rows.map((row) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: cacheBranchId,
+              entityType: 'sales_invoices',
+              entityId: row['id'].toString(),
+              payload: row,
+              serverVersion: row['document_version']?.toString(),
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+          );
+        } catch (cacheError) {
+          if (kDebugMode) {
+            print('Unable to refresh sales invoice offline snapshot: $cacheError');
+          }
+        }
+      }
     } catch (e) {
       if (kDebugMode) print('Error fetching sales invoices: $e');
+    }
+
+    if (!serverReadSucceeded) {
       try {
-        return await _getOfflineSalesInvoices(
+        var cached = await _offlineCache.getAll(
           companyId: companyId,
-          branchId: branchId,
-          periodId: periodId,
-          cashBoxId: cashBoxId,
-          costCenterId: costCenterId,
+          branchId: cacheBranchId,
+          entityType: 'sales_invoices',
         );
-      } catch (localError) {
-        if (kDebugMode) print('Error fetching local sales invoices: $localError');
-        return [];
+        // A branch-filtered view may safely use this same user's company
+        // snapshot when no branch-specific snapshot has been populated.
+        if (cached.isEmpty && branchId != null && branchId.isNotEmpty) {
+          cached = await _offlineCache.getAll(
+            companyId: companyId,
+            branchId: '',
+            entityType: 'sales_invoices',
+          );
+        }
+        serverInvoices = cached
+            .map((record) => SalesInvoiceModel.fromJson(record.payload))
+            .where((invoice) =>
+                (periodId == null || invoice.periodId == periodId) &&
+                (cashBoxId == null || invoice.cashBoxId == cashBoxId) &&
+                (branchId == null || invoice.branchId == branchId) &&
+                (costCenterId == null || invoice.costCenterId == costCenterId))
+            .toList();
+      } catch (cacheError) {
+        if (kDebugMode) print('Error reading cached sales invoices: $cacheError');
       }
     }
-  }
 
+    final queuedCancellationIds = await _getQueuedSalesInvoiceCancellationIds(
+      companyId: companyId,
+      branchId: branchId,
+    );
+    serverInvoices.removeWhere(
+      (invoice) => queuedCancellationIds.contains(invoice.id),
+    );
+    final serverIds = serverInvoices
+        .map((invoice) => invoice.id)
+        .whereType<String>()
+        .toSet();
+    final localInvoices = await _getOfflineSalesInvoices(
+      companyId: companyId,
+      branchId: branchId,
+      periodId: periodId,
+      cashBoxId: cashBoxId,
+      costCenterId: costCenterId,
+      serverIds: serverIds,
+    );
+    return [
+      ...localInvoices.where((invoice) => !serverIds.contains(invoice.id)),
+      ...serverInvoices,
+    ];
+  }
 
   Future<List<SalesInvoiceModel>> getSalesInvoicesByPeriod(
       {required String companyId,
@@ -802,7 +850,7 @@ class SalesService {
     String? reason,
   }) async {
     try {
-      final userId = _supabase.auth.currentUser?.id;
+      final userId = await OfflineUserScope.currentUserId();
       final companyId = await _getAuthService().getCurrentCompanyId();
       if (userId == null || companyId == null || invoiceId.trim().isEmpty) {
         return false;
@@ -882,7 +930,7 @@ class SalesService {
     }
 
     final auth = _getAuthService();
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     final companyId = await auth.getCurrentCompanyId();
     if (userId == null || companyId == null) {
       throw StateError('يجب تسجيل الدخول وتحديد الشركة لتعديل فاتورة البيع');

@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import '../utils/party_resolver.dart';
 import '../../services/purchase_return_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -231,9 +232,28 @@ class PurchaseReturnAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
+
+      String? partyId;
+      if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
+          role: 'supplier',
+        );
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates, 'returns': []},
+          };
+        }
+        partyId = resolution.id;
+      }
 
       List<PurchaseReturnModel> returns;
-
       if (fromDate != null && toDate != null) {
         returns = await _purchaseReturnService.getReturnsByDateRange(
           companyId: companyId,
@@ -242,33 +262,25 @@ class PurchaseReturnAdapter {
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
-      } else if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
-          role: 'supplier',
+      } else if (partyId != null) {
+        returns = await _purchaseReturnService.getReturnsByParty(
+          companyId: companyId,
+          partyId: partyId,
+          cashBoxId: cashBoxId,
+          periodId: periodId,
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          if (partyId != null && partyId.isNotEmpty) {
-            returns = await _purchaseReturnService.getReturnsByParty(
-              companyId: companyId,
-              partyId: partyId,
-              cashBoxId: cashBoxId,
-              periodId: periodId,
-            );
-          } else {
-            returns = [];
-          }
-        } else {
-          returns = [];
-        }
       } else {
         returns = await _purchaseReturnService.getPurchaseReturns(
           companyId,
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
+      }
+      if (partyId != null) {
+        returns = returns.where((item) => item.partyId == partyId).toList();
+      }
+      if (branchId != null && branchId.isNotEmpty) {
+        returns = returns.where((item) => item.branchId == branchId).toList();
       }
 
       // ✅ حساب الإجماليات
@@ -395,4 +407,35 @@ class PurchaseReturnAdapter {
       };
     }
   }
+
+  /// Cancels a purchase return through the atomic reversal workflow.
+  Future<Map<String, dynamic>> deleteReturn(Map<String, dynamic> params) async {
+    final returnId = params['returnId'] as String?;
+    if (returnId == null || returnId.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'معرّف مرتجع المشتريات مطلوب.',
+        'command': 'delete_purchase_return',
+      };
+    }
+    try {
+      final cancelled =
+          await _purchaseReturnService.deletePurchaseReturn(returnId);
+      return {
+        'success': cancelled,
+        'message': cancelled
+            ? 'تم إلغاء مرتجع المشتريات وعكس آثاره عبر المسار المحاسبي الذري.'
+            : 'تعذر إلغاء مرتجع المشتريات. لم يتم تأكيد نجاح العملية.',
+        'data': {'returnId': returnId, 'cancelled': cancelled},
+        'command': 'delete_purchase_return',
+      };
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'تعذر إلغاء مرتجع المشتريات: $error',
+        'command': 'delete_purchase_return',
+      };
+    }
+  }
+
 }

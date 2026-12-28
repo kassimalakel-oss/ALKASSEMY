@@ -49,11 +49,11 @@ class ExchangeRateModel {
     final rawRate = json['exchange_rate'];
     final parsedRate = rawRate is num ? rawRate.toDouble() : double.tryParse('$rawRate');
     if (parsedRate == null || !parsedRate.isFinite || parsedRate <= 0) {
-      throw FormatException('Exchange rate must be finite and greater than zero.');
+      throw const FormatException('Exchange rate must be finite and greater than zero.');
     }
     final effectiveFrom = DateTime.tryParse(json['effective_from']?.toString() ?? '');
     if (effectiveFrom == null) {
-      throw FormatException('Exchange-rate effective_from is required.');
+      throw const FormatException('Exchange-rate effective_from is required.');
     }
     return ExchangeRateModel(
       id: json['id'],

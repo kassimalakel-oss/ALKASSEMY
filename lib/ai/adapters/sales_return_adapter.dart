@@ -1,5 +1,6 @@
 // lib/ai/adapters/sales_return_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/sales_return_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -229,9 +230,28 @@ class SalesReturnAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
-      List<SalesReturnModel> returns = [];
+      String? partyId;
+      if (customerQuery != null && customerQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerQuery,
+          entityLabel: 'العميل',
+          role: 'customer',
+        );
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates, 'returns': []},
+          };
+        }
+        partyId = resolution.id;
+      }
 
+      List<SalesReturnModel> returns;
       if (fromDate != null && toDate != null) {
         returns = await _salesReturnService.getReturnsByDateRange(
           companyId: companyId,
@@ -240,29 +260,25 @@ class SalesReturnAdapter {
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
-      } else if (customerQuery != null && customerQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerQuery,
-          role: 'customer',
+      } else if (partyId != null) {
+        returns = await _salesReturnService.getReturnsByParty(
+          companyId: companyId,
+          partyId: partyId,
+          cashBoxId: cashBoxId,
+          periodId: periodId,
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          if (partyId != null && partyId.isNotEmpty) {
-            returns = await _salesReturnService.getReturnsByParty(
-              companyId: companyId,
-              partyId: partyId,
-              cashBoxId: cashBoxId,
-              periodId: periodId,
-            );
-          }
-        }
       } else {
         returns = await _salesReturnService.getSalesReturns(
           companyId,
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
+      }
+      if (partyId != null) {
+        returns = returns.where((item) => item.partyId == partyId).toList();
+      }
+      if (branchId != null && branchId.isNotEmpty) {
+        returns = returns.where((item) => item.branchId == branchId).toList();
       }
 
       // ✅ حساب الإجماليات

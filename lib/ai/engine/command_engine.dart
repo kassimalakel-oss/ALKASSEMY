@@ -44,8 +44,15 @@ class CommandEngine {
   // الحد الأقصى لسجل التنفيذ
   static const int maxLogSize = 100;
 
-  CommandEngine({required CommandRegistry registry}) : _registry = registry {
-    _initializeAdapters();
+  CommandEngine({
+    required CommandRegistry registry,
+    Map<String, dynamic>? adapters,
+  })  : _registry = registry {
+    if (adapters != null) {
+      _adapters = adapters;
+    } else {
+      _initializeAdapters();
+    }
   }
 
   // ============================================================
@@ -53,40 +60,158 @@ class CommandEngine {
   // ============================================================
 
   void _initializeAdapters() {
+    final party = PartyAdapter();
+    final product = ProductAdapter();
+    final sales = SalesAdapter();
+    final purchase = PurchaseAdapter();
+    final salesReturn = SalesReturnAdapter();
+    final purchaseReturn = PurchaseReturnAdapter();
+    final voucher = VoucherAdapter();
+    final payment = PaymentAdapter();
+    final pos = PosAdapter();
+    final accounting = AccountingAdapter();
+    final warehouse = WarehouseAdapter();
+    final inventoryReport = InventoryReportAdapter();
+    final stockAlert = StockAlertAdapter();
+    final financialReport = FinancialReportAdapter();
+    final salesReport = SalesReportAdapter();
+    final purchaseReport = PurchaseReportAdapter();
+
+    // Dart objects do not support reflective method lookup. Each adapter is
+    // therefore exposed as an explicit, typed method table. This keeps the
+    // capability registry and executable dispatch contract aligned.
     _adapters = {
-      // 📦 Adapters القديمة
-      'PartyAdapter': PartyAdapter(),
-      'ProductAdapter': ProductAdapter(),
-      'SalesAdapter': SalesAdapter(),
-      'PurchaseAdapter': PurchaseAdapter(),
-      'SalesReturnAdapter': SalesReturnAdapter(),
-      'PurchaseReturnAdapter': PurchaseReturnAdapter(),
-      'VoucherAdapter': VoucherAdapter(),
-      'PaymentAdapter': PaymentAdapter(),
-      'PosAdapter': PosAdapter(),
-      'AccountingAdapter': AccountingAdapter(),
-
-      // ============================================================
-      // 🆕 Adapters الجديدة
-      // ============================================================
-
-      // 🏚️ المخازن
-      'WarehouseAdapter': WarehouseAdapter(),
-
-      // 📊 تقارير المخزون
-      'InventoryReportAdapter': InventoryReportAdapter(),
-
-      // 🔔 تنبيهات المخزون
-      'StockAlertAdapter': StockAlertAdapter(),
-
-      // 📈 التقارير المالية
-      'FinancialReportAdapter': FinancialReportAdapter(),
-
-      // 📊 تقارير المبيعات
-      'SalesReportAdapter': SalesReportAdapter(),
-
-      // 📊 تقارير المشتريات
-      'PurchaseReportAdapter': PurchaseReportAdapter(),
+      'PartyAdapter': {
+        'getParties': party.getParties,
+        'createParty': party.createParty,
+        'findParty': party.findParty,
+        'getPartyBalances': party.getPartyBalances,
+        'getPartyStats': party.getPartyStats,
+        'getCustomerSupplierStats': party.getCustomerSupplierStats,
+        'updatePreferredCurrency': party.updatePreferredCurrency,
+        'togglePartyStatus': party.togglePartyStatus,
+        'updateParty': party.updateParty,
+      },
+      'ProductAdapter': {
+        'getProducts': product.getProducts,
+        'createProduct': product.createProduct,
+        'updateStock': product.updateStock,
+        'getStockReport': product.getStockReport,
+        'quickSearch': product.quickSearch,
+        'getLowStockProducts': product.getLowStockProducts,
+      },
+      'SalesAdapter': {
+        'createInvoice': sales.createInvoice,
+        'getInvoices': sales.getInvoices,
+        'getInvoice': sales.getInvoice,
+        'cancelInvoice': sales.cancelInvoice,
+        'getSalesStats': sales.getSalesStats,
+      },
+      'PurchaseAdapter': {
+        'createPurchase': purchase.createPurchase,
+        'getPurchases': purchase.getPurchases,
+        'getPurchaseStats': purchase.getPurchaseStats,
+        'getPurchaseById': purchase.getPurchaseById,
+      },
+      'SalesReturnAdapter': {
+        'createReturn': salesReturn.createReturn,
+        'getReturns': salesReturn.getReturns,
+        'getReturnStats': salesReturn.getReturnStats,
+        'getReturnById': salesReturn.getReturnById,
+        'deleteReturn': salesReturn.deleteReturn,
+      },
+      'PurchaseReturnAdapter': {
+        'createReturn': purchaseReturn.createReturn,
+        'getReturns': purchaseReturn.getReturns,
+        'getReturnById': purchaseReturn.getReturnById,
+        'deleteReturn': purchaseReturn.deleteReturn,
+      },
+      'VoucherAdapter': {
+        'createReceiptVoucher': voucher.createReceiptVoucher,
+        'createPaymentVoucher': voucher.createPaymentVoucher,
+        'getReceiptVouchers': voucher.getReceiptVouchers,
+        'getPaymentVouchers': voucher.getPaymentVouchers,
+        'getReceiptVoucherById': voucher.getReceiptVoucherById,
+        'getPaymentVoucherById': voucher.getPaymentVoucherById,
+      },
+      'PaymentAdapter': {
+        'createReceipt': payment.createReceipt,
+        'createPayment': payment.createPayment,
+        'getPayments': payment.getPayments,
+        'getPaymentStats': payment.getPaymentStats,
+        'getPaymentById': payment.getPaymentById,
+      },
+      'PosAdapter': {
+        'openSession': pos.openSession,
+        'closeSession': pos.closeSession,
+        'createTransaction': pos.createTransaction,
+        'createReturn': pos.createReturn,
+        'getCashierStats': pos.getCashierStats,
+        'getTransactions': pos.getTransactions,
+        'getSessions': pos.getSessions,
+      },
+      'AccountingAdapter': {
+        'createAccount': accounting.createAccount,
+        'getTrialBalance': accounting.getTrialBalance,
+        'getIncomeStatement': accounting.getIncomeStatement,
+        'getCashFlow': accounting.getCashFlow,
+        'getJournalEntries': accounting.getJournalEntries,
+        'getAccountBalance': accounting.getAccountBalance,
+        'getDashboardSummary': accounting.getDashboardSummary,
+        'getAccountLedger': accounting.getAccountLedger,
+      },
+      'WarehouseAdapter': {
+        'getWarehouses': warehouse.getWarehouses,
+        'createWarehouse': warehouse.createWarehouse,
+        'updateWarehouse': warehouse.updateWarehouse,
+        'deleteWarehouse': warehouse.deleteWarehouse,
+        'getWarehouseById': warehouse.getWarehouseById,
+        'getWarehouseStatsWithParams': warehouse.getWarehouseStatsWithParams,
+      },
+      'InventoryReportAdapter': {
+        'getInventoryReport': inventoryReport.getInventoryReport,
+        'getInventoryByCategory': inventoryReport.getInventoryByCategory,
+        'getInventoryMovements': inventoryReport.getInventoryMovements,
+        'getLowStockReport': inventoryReport.getLowStockReport,
+        'getInventoryValuation': inventoryReport.getInventoryValuation,
+        'getInventoryQuickSummary': inventoryReport.getInventoryQuickSummary,
+      },
+      'StockAlertAdapter': {
+        'getStockAlerts': stockAlert.getStockAlerts,
+        'getProductAlerts': stockAlert.getProductAlerts,
+        'resolveStockAlert': stockAlert.resolveStockAlert,
+        'resolveProductAlerts': stockAlert.resolveProductAlerts,
+        'checkAndCreateAlerts': stockAlert.checkAndCreateAlerts,
+        'getAlertStats': stockAlert.getAlertStats,
+        'cleanOldAlerts': stockAlert.cleanOldAlerts,
+      },
+      'FinancialReportAdapter': {
+        'getTrialBalance': financialReport.getTrialBalance,
+        'getIncomeStatement': financialReport.getIncomeStatement,
+        'getBalanceSheet': financialReport.getBalanceSheet,
+        'getCashFlowStatement': financialReport.getCashFlowStatement,
+        'getFinancialSummary': financialReport.getFinancialSummary,
+        'comparePeriods': financialReport.comparePeriods,
+        'getMainAccountBalances': financialReport.getMainAccountBalances,
+        'getFinancialRatios': financialReport.getFinancialRatios,
+      },
+      'SalesReportAdapter': {
+        'getSalesReport': salesReport.getSalesReport,
+        'getSalesByParty': salesReport.getSalesByParty,
+        'getPartyStatement': salesReport.getPartyStatement,
+        'getSalesReturnsReport': salesReport.getSalesReturnsReport,
+        'getDailySalesReport': salesReport.getDailySalesReport,
+        'getMonthlySalesReport': salesReport.getMonthlySalesReport,
+        'getSalesByProduct': salesReport.getSalesByProduct,
+        'getSalesByPaymentMethod': salesReport.getSalesByPaymentMethod,
+      },
+      'PurchaseReportAdapter': {
+        'getPurchaseReport': purchaseReport.getPurchaseReport,
+        'getPurchasesByParty': purchaseReport.getPurchasesByParty,
+        'getPurchasePartyStatement': purchaseReport.getPurchasePartyStatement,
+        'getPurchaseReturnsReport': purchaseReport.getPurchaseReturnsReport,
+        'getDailyPurchaseReport': purchaseReport.getDailyPurchaseReport,
+      },
     };
   }
 
@@ -111,6 +236,26 @@ class CommandEngine {
         return AIResponse.error('الأمر غير معروف: $commandName');
       }
 
+      final requiredPermission = capability.permissionLevel;
+      if (requiredPermission != null) {
+        final permissions = command['permissions'] is List
+            ? (command['permissions'] as List).whereType<String>().toSet()
+            : <String>{};
+        final isOwner = command['isOwner'] == true;
+        final isAdmin = command['isAdmin'] == true || isOwner;
+        final allowed = switch (requiredPermission) {
+          'system_owner' => isOwner,
+          'admin' => isAdmin,
+          _ => permissions.contains(requiredPermission),
+        };
+        if (!allowed) {
+          return AIResponse.error(
+            'لا تملك الصلاحية المطلوبة لتنفيذ هذا الأمر.',
+            command: commandName,
+          );
+        }
+      }
+
       // 3. استخراج المعاملات
       final params = command['parameters'] as Map<String, dynamic>? ?? {};
 
@@ -126,7 +271,8 @@ class CommandEngine {
       }
 
       // 5. التحقق من الموافقة المسبقة (إذا كان الأمر يتطلب موافقة)
-      if (capability.requiresApproval && command['confirmed'] != true) {
+      if (_requiresExplicitConfirmation(capability) &&
+          command['confirmed'] != true) {
         return AIResponse.confirmation(
           message: 'tr_local_3e923a'.tr(),
           command: commandName,
@@ -144,21 +290,18 @@ class CommandEngine {
         );
       }
 
-      // 7. تنفيذ الأمر
-      final method = adapter[capability.method] as Function;
-
-      // ✅ تنفيذ الدالة مع أو بدون معاملات
-      dynamic result;
-      try {
-        // ✅ محاولة تنفيذ الدالة مع params
-        result = await method(params);
-      } on ArgumentError {
-        // ✅ إذا فشلت، جرب تنفيذها بدون params
-        result = await method();
-      } catch (e) {
-        // ✅ إذا كان خطأ آخر، أعده
-        rethrow;
+      // 7. تنفيذ الأمر مرة واحدة فقط.
+      // لا تعاود الاستدعاء عند ArgumentError: قد يصدر الخطأ من داخل
+      // الخدمة بعد بدء معاملة أو كتابة بيانات، وإعادة المحاولة هنا قد
+      // تنفذ الأثر الجانبي مرتين. جميع دوال الـ adapters تستقبل params.
+      final method = adapter[capability.method];
+      if (method is! Future<dynamic> Function(Map<String, dynamic>)) {
+        return AIResponse.error(
+          'تعريف دالة التنفيذ غير صالح: ${capability.adapter}.${capability.method}',
+          command: commandName,
+        );
       }
+      final result = await method(params);
 
       // 8. تسجيل التنفيذ
       _logExecution(commandName, params, result, stopwatch.elapsedMilliseconds);
@@ -192,9 +335,22 @@ class CommandEngine {
         executionTimeMs: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
+      final failedCommand =
+          command['command'] is String ? command['command'] as String : 'unknown';
+      final rawParameters = command['parameters'];
+      final failedParameters = rawParameters is Map<String, dynamic>
+          ? rawParameters
+          : <String, dynamic>{};
+      _logExecution(
+        failedCommand,
+        failedParameters,
+        const {'success': false},
+        stopwatch.elapsedMilliseconds,
+      );
       return AIResponse.error(
         'خطأ في التنفيذ: $e',
-        command: command['command'] as String?,
+        command: failedCommand,
+        parameters: failedParameters,
       );
     }
   }
@@ -239,29 +395,77 @@ class CommandEngine {
   // 🔧 التحقق من المعاملات
   // ============================================================
 
+  bool _requiresExplicitConfirmation(AICapability capability) {
+    if (capability.requiresApproval) return true;
+
+    const mutatingPrefixes = [
+      'create_',
+      'update_',
+      'delete_',
+      'cancel_',
+      'post_',
+      'approve_',
+      'reject_',
+      'adjust_',
+      'transfer_',
+      'open_',
+      'close_',
+      'start_',
+      'add_',
+      'remove_',
+      'set_',
+      'record_',
+      'issue_',
+      'reverse_',
+      'void_',
+      'sync_',
+      'toggle_',
+      'resolve_',
+      'clean_',
+      'check_and_create_',
+    ];
+
+    return mutatingPrefixes.any(capability.command.startsWith);
+  }
+
   String? _validateParameters(
       AICapability capability, Map<String, dynamic> params) {
-    // التحقق من المعاملات المطلوبة
-    for (final param in capability.requiredParameters) {
-      if (!params.containsKey(param.name) || params[param.name] == null) {
-        return 'المعطى "${param.name}" مطلوب (${param.description})';
+    for (final requiredName in capability.requiredParameterNames) {
+      if (!params.containsKey(requiredName) || params[requiredName] == null) {
+        return capability.getMissingParameterMessage(requiredName) ??
+            'المعطى "$requiredName" مطلوب';
+      }
+    }
+
+    // التحقق من جميع المعاملات، بما فيها الاختيارية عند إرسالها.
+    for (final param in capability.parameters) {
+      final hasValue = params.containsKey(param.name) &&
+          params[param.name] != null;
+      if (!hasValue) {
+        if (param.required) {
+          return 'المعطى "${param.name}" مطلوب (${param.description})';
+        }
+        continue;
       }
 
-      // التحقق من نوع المعامل (إذا كان له نوع محدد)
       final value = params[param.name];
       final validationError = _validateParameterType(param, value);
       if (validationError != null) {
         return validationError;
       }
-    }
 
-    // التحقق من القيم المسموح بها (enumValues)
-    for (final param in capability.parameters) {
-      if (params.containsKey(param.name) && param.enumValues != null) {
-        final value = params[param.name];
-        if (value is String && !param.enumValues!.contains(value)) {
-          return 'القيمة "$value" ${'tr_local_e46c2c'.tr()} "${param.name}". القيم المسموحة: ${param.enumValues!.join(', ')}';
-        }
+      // النموذج يرسل التواريخ كنصوص ISO؛ حوّلها إلى DateTime قبل وصولها
+      // إلى الـ Adapters التي تقرأها باستخدام (as DateTime?).
+      if ((param.type == ParameterType.date ||
+              param.type == ParameterType.datetime) &&
+          value is String) {
+        params[param.name] = DateTime.parse(value);
+      }
+
+      if (param.enumValues != null &&
+          value is String &&
+          !param.enumValues!.contains(value)) {
+        return 'القيمة "$value" ${'tr_local_e46c2c'.tr()} "${param.name}". القيم المسموحة: ${param.enumValues!.join(', ')}';
       }
     }
 
@@ -301,13 +505,15 @@ class CommandEngine {
         break;
 
       case ParameterType.date:
-        if (value is! String || !_isValidDate(value)) {
+        if (value is! DateTime &&
+            (value is! String || !_isValidDate(value))) {
           return 'المعطى "${param.name}" يجب أن يكون تاريخاً (YYYY-MM-DD)';
         }
         break;
 
       case ParameterType.datetime:
-        if (value is! String || !_isValidDateTime(value)) {
+        if (value is! DateTime &&
+            (value is! String || !_isValidDateTime(value))) {
           return 'المعطى "${param.name}" يجب أن يكون تاريخاً ووقتاً (YYYY-MM-DDTHH:mm:ss)';
         }
         break;
@@ -376,7 +582,11 @@ class CommandEngine {
       'timestamp': DateTime.now().toIso8601String(),
       'command': command,
       'parameters': params,
-      'success': result is AIResponse ? result.success : true,
+      'success': result is AIResponse
+          ? result.success
+          : result is Map
+              ? result['success'] == true
+              : true,
       'durationMs': durationMs,
     });
 
@@ -449,6 +659,16 @@ class CommandEngine {
   // 🧪 أوامر مساعدة
   // ============================================================
 
+  /// Whether a registered command has a concrete adapter method.
+  bool hasAdapterMethodForCommand(String commandName) {
+    final capability = _registry.find(commandName);
+    if (capability == null) return false;
+    final adapter = _adapters[capability.adapter];
+    if (adapter is! Map) return false;
+    final method = adapter[capability.method];
+    return method is Future<dynamic> Function(Map<String, dynamic>);
+  }
+
   /// الحصول على معلومات عن أمر معين
   Map<String, dynamic> getCommandInfo(String commandName) {
     final capability = _registry.find(commandName);
@@ -507,32 +727,18 @@ class CommandEngine {
   // 🔧 دوال مساعدة لإعادة المحاولة
   // ============================================================
 
-  /// تنفيذ أمر مع إعادة المحاولة عند الفشل
+  /// Compatibility wrapper retained for existing callers.
+  /// Commands are executed once only: an error can be reported after a
+  /// database transaction committed, so replaying here could duplicate
+  /// financial or inventory side effects. Use the outbox/idempotency contract
+  /// for operations that explicitly support safe retries.
+  @Deprecated('Use executeCommand; automatic command replay is disabled.')
   Future<AIResponse> executeWithRetry(
     Map<String, dynamic> command, {
     int maxRetries = 3,
     Duration delay = const Duration(seconds: 1),
-  }) async {
-    int attempts = 0;
-    AIResponse? lastResponse;
-
-    while (attempts < maxRetries) {
-      attempts++;
-      final response = await executeCommand(command);
-
-      if (response.success || response.requiresConfirmation) {
-        return response;
-      }
-
-      lastResponse = response;
-
-      if (attempts < maxRetries) {
-        await Future.delayed(delay * attempts);
-      }
-    }
-
-    return lastResponse ??
-        AIResponse.error('فشل التنفيذ بعد $maxRetries محاولات');
+  }) {
+    return executeCommand(command);
   }
 
   // ============================================================

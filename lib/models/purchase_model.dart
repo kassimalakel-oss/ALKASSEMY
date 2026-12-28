@@ -14,6 +14,7 @@ class PurchaseModel {
   final DateTime? dueDate;
   final String? partyId;
   final String? branchId;
+  final String? costCenterId;
   final String? warehouseId;
   final double subtotal;
   final double discountAmount;
@@ -62,6 +63,7 @@ class PurchaseModel {
     this.dueDate,
     this.partyId,
     this.branchId,
+    this.costCenterId,
     this.warehouseId,
     this.subtotal = 0,
     this.discountAmount = 0,
@@ -118,6 +120,7 @@ class PurchaseModel {
           json['due_date'] != null ? DateTime.tryParse(json['due_date']) : null,
       partyId: json['party_id'],
       branchId: json['branch_id'],
+      costCenterId: json['cost_center_id'],
       warehouseId: json['warehouse_id'],
       subtotal: (json['subtotal'] ?? 0).toDouble(),
       discountAmount: (json['discount_amount'] ?? 0).toDouble(),
@@ -170,6 +173,7 @@ class PurchaseModel {
         'due_date': dueDate!.toIso8601String().split('T').first,
       'party_id': partyId,
       'branch_id': branchId,
+      if (costCenterId != null) 'cost_center_id': costCenterId,
       'warehouse_id': warehouseId,
       'subtotal': subtotal,
       'discount_amount': discountAmount,
@@ -210,6 +214,7 @@ class PurchaseModel {
       if (dueDate != null)
         'due_date': dueDate!.toIso8601String().split('T').first,
       'party_id': partyId,
+      if (costCenterId != null) 'cost_center_id': costCenterId,
       'warehouse_id': warehouseId,
       'subtotal': subtotal,
       'discount_amount': discountAmount,
@@ -499,6 +504,7 @@ class PurchaseModel {
     DateTime? dueDate,
     String? partyId,
     String? branchId,
+    String? costCenterId,
     String? warehouseId,
     double? subtotal,
     double? discountAmount,
@@ -542,6 +548,7 @@ class PurchaseModel {
       dueDate: dueDate ?? this.dueDate,
       partyId: partyId ?? this.partyId,
       branchId: branchId ?? this.branchId,
+      costCenterId: costCenterId ?? this.costCenterId,
       warehouseId: warehouseId ?? this.warehouseId,
       subtotal: subtotal ?? this.subtotal,
       discountAmount: discountAmount ?? this.discountAmount,
@@ -600,6 +607,7 @@ class PurchaseModel {
       // 🆕 الصندوق
       'cashBoxId': cashBoxId,
       'cashBoxName': displayCashBoxName,
+      'costCenterId': costCenterId,
       'hasCashBox': hasCashBox,
       'isOverdue': isOverdue,
     };

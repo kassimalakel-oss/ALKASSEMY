@@ -167,12 +167,25 @@ class PeriodService {
       // A cached period lets the user queue a document while offline. Its
       // current open/closed state is checked again by the atomic server RPC.
       try {
-        final cached = await OfflineCacheRepository().getAll(
+        final cache = OfflineCacheRepository();
+        // getOpenPeriods persists the synchronized snapshot under this exact
+        // entity type. Reading 'fiscal_periods' here silently missed every
+        // cached open period and made offline document queueing lose its period.
+        final openPeriods = await cache.getAll(
           companyId: companyId,
-          entityType: 'fiscal_periods',
+          entityType: 'open_fiscal_periods',
         );
+        final allPeriods = includeClosed
+            ? await cache.getAll(
+                companyId: companyId,
+                entityType: 'fiscal_periods',
+              )
+            : const <OfflineCacheRecord>[];
         return findCachedFiscalPeriodForDate(
-          cachedRows: cached.map((record) => record.payload),
+          cachedRows: [
+            ...openPeriods.map((record) => record.payload),
+            ...allPeriods.map((record) => record.payload),
+          ],
           companyId: companyId,
           date: date,
           includeClosed: includeClosed,

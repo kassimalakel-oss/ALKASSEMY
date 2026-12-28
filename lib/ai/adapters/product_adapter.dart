@@ -1,15 +1,26 @@
 // lib/ai/adapters/product_adapter.dart
 
+import '../utils/product_resolver.dart';
 import '../../services/product_service.dart';
+import '../../services/inventory_report_service.dart';
+import '../../services/stock_movement_service.dart';
 import '../../models/product_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 /// ربط الذكاء الاصطناعي بخدمة المنتجات
 class ProductAdapter {
   final ProductService _productService;
+  final InventoryReportService _inventoryReportService;
+  final StockMovementService _stockMovementService;
 
-  ProductAdapter({ProductService? productService})
-      : _productService = productService ?? ProductService();
+  ProductAdapter({
+    ProductService? productService,
+    InventoryReportService? inventoryReportService,
+    StockMovementService? stockMovementService,
+  })  : _productService = productService ?? ProductService(),
+        _inventoryReportService =
+            inventoryReportService ?? InventoryReportService(),
+        _stockMovementService = stockMovementService ?? StockMovementService();
 
   // ============================================================
   // 🔍 جلب المنتجات
@@ -221,25 +232,58 @@ class ProductAdapter {
 
       final reason = params['reason'] as String? ?? 'adjustment';
       final warehouseId = params['warehouseId'] as String?;
+      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
-
-      // البحث عن المنتج
-      final products =
-          await _productService.searchProducts(companyId, productQuery);
-      if (products.isEmpty) {
+      if (branchId == null || branchId.trim().isEmpty) {
         return {
           'success': false,
-          'message': 'tr_local_75edee'.tr(),
+          'message': 'يجب تحديد الفرع النشط قبل تسوية المخزون.',
         };
       }
-      final product = products.first;
 
-      // تحديث المخزون
+      // البحث عن المنتج
+      final resolution = await AIProductResolver.resolve(
+        service: _productService,
+        companyId: companyId,
+        query: productQuery,
+      );
+      if (!resolution.success) {
+        return {
+          'success': false,
+          'message': resolution.error,
+          'data': {'candidates': resolution.candidates},
+        };
+      }
+      final product = resolution.product!;
+      final targetWarehouseId = warehouseId ?? product.warehouseId;
+      if (targetWarehouseId == null || targetWarehouseId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'حدّد المخزن قبل تسوية رصيد المنتج.',
+        };
+      }
+
+      final currentWarehouseQuantity =
+          await _stockMovementService.getWarehouseBalance(
+        productId: product.id!,
+        warehouseId: targetWarehouseId,
+      );
+      final newWarehouseQuantity = currentWarehouseQuantity + quantity;
+      if (newWarehouseQuantity < 0) {
+        return {
+          'success': false,
+          'message':
+              'لا يمكن أن يصبح رصيد المخزن سالباً. الرصيد الحالي: $currentWarehouseQuantity والكمية المطلوبة: $quantity',
+        };
+      }
+
+      // ProductService creates an auditable stock movement for the exact
+      // warehouse balance; never use the product-wide aggregate as this base.
       final success = await _productService.updateProductQuantity(
         productId: product.id!,
-        newQuantity: product.quantity + quantity,
-        branchId: warehouseId ?? 'default',
-        warehouseId: warehouseId,
+        newQuantity: newWarehouseQuantity,
+        branchId: branchId,
+        warehouseId: targetWarehouseId,
       );
 
       if (!success) {
@@ -276,82 +320,58 @@ class ProductAdapter {
   // 📊 تقرير المخزون
   // ============================================================
   Future<Map<String, dynamic>> getStockReport(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف الشركة مطلوب.', 'data': {}};
+    }
+
     try {
-      // ✅ التحقق من companyId
-      final companyId = params['companyId'] as String?;
-      if (companyId == null || companyId.isEmpty) {
-        return {
-          'success': false,
-          'message': 'tr_local_1992df'.tr(),
-          'data': {},
-        };
-      }
-
-      final productQuery = params['productId'] as String?;
+      final productId = params['productId'] as String?;
+      final branchId = params['branchId'] as String?;
       final includeZero = params['includeZero'] as bool? ?? false;
+      final report = await _inventoryReportService.getInventoryReport(
+        companyId: companyId,
+        branchId: branchId,
+        includeZeroStock: includeZero,
+      );
+      if (report['success'] != true) return report;
 
-      List<ProductModel> products;
-
-      if (productQuery != null && productQuery.isNotEmpty) {
-        final searched =
-            await _productService.searchProducts(companyId, productQuery);
-        products = searched.isNotEmpty ? [searched.first] : [];
-      } else {
-        products = await _productService.getProducts(companyId);
+      final data = Map<String, dynamic>.from(report['data'] as Map);
+      var items = (data['items'] as List).cast<Map<String, dynamic>>();
+      if (productId != null && productId.isNotEmpty) {
+        items = items.where((item) => item['product_id'] == productId).toList();
+        if (items.isEmpty) {
+          return {
+            'success': false,
+            'message': 'لم أعثر على مخزون لهذا المنتج ضمن نطاق الشركة والفرع المحددين.',
+            'data': {'items': []},
+          };
+        }
       }
 
-      // تصفية المنتجات ذات المخزون صفر
-      if (!includeZero) {
-        products = products.where((p) => p.quantity > 0).toList();
-      }
-
-      // إحصائيات
-      final totalItems = products.length;
-      final totalStockValue = products.fold<double>(
+      final totalQuantity = items.fold<double>(
         0,
-        (sum, p) => sum + (p.quantity * p.purchasePrice),
+        (total, item) => total + ((item['quantity'] as num?)?.toDouble() ?? 0),
       );
-      final totalSalesValue = products.fold<double>(
-        0,
-        (sum, p) => sum + (p.quantity * p.sellingPrice),
-      );
-      final lowStockItems = products.where((p) => p.isLowStock).length;
-      final outOfStockItems = products.where((p) => p.isOutOfStock).length;
-
       return {
         'success': true,
-        'message': 'tr_local_a9eaa4'.tr(),
+        'message': 'تم إعداد تقرير المخزون من أرصدة المخازن الفعلية.',
         'data': {
-          'totalItems': totalItems,
-          'totalStockValue': totalStockValue,
-          'totalSalesValue': totalSalesValue,
-          'lowStockItems': lowStockItems,
-          'outOfStockItems': outOfStockItems,
-          'products': products
-              .map((p) => {
-                    'id': p.id,
-                    'name': p.displayName,
-                    'code': p.code,
-                    'stock': p.quantity,
-                    'minStock': p.minQuantity,
-                    'unit': p.unit,
-                    'purchasePrice': p.purchasePrice,
-                    'salePrice': p.sellingPrice,
-                    'value': p.quantity * p.purchasePrice,
-                    'status': p.stockStatus,
-                    if (p.isLowStock) 'warning': 'lbl_مخزون_منخفض'.tr(),
-                    if (p.isOutOfStock) 'warning': 'tr_local_848f4d'.tr(),
-                  })
-              .toList(),
+          'items': items,
+          'count': items.length,
+          'totalQuantity': totalQuantity,
+          'summary': data['summary'],
+          'branchId': branchId,
         },
         'command': 'get_stock_report',
       };
-    } catch (e) {
+    } catch (error) {
       return {
         'success': false,
-        'message': '❌ خطأ في تقرير المخزون: $e',
-        'data': {},
+        'message': 'تعذر إعداد تقرير المخزون: $error',
+        'data': {'items': []},
       };
     }
   }
@@ -421,60 +441,65 @@ class ProductAdapter {
   // 📊 المنتجات منخفضة المخزون
   // ============================================================
   Future<Map<String, dynamic>> getLowStockProducts(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'معرّف الشركة مطلوب.',
+        'data': {'products': []},
+      };
+    }
+
     try {
-      // ✅ التحقق من companyId
-      final companyId = params['companyId'] as String?;
-      if (companyId == null || companyId.isEmpty) {
-        return {
-          'success': false,
-          'message': 'tr_local_1992df'.tr(),
-          'data': {'products': []},
-        };
-      }
-
       final branchId = params['branchId'] as String?;
-
-      final products = await _productService.getLowStockProducts(
-        companyId,
+      final report = await _inventoryReportService.getLowStockReport(
+        companyId: companyId,
         branchId: branchId,
       );
+      if (report['success'] != true) return report;
 
-      // حساب عدد المنتجات المنخفضة والمنتهية
+      final data = Map<String, dynamic>.from(report['data'] as Map);
+      final items = (data['items'] as List).cast<Map<String, dynamic>>();
       final lowCount =
-          products.where((p) => p.isLowStock && !p.isOutOfStock).length;
-      final outCount = products.where((p) => p.isOutOfStock).length;
+          items.where((item) => item['is_low_stock'] == true).length;
+      final outCount =
+          items.where((item) => item['is_out_of_stock'] == true).length;
 
       return {
         'success': true,
-        'message': '✅ تم جلب ${products.length} منتج منخفض المخزون',
+        'message': 'تم جلب المنتجات منخفضة أو منتهية المخزون حسب الفرع والمخزن.',
         'data': {
-          'count': products.length,
+          'count': items.length,
           'lowCount': lowCount,
           'outOfStockCount': outCount,
-          'products': products
-              .map((p) => ({
-                    'id': p.id,
-                    'name': p.displayName,
-                    'code': p.code,
-                    'stock': p.quantity,
-                    'minStock': p.minQuantity,
-                    'unit': p.unit,
-                    'needed':
-                        (p.minQuantity - p.quantity).clamp(0, double.infinity),
-                    'status': p.stockStatus,
-                    'isOutOfStock': p.isOutOfStock,
-                  }))
-              .toList(),
+          'products': items.map((item) => {
+            'id': item['product_id'],
+            'name': item['product_name'],
+            'code': item['product_code'],
+            'stock': item['quantity'],
+            'minStock': item['min_quantity'],
+            'unit': item['product_unit'],
+            'warehouseId': item['warehouse_id'],
+            'warehouseName': item['warehouse_name'],
+            'needed': ((item['min_quantity'] as num?)?.toDouble() ?? 0) -
+                ((item['quantity'] as num?)?.toDouble() ?? 0),
+            'status': item['stock_status'],
+            'isOutOfStock': item['is_out_of_stock'] == true,
+          }).toList(),
+          'summary': data['summary'],
+          'branchId': branchId,
         },
         'command': 'get_low_stock_products',
       };
-    } catch (e) {
+    } catch (error) {
       return {
         'success': false,
-        'message': '❌ خطأ في جلب المنتجات منخفضة المخزون: $e',
+        'message': 'تعذر جلب المنتجات منخفضة المخزون: $error',
         'data': {'products': []},
       };
     }
   }
+
 }

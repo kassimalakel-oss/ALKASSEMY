@@ -111,15 +111,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _initializeCurrency() async {
     final authService = Provider.of<AuthService>(context, listen: false);
+    final settingsProvider =
+        Provider.of<SettingsProvider>(context, listen: false);
     final companyId = await authService.getCurrentCompanyId();
-    if (companyId != null) {
-      await Provider.of<SettingsProvider>(context, listen: false)
-          .loadSettings(companyId);
+    if (companyId != null && mounted) {
+      await settingsProvider.loadSettings(companyId);
+      if (!mounted) return;
       await _currencyProvider.initialize(companyId: companyId);
-      if (mounted) {
-        _homeTabKey.currentState?.refreshDisplayCurrency();
-        setState(() {});
-      }
+      if (!mounted) return;
+      _homeTabKey.currentState?.refreshDisplayCurrency();
+      setState(() {});
     }
   }
 
@@ -687,12 +688,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return PopupMenuButton<String>(
           tooltip: 'display_currency'.tr(),
           onSelected: (code) async {
+            final messenger = ScaffoldMessenger.of(context);
             final changed = await settings.changeDisplayCurrency(code);
-            if (changed && mounted) {
+            if (!mounted) return;
+            if (changed) {
               _homeTabKey.currentState?.refreshData();
-            }
-            if (!changed && mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+            } else {
+              messenger.showSnackBar(
                 SnackBar(
                   content: Text('no_exchange_rate_found'.tr()),
                   backgroundColor: Colors.orange,

@@ -1,9 +1,14 @@
 // lib/ai/adapters/sales_adapter.dart
 
+import '../utils/party_resolver.dart';
+import '../utils/product_resolver.dart';
+import '../utils/warehouse_resolver.dart';
 import '../../services/sales_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
 import '../../services/period_service.dart';
+import '../../services/currency_service.dart';
+import '../../services/warehouse_service.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/party_model.dart';
@@ -15,15 +20,21 @@ class SalesAdapter {
   final SalesService _salesService;
   final PartyService _partyService;
   final ProductService _productService;
+  final CurrencyService _currencyService;
+  final WarehouseService _warehouseService;
 
   SalesAdapter({
     SalesService? salesService,
     PartyService? partyService,
     ProductService? productService,
     PeriodService? periodService,
+    CurrencyService? currencyService,
+    WarehouseService? warehouseService,
   })  : _salesService = salesService ?? SalesService(),
         _partyService = partyService ?? PartyService(),
-        _productService = productService ?? ProductService();
+        _productService = productService ?? ProductService(),
+        _currencyService = currencyService ?? CurrencyService(),
+        _warehouseService = warehouseService ?? WarehouseService();
 
   // ============================================================
   // 📄 إنشاء فاتورة مبيعات
@@ -48,13 +59,23 @@ class SalesAdapter {
         };
       }
 
-      final warehouseId = params['warehouseId'] as String?;
-      if (warehouseId == null || warehouseId.isEmpty) {
+      final requestedWarehouseId = params['warehouseId'] as String?;
+      final warehouseName = params['warehouseName'] as String?;
+      final warehouseResolution = await AIWarehouseResolver.resolve(
+        service: _warehouseService,
+        companyId: companyId,
+        branchId: branchId,
+        query: warehouseName,
+        warehouseId: requestedWarehouseId,
+      );
+      if (!warehouseResolution.success) {
         return {
           'success': false,
-          'message': 'tr_local_e90fae'.tr(),
+          'message': warehouseResolution.error,
+          'data': {'candidates': warehouseResolution.candidates},
         };
       }
+      final warehouseId = warehouseResolution.id!;
 
       final userId = params['userId'] as String?;
       if (userId == null || userId.isEmpty) {
@@ -80,17 +101,60 @@ class SalesAdapter {
         };
       }
 
-      final discountPercent = params['discountPercent'] as double? ?? 0;
-      final paymentMethod = params['paymentMethod'] as String? ?? 'cash';
-      final paidAmount = params['paidAmount'] as double? ?? 0;
-      final currency = params['currency'] as String? ?? 'YER';
+      final invoiceDate = params['invoiceDate'] as DateTime? ?? DateTime.now();
+      final discountPercent =
+          (params['discountPercent'] as num?)?.toDouble() ?? 0;
+      final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
+      final paidAmount = (params['paidAmount'] as num?)?.toDouble() ?? 0;
+      final baseCurrency =
+          await _currencyService.getCompanyBaseCurrency(companyId);
+      if (baseCurrency == null || baseCurrency.code.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'لم يتم ضبط العملة الأساسية للشركة؛ أوقفنا إنشاء الفاتورة لتجنب تسجيل مبلغ بعملة خاطئة.',
+        };
+      }
+      final requestedCurrency = params['currency'] as String?;
+      final currency = requestedCurrency == null ||
+              requestedCurrency.trim().isEmpty
+          ? baseCurrency.code
+          : requestedCurrency.trim().toUpperCase();
+      final transactionCurrency = currency == baseCurrency.code
+          ? baseCurrency
+          : await _currencyService.getCurrencyByCode(currency);
+      if (transactionCurrency == null) {
+        return {
+          'success': false,
+          'message': 'العملة $currency غير معرفة أو غير متاحة للشركة.',
+        };
+      }
+      final exchangeRate = currency == baseCurrency.code
+          ? 1.0
+          : await _currencyService.getExchangeRateValue(
+              fromCurrencyCode: baseCurrency.code,
+              toCurrencyCode: currency,
+              companyId: companyId,
+              date: invoiceDate,
+            );
+      if (exchangeRate == null || exchangeRate <= 0) {
+        return {
+          'success': false,
+          'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء الفاتورة.',
+        };
+      }
+      if (discountPercent < 0 || discountPercent > 100 || paidAmount < 0) {
+        return {
+          'success': false,
+          'message': 'نسبة الخصم يجب أن تكون بين 0 و100، والمبلغ المدفوع لا يمكن أن يكون سالباً.',
+        };
+      }
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
       final notes = params['notes'] as String?;
 
-      // 1. البحث عن العميل أو إنشاؤه
-      final customer = await _getOrCreateCustomer(companyId, customerQuery);
+      // 1. التحقق من العميل الموجود دون إنشاء جهة ضمنياً
+      final customer = await _resolveCustomer(companyId, customerQuery);
 
       // 2. تجهيز الأصناف
       final items = <SalesInvoiceItemModel>[];
@@ -112,6 +176,20 @@ class SalesAdapter {
         }
 
         final unitPrice = itemData['unitPrice'] as num?;
+        final itemDiscount =
+            (itemData['discountPercent'] as num?)?.toDouble() ?? 0;
+        final itemTaxRate =
+            (itemData['taxRate'] as num?)?.toDouble() ?? 0;
+        if ((unitPrice != null && unitPrice < 0) ||
+            itemDiscount < 0 ||
+            itemDiscount > 100 ||
+            itemTaxRate < 0 ||
+            itemTaxRate > 100) {
+          return {
+            'success': false,
+            'message': 'تحقق من سعر الوحدة والخصم والضريبة للمنتج $productQuery.',
+          };
+        }
 
         final product = await _getProduct(companyId, productQuery);
         if (product == null) {
@@ -120,41 +198,54 @@ class SalesAdapter {
             'message': '❌ المنتج غير موجود: $productQuery',
           };
         }
-
-        // التحقق من المخزون
-        if (product.quantity < quantity) {
-          return {
-            'success': false,
-            'message':
-                '❌ المخزون غير كافٍ للمنتج ${product.name}. المتوفر: ${product.quantity}',
-          };
-        }
+        final resolvedUnitPrice = unitPrice?.toDouble() ??
+            (product.getEffectivePrice(branchId: branchId) * exchangeRate);
 
         items.add(SalesInvoiceItemModel(
           invoiceId: '', // سيتم تعيينه لاحقاً
           productId: product.id,
           productName: product.name,
           quantity: quantity,
-          unitPrice: unitPrice?.toDouble() ?? product.sellingPrice,
-          discountPercent: itemData['discountPercent'] as double? ?? 0,
-          taxRate: itemData['taxRate'] as double? ?? 0,
-          total: quantity * (unitPrice?.toDouble() ?? product.sellingPrice),
+          unitPrice: resolvedUnitPrice,
+          discountPercent: itemDiscount,
+          taxRate: itemTaxRate,
+          total: quantity * resolvedUnitPrice,
           createdAt: DateTime.now(),
           product: product,
         ));
       }
 
       // 3. تحديد حالة الدفع
+      final estimatedGross = items.fold<double>(
+        0,
+        (total, item) => total + item.total + (item.total * item.taxRate / 100),
+      );
+      final estimatedNet =
+          estimatedGross * (1 - (discountPercent / 100));
+      if (paymentMethod != 'credit' && paidAmount <= 0) {
+        return {
+          'success': false,
+          'message': 'حدّد المبلغ المدفوع عند اختيار طريقة دفع غير آجلة.',
+        };
+      }
+      if (paidAmount > estimatedNet + 0.000001) {
+        return {
+          'success': false,
+          'message': 'المبلغ المدفوع يتجاوز صافي قيمة الفاتورة.',
+        };
+      }
       final paymentStatus = paidAmount <= 0
           ? SalesInvoiceModel.paymentUnpaid
-          : SalesInvoiceModel.paymentPartial;
+          : paidAmount + 0.000001 >= estimatedNet
+              ? SalesInvoiceModel.paymentPaid
+              : SalesInvoiceModel.paymentPartial;
 
       // 4. إنشاء الفاتورة
       final invoice = await _salesService.createSalesInvoice(
         partyId: customer.id!,
         branchId: branchId,
         warehouseId: warehouseId,
-        date: DateTime.now(),
+        date: invoiceDate,
         dueDate: dueDate,
         items: items,
         discountPercent: discountPercent,
@@ -162,7 +253,7 @@ class SalesAdapter {
         bonusPercent: 0,
         bonusAmount: 0,
         currency: currency,
-        exchangeRate: 1.0,
+        exchangeRate: exchangeRate,
         paymentMethod: paymentMethod,
         paidAmount: paidAmount,
         paymentStatus: paymentStatus,
@@ -234,17 +325,25 @@ class SalesAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
-      if (customerQuery != null && customerQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerQuery,
+      if (customerQuery != null && customerQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerQuery,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          partyId = parties.first.id;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        partyId = resolution.id;
       }
 
       List<SalesInvoiceModel> invoices;
@@ -256,6 +355,7 @@ class SalesAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else if (partyId != null) {
         invoices = await _salesService.getInvoicesByParty(
@@ -263,13 +363,18 @@ class SalesAdapter {
           partyId: partyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         invoices = await _salesService.getSalesInvoices(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
+      }
+      if (partyId != null) {
+        invoices = invoices.where((invoice) => invoice.partyId == partyId).toList();
       }
 
       // تطبيق الفلتر حسب الحالة
@@ -355,7 +460,11 @@ class SalesAdapter {
         };
       }
 
-      final invoices = await _salesService.getSalesInvoices(companyId);
+      final branchId = params['branchId'] as String?;
+      final invoices = await _salesService.getSalesInvoices(
+        companyId,
+        branchId: branchId,
+      );
 
       // ✅ استخدام where بدلاً من firstWhere
       final matchingInvoices = invoices
@@ -364,14 +473,16 @@ class SalesAdapter {
           )
           .toList();
 
-      if (matchingInvoices.isEmpty) {
+      if (matchingInvoices.length != 1) {
         return {
           'success': false,
-          'message': 'tr_local_e92a4f'.tr(),
+          'message': matchingInvoices.isEmpty
+              ? 'tr_local_e92a4f'.tr()
+              : 'رقم الفاتورة غير فريد؛ حدّد رقم المستند مع الفرع أو التاريخ.',
         };
       }
 
-      final invoice = matchingInvoices.first;
+      final invoice = matchingInvoices.single;
 
       // جلب تفاصيل الفاتورة
       final items = await _salesService.getSalesInvoiceItems(invoice.id!);
@@ -451,8 +562,12 @@ class SalesAdapter {
       }
 
       final reason = params['reason'] as String?;
+      final branchId = params['branchId'] as String?;
 
-      final invoices = await _salesService.getSalesInvoices(companyId);
+      final invoices = await _salesService.getSalesInvoices(
+        companyId,
+        branchId: branchId,
+      );
 
       // ✅ استخدام where بدلاً من firstWhere
       final matchingInvoices = invoices
@@ -461,14 +576,16 @@ class SalesAdapter {
           )
           .toList();
 
-      if (matchingInvoices.isEmpty) {
+      if (matchingInvoices.length != 1) {
         return {
           'success': false,
-          'message': 'tr_local_e92a4f'.tr(),
+          'message': matchingInvoices.isEmpty
+              ? 'tr_local_e92a4f'.tr()
+              : 'رقم الفاتورة غير فريد؛ حدّد رقم المستند مع الفرع أو التاريخ.',
         };
       }
 
-      final invoice = matchingInvoices.first;
+      final invoice = matchingInvoices.single;
 
       final success = await _salesService.deleteSalesInvoice(invoice.id!);
 
@@ -516,6 +633,7 @@ class SalesAdapter {
       final customerQuery = params['customer'] as String?;
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       List<SalesInvoiceModel> invoices;
 
@@ -526,26 +644,37 @@ class SalesAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         invoices = await _salesService.getSalesInvoices(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
 
       // تصفية حسب العميل
       if (customerQuery != null && customerQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerQuery,
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerQuery,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          invoices = invoices.where((inv) => inv.partyId == partyId).toList();
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        final resolvedPartyId = resolution.id;
+        invoices = invoices
+            .where((invoice) => invoice.partyId == resolvedPartyId)
+            .toList();
       }
 
       double totalSales = 0;
@@ -592,51 +721,39 @@ class SalesAdapter {
   // ============================================================
   // 🏭 دوال مساعدة
   // ============================================================
-  Future<PartyModel> _getOrCreateCustomer(
-      String companyId, String query) async {
-    final parties = await _partyService.searchParties(
-      companyId,
-      query,
+  Future<PartyModel> _resolveCustomer(
+    String companyId,
+    String? query,
+  ) async {
+    if (query == null || query.trim().isEmpty) {
+      throw StateError('اسم العميل مطلوب لإنشاء فاتورة المبيعات.');
+    }
+    final resolution = await AIPartyResolver.resolve(
+      service: _partyService,
+      companyId: companyId,
+      query: query,
+      entityLabel: 'العميل',
       role: 'customer',
     );
-
-    if (parties.isNotEmpty) {
-      return parties.first;
+    if (!resolution.success) {
+      throw StateError(resolution.error ?? 'تعذر تحديد العميل.');
     }
-
-    // إنشاء عميل جديد
-    final code = await _generatePartyCode(companyId, 'customer');
-    final party = PartyModel(
-      companyId: companyId,
-      partyType: 'customer',
-      roles: ['customer'],
-      code: code,
-      firstName: query,
-      fullName: query,
-      isActive: true,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
-    final created = await _partyService.createParty(party);
-    if (created != null) {
-      await _partyService.createCustomerAccount(created);
-      return created;
-    }
-
-    throw Exception('tr_local_2573d6'.tr());
+    return resolution.party!;
   }
 
   Future<ProductModel?> _getProduct(String companyId, String query) async {
-    final products = await _productService.searchProducts(companyId, query);
-    return products.isNotEmpty ? products.first : null;
+    final resolution = await AIProductResolver.resolve(
+      service: _productService,
+      companyId: companyId,
+      query: query,
+    );
+    if (!resolution.success) {
+      if (resolution.candidates.isNotEmpty) {
+        throw StateError(resolution.error ?? 'اسم المنتج غير محدد.');
+      }
+      return null;
+    }
+    return resolution.product;
   }
 
-  Future<String> _generatePartyCode(String companyId, String role) async {
-    final prefix = role == 'customer' ? 'CUST' : 'SUPP';
-    final parties =
-        await _partyService.searchParties(companyId, '', role: role);
-    final count = parties.length + 1;
-    return '$prefix-${count.toString().padLeft(5, '0')}';
-  }
 }

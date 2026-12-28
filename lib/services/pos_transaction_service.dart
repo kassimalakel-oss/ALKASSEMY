@@ -2,11 +2,45 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/pos_transaction_model.dart';
 import '../models/pos_transaction_item_model.dart';
 
 class PosTransactionService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _cache = OfflineCacheRepository();
+
+  Future<List<PosTransactionModel>> _readCached(
+    String companyId,
+    String entityType,
+  ) async {
+    final rows = await _cache.getAll(
+      companyId: companyId,
+      entityType: entityType,
+    );
+    return rows
+        .map((row) => PosTransactionModel.fromJson(row.payload))
+        .toList();
+  }
+
+  Future<void> _writeCached(
+    String companyId,
+    String entityType,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    await _cache.replaceScope(
+      companyId: companyId,
+      entityType: entityType,
+      records: rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            branchId: '',
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+    );
+  }
 
   // ✅ جلب معاملة مع تفاصيلها
   Future<PosTransactionModel?> getTransactionById(String transactionId) async {
@@ -21,10 +55,28 @@ class PosTransactionService {
           ''').eq('id', transactionId).maybeSingle();
 
       if (response == null) return null;
-      return PosTransactionModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'pos_transaction_by_id',
+          entityId: transactionId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return PosTransactionModel.fromJson(row);
     } catch (e) {
       debugPrint('Error getting transaction: $e');
-      return null;
+      final cached = await _cache.getByEntityId(
+        entityType: 'pos_transaction_by_id',
+        entityId: transactionId,
+      );
+      return cached == null
+          ? null
+          : PosTransactionModel.fromJson(cached.payload);
     }
   }
 
@@ -32,6 +84,7 @@ class PosTransactionService {
   Future<List<PosTransactionItemModel>> getTransactionItems(
       String transactionId) async {
     try {
+      final parent = await getTransactionById(transactionId);
       final response = await _supabase.from('pos_transaction_items').select('''
             *,
             product:products!inner(
@@ -40,13 +93,32 @@ class PosTransactionService {
               category:categories!inner(name)
             )
           ''').eq('transaction_id', transactionId);
-
-      return response
-          .map((json) => PosTransactionItemModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (parent != null && parent.companyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: parent.companyId,
+          branchId: '',
+          entityType: 'pos_transaction_items',
+          entityId: transactionId,
+          payload: {'items': rows},
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return rows.map(PosTransactionItemModel.fromJson).toList();
     } catch (e) {
       debugPrint('Error getting transaction items: $e');
-      return [];
+      final cached = await _cache.getByEntityId(
+        entityType: 'pos_transaction_items',
+        entityId: transactionId,
+      );
+      final rows = cached?.payload['items'];
+      if (rows is! List) return [];
+      return rows
+          .whereType<Map>()
+          .map((row) => PosTransactionItemModel.fromJson(
+                Map<String, dynamic>.from(row),
+              ))
+          .toList();
     }
   }
 
@@ -59,19 +131,49 @@ class PosTransactionService {
           .select('*')
           .eq('session_id', sessionId)
           .order('date', ascending: false);
-
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      String? companyId =
+          rows.isEmpty ? null : rows.first['company_id']?.toString();
+      if (companyId == null || companyId.isEmpty) {
+        final session = await _supabase
+            .from('pos_sessions')
+            .select('company_id')
+            .eq('id', sessionId)
+            .maybeSingle();
+        companyId = session?['company_id']?.toString();
+      }
+      if (companyId != null && companyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'pos_transactions_by_session',
+          entityId: sessionId,
+          payload: {'transactions': rows},
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return rows.map(PosTransactionModel.fromJson).toList();
     } catch (e) {
       debugPrint('Error getting transactions by session: $e');
-      return [];
+      final cached = await _cache.getByEntityId(
+        entityType: 'pos_transactions_by_session',
+        entityId: sessionId,
+      );
+      final rows = cached?.payload['transactions'];
+      if (rows is! List) return [];
+      return rows
+          .whereType<Map>()
+          .map((row) => PosTransactionModel.fromJson(
+                Map<String, dynamic>.from(row),
+              ))
+          .toList();
     }
   }
 
   // ✅ جلب آخر المعاملات لشركة
   Future<List<PosTransactionModel>> getRecentTransactions(String companyId,
       {int limit = 20}) async {
+    final cacheType = 'pos_recent_transactions_$limit';
     try {
       final response = await _supabase
           .from('pos_transactions')
@@ -87,24 +189,24 @@ class PosTransactionService {
           .eq('is_voided', false)
           .order('date', ascending: false)
           .limit(limit);
-
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _writeCached(companyId, cacheType, rows);
+      return rows.map((row) => PosTransactionModel.fromJson(row)).toList();
     } catch (e) {
       debugPrint('Error getting recent transactions: $e');
-      return [];
+      return _readCached(companyId, cacheType);
     }
   }
 
   // ✅ جلب معاملات اليوم
   Future<List<PosTransactionModel>> getTodayTransactions(
       String companyId) async {
+    final today = DateTime.now();
+    final startOfDay = DateTime(today.year, today.month, today.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final dayKey = startOfDay.toIso8601String().substring(0, 10);
+    final cacheType = 'pos_today_transactions_$dayKey';
     try {
-      final today = DateTime.now();
-      final startOfDay = DateTime(today.year, today.month, today.day);
-      final endOfDay = startOfDay.add(const Duration(days: 1));
-
       final response = await _supabase
           .from('pos_transactions')
           .select('''
@@ -120,13 +222,12 @@ class PosTransactionService {
           .gte('created_at', startOfDay.toIso8601String())
           .lt('created_at', endOfDay.toIso8601String())
           .order('created_at', ascending: false);
-
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _writeCached(companyId, cacheType, rows);
+      return rows.map((row) => PosTransactionModel.fromJson(row)).toList();
     } catch (e) {
       debugPrint('Error getting today transactions: $e');
-      return [];
+      return _readCached(companyId, cacheType);
     }
   }
 
@@ -229,10 +330,25 @@ class PosTransactionService {
           .maybeSingle();
 
       if (response == null) return null;
-      return PosTransactionModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      await _cache.put(OfflineCacheRecord(
+        companyId: companyId,
+        branchId: '',
+        entityType: 'pos_transaction_by_number',
+        entityId: '$companyId|$transactionNumber',
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+      return PosTransactionModel.fromJson(row);
     } catch (e) {
       debugPrint('Error getting transaction by number: $e');
-      return null;
+      final cached = await _cache.getByEntityId(
+        entityType: 'pos_transaction_by_number',
+        entityId: '$companyId|$transactionNumber',
+      );
+      return cached == null
+          ? null
+          : PosTransactionModel.fromJson(cached.payload);
     }
   }
 
@@ -257,12 +373,14 @@ class PosTransactionService {
           .order('created_at', ascending: false)
           .limit(limit);
 
-      return response
-          .map((json) => PosTransactionModel.fromJson(json))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      final cacheType = 'pos_cashier_transactions_${cashierId}_$limit';
+      await _writeCached(companyId, cacheType, rows);
+      return rows.map(PosTransactionModel.fromJson).toList();
     } catch (e) {
       debugPrint('Error getting transactions by cashier: $e');
-      return [];
+      final cacheType = 'pos_cashier_transactions_${cashierId}_$limit';
+      return _readCached(companyId, cacheType);
     }
   }
 }

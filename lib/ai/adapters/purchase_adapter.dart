@@ -1,9 +1,14 @@
 // lib/ai/adapters/purchase_adapter.dart
 
+import '../utils/party_resolver.dart';
+import '../utils/product_resolver.dart';
+import '../utils/warehouse_resolver.dart';
 import '../../services/purchase_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
 import '../../services/period_service.dart';
+import '../../services/currency_service.dart';
+import '../../services/warehouse_service.dart';
 import '../../models/purchase_model.dart';
 import '../../models/purchase_item_model.dart';
 import '../../models/party_model.dart';
@@ -15,15 +20,21 @@ class PurchaseAdapter {
   final PurchaseService _purchaseService;
   final PartyService _partyService;
   final ProductService _productService;
+  final CurrencyService _currencyService;
+  final WarehouseService _warehouseService;
 
   PurchaseAdapter({
     PurchaseService? purchaseService,
     PartyService? partyService,
     ProductService? productService,
     PeriodService? periodService,
+    CurrencyService? currencyService,
+    WarehouseService? warehouseService,
   })  : _purchaseService = purchaseService ?? PurchaseService(),
         _partyService = partyService ?? PartyService(),
-        _productService = productService ?? ProductService();
+        _productService = productService ?? ProductService(),
+        _currencyService = currencyService ?? CurrencyService(),
+        _warehouseService = warehouseService ?? WarehouseService();
 
   // ============================================================
   // 📄 إنشاء فاتورة شراء
@@ -48,13 +59,23 @@ class PurchaseAdapter {
         };
       }
 
-      final warehouseId = params['warehouseId'] as String?;
-      if (warehouseId == null || warehouseId.isEmpty) {
+      final requestedWarehouseId = params['warehouseId'] as String?;
+      final warehouseName = params['warehouseName'] as String?;
+      final warehouseResolution = await AIWarehouseResolver.resolve(
+        service: _warehouseService,
+        companyId: companyId,
+        branchId: branchId,
+        query: warehouseName,
+        warehouseId: requestedWarehouseId,
+      );
+      if (!warehouseResolution.success) {
         return {
           'success': false,
-          'message': 'tr_local_e90fae'.tr(),
+          'message': warehouseResolution.error,
+          'data': {'candidates': warehouseResolution.candidates},
         };
       }
+      final warehouseId = warehouseResolution.id!;
 
       final userId = params['userId'] as String?;
       if (userId == null || userId.isEmpty) {
@@ -80,16 +101,60 @@ class PurchaseAdapter {
         };
       }
 
-      final discountPercent = params['discountPercent'] as double? ?? 0;
+      final invoiceDate = params['invoiceDate'] as DateTime? ?? DateTime.now();
+      final discountPercent =
+          (params['discountPercent'] as num?)?.toDouble() ?? 0;
       final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
-      final currency = params['currency'] as String? ?? 'YER';
+      final paidAmount = (params['paidAmount'] as num?)?.toDouble() ?? 0;
+      if (discountPercent < 0 || discountPercent > 100 || paidAmount < 0) {
+        return {
+          'success': false,
+          'message': 'نسبة الخصم يجب أن تكون بين 0 و100، والمبلغ المدفوع لا يمكن أن يكون سالباً.',
+        };
+      }
+      final baseCurrency =
+          await _currencyService.getCompanyBaseCurrency(companyId);
+      if (baseCurrency == null || baseCurrency.code.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'لم يتم ضبط العملة الأساسية للشركة؛ أوقفنا إنشاء فاتورة الشراء لتجنب تسجيل مبلغ بعملة خاطئة.',
+        };
+      }
+      final requestedCurrency = params['currency'] as String?;
+      final currency = requestedCurrency == null ||
+              requestedCurrency.trim().isEmpty
+          ? baseCurrency.code
+          : requestedCurrency.trim().toUpperCase();
+      final transactionCurrency = currency == baseCurrency.code
+          ? baseCurrency
+          : await _currencyService.getCurrencyByCode(currency);
+      if (transactionCurrency == null) {
+        return {
+          'success': false,
+          'message': 'العملة $currency غير معرفة أو غير متاحة للشركة.',
+        };
+      }
+      final exchangeRate = currency == baseCurrency.code
+          ? 1.0
+          : await _currencyService.getExchangeRateValue(
+              fromCurrencyCode: baseCurrency.code,
+              toCurrencyCode: currency,
+              companyId: companyId,
+              date: invoiceDate,
+            );
+      if (exchangeRate == null || exchangeRate <= 0) {
+        return {
+          'success': false,
+          'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء فاتورة الشراء.',
+        };
+      }
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
       final notes = params['notes'] as String?;
 
-      // 1. البحث عن المورد أو إنشاؤه
-      final supplier = await _getOrCreateSupplier(companyId, supplierQuery);
+      // 1. التحقق من المورد الموجود دون إنشاء جهة ضمنياً
+      final supplier = await _resolveSupplier(companyId, supplierQuery);
 
       // 2. تجهيز الأصناف
       final items = <PurchaseItemModel>[];
@@ -140,11 +205,32 @@ class PurchaseAdapter {
       }
 
       // 3. إنشاء الفاتورة
+      final estimatedGross =
+          items.fold<double>(0, (total, item) => total + item.total);
+      final estimatedNet =
+          estimatedGross * (1 - (discountPercent / 100));
+      if (paymentMethod != 'credit' && paidAmount <= 0) {
+        return {
+          'success': false,
+          'message': 'حدّد المبلغ المدفوع عند اختيار طريقة دفع غير آجلة.',
+        };
+      }
+      if (paidAmount > estimatedNet + 0.000001) {
+        return {
+          'success': false,
+          'message': 'المبلغ المدفوع يتجاوز صافي قيمة فاتورة الشراء.',
+        };
+      }
+      final paymentStatus = paidAmount <= 0
+          ? PurchaseModel.paymentUnpaid
+          : paidAmount + 0.000001 >= estimatedNet
+              ? PurchaseModel.paymentPaid
+              : PurchaseModel.paymentPartial;
       final purchase = await _purchaseService.createPurchase(
         partyId: supplier.id!,
         branchId: branchId,
         warehouseId: warehouseId,
-        date: DateTime.now(),
+        date: invoiceDate,
         dueDate: dueDate,
         items: items,
         discountPercent: discountPercent,
@@ -152,10 +238,10 @@ class PurchaseAdapter {
         bonusPercent: 0,
         bonusAmount: 0,
         currency: currency,
-        exchangeRate: 1.0,
+        exchangeRate: exchangeRate,
         paymentMethod: paymentMethod,
-        paidAmount: 0,
-        paymentStatus: PurchaseModel.paymentUnpaid,
+        paidAmount: paidAmount,
+        paymentStatus: paymentStatus,
         notes: notes,
         companyId: companyId,
         userId: userId,
@@ -224,17 +310,25 @@ class PurchaseAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
-      if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
+      if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
           role: 'supplier',
         );
-        if (parties.isNotEmpty) {
-          partyId = parties.first.id;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        partyId = resolution.id;
       }
 
       List<PurchaseModel> purchases;
@@ -246,6 +340,7 @@ class PurchaseAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else if (partyId != null) {
         purchases = await _purchaseService.getPurchasesByParty(
@@ -253,13 +348,18 @@ class PurchaseAdapter {
           partyId: partyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         purchases = await _purchaseService.getPurchases(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
+      }
+      if (partyId != null) {
+        purchases = purchases.where((purchase) => purchase.partyId == partyId).toList();
       }
 
       // تطبيق الفلتر حسب الحالة
@@ -342,6 +442,7 @@ class PurchaseAdapter {
       final supplierQuery = params['supplier'] as String?;
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       List<PurchaseModel> purchases;
 
@@ -352,26 +453,37 @@ class PurchaseAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         purchases = await _purchaseService.getPurchases(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
 
       // تصفية حسب المورد
       if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
           role: 'supplier',
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          purchases = purchases.where((p) => p.partyId == partyId).toList();
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        final resolvedPartyId = resolution.id;
+        purchases = purchases
+            .where((purchase) => purchase.partyId == resolvedPartyId)
+            .toList();
       }
 
       double totalPurchases = 0;
@@ -506,51 +618,39 @@ class PurchaseAdapter {
   // ============================================================
   // 🏭 دوال مساعدة
   // ============================================================
-  Future<PartyModel> _getOrCreateSupplier(
-      String companyId, String query) async {
-    final parties = await _partyService.searchParties(
-      companyId,
-      query,
+  Future<PartyModel> _resolveSupplier(
+    String companyId,
+    String? query,
+  ) async {
+    if (query == null || query.trim().isEmpty) {
+      throw StateError('اسم المورد مطلوب لإنشاء فاتورة الشراء.');
+    }
+    final resolution = await AIPartyResolver.resolve(
+      service: _partyService,
+      companyId: companyId,
+      query: query,
+      entityLabel: 'المورد',
       role: 'supplier',
     );
-
-    if (parties.isNotEmpty) {
-      return parties.first;
+    if (!resolution.success) {
+      throw StateError(resolution.error ?? 'تعذر تحديد المورد.');
     }
-
-    // إنشاء مورد جديد
-    final code = await _generatePartyCode(companyId, 'supplier');
-    final party = PartyModel(
-      companyId: companyId,
-      partyType: 'supplier',
-      roles: ['supplier'],
-      code: code,
-      firstName: query,
-      fullName: query,
-      isActive: true,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
-    final created = await _partyService.createParty(party);
-    if (created != null) {
-      await _partyService.createSupplierAccount(created);
-      return created;
-    }
-
-    throw Exception('tr_local_6ffb06'.tr());
+    return resolution.party!;
   }
 
   Future<ProductModel?> _getProduct(String companyId, String query) async {
-    final products = await _productService.searchProducts(companyId, query);
-    return products.isNotEmpty ? products.first : null;
+    final resolution = await AIProductResolver.resolve(
+      service: _productService,
+      companyId: companyId,
+      query: query,
+    );
+    if (!resolution.success) {
+      if (resolution.candidates.isNotEmpty) {
+        throw StateError(resolution.error ?? 'اسم المنتج غير محدد.');
+      }
+      return null;
+    }
+    return resolution.product;
   }
 
-  Future<String> _generatePartyCode(String companyId, String role) async {
-    final prefix = role == 'customer' ? 'CUST' : 'SUPP';
-    final parties =
-        await _partyService.searchParties(companyId, '', role: role);
-    final count = parties.length + 1;
-    return '$prefix-${count.toString().padLeft(5, '0')}';
-  }
 }

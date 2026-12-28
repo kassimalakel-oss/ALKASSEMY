@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/employee_model.dart';
 import '../models/party_model.dart';
 import 'accounting_service.dart';
@@ -10,8 +11,10 @@ import 'employee_account_service.dart';
 import 'party_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class EmployeeService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
   final AccountingService _accountingService = AccountingService();
   final EmployeeAdvanceService _advanceService = EmployeeAdvanceService();
   final EmployeeAccountService _accountService = EmployeeAccountService();
@@ -46,17 +49,16 @@ class EmployeeService extends ChangeNotifier {
     _setLoading(true);
     _error = null;
     notifyListeners();
+    final cacheType =
+        'employees_${activeOnly}_${offset ?? 0}_${limit?.toString() ?? 'all'}';
 
     try {
-      // ✅ استعلام 1: جلب الموظفين
       dynamic query = _supabase
           .from(SupabaseConfig.tableEmployees)
           .select('*')
           .eq('company_id', companyId);
-
       if (activeOnly) query = query.eq('is_active', true);
       query = query.order('code');
-
       if (offset != null) {
         query = query.range(offset, offset + (limit ?? 50) - 1);
       } else if (limit != null) {
@@ -64,50 +66,68 @@ class EmployeeService extends ChangeNotifier {
       }
 
       final response = await query;
-      if (response == null || (response as List).isEmpty) {
-        _setLoading(false);
-        return [];
-      }
+      final employees = List<Map<String, dynamic>>.from(response ?? const []);
 
-      final employees = (response)
-          .map((json) => json as Map<String, dynamic>)
-          .toList();
-
-      // ✅ استعلام 2: جلب parties المرتبطة
       final partyIds = employees
-          .map((e) => e['party_id'] as String?)
+          .map((employee) => employee['party_id'] as String?)
           .where((id) => id != null && id.isNotEmpty)
           .cast<String>()
           .toList();
 
-      Map<String, Map<String, dynamic>> partiesMap = {};
+      final partiesMap = <String, Map<String, dynamic>>{};
       if (partyIds.isNotEmpty) {
         final partiesResponse = await _supabase
             .from('parties')
             .select('*')
             .inFilter('id', partyIds);
-        for (var p in (partiesResponse as List)) {
-          final party = p as Map<String, dynamic>;
+        for (final partyRow in partiesResponse) {
+          final party = Map<String, dynamic>.from(partyRow);
           partiesMap[party['id'] as String] = party;
         }
       }
 
-      // ✅ دمج
-      final result = employees.map((emp) {
-        final partyId = emp['party_id'] as String?;
+      for (final employee in employees) {
+        final partyId = employee['party_id'] as String?;
         if (partyId != null && partiesMap.containsKey(partyId)) {
-          emp['party'] = partiesMap[partyId];
+          employee['party'] = partiesMap[partyId];
         }
-        return EmployeeModel.fromJson(emp);
-      }).toList();
+      }
 
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: employees.map((employee) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: '',
+              entityType: cacheType,
+              entityId: employee['id'].toString(),
+              payload: employee,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+      );
+      await _offlineCache.putAll(
+        employees.map((employee) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: '',
+              entityType: 'employee_by_id',
+              entityId: employee['id'].toString(),
+              payload: employee,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+      );
       _setLoading(false);
-      return result;
+      return employees.map(EmployeeModel.fromJson).toList();
     } catch (e) {
       debugPrint('❌ getEmployees: $e');
       _setError(e.toString());
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
       _setLoading(false);
-      return [];
+      return cached
+          .map((record) => EmployeeModel.fromJson(record.payload))
+          .toList();
     }
   }
 
@@ -122,10 +142,26 @@ class EmployeeService extends ChangeNotifier {
           .eq('id', id)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'employee_by_id',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
       _setError(e.toString());
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_id',
+        entityId: id,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
@@ -141,10 +177,25 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'employee_by_party_id',
+          entityId: partyId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
       _setError(e.toString());
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_party_id',
+        entityId: partyId,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
@@ -181,9 +232,24 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .maybeSingle();
       if (response == null) return null;
-      return EmployeeModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'employee_by_user_id',
+          entityId: userId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return EmployeeModel.fromJson(row);
     } catch (e) {
-      return null;
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'employee_by_user_id',
+        entityId: userId,
+      );
+      return cached == null ? null : EmployeeModel.fromJson(cached.payload);
     }
   }
 
@@ -518,7 +584,6 @@ class EmployeeService extends ChangeNotifier {
 
       if ((parties as List).isEmpty) return [];
       final partyIds = parties.map((p) => p['id'] as String).toList();
-
       final response = await _supabase
           .from(SupabaseConfig.tableEmployees)
           .select('*, party:parties(*)')
@@ -526,13 +591,44 @@ class EmployeeService extends ChangeNotifier {
           .eq('is_active', true)
           .inFilter('party_id', partyIds)
           .order('code');
-
-      final list = response as List;
-      return list
-          .map((json) => EmployeeModel.fromJson(json as Map<String, dynamic>))
-          .toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.putAll(rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'employee_by_id',
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )));
+      return rows.map(EmployeeModel.fromJson).toList();
     } catch (e) {
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: 'employees',
+      );
+      final needle = query.trim().toLowerCase();
+      return cached
+          .where((record) {
+            final row = record.payload;
+            final party = row['party'] is Map
+                ? Map<String, dynamic>.from(row['party'] as Map)
+                : <String, dynamic>{};
+            final values = [
+              row['code'],
+              row['first_name'],
+              row['last_name'],
+              row['email'],
+              row['phone'],
+              party['full_name'],
+              party['code'],
+              party['email'],
+              party['phone'],
+            ];
+            return values.any((value) =>
+                value != null &&
+                value.toString().toLowerCase().contains(needle));
+          })
+          .map((record) => EmployeeModel.fromJson(record.payload))
+          .toList();
     }
   }
 

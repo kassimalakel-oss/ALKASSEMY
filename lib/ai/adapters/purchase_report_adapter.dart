@@ -7,12 +7,14 @@ import 'package:easy_localization/easy_localization.dart';
 /// ربط الذكاء الاصطناعي بخدمة تقارير المشتريات
 class PurchaseReportAdapter {
   final PurchaseReportService _purchaseReportService;
+  final PartyService _partyService;
 
   PurchaseReportAdapter({
     PurchaseReportService? purchaseReportService,
     PartyService? partyService,
   })  : _purchaseReportService =
-            purchaseReportService ?? PurchaseReportService();
+            purchaseReportService ?? PurchaseReportService(),
+        _partyService = partyService ?? PartyService();
 
   // ============================================================
   // 📊 تقرير المشتريات العام
@@ -35,6 +37,7 @@ class PurchaseReportAdapter {
       final partyId = params['partyId'] as String?;
       final status = params['status'] as String?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchaseReport(
         companyId: companyId,
@@ -43,6 +46,7 @@ class PurchaseReportAdapter {
         partyId: partyId,
         status: status,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
@@ -79,12 +83,14 @@ class PurchaseReportAdapter {
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchasesByPartyReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       // ترتيب حسب إجمالي المشتريات (تنازلي)
@@ -133,23 +139,63 @@ class PurchaseReportAdapter {
       }
 
       final partyId = params['partyId'] as String?;
-      if (partyId == null || partyId.isEmpty) {
+      final partyName = (params['partyName'] as String?)?.trim();
+      String? resolvedPartyId = partyId;
+
+      if ((resolvedPartyId == null || resolvedPartyId.isEmpty) &&
+          partyName != null &&
+          partyName.isNotEmpty) {
+        final matches = await _partyService.searchParties(
+          companyId,
+          partyName,
+          role: 'supplier',
+        );
+        if (matches.length == 1) {
+          resolvedPartyId = matches.single.id;
+        } else if (matches.length > 1) {
+          final normalizedName = partyName.toLowerCase();
+          final exactMatches = matches.where((party) =>
+              party.fullName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            resolvedPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من مورد أو جهة مطابقة للاسم. حدّد الاسم الكامل أو رمز المورد.',
+              'data': {
+                'candidates': matches.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.fullName,
+                  'code': party.code,
+                  'type': party.partyType,
+                }).toList(),
+              },
+            };
+          }
+        }
+      }
+
+      if (resolvedPartyId == null || resolvedPartyId.isEmpty) {
         return {
           'success': false,
-          'message': 'tr_local_748097'.tr(),
+          'message': 'لم أتمكن من تحديد المورد. أرسل اسمه أو رمزه بوضوح.',
         };
       }
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final statement = await _purchaseReportService.getPartyStatement(
         companyId: companyId,
-        partyId: partyId,
+        partyId: resolvedPartyId,
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
@@ -187,6 +233,7 @@ class PurchaseReportAdapter {
       final endDate = params['endDate'] as DateTime?;
       final partyId = params['partyId'] as String?;
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _purchaseReportService.getPurchaseReturnsReport(
         companyId: companyId,
@@ -194,6 +241,7 @@ class PurchaseReportAdapter {
         endDate: endDate,
         partyId: partyId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       return {
@@ -229,6 +277,7 @@ class PurchaseReportAdapter {
 
       final date = params['date'] as DateTime? ?? DateTime.now();
       final targetCurrency = params['targetCurrencyCode'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final startDate = DateTime(date.year, date.month, date.day);
       final endDate = startDate.add(const Duration(days: 1));
@@ -238,6 +287,7 @@ class PurchaseReportAdapter {
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       final summary = report['summary'] as Map<String, dynamic>;

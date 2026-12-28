@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../models/zakat/zakat_profile.dart';
@@ -64,7 +63,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
           .map((item) => Map<String, dynamic>.from(item))
           .toList(growable: false);
 
-  String _key(String type, String sourceKey) => type + ':' + sourceKey;
+  String _key(String type, String sourceKey) => '$type:$sourceKey';
 
   Map<String, dynamic> _choice(Map<String, dynamic> source, String type) {
     final key = _key(type, source['source_key'].toString());
@@ -147,7 +146,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
       await _loadCatalog();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('zakat_classifications_saved'.tr() + ': ' + count.toString())),
+        SnackBar(content: Text('${'zakat_classifications_saved'.tr()}: $count')),
       );
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -265,7 +264,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('zakat_calculation_created'.tr() + ': ' + id)),
+        SnackBar(content: Text('${'zakat_calculation_created'.tr()}: $id')),
       );
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -283,7 +282,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
       if (type == 'ledger_account') 'manual_adjustment',
     ];
     return DropdownButtonFormField<String>(
-      value: current,
+      initialValue: current,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: 'zakat_treatment'.tr(),
@@ -294,7 +293,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
         DropdownMenuItem(value: '', child: Text('zakat_unclassified'.tr())),
         ...treatments.map((value) => DropdownMenuItem<String>(
           value: value,
-          child: Text(('zakat_treatment_' + (value == 'manual_adjustment' ? 'manual' : value)).tr()),
+          child: Text('zakat_treatment_${value == 'manual_adjustment' ? 'manual' : value}'.tr()),
         )),
       ],
       onChanged: canManage ? (value) => _setTreatment(source, type, value) : null,
@@ -312,24 +311,21 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              account['code'].toString() + ' • ' +
-                  (account['name_ar'] ?? account['name'] ?? '').toString(),
+              '${account['code']} • ${account['name_ar'] ?? account['name'] ?? ''}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(balance == null
-                ? 'zakat_balance_unavailable'.tr() + ' (' + missingFx.toString() + ')'
-                : 'zakat_source_balance'.tr() + ': ' + balance.toString() + ' ' +
-                    (account['currency_code'] ?? '').toString()),
+                ? '${'zakat_balance_unavailable'.tr()} ($missingFx)'
+                : '${'zakat_source_balance'.tr()}: $balance ${account['currency_code'] ?? ''}'),
             if (parties.isNotEmpty) ...[
-              Text('zakat_party_balances'.tr() + ': ' + parties.length.toString()),
+              Text('${'zakat_party_balances'.tr()}: ${parties.length}'),
               for (final partyValue in parties.whereType<Map>())
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 12, top: 3),
                   child: Text(
-                    (partyValue['party_name'] ?? 'zakat_unidentified_party'.tr()).toString() +
-                        ': ' + (partyValue['balance_amount'] ?? 0).toString() +
-                        ' ' + (account['currency_code'] ?? '').toString(),
+                    '${partyValue['party_name'] ?? 'zakat_unidentified_party'.tr()}: '
+                        '${partyValue['balance_amount'] ?? 0} ${account['currency_code'] ?? ''}',
                   ),
                 ),
             ],
@@ -365,14 +361,12 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'zakat_product_count'.tr() + ': ' + (item['product_count'] ?? 0).toString() +
-              ' • ' + 'zakat_quantity'.tr() + ': ' + (item['quantity'] ?? 0).toString(),
+              '${'zakat_product_count'.tr()}: ${item['product_count'] ?? 0} • '
+              '${'zakat_quantity'.tr()}: ${item['quantity'] ?? 0}',
             ),
             Text(item['inventory_value'] == null
-                ? 'zakat_inventory_valuation_incomplete'.tr() + ' (' +
-                    (item['unresolved_positions'] ?? 0).toString() + ')'
-                : 'zakat_inventory_value'.tr() + ': ' + item['inventory_value'].toString() +
-                    ' ' + (item['currency_code'] ?? '').toString()),
+                ? '${'zakat_inventory_valuation_incomplete'.tr()} (${item['unresolved_positions'] ?? 0})'
+                : '${'zakat_inventory_value'.tr()}: ${item['inventory_value']} ${item['currency_code'] ?? ''}'),
             const SizedBox(height: 10),
             TextFormField(
               initialValue: choice['zakat_category_key']?.toString(),
@@ -385,7 +379,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
             if (needsControl) ...[
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
-                value: choice['inventory_control_account_id'] as String?,
+                initialValue: choice['inventory_control_account_id'] as String?,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'zakat_inventory_control_account'.tr(),
@@ -394,7 +388,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
                 ),
                 items: _accounts.map((account) => DropdownMenuItem<String>(
                   value: account['source_account_id'].toString(),
-                  child: Text(account['code'].toString() + ' • ' + account['name'].toString()),
+                  child: Text('${account['code']} • ${account['name']}'),
                 )).toList(),
                 onChanged: canManage ? (value) => setState(() {
                   choice['inventory_control_account_id'] = value;
@@ -413,7 +407,7 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
     return OutlinedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.calendar_today_outlined),
-      label: Text(label + ': ' + _date(date)),
+      label: Text('$label: ${_date(date)}'),
     );
   }
 
@@ -464,35 +458,30 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              (line['account_code'] ?? '').toString() + ' • ' +
-              (line['reference'] ?? '—').toString() + ' • ' +
-              (line['date'] ?? '').toString(),
+              '${line['account_code'] ?? ''} • ${line['reference'] ?? '—'} • ${line['date'] ?? ''}',
               style: Theme.of(context).textTheme.titleSmall,
             ),
             Text((line['description'] ?? '').toString()),
             Text(
-              'Debit: ' + (line['debit_base'] ?? '—').toString() +
-              ' / Credit: ' + (line['credit_base'] ?? '—').toString() +
-              ' ' + widget.profile.baseCurrencyCode,
+              'Debit: ${line['debit_base'] ?? '—'} / Credit: '
+              '${line['credit_base'] ?? '—'} ${widget.profile.baseCurrencyCode}',
             ),
             if (canManage && eligibleParties.isNotEmpty) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedPartyByLine[detailId],
+                initialValue: _selectedPartyByLine[detailId],
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'zakat_select_party'.tr(),
                   border: const OutlineInputBorder(),
                 ),
                 items: eligibleParties.map((party) {
-                  final key = party['party_id'].toString() + '::' + party['party_type'].toString();
+                  final key = '${party['party_id']}::${party['party_type']}';
                   return DropdownMenuItem<String>(
                     value: key,
                     child: Text(
-                      (party['party_name'] ?? '').toString() + ' • ' +
-                      (party['party_type'] == 'customer'
-                          ? 'customer'.tr()
-                          : 'supplier'.tr()),
+                      '${party['party_name'] ?? ''} • '
+                      '${party['party_type'] == 'customer' ? 'customer'.tr() : 'supplier'.tr()}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   );
@@ -562,21 +551,25 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            Text('zakat_eligible_assets'.tr() + ': ' + (_snapshot?['eligible_assets'] ?? 0).toString()),
-            Text('zakat_deductible_liabilities'.tr() + ': ' + (_snapshot?['deductible_liabilities'] ?? 0).toString()),
-            Text('zakat_adjustments'.tr() + ': ' + (_snapshot?['adjustments'] ?? 0).toString()),
+            Text('${'zakat_eligible_assets'.tr()}: ${_snapshot?['eligible_assets'] ?? 0}'),
+            Text('${'zakat_deductible_liabilities'.tr()}: ${_snapshot?['deductible_liabilities'] ?? 0}'),
+            Text('${'zakat_adjustments'.tr()}: ${_snapshot?['adjustments'] ?? 0}'),
             const Divider(),
             Text(
-              'zakatable_base'.tr() + ': ' + (_snapshot?['zakatable_base'] ?? 0).toString() +
-                  ' ' + widget.profile.baseCurrencyCode,
+              '${'zakatable_base'.tr()}: ${_snapshot?['zakatable_base'] ?? 0} '
+                  '${widget.profile.baseCurrencyCode}',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (!ready) ...[
               const SizedBox(height: 8),
-              Text('zakat_unclassified_accounts'.tr() + ': ' +
-                  (_snapshot?['unclassified_account_count'] ?? 0).toString()),
-              Text('zakat_unclassified_inventory'.tr() + ': ' +
-                  (_snapshot?['unclassified_inventory_category_count'] ?? 0).toString()),
+              Text(
+                  '${'zakat_unclassified_accounts'.tr()}: '
+                  '${_snapshot?['unclassified_account_count'] ?? 0}',
+                ),
+              Text(
+                  '${'zakat_unclassified_inventory'.tr()}: '
+                  '${_snapshot?['unclassified_inventory_category_count'] ?? 0}',
+                ),
             ],
             if (partyAudit['has_unassigned_open_balance'] == true) ...[
               const Divider(),
@@ -588,21 +581,20 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
                 ),
               ),
               Text(
-                'zakat_party_dimension_lines'.tr() + ': ' +
-                    (partyAudit['unassigned_party_line_count'] ?? 0).toString(),
+                '${'zakat_party_dimension_lines'.tr()}: '
+                    '${partyAudit['unassigned_party_line_count'] ?? 0}',
               ),
               Text(
-                'zakat_party_dimension_balance'.tr() + ': ' +
-                    (partyAudit['unassigned_net_balance'] ?? 0).toString() +
-                    ' ' + widget.profile.baseCurrencyCode,
+                '${'zakat_party_dimension_balance'.tr()}: '
+                    '${partyAudit['unassigned_net_balance'] ?? 0} '
+                    '${widget.profile.baseCurrencyCode}',
               ),
               Text('zakat_party_dimension_guidance'.tr()),
               for (final account in partyAccounts)
                 Text(
-                  (account['code'] ?? '').toString() + ' - ' +
-                      (account['name'] ?? '').toString() + ': ' +
-                      (account['missing_party_line_count'] ?? 0).toString() +
-                      ' / ' + (account['unassigned_balance'] ?? 0).toString(),
+                  '${account['code'] ?? ''} - ${account['name'] ?? ''}: '
+                      '${account['missing_party_line_count'] ?? 0} / '
+                      '${account['unassigned_balance'] ?? 0}',
                 ),
               const SizedBox(height: 8),
               Text('zakat_unassigned_journal_lines'.tr(),
@@ -644,11 +636,11 @@ class _ZakatSourceMappingScreenState extends State<ZakatSourceMappingScreen> {
                   if (_error != null)
                     Card(child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text('error'.tr() + ': ' + _error!),
+                      child: Text('${'error'.tr()}: $_error'),
                     )),
                   Text(
-                    widget.profile.frameworkKey + ' • ' + widget.profile.countryCode +
-                        ' • ' + widget.profile.baseCurrencyCode,
+                    '${widget.profile.frameworkKey} • ${widget.profile.countryCode} '
+                        '• ${widget.profile.baseCurrencyCode}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),

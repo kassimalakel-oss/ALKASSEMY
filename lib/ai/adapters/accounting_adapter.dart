@@ -1,6 +1,8 @@
 // lib/ai/adapters/accounting_adapter.dart
 
 import '../../services/accounting_service.dart';
+import '../../models/ledger_entry.dart';
+import '../../models/account_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 /// ربط الذكاء الاصطناعي بخدمة المحاسبة
@@ -10,6 +12,108 @@ class AccountingAdapter {
   AccountingAdapter({
     AccountingService? accountingService,
   }) : _accountingService = accountingService ?? AccountingService();
+
+  // ============================================================
+  // 🧾 إنشاء حساب في شجرة الحسابات
+  // ============================================================
+  Future<Map<String, dynamic>> createAccount(
+    Map<String, dynamic> params,
+  ) async {
+    try {
+      final companyId = params['companyId'] as String?;
+      final code = (params['code'] as String?)?.trim();
+      final name = (params['name'] as String?)?.trim();
+      final type = (params['type'] as String?)?.trim();
+      if (companyId == null ||
+          companyId.isEmpty ||
+          code == null ||
+          code.isEmpty ||
+          name == null ||
+          name.isEmpty ||
+          type == null ||
+          !AccountModel.accountTypes.contains(type)) {
+        return {
+          'success': false,
+          'message': 'بيانات الحساب غير مكتملة أو نوع الحساب غير صالح.',
+        };
+      }
+
+      final parentId = params['parentId'] as String?;
+      if (parentId != null && parentId.isNotEmpty) {
+        final parent = await _accountingService.getAccountById(parentId);
+        if (parent == null ||
+            parent.companyId != companyId ||
+            !parent.isParent ||
+            parent.type != type) {
+          return {
+            'success': false,
+            'message':
+                'الحساب الأب غير صالح أو لا ينتمي إلى الشركة أو نوع الحساب مختلف.',
+          };
+        }
+      }
+
+      final isContra = params['isContra'] as bool? ?? false;
+      final defaultDebit = type == 'asset' || type == 'expense';
+      final normalBalance = params['normalBalance'] as String? ??
+          ((isContra ? !defaultDebit : defaultDebit) ? 'debit' : 'credit');
+      if (normalBalance != 'debit' && normalBalance != 'credit') {
+        return {
+          'success': false,
+          'message': 'طبيعة الحساب يجب أن تكون مدين أو دائن.',
+        };
+      }
+
+      final now = DateTime.now();
+      final account = AccountModel(
+        code: code,
+        name: name,
+        nameAr: (params['nameAr'] as String?)?.trim().isNotEmpty == true
+            ? (params['nameAr'] as String).trim()
+            : name,
+        type: type,
+        parentId: parentId,
+        companyId: companyId,
+        userId: params['userId'] as String?,
+        isParent: params['isParent'] as bool? ?? false,
+        isContra: isContra,
+        balance: 0,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        normalBalance: normalBalance,
+      );
+
+      final created = await _accountingService.createAccount(account);
+      if (created == null) {
+        return {
+          'success': false,
+          'message': _accountingService.error ?? 'تعذر إنشاء الحساب.',
+        };
+      }
+
+      return {
+        'success': true,
+        'message': 'تم إنشاء الحساب بنجاح.',
+        'data': {
+          'id': created.id,
+          'code': created.code,
+          'name': created.name,
+          'nameAr': created.nameAr,
+          'type': created.type,
+          'parentId': created.parentId,
+          'normalBalance': created.normalBalance,
+          'isParent': created.isParent,
+        },
+        'command': 'create_account',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'تعذر إنشاء الحساب: $e',
+      };
+    }
+  }
 
   // ============================================================
   // 📊 الميزانية العمومية
@@ -420,6 +524,10 @@ class AccountingAdapter {
       }
 
       final periodId = params['periodId'] as String?;
+      final asOfDate = params['asOfDate'] as DateTime?;
+      final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
+      final costCenterId = params['costCenterId'] as String?;
 
       final account =
           await _accountingService.getAccountByCode(companyId, accountCode);
@@ -432,7 +540,11 @@ class AccountingAdapter {
 
       final balance = await _accountingService.getAccountBalance(
         accountId: account.id!,
+        asOfDate: asOfDate,
         periodId: periodId,
+        cashBoxId: cashBoxId,
+        branchId: branchId,
+        costCenterId: costCenterId,
       );
 
       // ✅ حساب isDebitNature يدوياً
@@ -529,6 +641,8 @@ class AccountingAdapter {
       final fromDate = params['fromDate'] as DateTime?;
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
+      final branchId = params['branchId'] as String?;
+      final costCenterId = params['costCenterId'] as String?;
 
       final account =
           await _accountingService.getAccountByCode(companyId, accountCode);
@@ -544,34 +658,34 @@ class AccountingAdapter {
         startDate: fromDate,
         endDate: toDate,
         periodId: periodId,
+        branchId: branchId,
+        costCenterId: costCenterId,
       );
 
       // ✅ الحصول على اسم الحساب للعرض
       final accountName =
           account.nameAr.isNotEmpty ? account.nameAr : account.name;
 
-      // حساب الإجماليات
-      double totalDebit = 0;
-      double totalCredit = 0;
-      for (final entry in ledger) {
-        totalDebit += entry.debit;
-        totalCredit += entry.credit;
-      }
+      // استبعاد صف الرصيد الافتتاحي من إجماليات حركات الفترة.
+      final periodEntries = ledger.periodEntries;
+      final totalDebit =
+          periodEntries.fold<double>(0, (sum, entry) => sum + entry.debit);
+      final totalCredit =
+          periodEntries.fold<double>(0, (sum, entry) => sum + entry.credit);
 
       return {
         'success': true,
-        'message': '✅ تم جلب ${ledger.length} حركة للحساب',
+        'message': '✅ تم جلب ${periodEntries.length} حركة للحساب',
         'data': {
           'accountCode': account.code,
           'accountName': accountName,
           'accountType': account.type,
-          'totalEntries': ledger.length,
+          'totalEntries': periodEntries.length,
           'totalDebit': totalDebit,
           'totalCredit': totalCredit,
-          'openingBalance': ledger.isNotEmpty
-              ? ledger.first.balance - ledger.first.debit + ledger.first.credit
-              : 0,
-          'closingBalance': ledger.isNotEmpty ? ledger.last.balance : 0,
+          'openingBalance': ledger.openingBalance,
+          'closingBalance':
+              ledger.isNotEmpty ? ledger.last.balance : ledger.openingBalance,
           'entries': ledger
               .map((entry) => ({
                     'date': entry.date.toString(),

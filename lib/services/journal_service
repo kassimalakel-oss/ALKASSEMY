@@ -1,16 +1,19 @@
 // lib/services/journal_service.dart
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/journal_entry_model.dart';
 import '../models/account_model.dart';
 
 class JournalService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
 
   // ============================================================
   // 📋 جلب جميع القيود اليومية لشركة معينة
   // ============================================================
   Future<List<JournalEntryModel>> getJournalEntries(String companyId) async {
+    const cacheType = 'journal_entries';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableJournalEntries)
@@ -19,10 +22,29 @@ class JournalService {
           .order('date', ascending: false)
           .order('entry_number', ascending: false);
 
-      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map((row) => JournalEntryModel.fromJson(row)).toList();
     } catch (e) {
       print('❌ Error fetching journal entries: $e');
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
+      return cached
+          .map((record) => JournalEntryModel.fromJson(record.payload))
+          .toList();
     }
   }
 
@@ -40,25 +62,63 @@ class JournalService {
 
       if (entryResponse == null) return null;
       final entry = JournalEntryModel.fromJson(entryResponse);
-
+      final companyId = entryResponse['company_id']?.toString();
       final detailsResponse = await _supabase
           .from(SupabaseConfig.tableJournalDetails)
           .select('*, accounts:account_id(*)')
           .eq('entry_id', entryId);
 
-      List<JournalDetailModel> details = [];
-      for (var detail in detailsResponse) {
-        var journalDetail = JournalDetailModel.fromJson(detail);
+      final detailRows = List<Map<String, dynamic>>.from(detailsResponse);
+      if (companyId != null && companyId.isNotEmpty) {
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'journal_entry_header',
+          entityId: entryId,
+          payload: Map<String, dynamic>.from(entryResponse),
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+        await _offlineCache.replaceScope(
+          companyId: companyId,
+          entityType: 'journal_entry_details:$entryId',
+          records: detailRows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'journal_entry_details:$entryId',
+            entityId: row['id']?.toString() ?? row['account_id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
+      final details = detailRows.map((detail) {
+        final journalDetail = JournalDetailModel.fromJson(detail);
         if (detail['accounts'] != null) {
           journalDetail.account = AccountModel.fromJson(detail['accounts']);
         }
-        details.add(journalDetail);
-      }
-
+        return journalDetail;
+      }).toList();
       return CompleteJournalEntry(entry: entry, details: details);
     } catch (e) {
       print('❌ Error fetching journal entry details: $e');
-      return null;
+      final header = await _offlineCache.getByEntityId(
+        entityType: 'journal_entry_header',
+        entityId: entryId,
+      );
+      if (header == null) return null;
+      final entry = JournalEntryModel.fromJson(header.payload);
+      final companyId = header.companyId;
+      final cachedDetails = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: 'journal_entry_details:$entryId',
+      );
+      final details = cachedDetails.map((record) {
+        final detail = record.payload;
+        final model = JournalDetailModel.fromJson(detail);
+        if (detail['accounts'] != null) {
+          model.account = AccountModel.fromJson(detail['accounts']);
+        }
+        return model;
+      }).toList();
+      return CompleteJournalEntry(entry: entry, details: details);
     }
   }
 
@@ -70,6 +130,8 @@ class JournalService {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    final cacheType =
+        'journal_entries_range|${startDate.toUtc().toIso8601String()}|${endDate.toUtc().toIso8601String()}';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableJournalEntries)
@@ -79,74 +141,26 @@ class JournalService {
           .lte('date', endDate.toIso8601String().split('T').first)
           .order('date', ascending: false)
           .order('entry_number', ascending: false);
-
-      return response.map((json) => JournalEntryModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map(JournalEntryModel.fromJson).toList();
     } catch (e) {
       print('❌ Error fetching journal entries by date: $e');
-      return [];
-    }
-  }
-
-  // ============================================================
-  // ➕ إنشاء قيد يومي جديد
-  // ============================================================
-  Future<CompleteJournalEntry?> createJournalEntry({
-    required String companyId,
-    required DateTime date,
-    required String description,
-    required List<JournalDetailModel> details,
-    String? reference,
-    String? userId,
-  }) async {
-    try {
-      double totalDebit = details.fold(0, (sum, d) => sum + d.debit);
-      double totalCredit = details.fold(0, (sum, d) => sum + d.credit);
-
-      if ((totalDebit - totalCredit).abs() > 0.001) {
-        throw Exception(
-            'القيد غير متوازن: المدين $totalDebit ≠ الدائن $totalCredit');
-      }
-
-      final entry = JournalEntryModel(
-        date: date,
-        description: description,
-        reference: reference,
+      final cached = await _offlineCache.getAll(
         companyId: companyId,
-        createdBy: userId,
+        entityType: cacheType,
       );
-
-      final entryResponse = await _supabase
-          .from(SupabaseConfig.tableJournalEntries)
-          .insert(entry.toJson())
-          .select()
-          .single();
-
-      final createdEntry = JournalEntryModel.fromJson(entryResponse);
-
-      List<JournalDetailModel> createdDetails = [];
-      for (var detail in details) {
-        final detailWithEntryId = JournalDetailModel(
-          entryId: createdEntry.id!,
-          accountId: detail.accountId,
-          debit: detail.debit,
-          credit: detail.credit,
-          description: detail.description,
-        );
-
-        final detailResponse = await _supabase
-            .from(SupabaseConfig.tableJournalDetails)
-            .insert(detailWithEntryId.toJson())
-            .select()
-            .single();
-
-        createdDetails.add(JournalDetailModel.fromJson(detailResponse));
-        await _updateAccountBalance(detail.accountId);
-      }
-
-      return CompleteJournalEntry(entry: createdEntry, details: createdDetails);
-    } catch (e) {
-      print('❌ Error creating journal entry: $e');
-      return null;
+      return cached.map((record) => JournalEntryModel.fromJson(record.payload)).toList();
     }
   }
 

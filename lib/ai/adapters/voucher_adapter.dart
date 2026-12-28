@@ -1,5 +1,6 @@
 // lib/ai/adapters/voucher_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/voucher_service.dart';
 import '../../services/party_service.dart';
 import '../../services/period_service.dart';
@@ -119,17 +120,24 @@ class VoucherAdapter {
       String? finalPartyId = partyId;
       String? finalPartyName = partyName;
 
-      if (partyId == null && partyName != null && partyName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          partyName,
+      if ((partyId == null || partyId.isEmpty) &&
+          partyName != null &&
+          partyName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: partyName,
+          entityLabel: 'الجهة',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
-          finalPartyName = parties.first.displayName;
-        } else {
-          finalPartyName = partyName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalPartyId = resolution.id;
+        finalPartyName = resolution.name;
       }
 
       // 4. إنشاء سند القبض
@@ -252,17 +260,24 @@ class VoucherAdapter {
       String? finalPartyId = partyId;
       String? finalPartyName = partyName;
 
-      if (partyId == null && partyName != null && partyName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          partyName,
+      if ((partyId == null || partyId.isEmpty) &&
+          partyName != null &&
+          partyName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: partyName,
+          entityLabel: 'الجهة',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
-          finalPartyName = parties.first.displayName;
-        } else {
-          finalPartyName = partyName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalPartyId = resolution.id;
+        finalPartyName = resolution.name;
       }
 
       // 4. إنشاء سند الصرف
@@ -336,12 +351,20 @@ class VoucherAdapter {
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
 
-      // جلب جميع سندات القبض
-      var vouchers = await _voucherService.getReceiptVouchers(
-        companyId,
-        cashBoxId: cashBoxId,
-        periodId: periodId,
-      );
+      final branchId = params['branchId'] as String?;
+      // Fetch vouchers only from the active branch when one is selected.
+      var vouchers = branchId != null && branchId.isNotEmpty
+          ? await _voucherService.getReceiptVouchersByBranch(
+              companyId: companyId,
+              branchId: branchId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            )
+          : await _voucherService.getReceiptVouchers(
+              companyId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            );
 
       // تطبيق التصفية حسب التاريخ
       if (fromDate != null) {
@@ -418,12 +441,20 @@ class VoucherAdapter {
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
 
-      // جلب جميع سندات الصرف
-      var vouchers = await _voucherService.getPaymentVouchers(
-        companyId,
-        cashBoxId: cashBoxId,
-        periodId: periodId,
-      );
+      final branchId = params['branchId'] as String?;
+      // Fetch vouchers only from the active branch when one is selected.
+      var vouchers = branchId != null && branchId.isNotEmpty
+          ? await _voucherService.getPaymentVouchersByBranch(
+              companyId: companyId,
+              branchId: branchId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            )
+          : await _voucherService.getPaymentVouchers(
+              companyId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            );
 
       // تطبيق التصفية حسب التاريخ
       if (fromDate != null) {
@@ -480,4 +511,69 @@ class VoucherAdapter {
       };
     }
   }
+
+  /// Fetches a receipt voucher by id with its current party and cash balances.
+  Future<Map<String, dynamic>> getReceiptVoucherById(
+    Map<String, dynamic> params,
+  ) async {
+    final voucherId = params['voucherId'] as String?;
+    if (voucherId == null || voucherId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف سند القبض مطلوب.'};
+    }
+    try {
+      final result = await _voucherService.getReceiptVoucherWithBalance(voucherId);
+      if (result['exists'] != true || result['voucher'] == null) {
+        return {'success': false, 'message': result['error'] ?? 'سند القبض غير موجود.'};
+      }
+      final voucher = result['voucher'];
+      final voucherData = Map<String, dynamic>.from(voucher.toJson() as Map);
+      voucherData['id'] = voucher.id;
+      return {
+        'success': true,
+        'message': 'تم جلب سند القبض.',
+        'data': {
+          'voucher': voucherData,
+          'partyBalance': result['partyBalance'],
+          'cashBalances': result['cashBalances'],
+          'cashBoxName': result['cashBoxName'],
+        },
+        'command': 'get_receipt_voucher_by_id',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر جلب سند القبض: $error'};
+    }
+  }
+
+  /// Fetches a payment voucher by id with its current party and cash balances.
+  Future<Map<String, dynamic>> getPaymentVoucherById(
+    Map<String, dynamic> params,
+  ) async {
+    final voucherId = params['voucherId'] as String?;
+    if (voucherId == null || voucherId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف سند الصرف مطلوب.'};
+    }
+    try {
+      final result = await _voucherService.getPaymentVoucherWithBalance(voucherId);
+      if (result['exists'] != true || result['voucher'] == null) {
+        return {'success': false, 'message': result['error'] ?? 'سند الصرف غير موجود.'};
+      }
+      final voucher = result['voucher'];
+      final voucherData = Map<String, dynamic>.from(voucher.toJson() as Map);
+      voucherData['id'] = voucher.id;
+      return {
+        'success': true,
+        'message': 'تم جلب سند الصرف.',
+        'data': {
+          'voucher': voucherData,
+          'partyBalance': result['partyBalance'],
+          'cashBalances': result['cashBalances'],
+          'cashBoxName': result['cashBoxName'],
+        },
+        'command': 'get_payment_voucher_by_id',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر جلب سند الصرف: $error'};
+    }
+  }
+
 }

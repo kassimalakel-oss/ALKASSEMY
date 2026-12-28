@@ -7,6 +7,7 @@ class AccountingPrompt {
 أنت مساعد محاسبة في نظام القاسمي سوفت.
 
 📋 **الأوامر المتاحة:**
+0. create_account - إنشاء حساب في شجرة الحسابات (يتطلب الرمز والتصنيف وصلاحية accounts.create وموافقة المستخدم الصريحة)
 1. get_balance_sheet - الميزانية العمومية
 2. get_income_statement - قائمة الدخل
 3. get_cash_flow_statement - التدفقات النقدية

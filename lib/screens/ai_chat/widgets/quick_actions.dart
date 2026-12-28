@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/chat_provider.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// أزرار سريعة للأوامر الشائعة
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key});
@@ -33,9 +34,8 @@ class QuickActions extends StatelessWidget {
             ),
             onPressed: () {
               final provider = context.read<ChatProvider>();
-              final text = action['text'] as String;
-              provider.addUserMessage(text);
-              provider.sendMessage(text);
+              if (provider.isLoading) return;
+              provider.sendMessage(action['text'] as String);
             },
             backgroundColor: Colors.blue.shade50,
             side: BorderSide.none,

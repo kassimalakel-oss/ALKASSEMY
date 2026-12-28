@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -21,7 +22,7 @@ class OfflineDatabase {
 
   static final OfflineDatabase instance = OfflineDatabase._();
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 6;
   static const String databaseName = 'alqasemy_offline.db';
 
   Database? _database;
@@ -47,15 +48,19 @@ class OfflineDatabase {
   }
 
   Future<Database> _open() async {
-    final root = await getDatabasesPath();
-    final path = p.join(root, databaseName);
-
+    // Browser databases are named entries in IndexedDB, not filesystem paths.
+    final path = kIsWeb
+        ? databaseName
+        : p.join(await getDatabasesPath(), databaseName);
     return openDatabase(
       path,
       version: schemaVersion,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
-        await db.execute('PRAGMA journal_mode = WAL');
+        // WAL is a filesystem journal mode; the web VFS persists through IndexedDB.
+        if (!kIsWeb) {
+          await db.execute('PRAGMA journal_mode = WAL');
+        }
         await db.execute('PRAGMA busy_timeout = 5000');
       },
       onCreate: (db, version) async => _createSchema(db),
@@ -67,6 +72,19 @@ class OfflineDatabase {
         }
         if (oldVersion < 3) {
           await _createDeviceIdentityTable(db);
+        }
+        if (oldVersion < 4) {
+          // Legacy cache rows cannot be safely attributed to one user because
+          // older versions did not store user identity. Keep them inaccessible
+          // rather than risk exposing one user's records to another.
+          await _upgradeOfflineCacheUserScope(db, '');
+        }
+        if (oldVersion < 5) {
+          await _createStockTransferIntentsTable(db);
+        } else if (oldVersion < 6) {
+          await db.execute(
+            "ALTER TABLE stock_transfer_intents ADD COLUMN payload_json TEXT NOT NULL DEFAULT '{}'",
+          );
         }
       },
     );
@@ -135,6 +153,7 @@ class OfflineDatabase {
 
     await db.execute('''
       CREATE TABLE offline_cache (
+        user_id TEXT NOT NULL,
         company_id TEXT NOT NULL,
         branch_id TEXT NOT NULL DEFAULT '',
         entity_type TEXT NOT NULL,
@@ -143,18 +162,58 @@ class OfflineDatabase {
         server_version TEXT,
         fetched_at TEXT NOT NULL,
         is_deleted INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY(company_id, branch_id, entity_type, entity_id)
+        PRIMARY KEY(user_id, company_id, branch_id, entity_type, entity_id)
       )
     ''');
     await db.execute('''
       CREATE INDEX idx_offline_cache_lookup
-      ON offline_cache(company_id, branch_id, entity_type, is_deleted)
+      ON offline_cache(user_id, company_id, branch_id, entity_type, is_deleted)
     ''');
 
     await _createOfflineDocumentsTable(db);
+    await _createStockTransferIntentsTable(db);
     await _createDeviceIdentityTable(db);
   }
 
+
+  Future<void> _upgradeOfflineCacheUserScope(
+    DatabaseExecutor db,
+    String legacyUserId,
+  ) async {
+    // Rebuild the cache primary key to include the verified user identity.
+    // Legacy rows are assigned only to the currently authenticated/offline-
+    // verified user; if no identity is available they remain inaccessible.
+    await db.execute('DROP INDEX IF EXISTS idx_offline_cache_lookup');
+    await db.execute('ALTER TABLE offline_cache RENAME TO offline_cache_legacy');
+    await db.execute('''
+      CREATE TABLE offline_cache (
+        user_id TEXT NOT NULL,
+        company_id TEXT NOT NULL,
+        branch_id TEXT NOT NULL DEFAULT '',
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        server_version TEXT,
+        fetched_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user_id, company_id, branch_id, entity_type, entity_id)
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO offline_cache(
+        user_id, company_id, branch_id, entity_type, entity_id,
+        payload_json, server_version, fetched_at, is_deleted
+      )
+      SELECT ?, company_id, branch_id, entity_type, entity_id,
+        payload_json, server_version, fetched_at, is_deleted
+      FROM offline_cache_legacy
+    ''', [legacyUserId]);
+    await db.execute('DROP TABLE offline_cache_legacy');
+    await db.execute('''
+      CREATE INDEX idx_offline_cache_lookup
+      ON offline_cache(user_id, company_id, branch_id, entity_type, is_deleted)
+    ''');
+  }
 
   Future<void> _createOfflineDocumentsTable(DatabaseExecutor db) async {
     await db.execute('''
@@ -183,6 +242,23 @@ class OfflineDatabase {
     ''');
   }
 
+
+  /// Durable idempotency keys for online stock transfers. This is not an
+  /// offline queue: it only preserves the same server operation ID across
+  /// process restarts when a request may have committed before its response.
+  Future<void> _createStockTransferIntentsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS stock_transfer_intents (
+        operation_id TEXT PRIMARY KEY NOT NULL,
+        company_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        fingerprint TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(company_id, user_id, fingerprint)
+      )
+    ''');
+  }
 
   Future<void> _createDeviceIdentityTable(DatabaseExecutor db) async {
     await db.execute('''

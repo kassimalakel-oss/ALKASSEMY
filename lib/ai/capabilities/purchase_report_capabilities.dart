@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات تقارير المشتريات
 class PurchaseReportCapabilities {
   /// الحصول على قائمة قدرات تقارير المشتريات
@@ -76,8 +77,7 @@ class PurchaseReportCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchases_by_party',
-        description:
-            'tr_local_75d6f9'.tr(),
+        description: 'tr_local_75d6f9'.tr(),
         descriptionEn:
             'Purchase report grouped by parties (suppliers) with currency support',
         category: 'purchase_report',
@@ -126,14 +126,13 @@ class PurchaseReportCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchase_party_statement',
-        description:
-            'tr_local_d54249'.tr(),
+        description: 'tr_local_d54249'.tr(),
         descriptionEn:
             'Party statement (supplier) with all transactions and balances with currency support',
         category: 'purchase_report',
         adapter: 'PurchaseReportAdapter',
-        method: 'getPartyStatement',
-        requiredParameterNames: ['companyId', 'partyId'],
+        method: 'getPurchasePartyStatement',
+        requiredParameterNames: ['companyId'],
         isProductionReady: true,
         expectedExecutionTimeMs: 300,
         keywords: ['كشف', 'حساب', 'جهة', 'مورد', 'معاملات', 'أرصدة'],
@@ -153,7 +152,13 @@ class PurchaseReportCapabilities {
             name: 'partyId',
             description: 'tr_local_673f17'.tr(),
             type: ParameterType.string,
-            required: true,
+            required: false,
+          ),
+          const AIParameter(
+            name: 'partyName',
+            description: 'اسم المورد أو الجهة',
+            type: ParameterType.string,
+            required: false,
           ),
           AIParameter(
             name: 'startDate',

@@ -38,6 +38,7 @@ class SalesReportAdapter {
       final status = params['status'] as String?;
       final paymentStatus = params['paymentStatus'] as String?;
       final transactionType = params['transactionType'] as String? ?? 'all';
+      final branchId = params['branchId'] as String?;
 
       // إذا تم إعطاء اسم العميل، نبحث عن partyId
       String? finalPartyId = partyId;
@@ -49,8 +50,36 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.isEmpty) {
+          return {
+            'success': false,
+            'message': 'لم أعثر على عميل بهذا الاسم؛ لم يتم عرض تقرير لجميع العملاء.',
+            'data': {'sales': [], 'summary': {}},
+          };
+        }
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = customerName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.fullName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من عميل مطابق. حدّد الاسم الكامل أو رمز العميل.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.fullName,
+                  'code': party.code,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
@@ -61,6 +90,7 @@ class SalesReportAdapter {
         partyId: finalPartyId,
         status: status,
         transactionType: transactionType,
+        branchId: branchId,
       );
 
       // تصفية حسب حالة الدفع إذا كانت محددة
@@ -111,12 +141,14 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
       final limit = params['limit'] as int? ?? 20;
 
       final report = await _salesReportService.getSalesByPartyReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       // ترتيب حسب إجمالي المبيعات (تنازلي)
@@ -164,19 +196,44 @@ class SalesReportAdapter {
       final partyName = params['partyName'] as String?;
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       String? finalPartyId = partyId;
-      if (partyName != null && partyName.isNotEmpty && finalPartyId == null) {
+      if (partyName != null &&
+          partyName.isNotEmpty &&
+          (finalPartyId == null || finalPartyId.isEmpty)) {
         final parties = await _partyService.searchParties(
           companyId,
           partyName,
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = partyName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.fullName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من جهة مطابقة. حدّد الاسم الكامل أو رمز العميل/المورد.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.fullName,
+                  'code': party.code,
+                  'type': party.partyType,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
-      if (finalPartyId == null) {
+      if (finalPartyId == null || finalPartyId.isEmpty) {
         return {
           'success': false,
           'message': 'tr_local_21ba94'.tr(),
@@ -188,6 +245,7 @@ class SalesReportAdapter {
         partyId: finalPartyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       return {
@@ -226,6 +284,7 @@ class SalesReportAdapter {
       final partyId = params['partyId'] as String?;
       final customerName = params['customerName'] as String?;
       final status = params['status'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? finalPartyId = partyId;
       if (customerName != null &&
@@ -236,8 +295,36 @@ class SalesReportAdapter {
           customerName,
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.isEmpty) {
+          return {
+            'success': false,
+            'message': 'لم أعثر على عميل بهذا الاسم؛ لم يتم عرض تقرير لجميع العملاء.',
+            'data': {'returns': [], 'summary': {}},
+          };
+        }
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = customerName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.fullName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من عميل مطابق. حدّد الاسم الكامل أو رمز العميل.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.fullName,
+                  'code': party.code,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
@@ -246,6 +333,7 @@ class SalesReportAdapter {
         startDate: startDate,
         endDate: endDate,
         partyId: finalPartyId,
+        branchId: branchId,
       );
 
       var returns = report['returns'] as List<Map<String, dynamic>>;
@@ -291,7 +379,8 @@ class SalesReportAdapter {
       }
 
       final date = params['date'] as DateTime? ?? DateTime.now();
-      
+      final branchId = params['branchId'] as String?;
+
       final startDate = DateTime(date.year, date.month, date.day);
       final endDate = startDate.add(const Duration(days: 1));
 
@@ -299,6 +388,7 @@ class SalesReportAdapter {
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;
@@ -342,6 +432,7 @@ class SalesReportAdapter {
       }
 
       final year = params['year'] as int? ?? DateTime.now().year;
+      final branchId = params['branchId'] as String?;
 
       final monthlyData = <Map<String, dynamic>>[];
       double totalYearSales = 0;
@@ -356,6 +447,7 @@ class SalesReportAdapter {
           companyId: companyId,
           startDate: startDate,
           endDate: endDate,
+          branchId: branchId,
         );
 
         final summary = report['summary'] as Map<String, dynamic>;
@@ -408,13 +500,15 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
-                  final limit = params['limit'] as int? ?? 20;
+      final branchId = params['branchId'] as String?;
+      final limit = params['limit'] as int? ?? 20;
 
       // جلب جميع فواتير المبيعات
       final report = await _salesReportService.getSalesReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;
@@ -485,11 +579,13 @@ class SalesReportAdapter {
 
       final startDate = params['startDate'] as DateTime?;
       final endDate = params['endDate'] as DateTime?;
+      final branchId = params['branchId'] as String?;
 
       final report = await _salesReportService.getSalesReport(
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       final sales = report['sales'] as List<Map<String, dynamic>>;

@@ -5,3 +5,5 @@ export 'offline_device_identity.dart';
 export 'offline_operation_id.dart';
 export 'offline_payload_cipher.dart';
 export 'sync_outbox_repository.dart';
+
+export 'offline_user_scope.dart';

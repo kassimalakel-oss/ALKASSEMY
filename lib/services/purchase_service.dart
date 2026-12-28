@@ -105,6 +105,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? branchId,
     String? periodId,
     String? cashBoxId,
+    String? costCenterId,
     Set<String>? serverIds,
   }) async {
     const statuses = [
@@ -189,6 +190,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       if (periodId != null && purchase.periodId != periodId) continue;
       if (cashBoxId != null && purchase.cashBoxId != cashBoxId) continue;
       if (branchId != null && purchase.branchId != branchId) continue;
+      if (costCenterId != null && purchase.costCenterId != costCenterId) continue;
       purchases.add(purchase);
     }
     purchases.removeWhere(
@@ -205,7 +207,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? branchId,
     String? costCenterId,
   }) async {
+    final cacheBranchId = branchId ?? '';
     final serverPurchases = <PurchaseModel>[];
+    var serverReadSucceeded = false;
     try {
       var query = _supabase.from(SupabaseConfig.tablePurchases).select('''
           *,
@@ -228,11 +232,67 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       }
 
       final response = await query.order('date', ascending: false);
-      serverPurchases.addAll(
-        response.map((json) => PurchaseModel.fromJson(json)),
-      );
+      final rows = List<Map<String, dynamic>>.from(response);
+      serverPurchases.addAll(rows.map(PurchaseModel.fromJson));
+      serverReadSucceeded = true;
+
+      // Store only complete branch/company datasets; never replace an
+      // unfiltered offline snapshot with a period/cash-box/cost-center subset.
+      final cacheable = (periodId == null || periodId.isEmpty) &&
+          (cashBoxId == null || cashBoxId.isEmpty) &&
+          (costCenterId == null || costCenterId.isEmpty);
+      if (cacheable) {
+        try {
+          await _offlineCache.replaceScope(
+            companyId: companyId,
+            branchId: cacheBranchId,
+            entityType: 'purchases',
+            records: rows.map((row) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: cacheBranchId,
+              entityType: 'purchases',
+              entityId: row['id'].toString(),
+              payload: row,
+              serverVersion: row['document_version']?.toString(),
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+          );
+        } catch (cacheError) {
+          if (kDebugMode) {
+            print('Unable to refresh purchase invoice offline snapshot: $cacheError');
+          }
+        }
+      }
     } catch (e) {
       if (kDebugMode) print('Error fetching purchases from server: $e');
+    }
+
+    if (!serverReadSucceeded) {
+      try {
+        var cached = await _offlineCache.getAll(
+          companyId: companyId,
+          branchId: cacheBranchId,
+          entityType: 'purchases',
+        );
+        if (cached.isEmpty && branchId != null && branchId.isNotEmpty) {
+          cached = await _offlineCache.getAll(
+            companyId: companyId,
+            branchId: '',
+            entityType: 'purchases',
+          );
+        }
+        serverPurchases.addAll(
+          cached
+              .map((record) => PurchaseModel.fromJson(record.payload))
+              .where((purchase) =>
+                  (periodId == null || purchase.periodId == periodId) &&
+                  (cashBoxId == null || purchase.cashBoxId == cashBoxId) &&
+                  (branchId == null || purchase.branchId == branchId) &&
+                  (costCenterId == null || purchase.costCenterId == costCenterId)),
+        );
+      } catch (cacheError) {
+        if (kDebugMode) print('Error reading cached purchase invoices: $cacheError');
+      }
     }
 
     final localPurchases = await _getOfflinePurchases(
@@ -240,7 +300,11 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       branchId: branchId,
       periodId: periodId,
       cashBoxId: cashBoxId,
-      serverIds: serverPurchases.map((purchase) => purchase.id).whereType<String>().toSet(),
+      costCenterId: costCenterId,
+      serverIds: serverPurchases
+          .map((purchase) => purchase.id)
+          .whereType<String>()
+          .toSet(),
     );
     final merged = [...serverPurchases];
     for (final localPurchase in localPurchases) {
@@ -423,7 +487,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     }
 
     OfflineDocumentRecord? localRevision;
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId != null) {
       try {
         localRevision = await _offlineDocuments.getLatestPurchaseUpdate(
@@ -527,7 +591,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
 
   Future<List<PurchaseItemModel>> getPurchaseItems(String purchaseId) async {
     OfflineDocumentRecord? localRevision;
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId != null) {
       try {
         localRevision = await _offlineDocuments.getLatestPurchaseUpdate(
@@ -997,7 +1061,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     if (companyId.trim().isEmpty) throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
 
     final hasConnection = await _hasBackendConnection(branchId);
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = await OfflineUserScope.currentUserId();
     if (userId == null) throw StateError('يجب تسجيل الدخول لتعديل فاتورة الشراء');
     Map<String, dynamic>? current;
     if (hasConnection) {
@@ -1149,12 +1213,12 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     final purchaseId = purchase.id;
     final companyId = purchase.companyId;
     final branchId = purchase.branchId;
-    final user = _supabase.auth.currentUser;
+    final userId = await OfflineUserScope.currentUserId();
     if (purchaseId == null ||
         purchaseId.isEmpty ||
         companyId == null ||
         companyId.isEmpty ||
-        user == null) {
+        userId == null) {
       return false;
     }
     if (purchase.status == PurchaseModel.statusCancelled) return true;
@@ -1223,7 +1287,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         operationType: 'purchase_invoice.cancel',
         companyId: companyId,
         branchId: branchId,
-        userId: user.id,
+        userId: userId,
         deviceId: await OfflineDeviceIdentity.id,
         documentId: cancellationDocumentId,
         localNumber: 'CANCEL-${purchase.purchaseNumber}',

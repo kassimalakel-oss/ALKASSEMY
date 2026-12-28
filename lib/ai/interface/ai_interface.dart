@@ -21,6 +21,45 @@ class AIInterface {
   String? _userId;
 
   final Map<String, List<GMChatContent>> _chatHistoryMap = {};
+  Map<String, dynamic>? _pendingCommand;
+  Map<String, dynamic> _activeAuthorizationContext = const {};
+
+  void updateAuthorizationContext({
+    required bool isAdmin,
+    required bool isOwner,
+    required List<String> permissions,
+  }) {
+    _activeAuthorizationContext = {
+      'isAdmin': isAdmin,
+      'isOwner': isOwner,
+      'permissions': List<String>.unmodifiable(permissions),
+    };
+  }
+
+  void _setAuthorizationContext(Map<String, dynamic> context) {
+    _activeAuthorizationContext = {
+      'isAdmin': context['isAdmin'] == true,
+      'isOwner': context['isOwner'] == true,
+      'permissions': context['permissions'] is List
+          ? List<String>.from(context['permissions'] as List)
+          : const <String>[],
+    };
+  }
+
+  String _authorizationFingerprint(Map<String, dynamic> context) {
+    final List<String> permissions = context['permissions'] is List
+        ? (context['permissions'] as List)
+            .map((value) => value.toString())
+            .toSet()
+            .toList()
+        : <String>[];
+    permissions.sort();
+    return jsonEncode({
+      'isAdmin': context['isAdmin'] == true,
+      'isOwner': context['isOwner'] == true,
+      'permissions': permissions,
+    });
+  }
 
   static const int maxHistorySize = 50;
 
@@ -34,19 +73,25 @@ class AIInterface {
   AIInterface({
     required CommandRegistry registry,
     required CommandEngine engine,
-    required String apiKey,
     required String companyId,
     String? branchId,
     String? userId,
     this.temperature = 0.1,
     this.topP = 0.95,
     this.maxOutputTokens = 2048,
+    AIRouter? router,
   })  : _registry = registry,
         _engine = engine,
         _companyId = companyId,
         _branchId = branchId,
         _userId = userId,
-        _router = AIRouter(apiKey: apiKey);
+        _router = router ??
+            AIRouter(
+              registry: registry,
+              temperature: temperature,
+              topP: topP,
+              maxOutputTokens: maxOutputTokens,
+            );
 
   // ============================================================
   // ✅ Getters
@@ -62,27 +107,80 @@ class AIInterface {
     String? companyId,
     String? branchId,
     String? userId,
+    bool clearBranchId = false,
+    bool clearUserId = false,
   }) {
-    if (companyId != null && companyId.isNotEmpty) {
+    var changed = false;
+    if (companyId != null && _companyId != companyId) {
       _companyId = companyId;
+      changed = true;
     }
-    if (branchId != null) {
+    if (clearBranchId && _branchId != null) {
+      _branchId = null;
+      changed = true;
+    } else if (branchId != null && _branchId != branchId) {
       _branchId = branchId;
+      changed = true;
     }
-    if (userId != null) {
+    if (clearUserId && _userId != null) {
+      _userId = null;
+      changed = true;
+    } else if (userId != null && _userId != userId) {
       _userId = userId;
+      changed = true;
+    }
+    if (changed) {
+      _pendingCommand = null;
     }
   }
 
   // ============================================================
   // 📋 الحصول على سجل المحادثة
   // ============================================================
+  String _historyKey({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) =>
+      '$companyId::${branchId ?? ''}::${userId ?? ''}';
+
   List<GMChatContent> get _chatHistory {
-    return _chatHistoryMap[_companyId] ?? [];
+    return _chatHistoryMap[
+            _historyKey(companyId: _companyId, branchId: _branchId, userId: _userId)] ??
+        [];
   }
 
   List<GMChatContent> getChatHistoryForCompany(String companyId) {
-    return _chatHistoryMap[companyId] ?? [];
+    if (companyId != _companyId) return [];
+    return getChatHistoryForContext(
+      companyId: companyId,
+      branchId: _branchId,
+      userId: _userId,
+    );
+  }
+
+  List<GMChatContent> getChatHistoryForContext({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) {
+    return _chatHistoryMap[
+            _historyKey(companyId: companyId, branchId: branchId, userId: userId)] ??
+        [];
+  }
+
+  void _setActiveContext({
+    required String companyId,
+    String? branchId,
+    String? userId,
+  }) {
+    final changed = _companyId != companyId ||
+        _branchId != branchId ||
+        _userId != userId;
+    _companyId = companyId;
+    _branchId = branchId;
+    _userId = userId;
+    if (changed) _pendingCommand = null;
   }
 
   // ============================================================
@@ -99,13 +197,26 @@ class AIInterface {
       final effectiveCompanyId = companyId ?? _companyId;
       final effectiveBranchId = branchId ?? _branchId;
       final effectiveUserId = userId ?? _userId;
+      if (effectiveCompanyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
+
+      _setActiveContext(
+        companyId: effectiveCompanyId,
+        branchId: effectiveBranchId,
+        userId: effectiveUserId,
+      );
 
       final context = <String, dynamic>{
+        if (additionalContext != null) ...additionalContext,
         'companyId': effectiveCompanyId,
         if (effectiveBranchId != null) 'branchId': effectiveBranchId,
         if (effectiveUserId != null) 'userId': effectiveUserId,
-        if (additionalContext != null) ...additionalContext,
       };
+
+      _setAuthorizationContext(context);
+      final pendingResponse = await _handlePendingCommand(userMessage, context);
+      if (pendingResponse != null) return pendingResponse;
 
       return await _chatWithContextInternal(userMessage, context);
     } catch (e) {
@@ -118,22 +229,28 @@ class AIInterface {
 
   Future<String> _chatWithContextInternal(
     String userMessage,
-    Map<String, dynamic> context,
-  ) async {
+    Map<String, dynamic> context, {
+    bool executeCommands = true,
+  }) async {
     final contextText = _buildContextText(context);
     final fullMessage = contextText.isNotEmpty
         ? 'السياق: $contextText\n\nالمستخدم: $userMessage'
         : userMessage;
 
-    final aiResponse = await _router.route(fullMessage);
-    _addToHistory(userMessage, aiResponse, context);
-
-    final executionResult = await _tryExecuteCommand(aiResponse, context);
-    if (executionResult != null) {
-      return executionResult;
-    }
-
-    return aiResponse;
+    final conversationHistory = _buildConversationHistory(context);
+    final aiResponse = await _router.route(
+      fullMessage,
+      conversationHistory: conversationHistory,
+    );
+    final executionResult = executeCommands
+        ? await _tryExecuteCommand(aiResponse, context)
+        : null;
+    // Keep the conversation history aligned with what the user actually saw.
+    // Storing raw command JSON here makes follow-up questions reason from an
+    // internal dispatch payload instead of the execution result or confirmation.
+    final displayedResponse = executionResult ?? aiResponse;
+    _addToHistory(userMessage, displayedResponse, context);
+    return displayedResponse;
   }
 
   // ============================================================
@@ -145,14 +262,28 @@ class AIInterface {
     bool executeCommands = true,
   }) async {
     try {
+      if (_companyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
       final fullContext = <String, dynamic>{
+        if (context != null) ...context,
         'companyId': _companyId,
         if (_branchId != null) 'branchId': _branchId,
         if (_userId != null) 'userId': _userId,
-        if (context != null) ...context,
       };
 
-      return await _chatWithContextInternal(userMessage, fullContext);
+      _setAuthorizationContext(fullContext);
+      if (executeCommands) {
+        final pendingResponse =
+            await _handlePendingCommand(userMessage, fullContext);
+        if (pendingResponse != null) return pendingResponse;
+      }
+
+      return await _chatWithContextInternal(
+        userMessage,
+        fullContext,
+        executeCommands: executeCommands,
+      );
     } catch (e) {
       return '❌ عذراً، حدث خطأ: $e';
     }
@@ -167,27 +298,42 @@ class AIInterface {
     String? companyId,
     String? branchId,
     String? userId,
+    Map<String, dynamic>? additionalContext,
   }) async {
     try {
       final effectiveCompanyId = companyId ?? _companyId;
       final effectiveBranchId = branchId ?? _branchId;
       final effectiveUserId = userId ?? _userId;
+      if (effectiveCompanyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
+
+      _setActiveContext(
+        companyId: effectiveCompanyId,
+        branchId: effectiveBranchId,
+        userId: effectiveUserId,
+      );
 
       final context = <String, dynamic>{
+        if (additionalContext != null) ...additionalContext,
         'companyId': effectiveCompanyId,
         if (effectiveBranchId != null) 'branchId': effectiveBranchId,
         if (effectiveUserId != null) 'userId': effectiveUserId,
       };
+      _setAuthorizationContext(context);
 
-      final aiResponse = await _router.routeWithCategory(userMessage, category);
-      _addToHistory(userMessage, aiResponse, context);
+      final pendingResponse = await _handlePendingCommand(userMessage, context);
+      if (pendingResponse != null) return pendingResponse;
 
+      final aiResponse = await _router.routeWithCategory(
+        userMessage,
+        category,
+        conversationHistory: _buildConversationHistory(context),
+      );
       final executionResult = await _tryExecuteCommand(aiResponse, context);
-      if (executionResult != null) {
-        return executionResult;
-      }
-
-      return aiResponse;
+      final displayedResponse = executionResult ?? aiResponse;
+      _addToHistory(userMessage, displayedResponse, context);
+      return displayedResponse;
     } catch (e) {
       return '❌ عذراً، حدث خطأ: $e';
     }
@@ -200,10 +346,24 @@ class AIInterface {
     String aiResponse,
     Map<String, dynamic> context,
   ) async {
+    var candidate = aiResponse.trim();
     try {
-      final jsonResponse = jsonDecode(aiResponse) as Map<String, dynamic>;
+      if (candidate.startsWith('```json') ||
+          candidate.toLowerCase().startsWith('```json')) {
+        candidate = candidate.substring(7);
+      } else if (candidate.startsWith('```')) {
+        candidate = candidate.substring(3);
+      }
+      candidate = candidate.trim();
+      if (candidate.endsWith('```')) {
+        candidate = candidate.substring(0, candidate.length - 3).trim();
+      }
+      if (!candidate.startsWith('{')) return null;
 
-      // ✅ التعامل مع طلب معلومات إضافية
+      final decoded = jsonDecode(candidate);
+      if (decoded is! Map) return null;
+      final jsonResponse = Map<String, dynamic>.from(decoded);
+
       if (jsonResponse['action'] == 'prompt_for_missing_info') {
         final message = jsonResponse['message'] as String? ??
             jsonResponse['prompt'] as String? ??
@@ -211,29 +371,58 @@ class AIInterface {
         return 'ℹ️ $message';
       }
 
+      final answer = jsonResponse['answer'] ?? jsonResponse['response'];
+      if (answer is String && answer.trim().isNotEmpty) {
+        return answer.trim();
+      }
+
       if (jsonResponse['command'] != null &&
           jsonResponse['command'] != 'unknown') {
         final params =
             jsonResponse['parameters'] as Map<String, dynamic>? ?? {};
         params['companyId'] = context['companyId'] ?? _companyId;
-        if (context.containsKey('branchId')) {
+        if (context['branchId'] is String &&
+            (context['branchId'] as String).isNotEmpty) {
           params['branchId'] = context['branchId'];
+        } else {
+          params.remove('branchId');
         }
-        if (context.containsKey('userId')) {
+        if (context['userId'] is String &&
+            (context['userId'] as String).isNotEmpty) {
           params['userId'] = context['userId'];
+        } else {
+          params.remove('userId');
         }
 
         final result = await _engine.executeCommand({
           'command': jsonResponse['command'],
           'parameters': params,
-          'confirmed': jsonResponse['confirmed'] ?? false,
+          'confirmed': false,
+          'isAdmin': context['isAdmin'] == true,
+          'isOwner': context['isOwner'] == true,
+          'permissions': context['permissions'] is List
+              ? context['permissions']
+              : const <String>[],
         });
 
         if (result.requiresConfirmation) {
+          _pendingCommand = {
+            'command': result.command ?? jsonResponse['command'],
+            'parameters':
+                Map<String, dynamic>.from(result.parameters ?? params),
+            'companyId': context['companyId'] ?? _companyId,
+            'branchId': context['branchId'],
+            'userId': context['userId'],
+            'permissions': context['permissions'] is List
+                ? List<String>.from(context['permissions'])
+                : const <String>[],
+            'isAdmin': context['isAdmin'] == true,
+            'isOwner': context['isOwner'] == true,
+            'authorizationFingerprint': _authorizationFingerprint(context),
+          };
           return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
         }
 
-        // ✅ استخدام التنسيق الجميل
         return _formatExecutionResult(result);
       }
 
@@ -243,18 +432,17 @@ class AIInterface {
 
       return null;
     } on FormatException {
-      return null;
-    } catch (e) {
+      return candidate.startsWith('{') || candidate.startsWith('```')
+          ? 'تعذر تحليل استجابة المساعد. لم يتم تنفيذ أي أمر؛ أعد صياغة الطلب.'
+          : null;
+    } catch (error) {
       if (kDebugMode) {
-        print('⚠️ Error executing command: $e');
+        print('AI command execution failed: $error');
       }
-      return null;
+      return '❌ تعذر تنفيذ الأمر بأمان: $error';
     }
   }
 
-  // ============================================================
-  // ✅ تنسيق النتيجة للعرض بشكل جميل
-  // ============================================================
   String _formatExecutionResult(AIResponse result) {
     if (!result.success) {
       return '❌ ${result.message}';
@@ -305,67 +493,104 @@ class AIInterface {
   // ============================================================
   Future<String> confirmCommand(String userMessage) async {
     try {
-      final lastCommand = _getLastUnconfirmedCommand();
-      if (lastCommand == null) {
-        return 'tr_local_30cf9f'.tr();
-      }
-
-      lastCommand['parameters']['companyId'] = _companyId;
-      if (_branchId != null) {
-        lastCommand['parameters']['branchId'] = _branchId;
-      }
-      if (_userId != null) {
-        lastCommand['parameters']['userId'] = _userId;
-      }
-      lastCommand['confirmed'] = true;
-
-      final result = await _engine.executeCommand(lastCommand);
-      return _formatExecutionResult(result);
+      final context = <String, dynamic>{
+        'companyId': _companyId,
+        if (_branchId != null) 'branchId': _branchId,
+        if (_userId != null) 'userId': _userId,
+        ..._activeAuthorizationContext,
+      };
+      return await _handlePendingCommand(userMessage, context) ??
+          'tr_local_30cf9f'.tr();
     } catch (e) {
       return '❌ خطأ في تأكيد الأمر: $e';
     }
   }
 
-  // ============================================================
-  // ✅ دالة مساعدة للحصول على آخر أمر غير مؤكد
-  // ============================================================
-  Map<String, dynamic>? _getLastUnconfirmedCommand() {
-    final history = _chatHistory;
+  Future<String?> _handlePendingCommand(
+    String userMessage,
+    Map<String, dynamic> context,
+  ) async {
+    final pending = _pendingCommand;
+    if (pending == null) return null;
 
-    // نبحث في آخر 10 رسائل
-    final startIndex = history.length > 10 ? history.length - 10 : 0;
-
-    for (int i = history.length - 1; i >= startIndex; i--) {
-      final content = history[i];
-
-      if (content.role == 'user' && content.parts.isNotEmpty) {
-        try {
-          final text = content.parts.first.text;
-          if (text != null && text.contains('{') && text.contains('}')) {
-            final jsonMatch = RegExp(r'\{[^{}]*\}').firstMatch(text);
-            if (jsonMatch != null) {
-              final json =
-                  jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
-
-              if (json['command'] != null &&
-                  json['command'] != 'unknown' &&
-                  json['requiresApproval'] == true) {
-                return {
-                  'command': json['command'],
-                  'parameters':
-                      json['parameters'] as Map<String, dynamic>? ?? {},
-                  'confirmed': false,
-                };
-              }
-            }
-          }
-        } catch (_) {
-          // تجاهل
-        }
-      }
+    if (pending['companyId'] != context['companyId'] ||
+        pending['branchId'] != context['branchId'] ||
+        pending['userId'] != context['userId']) {
+      _pendingCommand = null;
+      const response =
+          'أُلغي الأمر المعلّق لأن سياق الشركة أو الفرع أو المستخدم تغيّر. أعد إرسال الطلب في السياق الحالي.';
+      _addToHistory(userMessage, response, context);
+      return response;
     }
 
-    return null;
+    if (pending['authorizationFingerprint'] !=
+        _authorizationFingerprint(context)) {
+      _pendingCommand = null;
+      const response =
+          'أُلغي الأمر المعلّق لأن صلاحيات المستخدم تغيّرت. أعد إرسال الطلب للتحقق من الصلاحيات الحالية.';
+      _addToHistory(userMessage, response, context);
+      return response;
+    }
+
+    final answer = userMessage
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+        .replaceAll(RegExp(r'[.!؟?،,]+'), '')
+        .trim();
+
+    const affirmative = {
+      'yes', 'y', 'confirm', 'approve', 'نعم', 'موافق', 'موافقة',
+      'اوافق', 'نفذ', 'تاكيد', 'تأكيد'
+    };
+    const negative = {
+      'no', 'n', 'cancel', 'رفض', 'لا', 'الغاء', 'إلغاء'
+    };
+
+    if (affirmative.contains(answer)) {
+      _pendingCommand = null;
+      final parameters = Map<String, dynamic>.from(
+        pending['parameters'] as Map<String, dynamic>? ?? {},
+      );
+      parameters['companyId'] = context['companyId'] ?? _companyId;
+      if (context['branchId'] is String &&
+          (context['branchId'] as String).isNotEmpty) {
+        parameters['branchId'] = context['branchId'];
+      } else {
+        parameters.remove('branchId');
+      }
+      if (context['userId'] is String &&
+          (context['userId'] as String).isNotEmpty) {
+        parameters['userId'] = context['userId'];
+      } else {
+        parameters.remove('userId');
+      }
+
+      final result = await _engine.executeCommand({
+        'command': pending['command'],
+        'parameters': parameters,
+        'confirmed': true,
+        'isAdmin': context['isAdmin'] == true,
+        'isOwner': context['isOwner'] == true,
+        'permissions': context['permissions'] is List
+            ? context['permissions']
+            : const <String>[],
+      });
+      final response = _formatExecutionResult(result);
+      _addToHistory(userMessage, response, context);
+      return response;
+    }
+
+    if (negative.contains(answer)) {
+      _pendingCommand = null;
+      const response = 'تم إلغاء العملية. لم يتم تنفيذ أي تغيير.';
+      _addToHistory(userMessage, response, context);
+      return response;
+    }
+
+    const response = 'يوجد أمر ينتظر التأكيد. أرسل «نعم» لتنفيذه أو «إلغاء» لإلغائه.';
+    _addToHistory(userMessage, response, context);
+    return response;
   }
 
   // ============================================================
@@ -376,8 +601,12 @@ class AIInterface {
     String aiResponse,
     Map<String, dynamic> context,
   ) {
-    final companyId = context['companyId'] as String? ?? _companyId;
-    final history = _chatHistoryMap[companyId] ?? [];
+    final key = _historyKey(
+      companyId: context['companyId'] as String? ?? _companyId,
+      branchId: context['branchId'] as String?,
+      userId: context['userId'] as String?,
+    );
+    final history = _chatHistoryMap[key] ?? [];
 
     history.add(GMChatContent.text('المستخدم: $userMessage', role: 'user'));
     history.add(GMChatContent.text('الذكاء: $aiResponse', role: 'model'));
@@ -386,16 +615,23 @@ class AIInterface {
       history.removeAt(0);
     }
 
-    _chatHistoryMap[companyId] = history;
+    _chatHistoryMap[key] = history;
   }
 
   void clearHistory() {
-    _chatHistoryMap.remove(_companyId);
+    _chatHistoryMap.remove(
+      _historyKey(companyId: _companyId, branchId: _branchId, userId: _userId),
+    );
+    _pendingCommand = null;
     _engine.clearExecutionLog();
   }
 
   void clearHistoryForCompany(String companyId) {
-    _chatHistoryMap.remove(companyId);
+    final prefix = '$companyId::';
+    _chatHistoryMap.removeWhere((key, _) => key.startsWith(prefix));
+    if (_pendingCommand?['companyId'] == companyId) {
+      _pendingCommand = null;
+    }
   }
 
   // ============================================================
@@ -413,7 +649,7 @@ class AIInterface {
   }
 
   List<Map<String, dynamic>> getHistoryForCompany(String companyId) {
-    final history = _chatHistoryMap[companyId] ?? [];
+    final history = getChatHistoryForCompany(companyId);
     return history.map((content) {
       final text = content.parts.isNotEmpty ? content.parts.first.text : '';
       return {
@@ -423,15 +659,44 @@ class AIInterface {
     }).toList();
   }
 
+  String _buildConversationHistory(Map<String, dynamic> context) {
+    final key = _historyKey(
+      companyId: context['companyId'] as String? ?? _companyId,
+      branchId: context['branchId'] as String?,
+      userId: context['userId'] as String?,
+    );
+    final history = _chatHistoryMap[key] ?? const <GMChatContent>[];
+    final recent = history.length > 12
+        ? history.sublist(history.length - 12)
+        : history;
+    return recent.map((entry) {
+      final text = entry.parts.isNotEmpty ? entry.parts.first.text ?? '' : '';
+      return '${entry.role ?? 'unknown'}: $text';
+    }).join('\n');
+  }
+
   // ============================================================
   // 🏗️ دوال مساعدة
-  // ============================================================
   String _buildContextText(Map<String, dynamic> context) {
     if (context.isEmpty) return '';
 
     final parts = <String>[];
+    final now = DateTime.now();
+    parts.add(
+      'التاريخ والوقت المحليان الحاليان (مرجع التواريخ النسبية): ${now.toIso8601String()}',
+    );
+    const privateContextKeys = {
+      'companyId',
+      'branchId',
+      'userId',
+      'permissions',
+      'isAdmin',
+      'isOwner',
+    };
     context.forEach((key, value) {
-      parts.add('$key: $value');
+      if (!privateContextKeys.contains(key)) {
+        parts.add('$key: $value');
+      }
     });
     return parts.join('، ');
   }
@@ -441,7 +706,7 @@ class AIInterface {
       'companyId': _companyId,
       'branchId': _branchId,
       'userId': _userId,
-      'model': 'gemini-3.5-flash',
+      'model': _router.model,
       'temperature': temperature,
       'topP': topP,
       'maxOutputTokens': maxOutputTokens,
@@ -465,26 +730,15 @@ class AIInterface {
     return results;
   }
 
+  /// Compatibility wrapper retained for existing callers.
+  /// AI requests are sent once because a network failure may happen after
+  /// the provider has already completed inference.
+  @Deprecated('Use chat; automatic AI request replay is disabled.')
   Future<String> chatWithRetry(
     String userMessage, {
     int maxRetries = 2,
-  }) async {
-    int attempts = 0;
-    String? lastError;
-
-    while (attempts < maxRetries) {
-      try {
-        attempts++;
-        return await chat(userMessage);
-      } catch (e) {
-        lastError = e.toString();
-        if (attempts < maxRetries) {
-          await Future.delayed(Duration(seconds: attempts));
-        }
-      }
-    }
-
-    return '❌ فشل إرسال الرسالة بعد $maxRetries محاولات: $lastError';
+  }) {
+    return chat(userMessage);
   }
 
   // ============================================================
@@ -492,11 +746,12 @@ class AIInterface {
   // ============================================================
   void dispose() {
     _chatHistoryMap.clear();
+    _pendingCommand = null;
     _engine.dispose();
   }
 
   @override
   String toString() {
-    return 'AIInterface(model: gemini-3.5-flash, companyId: $_companyId, branchId: $_branchId, historySize: ${_chatHistory.length}, commands: ${_registry.totalCommands})';
+    return 'AIInterface(model: ${_router.model}, companyId: $_companyId, branchId: $_branchId, historySize: ${_chatHistory.length}, commands: ${_registry.totalCommands})';
   }
 }

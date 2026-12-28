@@ -53,6 +53,7 @@ class FinancialReportAdapter {
         startDate: finalStartDate,
         endDate: finalEndDate,
         periodId: finalPeriodId,
+        branchId: params['branchId'] as String?,
       );
 
       double totalDebit = 0;
@@ -123,6 +124,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -206,6 +208,7 @@ class FinancialReportAdapter {
         companyId: companyId,
         asOfDate: asOfDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -318,6 +321,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -397,6 +401,7 @@ class FinancialReportAdapter {
         startDate: startDate,
         endDate: endDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -473,6 +478,7 @@ class FinancialReportAdapter {
         previousEnd: previousEnd,
         currentPeriodId: currentPeriodId,
         previousPeriodId: previousPeriodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -513,6 +519,7 @@ class FinancialReportAdapter {
         companyId: companyId,
         asOfDate: asOfDate,
         periodId: periodId,
+        branchId: params['branchId'] as String?,
       );
 
       return {
@@ -529,4 +536,49 @@ class FinancialReportAdapter {
       };
     }
   }
+
+  /// Returns ratios already calculated by the audited financial summary service.
+  Future<Map<String, dynamic>> getFinancialRatios(
+    Map<String, dynamic> params,
+  ) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف الشركة مطلوب.', 'data': {}};
+    }
+    try {
+      final summary = await _financialReportService.getFinancialSummary(
+        companyId: companyId,
+        startDate: params['startDate'] as DateTime?,
+        endDate: params['endDate'] as DateTime?,
+        periodId: params['periodId'] as String?,
+        branchId: params['branchId'] as String?,
+      );
+      return {
+        'success': true,
+        'message': 'تم جلب النسب المالية من ملخص القوائم المالية.',
+        'data': {
+          'currentRatio': summary['currentRatio'] ?? 0,
+          'profitMargin': summary['profitMargin'] ?? 0,
+          'debtToEquityRatio': summary['debtToEquityRatio'] ?? 0,
+          'totalAssets': summary['totalAssets'] ?? 0,
+          'totalLiabilities': summary['totalLiabilities'] ?? 0,
+          'totalEquity': summary['totalEquity'] ?? 0,
+          'netIncome': summary['netIncome'] ?? 0,
+          'totalRevenues': summary['totalRevenues'] ?? 0,
+          'baseCurrency': summary['baseCurrency'],
+          'periodId': summary['periodId'],
+          'periodName': summary['periodName'],
+          'formulas': {
+            'currentRatio': 'current assets / current liabilities',
+            'profitMargin': 'net income / total revenues * 100',
+            'debtToEquityRatio': 'total liabilities / total equity',
+          },
+        },
+        'command': 'get_financial_ratios',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر احتساب النسب المالية: $error', 'data': {}};
+    }
+  }
+
 }

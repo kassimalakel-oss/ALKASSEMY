@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'offline_database.dart';
 import 'offline_operation_id.dart';
 import 'offline_payload_cipher.dart';
+import 'offline_user_scope.dart';
 
 /// Extracts the canonical server record ID returned by invoice and return RPCs.
 /// The RPC contracts intentionally use entity-specific keys.
@@ -15,6 +16,7 @@ String? offlineServerIdFromResult(Map<String, dynamic> result) {
     'purchase_id',
     'return_id',
     'voucher_id',
+    'movement_id',
     'id',
   ]) {
     final value = result[key];
@@ -128,18 +130,32 @@ class SyncOutboxOperation {
 /// Durable outbox. Enqueue with the same SQLite transaction used to save the
 /// business document, so neither can be committed without the other.
 class SyncOutboxRepository {
-  SyncOutboxRepository({OfflineDatabase? database})
-      : _offlineDatabase = database ?? OfflineDatabase.instance;
+  SyncOutboxRepository({
+    OfflineDatabase? database,
+    Future<String?> Function()? userIdResolver,
+    OfflinePayloadCipher? cipher,
+  })  : _offlineDatabase = database ?? OfflineDatabase.instance,
+        _userIdResolver = userIdResolver,
+        _cipher = cipher ?? OfflinePayloadCipher.instance;
 
   final OfflineDatabase _offlineDatabase;
+  final Future<String?> Function()? _userIdResolver;
+  final OfflinePayloadCipher _cipher;
+
+  Future<String?> _currentUserId() =>
+      _userIdResolver?.call() ?? OfflineUserScope.currentUserId();
 
   Future<void> enqueue(
     SyncOutboxOperation operation, {
     Transaction? transaction,
   }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != operation.userId) {
+      throw StateError('Cannot enqueue an operation outside the authenticated user scope.');
+    }
     final executor = transaction ?? await _offlineDatabase.database;
     final encryptedPayload =
-        await OfflinePayloadCipher.instance.encryptMap(operation.payload);
+        await _cipher.encryptMap(operation.payload);
     final row = operation.toRow(encryptedPayload: encryptedPayload);
     await executor.insert(
       'sync_outbox',
@@ -152,13 +168,15 @@ class SyncOutboxRepository {
     int limit = 100,
     String? companyId,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return [];
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     final where = StringBuffer(
-      "(status = 'pending' OR (status = 'failed' AND "
+      "user_id = ? AND (status = 'pending' OR (status = 'failed' AND "
       "(next_attempt_at IS NULL OR next_attempt_at <= ?)))",
     );
-    final args = <Object?>[now];
+    final args = <Object?>[userId, now];
     if (companyId != null) {
       where.write(' AND company_id = ?');
       args.add(companyId);
@@ -174,17 +192,44 @@ class SyncOutboxRepository {
     return Future.wait(rows.map(SyncOutboxOperation.fromRow));
   }
 
+  /// Lists recent operations for the current authenticated user, including
+  /// pending, syncing, failed, conflict and synced states.
+  Future<List<SyncOutboxOperation>> getRecentOperations({
+    int limit = 100,
+    String? companyId,
+  }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return [];
+    final db = await _offlineDatabase.database;
+    final where = StringBuffer('user_id = ?');
+    final args = <Object?>[userId];
+    if (companyId != null && companyId.isNotEmpty) {
+      where.write(' AND company_id = ?');
+      args.add(companyId);
+    }
+    final rows = await db.query(
+      'sync_outbox',
+      where: where.toString(),
+      whereArgs: args,
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return Future.wait(rows.map(SyncOutboxOperation.fromRow));
+  }
+
   /// Re-queues work interrupted by an app/process termination.
   /// Re-sending is safe only because the server must deduplicate operation_id.
   Future<void> recoverInterruptedSyncs() async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
       final interrupted = await transaction.query(
         'sync_outbox',
         columns: ['operation_id'],
-        where: 'status = ?',
-        whereArgs: [SyncOperationStatus.syncing.name],
+        where: 'user_id = ? AND status = ?',
+        whereArgs: [userId, SyncOperationStatus.syncing.name],
       );
       await transaction.update(
         'sync_outbox',
@@ -193,8 +238,8 @@ class SyncOutboxRepository {
           'updated_at': now,
           'next_attempt_at': null,
         },
-        where: 'status = ?',
-        whereArgs: [SyncOperationStatus.syncing.name],
+        where: 'user_id = ? AND status = ?',
+        whereArgs: [userId, SyncOperationStatus.syncing.name],
       );
       for (final row in interrupted) {
         await transaction.update(
@@ -204,8 +249,8 @@ class SyncOutboxRepository {
             'last_error': null,
             'updated_at': now,
           },
-          where: 'operation_id = ? AND status = ?',
-          whereArgs: [row['operation_id'], 'syncing'],
+          where: 'operation_id = ? AND user_id = ? AND status = ?',
+          whereArgs: [row['operation_id'], userId, 'syncing'],
         );
       }
     });
@@ -218,24 +263,24 @@ class SyncOutboxRepository {
     String? companyId,
     String? userId,
   }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || (userId != null && userId != activeUserId)) {
+      return [];
+    }
+    final resolvedUserId = activeUserId;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc();
 
     final claimedRows = await db.transaction((transaction) async {
       final where = StringBuffer(
-        "(status = 'pending' OR (status = 'failed' AND "
+        "user_id = ? AND (status = 'pending' OR (status = 'failed' AND "
         "(next_attempt_at IS NULL OR next_attempt_at <= ?)))",
       );
-      final args = <Object?>[now.toIso8601String()];
+      final args = <Object?>[resolvedUserId, now.toIso8601String()];
       if (companyId != null) {
         where.write(' AND company_id = ?');
         args.add(companyId);
       }
-      if (userId != null) {
-        where.write(' AND user_id = ?');
-        args.add(userId);
-      }
-
       final rows = await transaction.query(
         'sync_outbox',
         where: where.toString(),
@@ -256,8 +301,8 @@ class SyncOutboxRepository {
             'updated_at': timestamp,
             'last_error': null,
           },
-          where: "operation_id = ? AND status IN ('pending', 'failed')",
-          whereArgs: [operationId],
+          where: "operation_id = ? AND user_id = ? AND status IN ('pending', 'failed')",
+          whereArgs: [operationId, resolvedUserId],
         );
         if (changed == 1) {
           final claimedRow = Map<String, Object?>.from(row)
@@ -272,9 +317,10 @@ class SyncOutboxRepository {
               'last_error': null,
               'updated_at': timestamp,
             },
-            where: 'operation_id = ? AND status IN (?, ?)',
+            where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
             whereArgs: [
               operationId,
+              resolvedUserId,
               'pending',
               'failed',
             ],
@@ -305,6 +351,8 @@ class SyncOutboxRepository {
   }
 
   Future<void> markSyncing(String operationId) async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
@@ -313,12 +361,13 @@ class SyncOutboxRepository {
         UPDATE sync_outbox
         SET status = ?, attempts = attempts + 1, updated_at = ?,
             last_error = NULL, next_attempt_at = NULL
-        WHERE operation_id = ? AND status IN (?, ?)
+        WHERE operation_id = ? AND user_id = ? AND status IN (?, ?)
         ''',
         [
           SyncOperationStatus.syncing.name,
           now,
           operationId,
+          userId,
           SyncOperationStatus.pending.name,
           SyncOperationStatus.failed.name,
         ],
@@ -331,8 +380,8 @@ class SyncOutboxRepository {
             'last_error': null,
             'updated_at': now,
           },
-          where: 'operation_id = ? AND status IN (?, ?)',
-          whereArgs: [operationId, 'pending', 'failed'],
+          where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
+          whereArgs: [operationId, userId, 'pending', 'failed'],
         );
       }
     });
@@ -342,6 +391,8 @@ class SyncOutboxRepository {
     String operationId, {
     required Map<String, dynamic> serverResult,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) throw StateError('No authenticated user for outbox completion.');
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
@@ -355,8 +406,8 @@ class SyncOutboxRepository {
           'last_error': null,
           'next_attempt_at': null,
         },
-        where: 'operation_id = ? AND status = ?',
-        whereArgs: [operationId, SyncOperationStatus.syncing.name],
+        where: 'operation_id = ? AND user_id = ? AND status = ?',
+        whereArgs: [operationId, userId, SyncOperationStatus.syncing.name],
       );
       if (changed != 1) {
         throw StateError(
@@ -375,8 +426,8 @@ class SyncOutboxRepository {
           if (serverNumber is String) 'server_number': serverNumber,
           'updated_at': now,
         },
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
       );
       if (documentChanged != 1) {
         throw StateError(
@@ -391,14 +442,16 @@ class SyncOutboxRepository {
     required String error,
     DateTime? retryAt,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc();
     await db.transaction((transaction) async {
       final rows = await transaction.query(
         'sync_outbox',
         columns: ['attempts'],
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
         limit: 1,
       );
       if (rows.isEmpty) return;
@@ -416,8 +469,8 @@ class SyncOutboxRepository {
           'next_attempt_at': scheduledRetry.toIso8601String(),
           'updated_at': timestamp,
         },
-        where: 'operation_id = ? AND status = ?',
-        whereArgs: [operationId, SyncOperationStatus.syncing.name],
+        where: 'operation_id = ? AND user_id = ? AND status = ?',
+        whereArgs: [operationId, userId, SyncOperationStatus.syncing.name],
       );
       if (changed != 1) return;
       final documentChanged = await transaction.update(
@@ -427,8 +480,8 @@ class SyncOutboxRepository {
           'last_error': error,
           'updated_at': timestamp,
         },
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
       );
       if (documentChanged != 1) {
         throw StateError('Cannot fail operation $operationId: local document is missing.');
@@ -440,6 +493,8 @@ class SyncOutboxRepository {
     String operationId, {
     required String error,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
 
@@ -447,8 +502,8 @@ class SyncOutboxRepository {
       final rows = await transaction.query(
         'sync_outbox',
         columns: ['company_id'],
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
         limit: 1,
       );
       if (rows.isEmpty) return;
@@ -462,16 +517,16 @@ class SyncOutboxRepository {
           'next_attempt_at': null,
           'updated_at': now,
         },
-        where: 'operation_id = ? AND status = ?',
-        whereArgs: [operationId, SyncOperationStatus.syncing.name],
+        where: 'operation_id = ? AND user_id = ? AND status = ?',
+        whereArgs: [operationId, userId, SyncOperationStatus.syncing.name],
       );
       if (changed != 1) return;
 
       final documents = await transaction.query(
         'offline_documents',
         columns: ['document_id', 'document_type', 'payload_json'],
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
         limit: 1,
       );
       if (documents.isEmpty) {
@@ -488,8 +543,8 @@ class SyncOutboxRepository {
           'last_error': error,
           'updated_at': now,
         },
-        where: 'operation_id = ?',
-        whereArgs: [operationId],
+        where: 'operation_id = ? AND user_id = ?',
+        whereArgs: [operationId, userId],
       );
       if (documentChanged != 1) {
         throw StateError('Cannot record conflict $operationId: local document is missing.');

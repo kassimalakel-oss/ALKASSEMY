@@ -30,6 +30,7 @@ class InventoryReportService {
     bool includeZeroStock = false,
     String? periodId,
     String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
       // جلب العملة الأساسية
@@ -39,7 +40,10 @@ class InventoryReportService {
       final targetCurrency = targetCurrencyCode ?? baseCurrencyCode;
 
       // جلب جميع المنتجات
-      final products = await _productService.getProducts(companyId);
+      final products = await _productService.getProducts(
+        companyId,
+        branchId: branchId,
+      );
 
       // تصفية حسب الفئة
       var filteredProducts = products;
@@ -52,7 +56,19 @@ class InventoryReportService {
       List<WarehouseModel> warehouses;
       if (warehouseId != null && warehouseId.isNotEmpty) {
         final warehouse = await _warehouseService.getWarehouseById(warehouseId);
-        warehouses = warehouse != null ? [warehouse] : [];
+        warehouses = warehouse != null &&
+                warehouse.companyId == companyId &&
+                (branchId == null ||
+                    warehouse.branchId == null ||
+                    warehouse.branchId == branchId)
+            ? [warehouse]
+            : [];
+      } else if (branchId != null && branchId.isNotEmpty) {
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        warehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
       } else {
         warehouses = await _warehouseService.getWarehouses(companyId);
       }
@@ -198,6 +214,7 @@ class InventoryReportService {
     String? warehouseId,
     String? periodId,
     String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
       final report = await getInventoryReport(
@@ -206,6 +223,7 @@ class InventoryReportService {
         includeZeroStock: false,
         periodId: periodId,
         targetCurrencyCode: targetCurrencyCode,
+        branchId: branchId,
       );
 
       if (!report['success']) return report;
@@ -280,6 +298,7 @@ class InventoryReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? branchId,
     int limit = 100,
   }) async {
     try {
@@ -309,6 +328,21 @@ class InventoryReportService {
       } else {
         // جميع الحركات
         movements = await _stockMovementService.getStockMovements(companyId);
+      }
+
+      if (branchId != null && branchId.isNotEmpty) {
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        final branchWarehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
+        final warehouseIds = branchWarehouses
+            .map((warehouse) => warehouse.id)
+            .whereType<String>()
+            .toSet();
+        movements = movements
+            .where((movement) => warehouseIds.contains(movement.warehouseId))
+            .toList();
       }
 
       // تطبيق الحد
@@ -393,79 +427,59 @@ class InventoryReportService {
     String? warehouseId,
     String? periodId,
     String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
-      // جلب العملة الأساسية
-      final baseCurrency =
-          await _currencyService.getCompanyBaseCurrency(companyId);
-      final baseCurrencyCode = baseCurrency?.code ?? 'YER';
-      final targetCurrency = targetCurrencyCode ?? baseCurrencyCode;
-
-      // جلب المنتجات منخفضة المخزون
-      final lowStockProducts = await _productService.getLowStockProducts(
-        companyId,
-        branchId: warehouseId,
+      final report = await getInventoryReport(
+        companyId: companyId,
+        warehouseId: warehouseId,
+        periodId: periodId,
+        targetCurrencyCode: targetCurrencyCode,
+        includeZeroStock: true,
+        branchId: branchId,
       );
+      if (report['success'] != true) return report;
 
-      final List<Map<String, dynamic>> items = [];
-      double totalCost = 0;
+      final data = Map<String, dynamic>.from(report['data'] as Map);
+      final allItems = (data['items'] as List).cast<Map<String, dynamic>>();
+      final items = allItems
+          .where((item) =>
+              item['is_low_stock'] == true || item['is_out_of_stock'] == true)
+          .toList();
+
       double totalSalesValue = 0;
-
-      for (final product in lowStockProducts) {
-        double cost = product.quantity * product.purchasePrice;
-        double salesValue = product.quantity * product.sellingPrice;
-
-        // تحويل إلى العملة المستهدفة
-        if (baseCurrencyCode != targetCurrency) {
-          final rate = await _exchangeRateService.getExchangeRateValue(
-            fromCurrencyCode: baseCurrencyCode,
-            toCurrencyCode: targetCurrency,
-            companyId: companyId,
-          );
-          if (rate != null && rate > 0) {
-            cost = cost * rate;
-            salesValue = salesValue * rate;
-          }
+      double knownCost = 0;
+      double knownExpectedProfit = 0;
+      var unvaluedPositions = 0;
+      for (final item in items) {
+        totalSalesValue += (item['total_sales_value'] as num?)?.toDouble() ?? 0;
+        final cost = (item['total_cost'] as num?)?.toDouble();
+        final profit = (item['expected_profit'] as num?)?.toDouble();
+        if (cost == null || profit == null) {
+          unvaluedPositions++;
+        } else {
+          knownCost += cost;
+          knownExpectedProfit += profit;
         }
-
-        totalCost += cost;
-        totalSalesValue += salesValue;
-
-        items.add({
-          'product_id': product.id,
-          'product_code': product.code,
-          'product_name': product.displayName,
-          'category': product.category,
-          'unit': product.unit,
-          'quantity': product.quantity,
-          'min_quantity': product.minQuantity,
-          'purchase_price': product.purchasePrice,
-          'sale_price': product.sellingPrice,
-          'cost_value': cost,
-          'sales_value': salesValue,
-          'needed_quantity': product.minQuantity - product.quantity,
-          'status': product.stockStatus,
-        });
       }
-
-      final currency = await _currencyService.getCurrencyByCode(targetCurrency);
-      final currencySymbol = currency?.symbol ?? targetCurrency;
 
       return {
         'success': true,
-        'message': 'tr_local_a489c4'.tr(),
+        'message': 'تم جلب المنتجات منخفضة المخزون حسب الفرع والمخزن المحددين.',
         'data': {
           'items': items,
           'summary': {
             'total_products': items.length,
-            'total_cost': totalCost,
+            'total_cost_known': knownCost,
             'total_sales_value': totalSalesValue,
-            'expected_loss': totalCost - totalSalesValue,
-            'currency_code': targetCurrency,
-            'currency_symbol': currencySymbol,
+            'expected_profit_known': knownExpectedProfit,
+            'unvalued_positions': unvaluedPositions,
+            'currency_code': data['summary']?['currency_code'],
+            'currency_symbol': data['summary']?['currency_symbol'],
           },
           'filters': {
             'warehouse_id': warehouseId,
+            'branch_id': branchId,
             'period_id': periodId,
           },
         },
@@ -474,7 +488,8 @@ class InventoryReportService {
     } catch (e) {
       return {
         'success': false,
-        'message': '❌ خطأ في تقرير المنتجات منخفضة المخزون: $e',
+        'message': 'تعذر إعداد تقرير المخزون المنخفض: $e',
+        'data': {'items': [], 'summary': {}},
       };
     }
   }
@@ -488,6 +503,7 @@ class InventoryReportService {
     String? category,
     String? periodId,
     String? targetCurrencyCode,
+    String? branchId,
   }) async {
     try {
       final report = await getInventoryReport(
@@ -497,6 +513,7 @@ class InventoryReportService {
         includeZeroStock: true,
         periodId: periodId,
         targetCurrencyCode: targetCurrencyCode,
+        branchId: branchId,
       );
 
       if (!report['success']) return report;
@@ -562,56 +579,92 @@ class InventoryReportService {
     required String companyId,
     String? warehouseId,
     String? periodId,
+    String? branchId,
   }) async {
     try {
-      final products = await _productService.getProducts(companyId);
+      final report = await getInventoryReport(
+        companyId: companyId,
+        warehouseId: warehouseId,
+        periodId: periodId,
+        includeZeroStock: true,
+        branchId: branchId,
+      );
+      if (report['success'] != true) return report;
 
-      int totalProducts = products.length;
-      int lowStock = 0;
-      int outOfStock = 0;
-      double totalValue = 0;
+      final data = Map<String, dynamic>.from(report['data'] as Map);
+      final items = (data['items'] as List).cast<Map<String, dynamic>>();
+      final summary = Map<String, dynamic>.from(data['summary'] as Map);
+      final allProductIds =
+          items.map((item) => item['product_id']).whereType<String>().toSet();
+      final lowStockProductIds = items
+          .where((item) => item['is_low_stock'] == true)
+          .map((item) => item['product_id'])
+          .whereType<String>()
+          .toSet();
+      final outOfStockProductIds = items
+          .where((item) => item['is_out_of_stock'] == true)
+          .map((item) => item['product_id'])
+          .whereType<String>()
+          .toSet();
+      final totalProducts = allProductIds.length;
+      final affectedProductIds = {...lowStockProductIds, ...outOfStockProductIds};
 
-      for (final product in products) {
-        if (product.isLowStock) lowStock++;
-        if (product.isOutOfStock) outOfStock++;
-        totalValue += product.quantity * product.purchasePrice;
-      }
-
-      // جلب حركات اليوم
       final today = DateTime.now();
       final todayStart = DateTime(today.year, today.month, today.day);
       final todayEnd = todayStart.add(const Duration(days: 1));
-
-      final todayMovements =
-          await _stockMovementService.getMovementsByDateRange(
+      var todayMovements = await _stockMovementService.getMovementsByDateRange(
         companyId: companyId,
         startDate: todayStart,
         endDate: todayEnd,
         periodId: periodId,
       );
+      if (branchId != null && branchId.isNotEmpty) {
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        final branchWarehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
+        final ids = branchWarehouses
+            .map((warehouse) => warehouse.id)
+            .whereType<String>()
+            .toSet();
+        todayMovements = todayMovements
+            .where((movement) => ids.contains(movement.warehouseId))
+            .toList();
+      } else if (warehouseId != null && warehouseId.isNotEmpty) {
+        todayMovements = todayMovements
+            .where((movement) => movement.warehouseId == warehouseId)
+            .toList();
+      }
 
       double todayIn = 0;
       double todayOut = 0;
-      for (final m in todayMovements) {
-        if (m.isIncoming) {
-          todayIn += m.quantity;
+      for (final movement in todayMovements) {
+        if (movement.isIncoming) {
+          todayIn += movement.quantity;
         } else {
-          todayOut += m.quantity;
+          todayOut += movement.quantity;
         }
       }
 
-      // جلب عدد المخازن
-      final warehouses = await _warehouseService.getWarehouses(companyId);
+      final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+      final warehouses = branchId != null && branchId.isNotEmpty
+          ? companyWarehouses
+              .where((warehouse) =>
+                  warehouse.branchId == null || warehouse.branchId == branchId)
+              .toList()
+          : companyWarehouses;
 
       return {
         'success': true,
-        'message': 'tr_local_696511'.tr(),
+        'message': 'ملخص المخزون للفرع والمخزن المحددين.',
         'data': {
           'total_products': totalProducts,
-          'low_stock': lowStock,
-          'out_of_stock': outOfStock,
-          'healthy_stock': totalProducts - lowStock - outOfStock,
-          'total_stock_value': totalValue,
+          'low_stock': lowStockProductIds.length,
+          'out_of_stock': outOfStockProductIds.length,
+          'healthy_stock': totalProducts - affectedProductIds.length,
+          'total_stock_value': summary['total_stock_value'] ?? 0,
+          'unvalued_stock_positions': summary['unvalued_stock_positions'] ?? 0,
           'total_warehouses': warehouses.length,
           'today_movements': {
             'in': todayIn,
@@ -619,13 +672,16 @@ class InventoryReportService {
             'net': todayIn - todayOut,
           },
           'period_id': periodId,
+          'branch_id': branchId,
+          'warehouse_id': warehouseId,
         },
         'command': 'get_inventory_quick_summary',
       };
     } catch (e) {
       return {
         'success': false,
-        'message': '❌ خطأ في ملخص المخزون السريع: $e',
+        'message': 'تعذر إعداد ملخص المخزون السريع: $e',
+        'data': {},
       };
     }
   }

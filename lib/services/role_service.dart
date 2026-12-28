@@ -393,7 +393,9 @@ class RoleService extends ChangeNotifier {
           roleId == null ||
           roleId.isEmpty ||
           companyId == null ||
-          companyId.isEmpty) return [];
+          companyId.isEmpty) {
+        return [];
+      }
 
       final activeRole = await _supabase
           .from('roles')

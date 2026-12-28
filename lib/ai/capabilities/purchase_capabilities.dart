@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات المشتريات
 class PurchaseCapabilities {
   /// الحصول على قائمة قدرات المشتريات
@@ -14,8 +15,7 @@ class PurchaseCapabilities {
       // ============================================================
       AICapability(
         command: 'create_purchase',
-        description:
-            'tr_local_1863ab'.tr(),
+        description: 'tr_local_1863ab'.tr(),
         descriptionEn:
             'Create a new purchase invoice from supplier with automatic stock update and accounting posting',
         category: 'purchase',
@@ -24,7 +24,6 @@ class PurchaseCapabilities {
         requiredParameterNames: [
           'companyId',
           'branchId',
-          'warehouseId',
           'userId',
           'supplier',
           'items'
@@ -51,11 +50,18 @@ class PurchaseCapabilities {
             type: ParameterType.string,
             required: true,
           ),
-          AIParameter(
+          const AIParameter(
             name: 'warehouseId',
-            description: 'tr_local_eed0dc'.tr(),
+            description: 'معرّف المخزن عند توفره؛ لا تخمّنه',
             type: ParameterType.string,
-            required: true,
+            required: false,
+          ),
+          const AIParameter(
+            name: 'warehouseName',
+            description:
+                'اسم المخزن كما يظهر في النظام؛ عند وجود مخزن واحد في الفرع سيختاره النظام تلقائياً',
+            type: ParameterType.string,
+            required: false,
           ),
           AIParameter(
             name: 'userId',
@@ -104,7 +110,7 @@ class PurchaseCapabilities {
             description: 'tr_local_19a639'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '0',
+            defaultValue: 0,
             example: '5',
           ),
           AIParameter(
@@ -116,14 +122,25 @@ class PurchaseCapabilities {
             defaultValue: 'credit',
             example: 'credit',
           ),
-          AIParameter(
+          const AIParameter(
             name: 'currency',
-            description: 'invoice_currency'.tr(),
+            description:
+                'عملة الفاتورة؛ اتركها فارغة لاستخدام العملة الأساسية للشركة',
             type: ParameterType.string,
             required: false,
-            enumValues: ['YER', 'SAR', 'USD', 'AED'],
-            defaultValue: 'YER',
-            example: 'SAR',
+          ),
+          const AIParameter(
+            name: 'paidAmount',
+            description: 'المبلغ المدفوع فعلياً عند إنشاء فاتورة الشراء',
+            type: ParameterType.number,
+            required: false,
+            defaultValue: 0,
+          ),
+          const AIParameter(
+            name: 'invoiceDate',
+            description: 'تاريخ إصدار فاتورة الشراء؛ الافتراضي اليوم',
+            type: ParameterType.date,
+            required: false,
           ),
           AIParameter(
             name: 'dueDate',
@@ -157,8 +174,7 @@ class PurchaseCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchases',
-        description:
-            'tr_local_8fcff0'.tr(),
+        description: 'tr_local_8fcff0'.tr(),
         descriptionEn:
             'Get purchase invoices list with filtering by supplier, date and status',
         category: 'purchase',
@@ -193,7 +209,7 @@ class PurchaseCapabilities {
             description: 'tr_local_53183d'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '20',
+            defaultValue: 20,
           ),
           AIParameter(
             name: 'status',
@@ -234,8 +250,7 @@ class PurchaseCapabilities {
       // ============================================================
       AICapability(
         command: 'get_purchase_stats',
-        description:
-            'tr_local_f197df'.tr(),
+        description: 'tr_local_f197df'.tr(),
         descriptionEn:
             'Purchase statistics (total, paid, remaining, taxes) with currency support',
         category: 'purchase',

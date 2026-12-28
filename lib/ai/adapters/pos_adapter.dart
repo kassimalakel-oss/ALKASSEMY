@@ -1,5 +1,6 @@
 // lib/ai/adapters/pos_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/pos_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -201,18 +202,25 @@ class PosAdapter {
       String? finalCustomerId = customerId;
       String? finalCustomerName = customerName;
 
-      if (customerId == null &&
+      if ((customerId == null || customerId.isEmpty) &&
           customerName != null &&
-          customerName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerName,
+          customerName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerName,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalCustomerId = parties.first.id;
-          finalCustomerName = parties.first.displayName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalCustomerId = resolution.id;
+        finalCustomerName = resolution.name;
       }
 
       // 2. تجهيز الأصناف
@@ -570,4 +578,59 @@ class PosAdapter {
       };
     }
   }
+
+  /// Lists POS sessions scoped to the active company and optional status.
+  Future<Map<String, dynamic>> getSessions(Map<String, dynamic> params) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف الشركة مطلوب.', 'data': {'sessions': []}};
+    }
+    try {
+      final limit = (params['limit'] as num?)?.toInt() ?? 100;
+      final offset = (params['offset'] as num?)?.toInt() ?? 0;
+      final status = params['status'] as String?;
+      final branchId = params['branchId'] as String?;
+      final fetchedSessions = await _posService.getSessions(
+        companyId: companyId,
+        limit: limit.clamp(1, 500).toInt(),
+        offset: offset < 0 ? 0 : offset,
+        status: status,
+        branchId: branchId,
+      );
+      final sessions = branchId == null || branchId.isEmpty
+          ? fetchedSessions
+          : fetchedSessions.where((session) => session.branchId == branchId).toList();
+      return {
+        'success': true,
+        'message': 'تم جلب ${sessions.length} جلسة نقاط بيع.',
+        'data': {
+          'count': sessions.length,
+          'sessions': sessions.map((session) => {
+            'id': session.id,
+            'sessionNumber': session.sessionNumber,
+            'cashier': session.cashierName,
+            'warehouse': session.warehouseName,
+            'branchId': session.branchId,
+            'openedAt': session.openedAt.toIso8601String(),
+            'closedAt': session.closedAt?.toIso8601String(),
+            'status': session.status,
+            'openingBalance': session.openingBalance,
+            'closingBalance': session.closingBalance,
+            'totalSales': session.totalSales,
+            'totalTransactions': session.totalTransactions,
+            'cashBoxId': session.cashBoxId,
+            'periodId': session.periodId,
+          }).toList(),
+        },
+        'command': 'get_pos_sessions',
+      };
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'تعذر جلب جلسات نقاط البيع: $error',
+        'data': {'sessions': []},
+      };
+    }
+  }
+
 }

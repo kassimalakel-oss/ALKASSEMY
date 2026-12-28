@@ -37,6 +37,7 @@ class InventoryReportAdapter {
       final includeZeroStock = params['includeZeroStock'] as bool? ?? false;
       final periodId = params['periodId'] as String?;
       final targetCurrency = params['currency'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getInventoryReport(
         companyId: companyId,
@@ -45,6 +46,7 @@ class InventoryReportAdapter {
         includeZeroStock: includeZeroStock,
         periodId: periodId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
 
       // ✅ التأكد من أن النتيجة تحتوي على البيانات المطلوبة
@@ -104,13 +106,16 @@ class InventoryReportAdapter {
       final warehouseId = params['warehouseId'] as String?;
       final periodId = params['periodId'] as String?;
       final targetCurrency = params['currency'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getInventoryByCategory(
         companyId: companyId,
         warehouseId: warehouseId,
         periodId: periodId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
+      if (result['success'] != true) return result;
 
       // ✅ حساب الإجماليات
       final categories = result['data']?['categories'] ?? [];
@@ -165,6 +170,7 @@ class InventoryReportAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final limit = params['limit'] as int? ?? 100;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getInventoryMovementsReport(
         companyId: companyId,
@@ -173,8 +179,10 @@ class InventoryReportAdapter {
         startDate: fromDate,
         endDate: toDate,
         periodId: periodId,
+        branchId: branchId,
         limit: limit,
       );
+      if (result['success'] != true) return result;
 
       // ✅ حساب الإجماليات
       final movements = result['data']?['movements'] ?? [];
@@ -239,13 +247,16 @@ class InventoryReportAdapter {
       final warehouseId = params['warehouseId'] as String?;
       final periodId = params['periodId'] as String?;
       final targetCurrency = params['currency'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getLowStockReport(
         companyId: companyId,
         warehouseId: warehouseId,
         periodId: periodId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
+      if (result['success'] != true) return result;
 
       // ✅ حساب الإجماليات
       final items = result['data']?['items'] ?? [];
@@ -305,6 +316,7 @@ class InventoryReportAdapter {
       final category = params['category'] as String?;
       final periodId = params['periodId'] as String?;
       final targetCurrency = params['currency'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getInventoryValuation(
         companyId: companyId,
@@ -312,7 +324,9 @@ class InventoryReportAdapter {
         category: category,
         periodId: periodId,
         targetCurrencyCode: targetCurrency,
+        branchId: branchId,
       );
+      if (result['success'] != true) return result;
 
       return {
         'success': true,
@@ -351,12 +365,15 @@ class InventoryReportAdapter {
 
       final warehouseId = params['warehouseId'] as String?;
       final periodId = params['periodId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       final result = await _inventoryReportService.getInventoryQuickSummary(
         companyId: companyId,
         warehouseId: warehouseId,
         periodId: periodId,
+        branchId: branchId,
       );
+      if (result['success'] != true) return result;
 
       return {
         'success': true,

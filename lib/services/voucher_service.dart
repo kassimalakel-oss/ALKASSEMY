@@ -66,13 +66,15 @@ class VoucherService {
     String? branchId,
   }) async {
     final records = <OfflineDocumentRecord>[];
+    // Keep synchronized local documents as an offline read model. Without
+    // them, a voucher disappears from the register as soon as it syncs and
+    // the device later loses connectivity.
     for (final status in OfflineDocumentStatus.values) {
-      if (status == OfflineDocumentStatus.synced) continue;
       records.addAll(await _offlineDocuments.getByStatus(
         companyId: companyId,
         status: status,
         branchId: branchId,
-        limit: 200,
+        limit: null,
       ));
     }
     return records.where((record) {
@@ -90,8 +92,10 @@ class VoucherService {
   ReceiptVoucherModel _receiptFromOffline(OfflineDocumentRecord record) {
     final header = Map<String, dynamic>.from(record.payload['header'] as Map);
     return ReceiptVoucherModel.fromJson({
-      'id': record.documentId,
-      'voucher_number': record.localNumber,
+      // Use canonical server identity after sync so online rows deduplicate
+      // against the durable local copy. Keep the local ID/number while queued.
+      'id': record.serverId ?? record.documentId,
+      'voucher_number': record.serverNumber ?? record.localNumber,
       'date': header['date'],
       'party_id': header['party_id'],
       'party_name': header['party_name'],
@@ -120,8 +124,10 @@ class VoucherService {
   PaymentVoucherModel _paymentFromOffline(OfflineDocumentRecord record) {
     final header = Map<String, dynamic>.from(record.payload['header'] as Map);
     return PaymentVoucherModel.fromJson({
-      'id': record.documentId,
-      'voucher_number': record.localNumber,
+      // Keep the same canonical server identity used by receipt vouchers so
+      // synced local rows deduplicate against the server register.
+      'id': record.serverId ?? record.documentId,
+      'voucher_number': record.serverNumber ?? record.localNumber,
       'date': header['date'],
       'party_id': header['party_id'],
       'party_name': header['party_name'],
@@ -603,15 +609,25 @@ class VoucherService {
     String? sourceDocumentId,
   }) async {
     try {
-      final baseCurrencyCode = await _accountingService.getCompanyBaseCurrency(companyId);
-      final resolvedCurrency = (currency ?? baseCurrencyCode).trim().toUpperCase();
-      final resolvedExchangeRate = resolvedCurrency == baseCurrencyCode
-          ? 1.0
-          : exchangeRate != null && exchangeRate.isFinite && exchangeRate > 0 && exchangeRate != 1
-              ? exchangeRate
+      // The payment form already holds the last synchronized display
+      // currency and rate. Prefer that snapshot so queuing a receipt never
+      // requires a network round-trip before the durable local commit.
+      final suppliedCurrency = currency?.trim().toUpperCase();
+      final suppliedRate = exchangeRate != null &&
+              exchangeRate.isFinite &&
+              exchangeRate > 0
+          ? exchangeRate
+          : null;
+      final baseCurrencyCode = suppliedCurrency != null && suppliedRate != null
+          ? suppliedCurrency
+          : await _accountingService.getCompanyBaseCurrency(companyId);
+      final resolvedCurrency = suppliedCurrency ?? baseCurrencyCode;
+      final resolvedExchangeRate = suppliedRate ??
+          (resolvedCurrency == baseCurrencyCode
+              ? 1.0
               : await _accountingService.getExchangeRate(
                   companyId, resolvedCurrency, effectiveDate: date,
-                );
+                ));
 
       if (!amount.isFinite || amount <= 0 || !resolvedExchangeRate.isFinite || resolvedExchangeRate <= 0 ||
           !{'cash','bank','bank_transfer','check','credit_card'}.contains(paymentMethod) ||

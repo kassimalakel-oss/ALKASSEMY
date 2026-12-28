@@ -1,3 +1,4 @@
+import 'dart:async';
 // lib/screens/auth/splash_screen.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:alqasemysoft/config/supabase_config.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart'; // 🆕 إضافة
 import 'package:alqasemysoft/providers/currency_provider.dart'; // 🆕 إضافة
 import 'package:alqasemysoft/services/local_storage_service.dart'; // 🆕 إضافة
+import 'package:alqasemysoft/services/offline_reference_data_warmup.dart';
 import 'login_screen.dart';
 import 'email_confirmation_screen.dart';
 import 'reset_password_screen.dart';
@@ -120,16 +122,9 @@ class _SplashScreenState extends State<SplashScreen>
           return;
         }
 
-        // ✅ تجديد الجلسة
-        try {
-          await SupabaseConfig.client.auth.refreshSession();
-          debugPrint('✅ Session refreshed successfully');
-        } catch (e) {
-          debugPrint('⚠️ Failed to refresh session: $e');
-          _isInitializing = false;
-          _navigateToLogin();
-          return;
-        }
+        // AuthService performs a bounded profile revalidation. Supabase
+        // manages token refresh itself; a second explicit refresh here only
+        // delays startup on slow/offline connections.
       }
 
       if (mounted) {
@@ -161,6 +156,21 @@ class _SplashScreenState extends State<SplashScreen>
           if (companyId != null && companyId.isNotEmpty) {
             debugPrint(
                 '✅ User: ${currentUser.email}, Role: ${authService.userRole}');
+
+            // Offline unlock must not wait on currency/subscription APIs.
+            // Their last synchronized values remain available locally.
+            if (authService.isOfflineSession) {
+              _isInitializing = false;
+              _navigateToDashboard();
+              return;
+            }
+
+            // Refresh local lookup snapshots in the background. Never
+            // block first paint or dashboard navigation on this work.
+            unawaited(OfflineReferenceDataWarmup.instance.refresh(
+              companyId: companyId,
+              branchId: authService.currentBranchId,
+            ));
 
             // 🆕 تحميل العملة المحفوظة
             await _loadSavedCurrency();

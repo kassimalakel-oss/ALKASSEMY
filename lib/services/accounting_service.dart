@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/default_entity_codes.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/account_model.dart';
 import '../models/journal_entry_model.dart';
 import '../models/journal_detail_model.dart';
@@ -72,6 +73,7 @@ class PayrollEmployeeDetail {
 class AccountingService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
   final PeriodService _periodService = PeriodService();
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
 
   bool _isLoading = false;
   String? _error;
@@ -747,6 +749,7 @@ class AccountingService extends ChangeNotifier {
   }
 
   Future<List<AccountModel>> getAccounts(String companyId) async {
+    const cacheType = 'active_chart_of_accounts';
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableChartOfAccounts)
@@ -754,10 +757,29 @@ class AccountingService extends ChangeNotifier {
           .eq('company_id', companyId)
           .eq('is_active', true)
           .order('code');
-      return response.map((json) => AccountModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: cacheType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.map((row) => AccountModel.fromJson(row)).toList();
     } catch (e) {
       _setError(e.toString());
-      return [];
+      final cached = await _offlineCache.getAll(
+        companyId: companyId,
+        entityType: cacheType,
+      );
+      return cached
+          .map((record) => AccountModel.fromJson(record.payload))
+          .toList();
     }
   }
 
@@ -2334,12 +2356,20 @@ class AccountingService extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? branchId,
+    String? costCenterId,
   }) async {
     try {
       _setLoading(true);
       _clearError();
 
       final params = <String, dynamic>{'p_account_id': accountId};
+      if (_isValidFilter(branchId)) {
+        params['p_branch_id'] = branchId;
+      }
+      if (_isValidFilter(costCenterId)) {
+        params['p_cost_center_id'] = costCenterId;
+      }
 
       if (_isValidFilter(periodId)) {
         params['p_period_id'] = periodId;
@@ -2354,6 +2384,9 @@ class AccountingService extends ChangeNotifier {
       _setLoading(false);
       return (r as List)
           .map((i) => LedgerEntry(
+                isOpening: i['is_opening'] == true,
+                entryId: i['entry_id']?.toString(),
+                entryType: i['entry_type']?.toString(),
                 date: DateTime.parse(i['date']),
                 description: i['description'] ?? '',
                 reference: i['reference'],

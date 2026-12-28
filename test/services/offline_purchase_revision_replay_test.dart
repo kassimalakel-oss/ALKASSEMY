@@ -26,8 +26,16 @@ class _Harness {
     final raw = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     final database = OfflineDatabase.testing(raw);
     await database.createSchemaForTesting();
-    final outbox = SyncOutboxRepository(database: database);
-    final documents = OfflineDocumentRepository(database: database, outbox: outbox);
+    Future<String> userIdResolver() async => 'user-1';
+    final outbox = SyncOutboxRepository(
+      database: database,
+      userIdResolver: userIdResolver,
+    );
+    final documents = OfflineDocumentRepository(
+      database: database,
+      outbox: outbox,
+      userIdResolver: userIdResolver,
+    );
     final worker = OfflineSyncService.testing(
       outbox: outbox,
       documents: documents,
@@ -146,6 +154,84 @@ void main() {
       OfflinePayloadCipher.testing(keyStore: _MemoryKeyStore());
 
   group('purchase invoice offline replay integration', () {
+    test('offline documents and outbox rows are isolated by authenticated user', () async {
+      final raw = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+      final database = OfflineDatabase.testing(raw);
+      await database.createSchemaForTesting();
+      var activeUserId = 'user-a';
+      Future<String> userIdResolver() async => activeUserId;
+      final outbox = SyncOutboxRepository(
+        database: database,
+        userIdResolver: userIdResolver,
+      );
+      final documents = OfflineDocumentRepository(
+        database: database,
+        outbox: outbox,
+        userIdResolver: userIdResolver,
+      );
+
+      Future<OfflineDocumentRecord> saveFor(String userId) {
+        return documents.saveQueuedDocument(
+          documentType: 'sales_invoice',
+          operationType: 'sales_invoice.create',
+          companyId: 'company-1',
+          branchId: 'branch-1',
+          userId: userId,
+          deviceId: 'device-1',
+          documentId: 'doc-$userId',
+          localNumber: 'LOCAL-$userId',
+          payload: {'owner': userId},
+        );
+      }
+
+      try {
+        final userADocument = await saveFor('user-a');
+        activeUserId = 'user-b';
+        final userBDocument = await saveFor('user-b');
+
+        final userBDocuments = await documents.getByStatus(
+          companyId: 'company-1',
+          status: OfflineDocumentStatus.pending,
+          limit: null,
+        );
+        expect(userBDocuments.map((record) => record.userId), ['user-b']);
+        expect(
+          await documents.getById(
+            companyId: 'company-1',
+            documentId: userADocument.documentId,
+          ),
+          isNull,
+        );
+        expect(
+          (await outbox.getPending(companyId: 'company-1'))
+              .map((operation) => operation.userId),
+          ['user-b'],
+        );
+
+        activeUserId = 'user-a';
+        final userADocuments = await documents.getByStatus(
+          companyId: 'company-1',
+          status: OfflineDocumentStatus.pending,
+          limit: null,
+        );
+        expect(userADocuments.map((record) => record.userId), ['user-a']);
+        expect(
+          (await outbox.getPending(companyId: 'company-1'))
+              .map((operation) => operation.userId),
+          ['user-a'],
+        );
+        expect(
+          await documents.getById(
+            companyId: 'company-1',
+            documentId: userBDocument.documentId,
+          ),
+          isNull,
+        );
+      } finally {
+        await database.close();
+      }
+    });
+
     test('finds a revision behind more than 200 unrelated local updates', () async {
       final h = await _Harness.create((_, __) async => {
             'success': true,

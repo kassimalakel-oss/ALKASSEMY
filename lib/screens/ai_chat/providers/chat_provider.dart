@@ -1,6 +1,7 @@
 // lib/screens/ai_chat/providers/chat_provider.dart
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:easy_localization/easy_localization.dart';
 import '../../../ai/ai.dart';
 
@@ -8,13 +9,13 @@ class ChatMessage {
   final String text;
   final bool isUser;
   final DateTime timestamp;
-  final bool isVoice; // ✅ جديد: تمييز الرسائل الصوتية
+  final bool isVoice;
 
   ChatMessage({
     required this.text,
     required this.isUser,
     required this.timestamp,
-    this.isVoice = false, // ✅ افتراضي false
+    this.isVoice = false,
   });
 
   factory ChatMessage.user(String text, {bool isVoice = false}) {
@@ -52,27 +53,26 @@ class ChatMessage {
 class ChatProvider extends ChangeNotifier {
   final AIInterface _ai;
   String _companyId;
-  String? _branchId; // ✅ إضافة branchId
-  String? _userId; // ✅ إضافة userId
+  String? _branchId;
+  String? _userId;
 
   final List<ChatMessage> _messages = [];
   bool _isLoading = false;
   String _inputText = '';
   bool _isVoiceMode = false;
+  bool _isAdmin = false;
+  bool _isOwner = false;
+  List<String> _permissions = const [];
 
-  // ✅ المُنشئ مع معلمات مسماة
   ChatProvider(
     this._ai, {
-    String companyId = 'default',
+    String companyId = '',
     String? branchId,
     String? userId,
   })  : _companyId = companyId,
         _branchId = branchId,
         _userId = userId;
 
-  // ============================================================
-  // ✅ Getters
-  // ============================================================
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get isLoading => _isLoading;
   String get inputText => _inputText;
@@ -81,13 +81,14 @@ class ChatProvider extends ChangeNotifier {
   String get companyId => _companyId;
   String? get branchId => _branchId;
   String? get userId => _userId;
+  bool get isAdmin => _isAdmin;
+  bool get isOwner => _isOwner;
+  List<String> get permissions => List.unmodifiable(_permissions);
 
-  // ============================================================
-  // ✅ تحديث السياق
-  // ============================================================
   void updateCompanyId(String newCompanyId) {
-    if (_companyId != newCompanyId && newCompanyId.isNotEmpty) {
+    if (_companyId != newCompanyId) {
       _companyId = newCompanyId;
+      _ai.updateContext(companyId: newCompanyId);
       notifyListeners();
     }
   }
@@ -95,6 +96,10 @@ class ChatProvider extends ChangeNotifier {
   void updateBranchId(String? newBranchId) {
     if (_branchId != newBranchId) {
       _branchId = newBranchId;
+      _ai.updateContext(
+        branchId: newBranchId,
+        clearBranchId: newBranchId == null,
+      );
       notifyListeners();
     }
   }
@@ -102,34 +107,74 @@ class ChatProvider extends ChangeNotifier {
   void updateUserId(String? newUserId) {
     if (_userId != newUserId) {
       _userId = newUserId;
+      _ai.updateContext(
+        userId: newUserId,
+        clearUserId: newUserId == null,
+      );
       notifyListeners();
     }
+  }
+
+  void updateAuthorization({
+    required bool isAdmin,
+    required bool isOwner,
+    required List<String> permissions,
+  }) {
+    final nextPermissions = List<String>.unmodifiable(permissions);
+    if (_isAdmin == isAdmin &&
+        _isOwner == isOwner &&
+        listEquals(_permissions, nextPermissions)) {
+      return;
+    }
+    _isAdmin = isAdmin;
+    _isOwner = isOwner;
+    _permissions = nextPermissions;
+    _ai.updateAuthorizationContext(
+      isAdmin: _isAdmin,
+      isOwner: _isOwner,
+      permissions: _permissions,
+    );
+    notifyListeners();
   }
 
   void updateContext({
     String? companyId,
     String? branchId,
     String? userId,
+    bool clearBranchId = false,
+    bool clearUserId = false,
   }) {
     bool updated = false;
-    if (companyId != null && companyId.isNotEmpty && _companyId != companyId) {
+    if (companyId != null && _companyId != companyId) {
       _companyId = companyId;
       updated = true;
     }
-    if (branchId != null && _branchId != branchId) {
+    if (clearBranchId && _branchId != null) {
+      _branchId = null;
+      updated = true;
+    } else if (branchId != null && _branchId != branchId) {
       _branchId = branchId;
       updated = true;
     }
-    if (userId != null && _userId != userId) {
+    if (clearUserId && _userId != null) {
+      _userId = null;
+      updated = true;
+    } else if (userId != null && _userId != userId) {
       _userId = userId;
       updated = true;
     }
-    if (updated) notifyListeners();
+    if (updated) {
+      _ai.updateContext(
+        companyId: _companyId,
+        branchId: _branchId,
+        userId: _userId,
+        clearBranchId: _branchId == null,
+        clearUserId: _userId == null,
+      );
+      notifyListeners();
+    }
   }
 
-  // ============================================================
-  // ✅ دوال الإدخال
-  // ============================================================
   void updateInputText(String text) {
     _inputText = text;
     notifyListeners();
@@ -145,16 +190,18 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ============================================================
-  // ✅ إدارة الرسائل
-  // ============================================================
   void addMessage(ChatMessage message) {
     _messages.add(message);
     notifyListeners();
   }
 
   void addUserMessage(String text, {bool isVoice = false}) {
-    addMessage(ChatMessage.user(text, isVoice: isVoice));
+    final normalized = text.trim();
+    if (normalized.isEmpty) return;
+    // Repeated text can be a legitimate new request. Duplicate submissions
+    // are prevented at the in-flight boundary in _sendMessage, not by hiding
+    // messages based on their text or timestamp.
+    addMessage(ChatMessage.user(normalized, isVoice: isVoice));
   }
 
   void addAIMessage(String text) {
@@ -171,46 +218,27 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ إرسال الرسائل
-  // ============================================================
   Future<void> sendMessage(String text) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
-
-    addUserMessage(trimmedText);
-    clearInputText();
-
-    _isLoading = true;
-    notifyListeners();
-
-    try {
-      // ✅ تمرير السياق إلى AI
-      final response = await _ai.chat(
-        trimmedText,
-        companyId: _companyId,
-        branchId: _branchId,
-        userId: _userId,
-      );
-      addAIMessage(response);
-    } catch (e) {
-      addAIMessage('lbl_عذرا_حدث_خطأ'.tr(args: [e.toString()]));
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    await _sendMessage(text);
   }
 
-  /// ✅ إرسال رسالة صوتية (مع تمييز)
   Future<void> sendVoiceMessage(String text) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
+    await _sendMessage(text, isVoice: true);
+  }
 
-    // ✅ إضافة رسالة المستخدم مع علامة صوتية
-    addUserMessage(trimmedText, isVoice: true);
-    clearInputText();
+  Future<void> _sendMessage(String text, {bool isVoice = false}) async {
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty || _isLoading) return;
+    if (_companyId.trim().isEmpty) {
+      addUserMessage(trimmedText, isVoice: isVoice);
+      addAIMessage('تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.');
+      clearInputText();
+      return;
+    }
 
     _isLoading = true;
+    addUserMessage(trimmedText, isVoice: isVoice);
+    clearInputText();
     notifyListeners();
 
     try {
@@ -219,6 +247,11 @@ class ChatProvider extends ChangeNotifier {
         companyId: _companyId,
         branchId: _branchId,
         userId: _userId,
+        additionalContext: {
+          'isAdmin': _isAdmin,
+          'isOwner': _isOwner,
+          'permissions': _permissions,
+        },
       );
       addAIMessage(response);
     } catch (e) {
@@ -229,47 +262,12 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ دوال مساعدة
-  // ============================================================
-  Future<void> sendMessageWithRetry(String text, {int maxRetries = 2}) async {
-    final trimmedText = text.trim();
-    if (trimmedText.isEmpty) return;
-
-    addUserMessage(trimmedText);
-    clearInputText();
-
-    _isLoading = true;
-    notifyListeners();
-
-    int attempts = 0;
-    String? lastError;
-
-    while (attempts < maxRetries) {
-      try {
-        attempts++;
-        final response = await _ai.chat(
-          trimmedText,
-          companyId: _companyId,
-          branchId: _branchId,
-          userId: _userId,
-        );
-        addAIMessage(response);
-        _isLoading = false;
-        notifyListeners();
-        return;
-      } catch (e) {
-        lastError = e.toString();
-        if (attempts < maxRetries) {
-          await Future.delayed(Duration(seconds: attempts));
-        }
-      }
-    }
-
-    addAIMessage(
-        'lbl_فشل_إرسال_الرسالة_بعد_محاولات'.tr(args: [maxRetries.toString(), lastError.toString()]));
-    _isLoading = false;
-    notifyListeners();
+  /// Compatibility wrapper retained for existing callers.
+  /// A failed AI request is not replayed because the gateway may have already
+  /// completed inference before the client observed a network failure.
+  @Deprecated('Use sendMessage; automatic replay is intentionally disabled.')
+  Future<void> sendMessageWithRetry(String text, {int maxRetries = 2}) {
+    return sendMessage(text);
   }
 
   void clearChat() {
@@ -286,9 +284,6 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  // ============================================================
-  // ✅ إحصائيات
-  // ============================================================
   int get messageCount => _messages.length;
   int get userMessageCount => _messages.where((m) => m.isUser).length;
   int get aiMessageCount => _messages.where((m) => !m.isUser).length;
@@ -304,9 +299,6 @@ class ChatProvider extends ChangeNotifier {
 
   bool get hasVoiceMessages => voiceMessageCount > 0;
 
-  // ============================================================
-  // ✅ التخلص من الموارد
-  // ============================================================
   @override
   void dispose() {
     _messages.clear();

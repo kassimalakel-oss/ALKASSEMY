@@ -6,8 +6,8 @@
 //    شاشة الأرصدة (بقيد محاسبي) — لذا هذه الشاشة تعرض الأنواع
 //    اليدوية فقط: تسويات، مرتجعات، تحويل
 // 3. 🆕 فحص توفر المخزون للأنواع الصادرة (منع الرصيد السالب)
-// 4. 🆕 التحويل بين مخازن = رجلان ذرّيتان (خروج + دخول) بطلب
-//    إدراج واحد عبر postMovementsBatch — بضاعة لا تختفي أبداً
+// 4. التحويل بين المخازن يمر عبر RPC واحدة تربط المستند والصرف والاستلام
+//    وتخصيصات الدفعات وتمنع تكرار العملية.
 // 5. سعر التكلفة للوارد والتحويل (توثيق تقييم المخزون)
 // ⚠️ تعتمد على محرك التريغر: أكمل سكربت A (الأجزاء 1-8) قبل
 //    الاستخدام الفعلي — وإلا الحركة تُحفظ دون تحديث الأرصدة
@@ -24,6 +24,11 @@ import '../../models/warehouse_model.dart';
 import '../../models/stock_movement_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'dart:convert';
+import '../../data/offline/stock_transfer_intent_repository.dart';
+import '../../data/offline/stock_transfer_submission_coordinator.dart';
+import '../../data/offline/offline_document_repository.dart';
+import '../../services/offline_sync_service.dart';
 class AddStockMovementScreen extends StatefulWidget {
   const AddStockMovementScreen({super.key});
 
@@ -34,6 +39,9 @@ class AddStockMovementScreen extends StatefulWidget {
 class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _notesController = TextEditingController();
+  final _quantityController = TextEditingController();
+  final StockTransferIntentRepository _transferIntentRepository =
+      StockTransferIntentRepository();
 
   /// قيمة وهمية لخيار التحويل — تُترجم عند الحفظ إلى حركتين حقيقيتين
   static const String _transferType = 'transfer';
@@ -91,6 +99,22 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
+      final userId = authService.currentUser?.id;
+
+      StockTransferIntent? pendingTransfer;
+      if (companyId != null && userId != null) {
+        // A newly opened form may release a retry lock only after the sync
+        // worker has recorded server confirmation. Unresolved intents are
+        // restored below with the exact original operation payload.
+        await _transferIntentRepository.clearCompletedForScope(
+          companyId: companyId,
+          userId: userId,
+        );
+        pendingTransfer = await _transferIntentRepository.getPending(
+          companyId: companyId,
+          userId: userId,
+        );
+      }
 
       if (companyId != null) {
         final products = await _productService.getProducts(companyId);
@@ -100,7 +124,18 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
           setState(() {
             _products = products;
             _warehouses = warehouses;
-            if (warehouses.isNotEmpty && _selectedFromWarehouseId == null) {
+            if (pendingTransfer != null) {
+              final payload = pendingTransfer.payload;
+              _selectedType = _transferType;
+              _selectedProductId = payload['product_id'] as String?;
+              _selectedFromWarehouseId =
+                  payload['from_warehouse_id'] as String?;
+              _selectedToWarehouseId = payload['to_warehouse_id'] as String?;
+              _quantity = (payload['quantity'] as num).toDouble();
+              _quantityController.text = _quantity.toString();
+              _notesController.text = payload['notes'] as String? ?? '';
+            } else if (warehouses.isNotEmpty &&
+                _selectedFromWarehouseId == null) {
               _selectedFromWarehouseId = warehouses.first.id;
             }
           });
@@ -149,7 +184,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       if (companyId == null) throw Exception('company_not_selected'.tr());
 
       // 🆕 فحص توفر المخزون للأنواع الصادرة (ولمصدر التحويل)
-      if (!_isIncoming) {
+      if (!_isIncoming && !_isTransfer) {
         final balance = await _stockMovementService.getWarehouseBalance(
           productId: _selectedProductId!,
           warehouseId: _selectedFromWarehouseId!,
@@ -160,43 +195,76 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       }
 
       if (_isTransfer) {
-        // ✅ رجلان ذرّيتان (خروج + دخول) بطلب إدراج واحد
-        final now = DateTime.now();
-        final legs = [
-          StockMovementModel(
-            movementNumber: '',
-            movementType: StockMovementModel.typeTransferOut,
-            productId: _selectedProductId,
-            warehouseId: _selectedFromWarehouseId,
-            quantity: _quantity,
-            unitCost: _unitCost > 0 ? _unitCost : null,
-            referenceType: 'transfer',
-            notes: _notesController.text.isNotEmpty
-                ? _notesController.text
-                : '_pdf_dynamic_label_0173'.tr(),
-            createdBy: userId,
-            companyId: companyId,
-            createdAt: now,
-          ),
-          StockMovementModel(
-            movementNumber: '',
-            movementType: StockMovementModel.typeTransferIn,
-            productId: _selectedProductId,
-            warehouseId: _selectedToWarehouseId,
-            quantity: _quantity,
-            unitCost: _unitCost > 0 ? _unitCost : null,
-            referenceType: 'transfer',
-            notes: _notesController.text.isNotEmpty
-                ? _notesController.text
-                : '_pdf_dynamic_label_0174'.tr(),
-            createdBy: userId,
-            companyId: companyId,
-            createdAt: now,
-          ),
-        ];
-        final posted = await _stockMovementService.postMovementsBatch(legs,
-            companyId: companyId);
-        if (posted.length != 2) throw Exception('tr_local_aef9d8'.tr());
+        if (userId == null) throw Exception('يجب تسجيل الدخول لتنفيذ التحويل');
+        final transferNotes = _notesController.text.trim();
+        final periodId =
+            await _stockMovementService.resolveTransferPeriodId(companyId);
+        if (periodId == null || periodId.isEmpty) {
+          throw StateError(
+            'تعذر تحديد الفترة المالية المفتوحة من البيانات المحلية؛ '
+            'لن يُحفظ تحويل المخزون بفترة غير محددة.',
+          );
+        }
+        // The identity intentionally excludes the resolved period. If the app
+        // restarts after an uncertain response and a period boundary passes,
+        // the repository must restore the original period and exact payload.
+        final fingerprint = jsonEncode([
+          companyId,
+          _selectedProductId!,
+          _selectedFromWarehouseId!,
+          _selectedToWarehouseId!,
+          _quantity,
+          transferNotes,
+        ]);
+        final requestedPayload = <String, dynamic>{
+          'company_id': companyId,
+          'product_id': _selectedProductId!,
+          'from_warehouse_id': _selectedFromWarehouseId!,
+          'to_warehouse_id': _selectedToWarehouseId!,
+          'quantity': _quantity,
+          'period_id': periodId,
+          'notes': transferNotes.isEmpty ? null : transferNotes,
+        };
+        // Persist the exact payload before sending. A retry after process death
+        // reuses both the original operation ID and the original fiscal period.
+        await StockTransferSubmissionCoordinator(
+          repository: _transferIntentRepository,
+        ).submit(
+          companyId: companyId,
+          userId: userId,
+          fingerprint: fingerprint,
+          payload: requestedPayload,
+          send: (intent) async {
+            // The repository has already committed the immutable transfer
+            // document and outbox event in one SQLite transaction. The normal
+            // sync worker uses the authenticated SupabaseClient session and
+            // the server's atomic RPC; no client-side stock is changed here.
+            final previousDocument = await OfflineDocumentRepository().getById(
+              companyId: companyId,
+              documentId: intent.operationId,
+            );
+            if (previousDocument?.status == OfflineDocumentStatus.conflict) {
+              await _transferIntentRepository.retryInsufficientStockConflict(
+                operationId: intent.operationId,
+                companyId: companyId,
+                userId: userId,
+              );
+            }
+            await OfflineSyncService.instance.syncPendingNow();
+            final document = await OfflineDocumentRepository().getById(
+              companyId: companyId,
+              documentId: intent.operationId,
+            );
+            if (document?.status != OfflineDocumentStatus.synced) {
+              final detail = document?.lastError;
+              throw StateError(
+                detail == null || detail.isEmpty
+                    ? 'تم حفظ التحويل محلياً بانتظار الاتصال واعتماد الخادم.'
+                    : 'تم حفظ التحويل محلياً ولم يُعتمد بعد: $detail',
+              );
+            }
+          },
+        );
       } else {
         final movement = StockMovementModel(
           movementNumber: '',
@@ -244,6 +312,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
   @override
   void dispose() {
     _notesController.dispose();
+    _quantityController.dispose();
     super.dispose();
   }
 
@@ -267,6 +336,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                 children: [
                   // نوع الحركة (الأنواع اليدوية فقط)
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedType),
                     initialValue: _selectedType,
                     decoration: InputDecoration(
                       labelText: 'lbl_نوع_الحركة'.tr(),
@@ -288,6 +358,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // المنتج
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedProductId),
                     initialValue: _selectedProductId,
                     decoration: InputDecoration(
                       labelText: '_pdf_dynamic_label_0147'.tr(),
@@ -319,6 +390,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // المخزن (المصدر في حالة التحويل)
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_selectedFromWarehouseId),
                     initialValue: _selectedFromWarehouseId,
                     decoration: InputDecoration(
                       labelText: _isTransfer ? 'source_warehouse'.tr() : '_pdf_dynamic_label_0133'.tr(),
@@ -346,6 +418,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                   // المخزن المستقبل — للتحويل فقط
                   if (_isTransfer) ...[
                     DropdownButtonFormField<String>(
+                      key: ValueKey(_selectedToWarehouseId),
                       initialValue: _selectedToWarehouseId,
                       decoration: InputDecoration(
                         labelText: 'lbl_المخزن_المستقبل'.tr(),
@@ -376,6 +449,7 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
 
                   // الكمية
                   TextFormField(
+                    controller: _quantityController,
                     decoration: InputDecoration(
                       labelText: '_pdf_dynamic_label_0121'.tr(),
                       prefixIcon: Icon(_quantityIcon),
@@ -398,8 +472,8 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // سعر التكلفة (للوارد والتحويل — توثيق التقييم)
-                  if (_isIncoming || _isTransfer)
+                  // سعر التكلفة للوارد اليدوي فقط؛ تكلفة التحويل يحددها الخادم من تخصيصات المصدر.
+                  if (_isIncoming)
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: 'lbl_سعر_التكلفة_للوحدة_اختياري'.tr(),

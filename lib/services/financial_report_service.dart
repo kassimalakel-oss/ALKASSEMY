@@ -1,7 +1,10 @@
 // lib/services/financial_report_service.dart
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/financial_report_model.dart';
 import '../models/fiscal_period_model.dart';
 import '../models/account_model.dart';
@@ -12,6 +15,31 @@ import 'package:easy_localization/easy_localization.dart';
 
 class FinancialReportService {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+
+  String _reportCacheKey(String report, Map<String, dynamic> params) =>
+      '$report:${jsonEncode(params)}';
+
+  Future<void> _storeReportSnapshot(String companyId, String key, Map<String, dynamic> payload) async {
+    await _offlineCache.put(OfflineCacheRecord(
+      companyId: companyId,
+      entityType: 'financial_report_snapshots',
+      entityId: key,
+      payload: payload,
+      fetchedAt: DateTime.now().toUtc(),
+    ));
+  }
+
+  Future<Map<String, dynamic>?> _readReportSnapshot(String companyId, String key) async {
+    final rows = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: 'financial_report_snapshots',
+    );
+    for (final row in rows) {
+      if (row.entityId == key) return row.payload;
+    }
+    return null;
+  }
   final AccountingService _accountingService = AccountingService();
   final PeriodService _periodService = PeriodService();
 
@@ -164,7 +192,21 @@ class FinancialReportService {
       params['p_excluded_entry_types'] = excludedEntryTypes;
     }
 
-    final raw = await _supabase.rpc('get_trial_balance_report_v1', params: params);
+    final cacheKey = _reportCacheKey('trial_balance', params);
+    dynamic raw;
+    try {
+      raw = await _supabase.rpc('get_trial_balance_report_v1', params: params);
+      if (raw is List) {
+        await _storeReportSnapshot(companyId, cacheKey, {
+          'rows': List<Map<String, dynamic>>.from(raw),
+        });
+      }
+    } catch (error) {
+      final cached = await _readReportSnapshot(companyId, cacheKey);
+      if (cached == null || cached['rows'] is! List) rethrow;
+      raw = cached['rows'];
+      if (kDebugMode) debugPrint('Using cached trial balance snapshot: $error');
+    }
     if (raw is! List) {
       throw StateError('Trial balance RPC returned an invalid response');
     }
@@ -282,7 +324,19 @@ class FinancialReportService {
       params['p_excluded_entry_types'] = excludedEntryTypes;
     }
 
-    final raw = await _supabase.rpc('get_income_statement', params: params);
+    final cacheKey = _reportCacheKey('income_statement', params);
+    dynamic raw;
+    try {
+      raw = await _supabase.rpc('get_income_statement', params: params);
+      if (raw is Map) {
+        await _storeReportSnapshot(companyId, cacheKey, Map<String, dynamic>.from(raw));
+      }
+    } catch (error) {
+      final cached = await _readReportSnapshot(companyId, cacheKey);
+      if (cached == null) rethrow;
+      raw = cached;
+      if (kDebugMode) debugPrint('Using cached income statement snapshot: $error');
+    }
     if (raw == null || raw is! Map) {
       throw StateError('Income statement returned an invalid response');
     }
@@ -381,7 +435,19 @@ class FinancialReportService {
       params['p_excluded_entry_types'] = excludedEntryTypes;
     }
 
-    final raw = await _supabase.rpc('get_balance_sheet', params: params);
+    final cacheKey = _reportCacheKey('balance_sheet', params);
+    dynamic raw;
+    try {
+      raw = await _supabase.rpc('get_balance_sheet', params: params);
+      if (raw is Map) {
+        await _storeReportSnapshot(companyId, cacheKey, Map<String, dynamic>.from(raw));
+      }
+    } catch (error) {
+      final cached = await _readReportSnapshot(companyId, cacheKey);
+      if (cached == null) rethrow;
+      raw = cached;
+      if (kDebugMode) debugPrint('Using cached balance sheet snapshot: $error');
+    }
     if (raw == null || raw is! Map) {
       throw StateError('Balance sheet RPC returned an invalid response');
     }
@@ -743,6 +809,7 @@ class FinancialReportService {
     DateTime? startDate,
     DateTime? endDate,
     String? periodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId); // 🆕
@@ -768,18 +835,24 @@ class FinancialReportService {
       }
 
       final dashboardSummary = await _accountingService
-          .getDashboardSummary(companyId, periodId: periodId);
+          .getDashboardSummary(
+        companyId,
+        periodId: periodId,
+        branchId: branchId,
+      );
 
       final incomeStatement = await getIncomeStatement(
         companyId: companyId,
         startDate: effectiveStartDate,
         endDate: effectiveEndDate,
         periodId: periodId,
+        branchId: branchId,
       );
 
       final balanceSheet = await getBalanceSheet(
         companyId: companyId,
         periodId: periodId,
+        branchId: branchId,
       );
 
       return {
@@ -837,6 +910,7 @@ class FinancialReportService {
     required String companyId,
     DateTime? asOfDate,
     String? periodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId);
@@ -947,6 +1021,7 @@ class FinancialReportService {
     required DateTime previousEnd,
     String? currentPeriodId,
     String? previousPeriodId,
+    String? branchId,
   }) async {
     try {
       await _loadCompanyBaseCurrency(companyId); // 🆕

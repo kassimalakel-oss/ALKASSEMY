@@ -3,6 +3,7 @@ name: Database Integration
 on:
   push:
     branches:
+      - offline-first-payments-release-2026-12-27
       - phone-update-2026-12-23
       - kassimalakel-oss-patch-1
       - Alqasemysoft-erp
@@ -518,6 +519,12 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225180923_register_legacy_inbound_movement_direction.sql
 
+      - name: Register initial-balance movement direction
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227234500_register_initial_balance_movement_direction.sql
+
       - name: Backfill historical purchase costs and completed POS stock movements
         env:
           PGPASSWORD: postgres
@@ -599,6 +606,48 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225184005_atomic_delta_stock_adjustment_for_manual_add_and_deduct.sql
 
+      - name: Apply idempotent offline stock adjustment synchronization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227220000_idempotent_offline_stock_adjustment_sync.sql
+
+      - name: Apply FIFO and FEFO stock movement batch allocation engine
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225223200_fifo_fefo_stock_batch_allocations.sql
+
+      - name: Restore exact batch allocations for stock reversals
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226230000_restore_original_stock_batch_allocations_on_reversal.sql
+
+      - name: Scope return batch allocation trigger to return movements
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227235000_scope_return_batch_trigger_to_return_movements.sql
+
+      - name: Apply canonical atomic stock transfer synchronization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227233000_atomic_idempotent_stock_transfer.sql
+
+      - name: Register canonical stock transfer movement directions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227235500_register_stock_transfer_movement_directions.sql
+
+      - name: Verify canonical atomic stock transfer contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_stock_transfer_contract.sql
+
       - name: Verify item, inventory, POS and return accounting contract
         env:
           PGPASSWORD: postgres
@@ -652,6 +701,90 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_voucher_behavior.sql
+
+      - name: Seed isolated stock transfer behavior fixtures
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_test_fixture.sql
+
+      - name: Run atomic stock transfer success, batch-cost, replay and rollback tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/atomic_stock_transfer_behavior.sql
+
+      - name: Prepare overlapping stock transfer race
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_concurrency_setup.sql
+
+      - name: Run two-session stock transfer oversell race
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_concurrency_a.sql >/tmp/stock-transfer-a.log 2>&1 &
+          pid_a=$!
+          sleep 0.15
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_concurrency_b.sql >/tmp/stock-transfer-b.log 2>&1 &
+          pid_b=$!
+          wait "$pid_a"; status_a=$?
+          wait "$pid_b"; status_b=$?
+          cat /tmp/stock-transfer-a.log
+          cat /tmp/stock-transfer-b.log
+          if ! { [ "$status_a" -eq 0 ] && [ "$status_b" -ne 0 ]; } && ! { [ "$status_b" -eq 0 ] && [ "$status_a" -ne 0 ]; }; then
+            echo "Expected exactly one transfer to succeed and one to fail on the serialized insufficient balance."
+            exit 1
+          fi
+          if ! grep -q "INSUFFICIENT" /tmp/stock-transfer-a.log /tmp/stock-transfer-b.log; then
+            echo "The losing transfer did not fail for insufficient stock."
+            exit 1
+          fi
+          exit 0
+
+      - name: Verify concurrent stock transfer single-winner invariants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_concurrency_verify.sql
+
+      - name: Prepare concurrent same-operation stock transfer replay
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_concurrency_setup.sql
+
+      - name: Run same-operation stock transfer replay from two sessions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_same_id_a.sql >/tmp/stock-transfer-same-id-a.log 2>&1 &
+          pid_a=$!
+          sleep 0.15
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_same_id_b.sql >/tmp/stock-transfer-same-id-b.log 2>&1 &
+          pid_b=$!
+          wait "$pid_a"; status_a=$?
+          wait "$pid_b"; status_b=$?
+          cat /tmp/stock-transfer-same-id-a.log
+          cat /tmp/stock-transfer-same-id-b.log
+          if [ "$status_a" -ne 0 ] || [ "$status_b" -ne 0 ]; then
+            echo "Both same-operation submissions must return a successful original/duplicate result."
+            exit 1
+          fi
+          duplicate_count=$(grep -h -o '"duplicate": true' /tmp/stock-transfer-same-id-a.log /tmp/stock-transfer-same-id-b.log | wc -l | tr -d ' ')
+          if [ "$duplicate_count" -ne 1 ]; then
+            echo "Expected exactly one idempotent duplicate result; observed $duplicate_count."
+            exit 1
+          fi
+
+      - name: Verify concurrent same-operation stock transfer invariants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/stock_transfer_same_id_verify.sql
 
       - name: Reassert balanced purchase revision inventory debit in isolated database
         env:
@@ -735,3 +868,9 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_inventory_integrity_contract.sql
+
+      - name: Verify offline stock adjustment synchronization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/offline_stock_adjustment_contract.sql

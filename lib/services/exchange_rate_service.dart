@@ -182,7 +182,7 @@ class ExchangeRateService {
     if (tenantId == null || tenantId.isEmpty) return null;
 
     final cache = OfflineCacheRepository();
-    final cacheId = '${fromCode}_${toCode}_${normalizedRateType}';
+    final cacheId = '${fromCode}_${toCode}_$normalizedRateType';
 
     Future<double?> readCachedRate() async {
       // Historical transactions must never use a current/offline cache entry.

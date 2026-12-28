@@ -1,62 +1,94 @@
 // lib/ai/interface/generative_model.dart
 
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'dart:async';
 
-/// نموذج ذكاء اصطناعي بديل لـ Gemini API
-/// يستخدم HTTP مباشرة بدلاً من الحزمة google_generative_ai
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+typedef GeminiGatewayRequest = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> body,
+);
+
+/// Gemini is called only through the authenticated Supabase Edge Function.
+/// The API key must never be embedded in or shipped with the Flutter client.
 class GenerativeModel {
-  final String apiKey;
   final String model;
   final Map<String, dynamic> generationConfig;
+  final GeminiGatewayRequest? _request;
 
   GenerativeModel({
-    required this.apiKey,
-    this.model = 'gemini-3.5-flash', // ✅ الاحتفاظ بالنموذج الذي يعمل معك
+    this.model = 'gemini-3.8-flash',
     Map<String, dynamic>? generationConfig,
-  }) : generationConfig = generationConfig ??
+    GeminiGatewayRequest? request,
+  })  : generationConfig = generationConfig ??
             {
               'temperature': 0.1,
               'topP': 0.95,
               'maxOutputTokens': 2048,
-            };
+              'responseMimeType': 'application/json',
+            },
+        _request = request;
 
-  /// إنشاء محتوى من النص
   static GMChatContent text(String text) {
     return GMChatContent(parts: [GMChatPart.text(text)]);
   }
 
-  /// توليد محتوى من قائمة الرسائل
   Future<GMGenerateContentResponse> generateContent(
     List<GMChatContent> contents,
   ) async {
-    try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
-      );
-
-      final requestBody = {
-        'contents': contents.map((c) => c.toJson()).toList(),
-        'generationConfig': generationConfig,
-      };
-
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return GMGenerateContentResponse.fromJson(data);
-      } else {
-        throw Exception('API Error: ${response.statusCode} - ${response.body}');
-      }
-    } catch (e) {
-      throw Exception('Failed to generate content: $e');
+    if (contents.isEmpty) {
+      throw ArgumentError.value(contents, 'contents', 'Must not be empty.');
     }
+
+    final requestBody = {
+      'contents': contents.map((content) => content.toJson()).toList(),
+      'generationConfig': generationConfig,
+    };
+
+    // The Edge Function owns the single upstream retry policy. Retrying here
+    // would multiply Gemini calls (and cost) and could duplicate inference
+    // after an ambiguous client timeout. The client therefore makes one
+    // authenticated gateway request and reports failures without replaying it.
+    try {
+      final data = await _sendToGateway(requestBody)
+          .timeout(const Duration(seconds: 35));
+      final response = GMGenerateContentResponse.fromJson(data);
+      final generatedText = response.text?.trim();
+
+      if (generatedText == null || generatedText.isEmpty) {
+        final finishReason = response.candidates.isNotEmpty
+            ? response.candidates.first.finishReason ?? 'UNKNOWN'
+            : 'NO_CANDIDATE';
+        throw StateError(
+          'AI provider returned no usable text (finishReason: $finishReason).',
+        );
+      }
+
+      return response;
+    } on FunctionException catch (error) {
+      throw StateError(
+        'AI gateway request failed with HTTP ${error.status}.',
+      );
+    } on TimeoutException {
+      // Do not replay a request whose upstream completion is unknown.
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _sendToGateway(
+    Map<String, dynamic> body,
+  ) async {
+    final request = _request;
+    if (request != null) return request(body);
+
+    final response = await Supabase.instance.client.functions.invoke(
+      'ai-gateway',
+      body: body,
+    );
+    final data = response.data;
+    if (data is! Map) {
+      throw const FormatException('AI gateway returned an invalid response.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 }
 
@@ -158,7 +190,13 @@ class GMGenerateContentResponse {
       if (candidates.isEmpty) return null;
       final firstCandidate = candidates.first;
       if (firstCandidate.content.parts.isEmpty) return null;
-      return firstCandidate.content.parts.first.text;
+      final textParts = firstCandidate.content.parts
+          .map((part) => part.text)
+          .whereType<String>()
+          .where((value) => value.isNotEmpty)
+          .toList();
+      if (textParts.isEmpty) return null;
+      return textParts.join();
     } catch (_) {
       return null;
     }

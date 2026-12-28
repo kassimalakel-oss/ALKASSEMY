@@ -243,7 +243,7 @@ class WarehouseCapabilities {
         descriptionEn: 'Warehouse statistics (count, active, default)',
         category: 'warehouse',
         adapter: 'WarehouseAdapter',
-        method: 'getWarehouseStats',
+        method: 'getWarehouseStatsWithParams',
         requiredParameterNames: ['companyId'],
         isProductionReady: true,
         expectedExecutionTimeMs: 200,

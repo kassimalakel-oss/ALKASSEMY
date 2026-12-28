@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../models/zakat/zakat_profile.dart';
 import '../../services/auth_service.dart';
@@ -220,7 +219,7 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     DropdownButtonFormField<String>(
-                      value: selectedVoucherId,
+                      initialValue: selectedVoucherId,
                       isExpanded: true,
                       decoration: InputDecoration(
                         labelText: 'zakat_choose_posted_payment_voucher'.tr(),
@@ -229,9 +228,8 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                       items: vouchers.map((voucher) => DropdownMenuItem<String>(
                         value: voucher['id'].toString(),
                         child: Text(
-                          (voucher['voucher_number'] ?? '').toString() + ' • ' +
-                          (voucher['amount'] ?? 0).toString() + ' ' +
-                          (voucher['currency_code'] ?? '').toString(),
+                          '${voucher['voucher_number'] ?? ''} • ${voucher['amount'] ?? 0} '
+                          '${voucher['currency_code'] ?? ''}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       )).toList(),
@@ -240,13 +238,11 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                     if (selectedVoucher != null) ...[
                       const SizedBox(height: 12),
                       Text(
-                        'zakat_payment_base_amount'.tr() + ': ' +
-                        (selectedVoucher['base_amount'] ?? 0).toString() + ' ' +
-                        (calculation['currency_code'] ?? '').toString(),
+                        '${'zakat_payment_base_amount'.tr()}: '
+                        '${selectedVoucher['base_amount'] ?? 0} ${calculation['currency_code'] ?? ''}',
                       ),
                       Text(
-                        'date'.tr() + ': ' +
-                        (selectedVoucher['payment_date'] ?? '').toString(),
+                        '${'date'.tr()}: ${selectedVoucher['payment_date'] ?? ''}',
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -328,15 +324,13 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                   : Icons.payments_outlined,
             ),
             title: Text(
-              (payment['voucher_number'] ?? payment['reference_number'] ?? '').toString() +
-              ' • ' + (payment['base_amount'] ?? 0).toString() + ' ' +
-              (calculation['currency_code'] ?? '').toString(),
+              '${payment['voucher_number'] ?? payment['reference_number'] ?? ''} • '
+              '${payment['base_amount'] ?? 0} ${calculation['currency_code'] ?? ''}',
             ),
             subtitle: Text(
-              (payment['payment_date'] ?? '').toString() + ' • ' +
-              (payment['amount'] ?? 0).toString() + ' ' +
-              (payment['currency_code'] ?? '').toString() + ' • ' +
-              _paymentStatusLabel((payment['status'] ?? '').toString()),
+              '${payment['payment_date'] ?? ''} • ${payment['amount'] ?? 0} '
+              '${payment['currency_code'] ?? ''} • '
+              '${_paymentStatusLabel((payment['status'] ?? '').toString())}',
             ),
           )),
           if (canRecord)
@@ -395,7 +389,7 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                     _field(_legalReference, 'zakat_legal_reference'.tr()),
                     _field(_currency, 'zakat_base_currency'.tr(), required: true),
                     DropdownButtonFormField<String>(
-                      value: _method,
+                      initialValue: _method,
                       decoration: InputDecoration(labelText: 'zakat_calculation_method'.tr(), border: const OutlineInputBorder()),
                       items: [
                         DropdownMenuItem(value: 'net_assets', child: Text('zakat_method_net_assets'.tr())),
@@ -406,7 +400,7 @@ class _ZakatSettingsScreenState extends State<ZakatSettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: _calendar,
+                      initialValue: _calendar,
                       decoration: InputDecoration(labelText: 'zakat_calendar'.tr(), border: const OutlineInputBorder()),
                       items: [
                         DropdownMenuItem(value: 'hijri', child: Text('zakat_calendar_hijri'.tr())),

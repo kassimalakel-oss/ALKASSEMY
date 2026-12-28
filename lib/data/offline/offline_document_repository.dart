@@ -4,6 +4,7 @@ import 'offline_database.dart';
 import 'offline_operation_id.dart';
 import 'offline_payload_cipher.dart';
 import 'sync_outbox_repository.dart';
+import 'offline_user_scope.dart';
 
 enum OfflineDocumentStatus {
   pending,
@@ -80,11 +81,21 @@ class OfflineDocumentRepository {
   OfflineDocumentRepository({
     OfflineDatabase? database,
     SyncOutboxRepository? outbox,
+    Future<String?> Function()? userIdResolver,
   })  : _database = database ?? OfflineDatabase.instance,
-        _outbox = outbox ?? SyncOutboxRepository(database: database);
+        _outbox = outbox ??
+            SyncOutboxRepository(
+              database: database,
+              userIdResolver: userIdResolver,
+            ),
+        _userIdResolver = userIdResolver;
 
   final OfflineDatabase _database;
   final SyncOutboxRepository _outbox;
+  final Future<String?> Function()? _userIdResolver;
+
+  Future<String?> _currentUserId() =>
+      _userIdResolver?.call() ?? OfflineUserScope.currentUserId();
 
   Future<OfflineDocumentRecord> saveQueuedDocument({
     required String documentType,
@@ -103,6 +114,10 @@ class OfflineDocumentRepository {
     }
     if (companyId.isEmpty || userId.isEmpty || deviceId.isEmpty) {
       throw ArgumentError('Company, user, and device identifiers are required.');
+    }
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) {
+      throw StateError('Cannot queue a document outside the authenticated user scope.');
     }
 
     final now = DateTime.now().toUtc();
@@ -167,11 +182,13 @@ class OfflineDocumentRepository {
     required String companyId,
     required String documentId,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return null;
     final db = await _database.database;
     final rows = await db.query(
       'offline_documents',
-      where: 'document_id = ? AND company_id = ?',
-      whereArgs: [documentId, companyId],
+      where: 'document_id = ? AND company_id = ? AND user_id = ?',
+      whereArgs: [documentId, companyId, userId],
       limit: 1,
     );
     if (rows.isEmpty) return null;
@@ -184,9 +201,11 @@ class OfflineDocumentRepository {
     String? branchId,
     int? limit = 100,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return [];
     final db = await _database.database;
-    final where = StringBuffer('company_id = ? AND status = ?');
-    final args = <Object?>[companyId, status.name];
+    final where = StringBuffer('user_id = ? AND company_id = ? AND status = ?');
+    final args = <Object?>[userId, companyId, status.name];
     if (branchId != null) {
       where.write(' AND branch_id = ?');
       args.add(branchId);
@@ -208,6 +227,8 @@ class OfflineDocumentRepository {
     required String purchaseId,
     required String userId,
   }) async {
+    final activeUserId = await _currentUserId();
+    if (activeUserId == null || activeUserId != userId) return null;
     final db = await _database.database;
     final rows = await db.query(
       'offline_documents',
@@ -243,6 +264,10 @@ class OfflineDocumentRepository {
     String? serverId,
     String? serverNumber,
   }) async {
+    final userId = await _currentUserId();
+    if (userId == null) {
+      throw StateError('Cannot update a local document outside the authenticated user scope.');
+    }
     final db = await _database.database;
     await db.update(
       'offline_documents',
@@ -253,8 +278,8 @@ class OfflineDocumentRepository {
         if (serverNumber != null) 'server_number': serverNumber,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       },
-      where: 'document_id = ? AND company_id = ?',
-      whereArgs: [documentId, companyId],
+      where: 'document_id = ? AND company_id = ? AND user_id = ?',
+      whereArgs: [documentId, companyId, userId],
     );
   }
 }

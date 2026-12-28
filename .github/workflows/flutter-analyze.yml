@@ -3,6 +3,7 @@ name: Flutter Analyze
 on:
   push:
     branches:
+      - offline-first-payments-release-2026-12-27
       - phone-update-2026-12-23
       - kassimalakel-oss-patch-1
       - Alqasemysoft-erp
@@ -14,11 +15,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-analyze-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   analyze:
@@ -26,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -33,6 +36,17 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Apply supported Dart analyzer fixes
+        run: dart fix --apply
+      - name: Format changed Dart files
+        shell: bash
+        run: |
+          changed="$(git diff --name-only -- '*.dart')"
+          if [[ -n "$changed" ]]; then
+            printf '%s\\n' "$changed" | while IFS= read -r file; do
+              dart format "$file"
+            done
+          fi
       - name: Export resolved dependency lockfile
         uses: actions/upload-artifact@v4
         with:
@@ -40,7 +54,55 @@ jobs:
           path: pubspec.lock
           if-no-files-found: error
           retention-days: 1
-      - name: Run Flutter analyzer
-        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Flutter analyzer (zero findings required)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee analyzer-report.txt
+          info_count="$(grep -cE ' • info • ' analyzer-report.txt || true)"
+          warning_count="$(grep -cE ' • warning • ' analyzer-report.txt || true)"
+          error_count="$(grep -cE ' • error • ' analyzer-report.txt || true)"
+          {
+            echo "### Flutter analyzer findings"
+            echo "- Info: $info_count"
+            echo "- Warnings: $warning_count"
+            echo "- Errors: $error_count"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$info_count" -ne 0 || "$warning_count" -ne 0 || "$error_count" -ne 0 ]]; then
+            echo "Analyzer must report zero findings before acceptance."
+            exit 1
+          fi
       - name: Run unit tests
         run: flutter test --no-pub --reporter expanded
+      - name: Commit verified Dart fixes
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # flutter pub get may rewrite the lockfile; analyzer auto-fixes must only commit Dart sources.
+          git restore --worktree -- pubspec.lock
+          git add -- '*.dart'
+          if git diff --cached --quiet; then
+            echo "No Dart source changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: apply verified Dart analyzer fixes"
+          git status --short
+          # Keep runner-generated artifacts and lockfile noise out of the rebase.
+          git stash push --include-untracked -m "ci generated artifacts"
+          git fetch origin "refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+          git rebase "refs/remotes/origin/${GITHUB_REF_NAME}"
+
+          # Re-run validation on top of the latest remote branch tip before pushing.
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee analyzer-report-after-rebase.txt
+          info_count="$(grep -cE ' • info • ' analyzer-report-after-rebase.txt || true)"
+          warning_count="$(grep -cE ' • warning • ' analyzer-report-after-rebase.txt || true)"
+          error_count="$(grep -cE ' • error • ' analyzer-report-after-rebase.txt || true)"
+          if [[ "$info_count" -ne 0 || "$warning_count" -ne 0 || "$error_count" -ne 0 ]]; then
+            echo "Rebased branch still has analyzer findings; refusing to push."
+            exit 1
+          fi
+          flutter test --no-pub --reporter expanded
+          git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
