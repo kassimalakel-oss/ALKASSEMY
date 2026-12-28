@@ -727,32 +727,18 @@ class CommandEngine {
   // 🔧 دوال مساعدة لإعادة المحاولة
   // ============================================================
 
-  /// تنفيذ أمر مع إعادة المحاولة عند الفشل
+  /// Compatibility wrapper retained for existing callers.
+  /// Commands are executed once only: an error can be reported after a
+  /// database transaction committed, so replaying here could duplicate
+  /// financial or inventory side effects. Use the outbox/idempotency contract
+  /// for operations that explicitly support safe retries.
+  @Deprecated('Use executeCommand; automatic command replay is disabled.')
   Future<AIResponse> executeWithRetry(
     Map<String, dynamic> command, {
     int maxRetries = 3,
     Duration delay = const Duration(seconds: 1),
-  }) async {
-    int attempts = 0;
-    AIResponse? lastResponse;
-
-    while (attempts < maxRetries) {
-      attempts++;
-      final response = await executeCommand(command);
-
-      if (response.success || response.requiresConfirmation) {
-        return response;
-      }
-
-      lastResponse = response;
-
-      if (attempts < maxRetries) {
-        await Future.delayed(delay * attempts);
-      }
-    }
-
-    return lastResponse ??
-        AIResponse.error('فشل التنفيذ بعد $maxRetries محاولات');
+  }) {
+    return executeCommand(command);
   }
 
   // ============================================================
