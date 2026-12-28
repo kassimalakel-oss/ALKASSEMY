@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/party_model.dart';
 import '../models/account_model.dart';
-import '../models/journal_detail_model.dart';
 import 'accounting_service.dart';
 import 'currency_service.dart';
 import 'exchange_rate_service.dart';
