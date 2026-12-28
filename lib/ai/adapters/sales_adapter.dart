@@ -279,6 +279,9 @@ class SalesAdapter {
           cashBoxId: cashBoxId,
         );
       }
+      if (partyId != null) {
+        invoices = invoices.where((invoice) => invoice.partyId == partyId).toList();
+      }
 
       // تطبيق الفلتر حسب الحالة
       if (status != null) {
