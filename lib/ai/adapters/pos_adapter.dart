@@ -570,4 +570,54 @@ class PosAdapter {
       };
     }
   }
+
+  /// Lists POS sessions scoped to the active company and optional status.
+  Future<Map<String, dynamic>> getSessions(Map<String, dynamic> params) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {'success': false, 'message': 'معرّف الشركة مطلوب.', 'data': {'sessions': []}};
+    }
+    try {
+      final limit = (params['limit'] as num?)?.toInt() ?? 100;
+      final offset = (params['offset'] as num?)?.toInt() ?? 0;
+      final status = params['status'] as String?;
+      final sessions = await _posService.getSessions(
+        companyId: companyId,
+        limit: limit.clamp(1, 500),
+        offset: offset < 0 ? 0 : offset,
+        status: status,
+      );
+      return {
+        'success': true,
+        'message': 'تم جلب ${sessions.length} جلسة نقاط بيع.',
+        'data': {
+          'count': sessions.length,
+          'sessions': sessions.map((session) => {
+            'id': session.id,
+            'sessionNumber': session.sessionNumber,
+            'cashier': session.cashierName,
+            'warehouse': session.warehouseName,
+            'branchId': session.branchId,
+            'openedAt': session.openedAt.toIso8601String(),
+            'closedAt': session.closedAt?.toIso8601String(),
+            'status': session.status,
+            'openingBalance': session.openingBalance,
+            'closingBalance': session.closingBalance,
+            'totalSales': session.totalSales,
+            'totalTransactions': session.totalTransactions,
+            'cashBoxId': session.cashBoxId,
+            'periodId': session.periodId,
+          }).toList(),
+        },
+        'command': 'get_pos_sessions',
+      };
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'تعذر جلب جلسات نقاط البيع: $error',
+        'data': {'sessions': []},
+      };
+    }
+  }
+
 }
