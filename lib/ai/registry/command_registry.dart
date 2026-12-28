@@ -133,6 +133,15 @@ class CommandRegistry {
   // ============================================================
 
   void _register(AICapability capability) {
+    if (_capabilities.containsKey(capability.command)) {
+      final existing = _capabilities[capability.command]!;
+      throw StateError(
+        'Duplicate AI command "${capability.command}" registered by '
+        '${existing.adapter}.${existing.method} and '
+        '${capability.adapter}.${capability.method}.',
+      );
+    }
+
     // تسجيل في الخريطة الرئيسية
     _capabilities[capability.command] = capability;
 
