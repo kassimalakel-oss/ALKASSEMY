@@ -187,7 +187,13 @@ class GMGenerateContentResponse {
       if (candidates.isEmpty) return null;
       final firstCandidate = candidates.first;
       if (firstCandidate.content.parts.isEmpty) return null;
-      return firstCandidate.content.parts.first.text;
+      final textParts = firstCandidate.content.parts
+          .map((part) => part.text)
+          .whereType<String>()
+          .where((value) => value.isNotEmpty)
+          .toList();
+      if (textParts.isEmpty) return null;
+      return textParts.join();
     } catch (_) {
       return null;
     }
