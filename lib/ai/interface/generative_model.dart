@@ -46,13 +46,13 @@ class GenerativeModel {
     };
 
     const retryableStatusCodes = {429, 500, 502, 503, 504};
-    for (var attempt = 0; attempt < 3; attempt++) {
+    for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final data = await _sendToGateway(requestBody)
-            .timeout(const Duration(seconds: 50));
+            .timeout(const Duration(seconds: 32));
         return GMGenerateContentResponse.fromJson(data);
       } on FunctionException catch (error) {
-        if (!retryableStatusCodes.contains(error.status) || attempt == 2) {
+        if (!retryableStatusCodes.contains(error.status) || attempt == 1) {
           throw StateError(
             'AI gateway request failed with HTTP ${error.status}.',
           );
@@ -65,7 +65,7 @@ class GenerativeModel {
         if (attempt == 2) rethrow;
       }
 
-      await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
+      await Future.delayed(Duration(milliseconds: 400 * (attempt + 1)));
     }
 
     throw StateError('AI gateway request failed after retries.');
