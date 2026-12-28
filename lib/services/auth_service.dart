@@ -36,6 +36,9 @@ class AuthService extends ChangeNotifier {
   bool _isRefreshingJWT = false;
   bool _isLoadingPermissions = false;
 
+  // Share one initialization future so screens cannot race offline snapshot restoration.
+  Future<void>? _initializeFuture;
+
   StreamSubscription<AuthState>? _authSubscription;
 
   static const String _keyCurrentBranch = 'current_branch';
@@ -99,8 +102,12 @@ class AuthService extends ChangeNotifier {
   // 🚀 التهيئة
   // ============================================================
 
-  Future<void> initialize() async {
-    if (_isInitialized) return;
+  Future<void> initialize() {
+    if (_isInitialized) return Future<void>.value();
+    return _initializeFuture ??= _initialize();
+  }
+
+  Future<void> _initialize() async {
     await _initPreferences();
     _currentUser = _supabase.auth.currentUser;
     _initAuthListener();

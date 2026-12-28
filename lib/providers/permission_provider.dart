@@ -296,6 +296,9 @@ class PermissionProvider extends ChangeNotifier {
   }) : _authService = authService;
 
   Future<void> loadUserPermissions(String userId) async {
+    // Wait for AuthService to finish network revalidation or restore the
+    // verified offline snapshot before deciding which permission source to use.
+    await _authService.initialize();
     _currentUserId = userId;
 
     // AuthService only marks a session offline after restoring a previously
