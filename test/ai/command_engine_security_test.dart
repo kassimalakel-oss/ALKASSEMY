@@ -57,16 +57,18 @@ void main() {
       )) {
         final parameters = <String, dynamic>{};
         for (final parameter in capability.parameters.where((p) => p.required)) {
-          parameters[parameter.name] = switch (parameter.type) {
-            ParameterType.string => 'test-value',
-            ParameterType.number => 1,
-            ParameterType.boolean => true,
-            ParameterType.array => <dynamic>[],
-            ParameterType.object => <String, dynamic>{},
-            ParameterType.date => '2026-12-28',
-            ParameterType.datetime => '2026-12-28T10:00:00',
-            ParameterType.time => '10:00:00',
-          };
+          parameters[parameter.name] = parameter.enumValues?.isNotEmpty == true
+              ? parameter.enumValues!.first
+              : switch (parameter.type) {
+                  ParameterType.string => 'test-value',
+                  ParameterType.number => 1,
+                  ParameterType.boolean => true,
+                  ParameterType.array => <dynamic>[],
+                  ParameterType.object => <String, dynamic>{},
+                  ParameterType.date => '2026-12-28',
+                  ParameterType.datetime => '2026-12-28T10:00:00',
+                  ParameterType.time => '10:00:00',
+                };
         }
         for (final name in capability.requiredParameterNames) {
           parameters.putIfAbsent(name, () => 'test-value');
