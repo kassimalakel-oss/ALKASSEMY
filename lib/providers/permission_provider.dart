@@ -308,12 +308,19 @@ class PermissionProvider extends ChangeNotifier {
     // it preserves the last permissions returned by the authorization RPC.
     if (_authService.isOfflineSession) {
       final cachedUserId = _authService.currentUser?.id;
-      if (cachedUserId != null && cachedUserId == userId) {
+      final cachedProfile = _authService.userProfile;
+      final cachedCompanyId = _authService.companyId;
+      if (cachedUserId != null &&
+          cachedUserId == userId &&
+          cachedCompanyId != null &&
+          cachedCompanyId.isNotEmpty &&
+          cachedProfile?['is_active'] == true &&
+          cachedProfile?['company_id']?.toString() == cachedCompanyId) {
         _userPermissions =
             List<String>.from(_authService.userPermissions ?? const []);
         _userRole = _authService.userRole;
-        _companyId = _authService.companyId;
-        final cachedRoleId = _authService.userProfile?['role_id'];
+        _companyId = cachedCompanyId;
+        final cachedRoleId = cachedProfile?['role_id'];
         _userRoleId = cachedRoleId?.toString();
       } else {
         // Never reuse a permission snapshot across user identities.

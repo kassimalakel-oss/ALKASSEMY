@@ -232,15 +232,21 @@ class AuthService extends ChangeNotifier {
         }
       }
       _userPermissions = permissions.toList()..sort();
+      // Persist only the permissions just resolved by the server, and only
+      // when the existing device verifier belongs to this same user/company.
+      await _persistOfflineAuthCache();
     } catch (e) {
       if (_isNetworkUnavailable(e)) {
         // Keep the last server-authorized permission snapshot during a
         // transient network outage; never manufacture permissions locally.
         final cached = await OfflineAuthCache.instance.read();
-        if (cached != null && cached['user_id'] == _currentUser?.id) {
+        if (cached != null &&
+            cached['user_id'] == _currentUser?.id &&
+            cached['company_id'] == _cachedCompanyId) {
           _userRole = cached['role']?.toString() ?? 'user';
           _userPermissions = (cached['permissions'] as List? ?? const [])
-              .map((value) => value.toString())
+              .whereType<String>()
+              .where((value) => value.isNotEmpty && value != 'system.owner')
               .toList();
         } else {
           _userPermissions = [];
@@ -892,15 +898,25 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<bool> _restoreOfflineSnapshot({String? expectedUserId}) async {
-    final record = await OfflineAuthCache.instance.read();
-    if (record == null ||
-        (expectedUserId != null && record['user_id'] != expectedUserId)) {
+    final record = await OfflineAuthCache.instance.readForIdentity(
+      expectedUserId: expectedUserId,
+      expectedEmail: _currentUser?.email,
+      expectedCompanyId: _cachedCompanyId,
+    );
+    if (record == null) return false;
+    final profile = Map<String, dynamic>.from(record['profile'] as Map);
+    final companyId = record['company_id']?.toString();
+    // A snapshot is accepted only when its user, tenant and active profile
+    // agree. A stale or malformed tenant context must fail closed.
+    if (profile['is_active'] != true ||
+        companyId == null ||
+        companyId.isEmpty ||
+        profile['company_id']?.toString() != companyId ||
+        record['email_confirmed'] != true ||
+        record['role'] is! String ||
+        (record['permissions'] is! List)) {
       return false;
     }
-    final profile = Map<String, dynamic>.from(record['profile'] as Map);
-    if (profile['is_active'] == false) return false;
-    final companyId = record['company_id']?.toString();
-    if (companyId == null || companyId.isEmpty) return false;
     _cachedCompanyId = companyId;
     _userProfile = profile;
     _offlineSession = true;
