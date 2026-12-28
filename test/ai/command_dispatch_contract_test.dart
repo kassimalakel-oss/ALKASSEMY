@@ -42,12 +42,18 @@ void main() {
           reason:
               '${capability.command} references missing ${capability.adapter}.${capability.method}',
         );
+        final adapterClass = capability.adapter.replaceFirst('Adapter', '');
+        final adapterVariable =
+            adapterClass[0].toLowerCase() + adapterClass.substring(1);
+        final dispatchMapping = RegExp(
+          "'${RegExp.escape(capability.method)}'\\s*:\\s*"
+          "${RegExp.escape(adapterVariable)}\\.${RegExp.escape(capability.method)}",
+        );
         expect(
-          engineSource.contains("' ${capability.method}':") ||
-              engineSource.contains("'${capability.method}':"),
+          dispatchMapping.hasMatch(engineSource),
           isTrue,
           reason:
-              '${capability.command} is not registered in the command dispatcher.',
+              '${capability.command} does not map to ${capability.adapter}.${capability.method} in the dispatcher.',
         );
       }
     });
