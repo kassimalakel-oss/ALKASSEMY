@@ -84,15 +84,15 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
         }
         if (!mounted) return;
 
-        // ✅ 2. تحميل التقرير فقط إذا لم يكن موجوداً أو طلبنا التحديث الإجباري
-        if (forceRefresh || inventoryProvider.inventoryReport == null) {
-          await inventoryProvider.loadInventoryReport(
-            companyId: companyId,
-            warehouseId: _selectedWarehouseId,
-            targetCurrencyCode: displayCurrency,
-            forceRefresh: true,
-          );
-        }
+        // Always reload the report when this screen is entered.
+        // The provider cache is shared across companies and survives settings
+        // transactions; reusing it here can hide newly posted stock balances.
+        await inventoryProvider.loadInventoryReport(
+          companyId: companyId,
+          warehouseId: _selectedWarehouseId,
+          targetCurrencyCode: displayCurrency,
+          forceRefresh: true,
+        );
         if (!mounted) return;
 
         // ✅ 3. جلب البيانات من الذاكرة ومعالجتها فورا (بدون أي تأخير)
