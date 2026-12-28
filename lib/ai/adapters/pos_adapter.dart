@@ -1,5 +1,6 @@
 // lib/ai/adapters/pos_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/pos_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -201,18 +202,25 @@ class PosAdapter {
       String? finalCustomerId = customerId;
       String? finalCustomerName = customerName;
 
-      if (customerId == null &&
+      if ((customerId == null || customerId.isEmpty) &&
           customerName != null &&
-          customerName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerName,
+          customerName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerName,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          finalCustomerId = parties.first.id;
-          finalCustomerName = parties.first.displayName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalCustomerId = resolution.id;
+        finalCustomerName = resolution.name;
       }
 
       // 2. تجهيز الأصناف
