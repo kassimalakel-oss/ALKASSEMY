@@ -49,7 +49,7 @@ class GenerativeModel {
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final data = await _sendToGateway(requestBody)
-            .timeout(const Duration(seconds: 32));
+            .timeout(const Duration(seconds: 35));
         return GMGenerateContentResponse.fromJson(data);
       } on FunctionException catch (error) {
         if (!retryableStatusCodes.contains(error.status) || attempt == 1) {
