@@ -168,7 +168,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   }
 
   // A party insert is authorized by the unified permission or by the
-  // permission for any selected role. Company admins are also authorized;
+  // permission for every selected role. Company admins are also authorized;
   // the database RLS policy independently validates the company-admin role.
   bool _canCreateParty(PermissionProvider permissions) {
     if (permissions.isAdmin || permissions.hasPermission('parties.create')) {
@@ -207,6 +207,16 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     }
     if (_generatedCode == null) {
       setState(() => _error = 'code_generation_error'.tr());
+      return;
+    }
+
+    final openingBalance =
+        double.tryParse(_openingBalanceController.text) ?? 0;
+    if (openingBalance != 0 &&
+        _selectedRoles.contains('customer') &&
+        _selectedRoles.contains('supplier')) {
+      setState(() => _error =
+          'لا يمكن إدخال رصيد افتتاحي واحد لجهة تجمع بين العميل والمورد. أنشئ الجهة أولاً ثم سجّل رصيد كل حساب من شاشته المختصة.');
       return;
     }
 
@@ -290,15 +300,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       // ============================================================
       // 4) الرصيد الافتتاحي (إن وُجد)
       // ============================================================
-      final openingBalance =
-          double.tryParse(_openingBalanceController.text) ?? 0;
-
       if (openingBalance != 0) {
-        if (updatedParty.isCustomer && updatedParty.isSupplier) {
-          throw Exception(
-            'لا يمكن تحديد حساب الرصيد الافتتاحي لجهة تجمع بين العميل والمورد. حدّد الرصيد من شاشة الحساب المناسبة بعد الإنشاء.',
-          );
-        }
         if (updatedParty.isCustomer && updatedParty.customerAccountId != null) {
           final posted = await _partyService.postCustomerOpeningBalance(
             updatedParty, openingBalance);
