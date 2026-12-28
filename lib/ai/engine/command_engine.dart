@@ -146,7 +146,8 @@ class CommandEngine {
       }
 
       // 5. التحقق من الموافقة المسبقة (إذا كان الأمر يتطلب موافقة)
-      if (capability.requiresApproval && command['confirmed'] != true) {
+      if (_requiresExplicitConfirmation(capability) &&
+          command['confirmed'] != true) {
         return AIResponse.confirmation(
           message: 'tr_local_3e923a'.tr(),
           command: commandName,
@@ -258,6 +259,36 @@ class CommandEngine {
   // ============================================================
   // 🔧 التحقق من المعاملات
   // ============================================================
+
+  bool _requiresExplicitConfirmation(AICapability capability) {
+    if (capability.requiresApproval) return true;
+
+    const mutatingPrefixes = [
+      'create_',
+      'update_',
+      'delete_',
+      'cancel_',
+      'post_',
+      'approve_',
+      'reject_',
+      'adjust_',
+      'transfer_',
+      'open_',
+      'close_',
+      'start_',
+      'add_',
+      'remove_',
+      'set_',
+      'record_',
+      'issue_',
+      'reverse_',
+      'void_',
+      'sync_',
+      'check_and_create_',
+    ];
+
+    return mutatingPrefixes.any(capability.command.startsWith);
+  }
 
   String? _validateParameters(
       AICapability capability, Map<String, dynamic> params) {
