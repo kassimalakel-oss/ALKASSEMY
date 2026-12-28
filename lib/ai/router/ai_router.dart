@@ -209,6 +209,7 @@ class AIRouter {
 
     final categories = switch (category) {
       'accounting' => const ['accounting', 'financial_report'],
+      'party' => const ['party', 'sales_report', 'purchase_report'],
       'reports' => const [
           'accounting',
           'sales',
