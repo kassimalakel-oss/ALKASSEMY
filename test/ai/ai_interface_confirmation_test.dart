@@ -25,8 +25,10 @@ void main() {
     late CommandRegistry registry;
     late CommandEngine engine;
     late AIInterface ai;
+    late int responseModelCalls;
 
     setUp(() {
+      responseModelCalls = 0;
       registry = CommandRegistry();
       engine = CommandEngine(registry: registry, adapters: const {});
       final router = AIRouter(
@@ -35,9 +37,12 @@ void main() {
           request: (_) async => _response('{"category":"accounting"}'),
         ),
         responseModel: GenerativeModel(
-          request: (_) async => _response(
+          request: (_) async {
+            responseModelCalls++;
+            return _response(
             '{"command":"create_account","parameters":{"code":"101","name":"Cash","type":"asset"}}',
-          ),
+          );
+          },
         ),
       );
       ai = AIInterface(
@@ -48,6 +53,16 @@ void main() {
         userId: 'user-1',
         router: router,
       );
+    });
+
+    test('chatWithRetry does not replay an AI request', () async {
+      final response = await ai.chatWithRetry(
+        'أضف حساب نقدية',
+        maxRetries: 3,
+      );
+
+      expect(response, startsWith('🔐'));
+      expect(responseModelCalls, 1);
     });
 
     test('cancels a pending command when permission is revoked before confirmation',
