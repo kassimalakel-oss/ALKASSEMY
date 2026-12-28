@@ -145,7 +145,11 @@ class PurchaseReportAdapter {
       if ((resolvedPartyId == null || resolvedPartyId.isEmpty) &&
           partyName != null &&
           partyName.isNotEmpty) {
-        final matches = await _partyService.searchParties(companyId, partyName);
+        final matches = await _partyService.searchParties(
+          companyId,
+          partyName,
+          role: 'supplier',
+        );
         if (matches.length == 1) {
           resolvedPartyId = matches.single.id;
         } else if (matches.length > 1) {
