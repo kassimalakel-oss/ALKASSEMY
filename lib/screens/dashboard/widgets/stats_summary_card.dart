@@ -8,6 +8,7 @@ import '../../../data/offline/dashboard_snapshot_cache.dart';
 import '../../../services/sales_service.dart';
 import '../../../services/purchase_service.dart';
 import '../../../services/accounting_service.dart';
+import '../../../services/auth_service.dart';
 import '../../../utils/theme_helper.dart';
 
 class StatsSummaryCard extends StatefulWidget {
@@ -64,7 +65,12 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
     if (!mounted) return;
     final generation = ++_loadGeneration;
     final cp = Provider.of<CompanyProvider>(context, listen: false);
-    final companyId = cp.currentCompanyId;
+    var companyId = cp.currentCompanyId;
+    if (companyId == null || companyId.isEmpty) {
+      companyId = await Provider.of<AuthService>(context, listen: false)
+          .getCurrentCompanyId()
+          .timeout(const Duration(seconds: 4), onTimeout: () => null);
+    }
 
     if (companyId == null || companyId.isEmpty) {
       setState(() {
