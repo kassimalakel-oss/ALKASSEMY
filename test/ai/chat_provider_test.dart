@@ -71,14 +71,16 @@ void main() {
       expect(provider.isLoading, isFalse);
     });
 
-    test('deduplicates adjacent identical user message bubbles', () {
-      final ai = _FakeAIInterface();
+    test('preserves intentional repeated requests after submission completes', () async {
+      final ai = _SequencedFakeAIInterface();
       final provider = ChatProvider(ai, companyId: 'company-1');
 
-      provider.addUserMessage('اعرض مبيعات اليوم');
-      provider.addUserMessage('اعرض مبيعات اليوم');
+      await provider.sendMessage('اعرض مبيعات اليوم');
+      await provider.sendMessage('اعرض مبيعات اليوم');
 
-      expect(provider.userMessageCount, 1);
+      expect(ai.callCount, 2);
+      expect(provider.userMessageCount, 2);
+      expect(provider.aiMessageCount, 2);
     });
 
     test('allows the same command again after the previous response completes', () async {
