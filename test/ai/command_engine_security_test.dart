@@ -44,6 +44,57 @@ void main() {
       expect(result.message, contains('الصلاحية'));
     });
 
+    test('requires confirmation for every state-changing capability', () async {
+      const mutatingPrefixes = [
+        'create_', 'update_', 'delete_', 'cancel_', 'post_', 'approve_',
+        'reject_', 'adjust_', 'transfer_', 'open_', 'close_', 'start_',
+        'add_', 'remove_', 'set_', 'record_', 'issue_', 'reverse_', 'void_',
+        'sync_', 'toggle_', 'resolve_', 'clean_', 'check_and_create_',
+      ];
+      final engine = CommandEngine(
+        registry: registry,
+        adapters: const {},
+      );
+
+      for (final capability in registry.allCommands.where(
+        (item) => mutatingPrefixes.any(item.command.startsWith),
+      )) {
+        final parameters = <String, dynamic>{};
+        for (final parameter in capability.parameters.where((p) => p.required)) {
+          parameters[parameter.name] = switch (parameter.type) {
+            ParameterType.string => 'test-value',
+            ParameterType.number => 1,
+            ParameterType.boolean => true,
+            ParameterType.array => <dynamic>[],
+            ParameterType.object => <String, dynamic>{},
+            ParameterType.date => '2026-12-28',
+            ParameterType.datetime => '2026-12-28T10:00:00',
+            ParameterType.time => '10:00:00',
+          };
+        }
+        for (final name in capability.requiredParameterNames) {
+          parameters.putIfAbsent(name, () => 'test-value');
+        }
+
+        final result = await engine.executeCommand({
+          'command': capability.command,
+          'parameters': parameters,
+          'confirmed': false,
+          'isOwner': true,
+          'isAdmin': true,
+          'permissions': capability.permissionLevel == null
+              ? <String>[]
+              : <String>[capability.permissionLevel!],
+        });
+
+        expect(
+          result.requiresConfirmation,
+          isTrue,
+          reason: '${capability.command} must ask for approval before changing data.',
+        );
+      }
+    });
+
     test('requires confirmation before creating and posting a sales invoice', () async {
       final result = await engine.executeCommand({
         'command': 'create_sales_invoice',
