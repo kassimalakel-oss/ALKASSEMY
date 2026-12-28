@@ -174,9 +174,16 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     if (permissions.isAdmin || permissions.hasPermission('parties.create')) {
       return true;
     }
-    return _selectedRoles.any((role) {
-      final module = role == 'employee' ? 'employees' : '${role}s';
-      return permissions.hasPermission('$module.create');
+    // Every selected role must be authorized; a permission for one role
+    // must not authorize creating a multi-role party.
+    return _selectedRoles.isNotEmpty && _selectedRoles.every((role) {
+      final module = switch (role) {
+        'customer' => 'customers',
+        'supplier' => 'suppliers',
+        'employee' => 'employees',
+        _ => null,
+      };
+      return module != null && permissions.hasPermission('$module.create');
     });
   }
 
@@ -254,28 +261,31 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       if (created.isCustomer && created.customerAccountId == null) {
         final customerAccount =
             await _partyService.createCustomerAccount(created);
-        if (customerAccount != null) {
-          debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
-        } else {
-          debugPrint('⚠️ فشل إنشاء حساب العميل الفرعي');
+        if (customerAccount == null) {
+          throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للعميل. لم تكتمل العملية.');
         }
+        debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
       }
 
       if (created.isSupplier && created.supplierAccountId == null) {
         final supplierAccount =
             await _partyService.createSupplierAccount(created);
-        if (supplierAccount != null) {
-          debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
-        } else {
-          debugPrint('⚠️ فشل إنشاء حساب المورد الفرعي');
+        if (supplierAccount == null) {
+          throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للمورد. لم تكتمل العملية.');
         }
+        debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
       }
 
       // 3) أعد تحميل الجهة لقراءة الحسابات المُنشأة
       final refreshed = await _partyService.getPartyById(created.id!);
-      if (refreshed != null) {
-        updatedParty = refreshed;
+      if (refreshed == null ||
+          (created.isCustomer && refreshed.customerAccountId == null) ||
+          (created.isSupplier && refreshed.supplierAccountId == null)) {
+        throw Exception(
+          'لم يتم تأكيد ربط جميع الحسابات المحاسبية بالجهة. لم تكتمل العملية.',
+        );
       }
+      updatedParty = refreshed;
 
       // ============================================================
       // 4) الرصيد الافتتاحي (إن وُجد)
@@ -285,12 +295,22 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
 
       if (openingBalance != 0) {
         if (updatedParty.isCustomer && updatedParty.customerAccountId != null) {
-          await _partyService.postCustomerOpeningBalance(
-              updatedParty, openingBalance);
+          final posted = await _partyService.postCustomerOpeningBalance(
+            updatedParty, openingBalance);
+          if (!posted) {
+            throw Exception('فشل ترحيل الرصيد الافتتاحي للعميل.');
+          }
         } else if (updatedParty.isSupplier &&
             updatedParty.supplierAccountId != null) {
-          await _partyService.postSupplierOpeningBalance(
-              updatedParty, openingBalance);
+          final posted = await _partyService.postSupplierOpeningBalance(
+            updatedParty, openingBalance);
+          if (!posted) {
+            throw Exception('فشل ترحيل الرصيد الافتتاحي للمورد.');
+          }
+        } else {
+          throw Exception(
+            'لا يمكن ترحيل الرصيد الافتتاحي: الحساب المحاسبي غير مرتبط.',
+          );
         }
       }
 
