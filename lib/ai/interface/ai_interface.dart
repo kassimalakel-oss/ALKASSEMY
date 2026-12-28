@@ -111,11 +111,12 @@ class AIInterface {
   }
 
   List<GMChatContent> getChatHistoryForCompany(String companyId) {
-    final prefix = '$companyId::';
-    return _chatHistoryMap.entries
-        .where((entry) => entry.key.startsWith(prefix))
-        .expand((entry) => entry.value)
-        .toList();
+    if (companyId != _companyId) return [];
+    return getChatHistoryForContext(
+      companyId: companyId,
+      branchId: _branchId,
+      userId: _userId,
+    );
   }
 
   List<GMChatContent> getChatHistoryForContext({
@@ -265,9 +266,11 @@ class AIInterface {
         return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
       }
 
-      _companyId = effectiveCompanyId;
-      _branchId = effectiveBranchId;
-      _userId = effectiveUserId;
+      _setActiveContext(
+        companyId: effectiveCompanyId,
+        branchId: effectiveBranchId,
+        userId: effectiveUserId,
+      );
 
       final context = <String, dynamic>{
         'companyId': effectiveCompanyId,
