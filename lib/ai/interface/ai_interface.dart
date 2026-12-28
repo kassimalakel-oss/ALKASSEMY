@@ -603,6 +603,10 @@ class AIInterface {
     if (context.isEmpty) return '';
 
     final parts = <String>[];
+    final now = DateTime.now();
+    parts.add(
+      'التاريخ والوقت المحليان الحاليان (مرجع التواريخ النسبية): ${now.toIso8601String()}',
+    );
     const privateContextKeys = {
       'companyId',
       'branchId',
