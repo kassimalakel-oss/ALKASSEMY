@@ -10,6 +10,7 @@ class InventoryProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   Map<String, dynamic>? _quickSummary;
+  String? _loadedCompanyId;
 
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -22,6 +23,10 @@ class InventoryProvider extends ChangeNotifier {
     String? periodId,
   }) async {
     if (companyId.isEmpty) return;
+    if (_loadedCompanyId != companyId) {
+      _loadedCompanyId = companyId;
+      _quickSummary = null;
+    }
 
     Map<String, dynamic>? cached;
     try {
