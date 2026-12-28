@@ -132,6 +132,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
   }
 
   Future<Uint8List> _generatePdf() async {
+    final locale = context.locale;
     final transaction = _transaction;
     if (transaction == null) {
       throw StateError('receipt_not_found'.tr());
@@ -150,13 +151,13 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       author: 'ALQASEMYSOFT',
     );
     final currency = transaction.currencySymbol;
-    final isRtl = context.locale.languageCode == 'ar';
+    final isRtl = locale.languageCode == 'ar';
     final direction = isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr;
-    final date = intl.DateFormat('yyyy-MM-dd HH:mm', context.locale.toString()).format(transaction.createdAt);
+    final date = intl.DateFormat('yyyy-MM-dd HH:mm', locale.toString()).format(transaction.createdAt);
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat(80 * PdfPageFormat.mm, 297 * PdfPageFormat.mm),
+        pageFormat: const PdfPageFormat(80 * PdfPageFormat.mm, 297 * PdfPageFormat.mm),
         margin: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 12),
         textDirection: direction,
         theme: pw.ThemeData.withFont(base: regular, bold: bold),
