@@ -167,13 +167,26 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     }
   }
 
+  // A party insert is authorized by the unified permission or by the
+  // permission for any selected role. Company admins are also authorized;
+  // the database RLS policy independently validates the company-admin role.
+  bool _canCreateParty(PermissionProvider permissions) {
+    if (permissions.isAdmin || permissions.hasPermission('parties.create')) {
+      return true;
+    }
+    return _selectedRoles.any((role) {
+      final module = role == 'employee' ? 'employees' : '${role}s';
+      return permissions.hasPermission('$module.create');
+    });
+  }
+
   // ============================================================
   // 💾 حفظ الجهة + إنشاء الحسابات الفرعية دائماً
   // ============================================================
   Future<void> _saveParty() async {
     if (!_formKey.currentState!.validate()) return;
     final pp = Provider.of<PermissionProvider>(context, listen: false);
-    if (!pp.hasPermission('parties.create')) {
+    if (!_canCreateParty(pp)) {
       _showPermissionDeniedMessage();
       return;
     }
@@ -362,7 +375,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     final pp = context.watch<PermissionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
-    final canCreate = pp.hasPermission('parties.create') || pp.isAdmin;
+    final canCreate = _canCreateParty(pp);
 
     if (!canCreate) {
       return Scaffold(
