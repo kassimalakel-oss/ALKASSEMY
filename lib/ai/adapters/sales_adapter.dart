@@ -473,8 +473,12 @@ class SalesAdapter {
       }
 
       final reason = params['reason'] as String?;
+      final branchId = params['branchId'] as String?;
 
-      final invoices = await _salesService.getSalesInvoices(companyId);
+      final invoices = await _salesService.getSalesInvoices(
+        companyId,
+        branchId: branchId,
+      );
 
       // ✅ استخدام where بدلاً من firstWhere
       final matchingInvoices = invoices
