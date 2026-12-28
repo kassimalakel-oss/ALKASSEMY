@@ -58,6 +58,19 @@ void main() {
       expect(provider.isLoading, isFalse);
     });
 
+    test('suppresses an immediate repeated command after a fast response', () async {
+      final ai = _FakeAIInterface();
+      ai.response.complete('تم');
+      final provider = ChatProvider(ai, companyId: 'company-1');
+
+      await provider.sendMessage('اعرض مبيعات اليوم');
+      await provider.sendMessage('اعرض مبيعات اليوم');
+
+      expect(ai.callCount, 1);
+      expect(provider.userMessageCount, 1);
+      expect(provider.aiMessageCount, 1);
+    });
+
     test('fails closed when there is no active company context', () async {
       final ai = _FakeAIInterface();
       final provider = ChatProvider(ai);
