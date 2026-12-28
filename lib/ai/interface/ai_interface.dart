@@ -22,6 +22,22 @@ class AIInterface {
 
   final Map<String, List<GMChatContent>> _chatHistoryMap = {};
   Map<String, dynamic>? _pendingCommand;
+  Map<String, dynamic> _activeAuthorizationContext = const {};
+
+  String _authorizationFingerprint(Map<String, dynamic> context) {
+    final permissions = context['permissions'] is List
+        ? (context['permissions'] as List)
+            .map((value) => value.toString())
+            .toSet()
+            .toList()
+          ..sort()
+        : <String>[];
+    return jsonEncode({
+      'isAdmin': context['isAdmin'] == true,
+      'isOwner': context['isOwner'] == true,
+      'permissions': permissions,
+    });
+  }
 
   static const int maxHistorySize = 50;
 
@@ -174,6 +190,8 @@ class AIInterface {
         if (effectiveUserId != null) 'userId': effectiveUserId,
       };
 
+      _activeAuthorizationContext = Map<String, dynamic>.from(context);
+      _activeAuthorizationContext = Map<String, dynamic>.from(context);
       final pendingResponse = await _handlePendingCommand(userMessage, context);
       if (pendingResponse != null) return pendingResponse;
 
@@ -231,6 +249,7 @@ class AIInterface {
         if (_userId != null) 'userId': _userId,
       };
 
+      _activeAuthorizationContext = Map<String, dynamic>.from(fullContext);
       if (executeCommands) {
         final pendingResponse =
             await _handlePendingCommand(userMessage, fullContext);
@@ -377,6 +396,7 @@ class AIInterface {
                 : const <String>[],
             'isAdmin': context['isAdmin'] == true,
             'isOwner': context['isOwner'] == true,
+            'authorizationFingerprint': _authorizationFingerprint(context),
           };
           return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
         }
@@ -455,6 +475,7 @@ class AIInterface {
         'companyId': _companyId,
         if (_branchId != null) 'branchId': _branchId,
         if (_userId != null) 'userId': _userId,
+        ..._activeAuthorizationContext,
       };
       return await _handlePendingCommand(userMessage, context) ??
           'tr_local_30cf9f'.tr();
@@ -476,6 +497,15 @@ class AIInterface {
       _pendingCommand = null;
       const response =
           'أُلغي الأمر المعلّق لأن سياق الشركة أو الفرع أو المستخدم تغيّر. أعد إرسال الطلب في السياق الحالي.';
+      _addToHistory(userMessage, response, context);
+      return response;
+    }
+
+    if (pending['authorizationFingerprint'] !=
+        _authorizationFingerprint(context)) {
+      _pendingCommand = null;
+      const response =
+          'أُلغي الأمر المعلّق لأن صلاحيات المستخدم تغيّرت. أعد إرسال الطلب للتحقق من الصلاحيات الحالية.';
       _addToHistory(userMessage, response, context);
       return response;
     }
@@ -518,10 +548,10 @@ class AIInterface {
         'command': pending['command'],
         'parameters': parameters,
         'confirmed': true,
-        'isAdmin': pending['isAdmin'] == true,
-        'isOwner': pending['isOwner'] == true,
-        'permissions': pending['permissions'] is List
-            ? pending['permissions']
+        'isAdmin': context['isAdmin'] == true,
+        'isOwner': context['isOwner'] == true,
+        'permissions': context['permissions'] is List
+            ? context['permissions']
             : const <String>[],
       });
       final response = _formatExecutionResult(result);
