@@ -108,7 +108,7 @@ class SalesCapabilities {
                 description: 'tr_local_9799f8'.tr(),
                 type: ParameterType.number,
                 required: false,
-                defaultValue: '0',
+                defaultValue: 0,
                 example: '5',
               ),
             ],
@@ -118,7 +118,7 @@ class SalesCapabilities {
             description: 'tr_local_ec34a6'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '0',
+            defaultValue: 0,
             example: '10',
           ),
           AIParameter(
@@ -135,7 +135,7 @@ class SalesCapabilities {
             description: 'tr_local_6ba046'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '0',
+            defaultValue: 0,
             example: '1000',
           ),
           const AIParameter(
@@ -219,7 +219,7 @@ class SalesCapabilities {
             description: 'tr_local_53183d'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '20',
+            defaultValue: 20,
             example: '10',
           ),
           AIParameter(

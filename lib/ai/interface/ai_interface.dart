@@ -730,15 +730,26 @@ class AIInterface {
     return results;
   }
 
-  /// Compatibility wrapper retained for existing callers.
-  /// AI requests are sent once because a network failure may happen after
-  /// the provider has already completed inference.
-  @Deprecated('Use chat; automatic AI request replay is disabled.')
   Future<String> chatWithRetry(
     String userMessage, {
     int maxRetries = 2,
-  }) {
-    return chat(userMessage);
+  }) async {
+    int attempts = 0;
+    String? lastError;
+
+    while (attempts < maxRetries) {
+      try {
+        attempts++;
+        return await chat(userMessage);
+      } catch (e) {
+        lastError = e.toString();
+        if (attempts < maxRetries) {
+          await Future.delayed(Duration(seconds: attempts));
+        }
+      }
+    }
+
+    return '❌ فشل إرسال الرسالة بعد $maxRetries محاولات: $lastError';
   }
 
   // ============================================================

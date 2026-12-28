@@ -58,6 +58,22 @@ void main() {
       }
     });
 
+    test('numeric parameter defaults are numeric values', () {
+      for (final capability in registry.allCommands) {
+        for (final parameter in capability.parameters) {
+          if (parameter.type == ParameterType.number &&
+              parameter.defaultValue != null) {
+            expect(
+              parameter.defaultValue,
+              isA<num>(),
+              reason:
+                  '${capability.command}.${parameter.name} must expose a numeric default.',
+            );
+          }
+        }
+      }
+    });
+
     test('does not retry an adapter when it throws ArgumentError internally', () async {
       var invocationCount = 0;
       final engine = CommandEngine(

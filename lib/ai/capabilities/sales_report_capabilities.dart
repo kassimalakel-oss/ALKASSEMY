@@ -150,7 +150,7 @@ class SalesReportCapabilities {
             description: 'tr_local_a86f45'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '20',
+            defaultValue: 20,
             example: '10',
           ),
           AIParameter(
@@ -457,7 +457,7 @@ class SalesReportCapabilities {
             description: 'tr_local_94d43a'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '20',
+            defaultValue: 20,
             example: '10',
           ),
           AIParameter(

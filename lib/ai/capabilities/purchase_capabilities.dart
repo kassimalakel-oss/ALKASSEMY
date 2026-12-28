@@ -110,7 +110,7 @@ class PurchaseCapabilities {
             description: 'tr_local_19a639'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '0',
+            defaultValue: 0,
             example: '5',
           ),
           AIParameter(
@@ -134,7 +134,7 @@ class PurchaseCapabilities {
             description: 'المبلغ المدفوع فعلياً عند إنشاء فاتورة الشراء',
             type: ParameterType.number,
             required: false,
-            defaultValue: '0',
+            defaultValue: 0,
           ),
           const AIParameter(
             name: 'invoiceDate',
@@ -209,7 +209,7 @@ class PurchaseCapabilities {
             description: 'tr_local_53183d'.tr(),
             type: ParameterType.number,
             required: false,
-            defaultValue: '20',
+            defaultValue: 20,
           ),
           AIParameter(
             name: 'status',
