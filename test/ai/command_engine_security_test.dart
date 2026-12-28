@@ -5,10 +5,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AI command authorization', () {
+    late CommandRegistry registry;
     late CommandEngine engine;
 
     setUp(() {
-      final registry = CommandRegistry();
+      registry = CommandRegistry();
       engine = CommandEngine(registry: registry, adapters: const {});
     });
 
@@ -51,11 +52,6 @@ void main() {
         'add_', 'remove_', 'set_', 'record_', 'issue_', 'reverse_', 'void_',
         'sync_', 'toggle_', 'resolve_', 'clean_', 'check_and_create_',
       ];
-      final engine = CommandEngine(
-        registry: registry,
-        adapters: const {},
-      );
-
       for (final capability in registry.allCommands.where(
         (item) => mutatingPrefixes.any(item.command.startsWith),
       )) {
