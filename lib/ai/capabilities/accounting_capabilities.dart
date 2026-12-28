@@ -317,6 +317,18 @@ class AccountingCapabilities {
             type: ParameterType.string,
             required: false,
           ),
+          AIParameter(
+            name: 'asOfDate',
+            description: 'تاريخ احتساب الرصيد حتى هذا اليوم',
+            type: ParameterType.date,
+            required: false,
+          ),
+          AIParameter(
+            name: 'cashBoxId',
+            description: 'معرّف الصندوق عند تصفية الحسابات النقدية',
+            type: ParameterType.string,
+            required: false,
+          )
         ],
         examples: [
           'tr_local_419997'.tr(),
