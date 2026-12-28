@@ -30,6 +30,7 @@ CREATE OR REPLACE FUNCTION public.post_party_opening_balance_v1(
   p_company_id uuid,
   p_party_id uuid,
   p_party_type text,
+  p_period_id uuid,
   p_amount numeric,
   p_opening_account_id uuid,
   p_currency_code text,
@@ -179,7 +180,7 @@ BEGIN
 
   v_journal_result := public.post_journal_entry_v3(
     p_company_id,
-    NULL,
+    p_period_id,
     p_transaction_date,
     p_description,
     'OPENING-' || upper(p_party_type) || '-' || p_party_id::text,
@@ -230,8 +231,8 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.post_party_opening_balance_v1(
-  uuid, uuid, text, numeric, uuid, text, numeric, date, text, text
+  uuid, uuid, text, uuid, numeric, uuid, text, numeric, date, text, text
 ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.post_party_opening_balance_v1(
-  uuid, uuid, text, numeric, uuid, text, numeric, date, text, text
+  uuid, uuid, text, uuid, numeric, uuid, text, numeric, date, text, text
 ) TO authenticated;
