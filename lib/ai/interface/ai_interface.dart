@@ -47,7 +47,7 @@ class AIInterface {
         _companyId = companyId,
         _branchId = branchId,
         _userId = userId,
-        _router = AIRouter(apiKey: apiKey);
+        _router = AIRouter(apiKey: apiKey, registry: registry);
 
   // ============================================================
   // ✅ Getters
@@ -140,7 +140,11 @@ class AIInterface {
         ? 'السياق: $contextText\n\nالمستخدم: $userMessage'
         : userMessage;
 
-    final aiResponse = await _router.route(fullMessage);
+    final conversationHistory = _buildConversationHistory(context);
+    final aiResponse = await _router.route(
+      fullMessage,
+      conversationHistory: conversationHistory,
+    );
     _addToHistory(userMessage, aiResponse, context);
 
     final executionResult = executeCommands
@@ -209,7 +213,11 @@ class AIInterface {
       final pendingResponse = await _handlePendingCommand(userMessage, context);
       if (pendingResponse != null) return pendingResponse;
 
-      final aiResponse = await _router.routeWithCategory(userMessage, category);
+      final aiResponse = await _router.routeWithCategory(
+        userMessage,
+        category,
+        conversationHistory: _buildConversationHistory(context),
+      );
       _addToHistory(userMessage, aiResponse, context);
 
       final executionResult = await _tryExecuteCommand(aiResponse, context);
@@ -472,9 +480,20 @@ class AIInterface {
     }).toList();
   }
 
+    String _buildConversationHistory(Map<String, dynamic> context) {
+    final companyId = context['companyId'] as String? ?? _companyId;
+    final history = _chatHistoryMap[companyId] ?? const <GMChatContent>[];
+    final recent = history.length > 12
+        ? history.sublist(history.length - 12)
+        : history;
+    return recent.map((entry) {
+      final text = entry.parts.isNotEmpty ? entry.parts.first.text ?? '' : '';
+      return '${entry.role ?? 'unknown'}: $text';
+    }).join('\n');
+  }
+
   // ============================================================
   // 🏗️ دوال مساعدة
-  // ============================================================
   String _buildContextText(Map<String, dynamic> context) {
     if (context.isEmpty) return '';
 
