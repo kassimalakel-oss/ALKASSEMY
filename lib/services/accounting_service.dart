@@ -2414,6 +2414,9 @@ class AccountingService extends ChangeNotifier {
   }) async {
     try {
       final acc = await getAccountById(accountId);
+      if (throwOnError && acc == null) {
+        throw StateError('Unable to resolve account $accountId for balance read.');
+      }
       final bool isDebitNature = acc?.type == 'asset' || acc?.type == 'expense';
 
       dynamic query =
@@ -2827,6 +2830,9 @@ class AccountingService extends ChangeNotifier {
   }) async {
     try {
       final cash = await getCashAccount(companyId);
+      if (throwOnError && cash?.id == null) {
+        throw StateError('Cash account 1100 is unavailable for dashboard summary.');
+      }
       final bank = await getBankAccount(companyId);
       final cust = await getCustomersAccount(companyId);
       final supp = await getSuppliersAccount(companyId);
