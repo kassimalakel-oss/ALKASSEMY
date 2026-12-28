@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -84,4 +86,18 @@ jobs:
             exit 0
           fi
           git commit -m "chore: apply verified Dart analyzer fixes"
+          git fetch origin "refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+          git rebase "refs/remotes/origin/${GITHUB_REF_NAME}"
+
+          # Re-run validation on top of the latest remote branch tip before pushing.
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee analyzer-report-after-rebase.txt
+          info_count="$(grep -cE ' • info • ' analyzer-report-after-rebase.txt || true)"
+          warning_count="$(grep -cE ' • warning • ' analyzer-report-after-rebase.txt || true)"
+          error_count="$(grep -cE ' • error • ' analyzer-report-after-rebase.txt || true)"
+          if [[ "$info_count" -ne 0 || "$warning_count" -ne 0 || "$error_count" -ne 0 ]]; then
+            echo "Rebased branch still has analyzer findings; refusing to push."
+            exit 1
+          fi
+          flutter test --no-pub --reporter expanded
           git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
