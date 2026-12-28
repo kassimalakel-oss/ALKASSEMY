@@ -594,11 +594,13 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
               return PopupMenuButton<String>(
                 tooltip: 'display_currency'.tr(),
                 onSelected: (code) async {
+                  final messenger = ScaffoldMessenger.of(context);
                   final changed = await settings.changeDisplayCurrency(code);
+                  if (!mounted) return;
                   if (changed) {
                     await refreshData();
-                  } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                  } else {
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text('no_exchange_rate_found'.tr()),
                         backgroundColor: Colors.orange,
