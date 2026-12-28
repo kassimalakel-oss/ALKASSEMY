@@ -25,13 +25,13 @@ class AIInterface {
   Map<String, dynamic> _activeAuthorizationContext = const {};
 
   String _authorizationFingerprint(Map<String, dynamic> context) {
-    final permissions = context['permissions'] is List
+    final List<String> permissions = context['permissions'] is List
         ? (context['permissions'] as List)
             .map((value) => value.toString())
             .toSet()
             .toList()
-          ..sort()
         : <String>[];
+    permissions.sort();
     return jsonEncode({
       'isAdmin': context['isAdmin'] == true,
       'isOwner': context['isOwner'] == true,
