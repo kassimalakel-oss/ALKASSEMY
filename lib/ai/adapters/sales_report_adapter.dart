@@ -55,7 +55,7 @@ class SalesReportAdapter {
         } else if (parties.length > 1) {
           final normalizedName = customerName.trim().toLowerCase();
           final exactMatches = parties.where((party) =>
-              party.displayName.trim().toLowerCase() == normalizedName ||
+              party.fullName.trim().toLowerCase() == normalizedName ||
               party.code.trim().toLowerCase() == normalizedName).toList();
           if (exactMatches.length == 1) {
             finalPartyId = exactMatches.single.id;
@@ -67,7 +67,7 @@ class SalesReportAdapter {
               'data': {
                 'candidates': parties.take(8).map((party) => {
                   'id': party.id,
-                  'name': party.displayName,
+                  'name': party.fullName,
                   'code': party.code,
                 }).toList(),
               },
@@ -202,7 +202,7 @@ class SalesReportAdapter {
         } else if (parties.length > 1) {
           final normalizedName = partyName.trim().toLowerCase();
           final exactMatches = parties.where((party) =>
-              party.displayName.trim().toLowerCase() == normalizedName ||
+              party.fullName.trim().toLowerCase() == normalizedName ||
               party.code.trim().toLowerCase() == normalizedName).toList();
           if (exactMatches.length == 1) {
             finalPartyId = exactMatches.single.id;
@@ -214,7 +214,7 @@ class SalesReportAdapter {
               'data': {
                 'candidates': parties.take(8).map((party) => {
                   'id': party.id,
-                  'name': party.displayName,
+                  'name': party.fullName,
                   'code': party.code,
                   'type': party.partyType,
                 }).toList(),
