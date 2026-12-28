@@ -2410,6 +2410,7 @@ class AccountingService extends ChangeNotifier {
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
+    bool throwOnError = false,
   }) async {
     try {
       final acc = await getAccountById(accountId);
@@ -2458,6 +2459,7 @@ class AccountingService extends ChangeNotifier {
       return balance;
     } catch (e) {
       _setError(e.toString());
+      if (throwOnError) rethrow;
       return 0;
     }
   }
@@ -2844,7 +2846,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
       if (bank?.id != null) {
         bankBal = await getAccountBalance(
@@ -2852,7 +2855,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
       if (cust?.id != null) {
         custBal = await getAccountBalance(
@@ -2860,7 +2864,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
       if (supp?.id != null) {
         suppBal = await getAccountBalance(
@@ -2868,7 +2873,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
       if (sales?.id != null) {
         salesTot = await getAccountBalance(
@@ -2876,7 +2882,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
       if (cogs?.id != null) {
         cogsTot = await getAccountBalance(
@@ -2884,7 +2891,8 @@ class AccountingService extends ChangeNotifier {
             periodId: periodId,
             cashBoxId: cashBoxId,
             branchId: branchId,
-            costCenterId: costCenterId);
+            costCenterId: costCenterId,
+            throwOnError: throwOnError);
       }
 
       final entries = await getJournalEntries(companyId,
