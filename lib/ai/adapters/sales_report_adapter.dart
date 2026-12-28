@@ -171,8 +171,30 @@ class SalesReportAdapter {
           companyId,
           partyName,
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
+        if (parties.length == 1) {
+          finalPartyId = parties.single.id;
+        } else if (parties.length > 1) {
+          final normalizedName = partyName.trim().toLowerCase();
+          final exactMatches = parties.where((party) =>
+              party.displayName.trim().toLowerCase() == normalizedName ||
+              party.code.trim().toLowerCase() == normalizedName).toList();
+          if (exactMatches.length == 1) {
+            finalPartyId = exactMatches.single.id;
+          } else {
+            return {
+              'success': false,
+              'message':
+                  'تم العثور على أكثر من جهة مطابقة. حدّد الاسم الكامل أو رمز العميل/المورد.',
+              'data': {
+                'candidates': parties.take(8).map((party) => {
+                  'id': party.id,
+                  'name': party.displayName,
+                  'code': party.code,
+                  'type': party.partyType,
+                }).toList(),
+              },
+            };
+          }
         }
       }
 
