@@ -42,7 +42,7 @@ class PurchaseReportAdapter {
         companyId: companyId,
         startDate: startDate,
         endDate: endDate,
-        partyId: resolvedPartyId,
+        partyId: partyId,
         status: status,
         targetCurrencyCode: targetCurrency,
       );
@@ -182,7 +182,7 @@ class PurchaseReportAdapter {
 
       final statement = await _purchaseReportService.getPartyStatement(
         companyId: companyId,
-        partyId: partyId,
+        partyId: resolvedPartyId,
         startDate: startDate,
         endDate: endDate,
         targetCurrencyCode: targetCurrency,
