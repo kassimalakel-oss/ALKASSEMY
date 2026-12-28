@@ -103,17 +103,23 @@ class SalesAdapter {
               requestedCurrency.trim().isEmpty
           ? baseCurrency.code
           : requestedCurrency.trim().toUpperCase();
-      final suppliedExchangeRate =
-          (params['exchangeRate'] as num?)?.toDouble();
-      final exchangeRate = suppliedExchangeRate ??
-          (currency == baseCurrency.code
-              ? 1.0
-              : await _currencyService.getExchangeRateValue(
-                  fromCurrencyCode: baseCurrency.code,
-                  toCurrencyCode: currency,
-                  companyId: companyId,
-                  date: DateTime.now(),
-                ));
+      final transactionCurrency = currency == baseCurrency.code
+          ? baseCurrency
+          : await _currencyService.getCurrencyByCode(currency);
+      if (transactionCurrency == null) {
+        return {
+          'success': false,
+          'message': 'العملة $currency غير معرفة أو غير متاحة للشركة.',
+        };
+      }
+      final exchangeRate = currency == baseCurrency.code
+          ? 1.0
+          : await _currencyService.getExchangeRateValue(
+              fromCurrencyCode: baseCurrency.code,
+              toCurrencyCode: currency,
+              companyId: companyId,
+              date: DateTime.now(),
+            );
       if (exchangeRate == null || exchangeRate <= 0) {
         return {
           'success': false,
