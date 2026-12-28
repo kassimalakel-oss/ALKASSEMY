@@ -21,8 +21,8 @@ class _SalesReturnReportScreenState extends State<SalesReturnReportScreen> {
   @override
   void initState() { super.initState(); _load(); }
 
-  String _date(DateTime d) => d.year.toString() + '-' +
-      d.month.toString().padLeft(2, '0') + '-' + d.day.toString().padLeft(2, '0');
+  String _date(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -107,12 +107,14 @@ class _SalesReturnReportScreenState extends State<SalesReturnReportScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_date(_start) + ' — ' + _date(_end)),
+                  Text('${_date(_start)} — ${_date(_end)}'),
                   const SizedBox(height: 8),
-                  Text('report_sales_return_total'.tr() + ': ' + settings.formatMoney(total),
+                  Text('${'report_sales_return_total'.tr()}: ${settings.formatMoney(total)}',
                     style: Theme.of(context).textTheme.titleLarge),
-                  Text('report_sales_return_invoice_count'.tr() + ': ' + invoiceCount.toString() +
-                    ' | ' + 'report_sales_return_pos_count'.tr() + ': ' + (_rows.length - invoiceCount).toString()),
+                  Text(
+                    '${'report_sales_return_invoice_count'.tr()}: $invoiceCount | '
+                    '${'report_sales_return_pos_count'.tr()}: ${_rows.length - invoiceCount}',
+                  ),
                 ]))),
               const SizedBox(height: 12),
               if (_rows.isEmpty)
