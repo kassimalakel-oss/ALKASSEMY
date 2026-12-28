@@ -58,11 +58,11 @@ class GenerativeModel {
           );
         }
       } on TimeoutException {
-        if (attempt == 2) rethrow;
+        if (attempt == 1) rethrow;
       } on FormatException {
         rethrow;
       } catch (_) {
-        if (attempt == 2) rethrow;
+        if (attempt == 1) rethrow;
       }
 
       await Future.delayed(Duration(milliseconds: 400 * (attempt + 1)));
