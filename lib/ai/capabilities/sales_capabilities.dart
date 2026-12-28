@@ -139,6 +139,12 @@ class SalesCapabilities {
             required: false,
           ),
           AIParameter(
+            name: 'invoiceDate',
+            description: 'تاريخ إصدار فاتورة المبيعات؛ الافتراضي اليوم',
+            type: ParameterType.date,
+            required: false,
+          ),
+          AIParameter(
             name: 'dueDate',
             description: 'tr_local_e4dc0c'.tr(),
             type: ParameterType.date,
