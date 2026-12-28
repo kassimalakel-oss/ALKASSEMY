@@ -59,13 +59,23 @@ class SalesAdapter {
         };
       }
 
-      final warehouseId = params['warehouseId'] as String?;
-      if (warehouseId == null || warehouseId.isEmpty) {
+      final requestedWarehouseId = params['warehouseId'] as String?;
+      final warehouseName = params['warehouseName'] as String?;
+      final warehouseResolution = await AIWarehouseResolver.resolve(
+        service: _warehouseService,
+        companyId: companyId,
+        branchId: branchId,
+        query: warehouseName,
+        warehouseId: requestedWarehouseId,
+      );
+      if (!warehouseResolution.success) {
         return {
           'success': false,
-          'message': 'tr_local_e90fae'.tr(),
+          'message': warehouseResolution.error,
+          'data': {'candidates': warehouseResolution.candidates},
         };
       }
+      final warehouseId = warehouseResolution.id!;
 
       final userId = params['userId'] as String?;
       if (userId == null || userId.isEmpty) {
@@ -91,6 +101,7 @@ class SalesAdapter {
         };
       }
 
+      final invoiceDate = params['invoiceDate'] as DateTime? ?? DateTime.now();
       final discountPercent =
           (params['discountPercent'] as num?)?.toDouble() ?? 0;
       final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
@@ -137,13 +148,12 @@ class SalesAdapter {
           'message': 'نسبة الخصم يجب أن تكون بين 0 و100، والمبلغ المدفوع لا يمكن أن يكون سالباً.',
         };
       }
-      final invoiceDate = params['invoiceDate'] as DateTime? ?? DateTime.now();
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
       final notes = params['notes'] as String?;
 
-      // 1. البحث عن العميل أو إنشاؤه
+      // 1. التحقق من العميل الموجود دون إنشاء جهة ضمنياً
       final customer = await _resolveCustomer(companyId, customerQuery);
 
       // 2. تجهيز الأصناف
