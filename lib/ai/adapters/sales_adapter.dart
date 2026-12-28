@@ -89,6 +89,7 @@ class SalesAdapter {
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
 
       // 1. البحث عن العميل أو إنشاؤه
@@ -265,6 +266,7 @@ class SalesAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else if (partyId != null) {
         invoices = await _salesService.getInvoicesByParty(
@@ -272,12 +274,14 @@ class SalesAdapter {
           partyId: partyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         invoices = await _salesService.getSalesInvoices(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
       if (partyId != null) {
@@ -367,7 +371,11 @@ class SalesAdapter {
         };
       }
 
-      final invoices = await _salesService.getSalesInvoices(companyId);
+      final branchId = params['branchId'] as String?;
+      final invoices = await _salesService.getSalesInvoices(
+        companyId,
+        branchId: branchId,
+      );
 
       // ✅ استخدام where بدلاً من firstWhere
       final matchingInvoices = invoices
@@ -542,12 +550,14 @@ class SalesAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         invoices = await _salesService.getSalesInvoices(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
 
