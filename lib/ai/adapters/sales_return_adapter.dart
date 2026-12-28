@@ -81,6 +81,7 @@ class SalesReturnAdapter {
       final reason = params['reason'] as String?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       // 1. جلب معلومات الفاتورة الأصلية للحصول على العميل
       final originalInvoice =
@@ -275,6 +276,9 @@ class SalesReturnAdapter {
       }
       if (partyId != null) {
         returns = returns.where((item) => item.partyId == partyId).toList();
+      }
+      if (branchId != null && branchId.isNotEmpty) {
+        returns = returns.where((item) => item.branchId == branchId).toList();
       }
 
       // ✅ حساب الإجماليات
