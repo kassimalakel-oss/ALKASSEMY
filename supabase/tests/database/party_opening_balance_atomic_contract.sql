@@ -3,6 +3,8 @@ DO $$
 DECLARE
   v_function oid;
   v_security_definer boolean;
+  v_core_oid oid;
+  v_core_security_definer boolean;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -31,8 +33,30 @@ BEGIN
     RAISE EXCEPTION 'post_party_opening_balance_v1 signature is missing';
   END IF;
   IF v_security_definer THEN
-    RAISE EXCEPTION 'Opening balance RPC must remain SECURITY INVOKER';
+    RAISE EXCEPTION 'Public opening balance RPC must remain SECURITY INVOKER';
   END IF;
+
+  SELECT p.oid, p.prosecdef
+    INTO v_core_oid, v_core_security_definer
+  FROM pg_proc p
+  WHERE p.oid = to_regprocedure(
+    'private.post_party_opening_balance_core_v1(uuid,uuid,text,uuid,numeric,uuid,text,numeric,date,text,text)'
+  );
+  IF v_core_oid IS NULL OR NOT v_core_security_definer THEN
+    RAISE EXCEPTION 'Private atomic core must exist and use SECURITY DEFINER';
+  END IF;
+  IF NOT has_function_privilege(
+    'authenticated',
+    'private.post_party_opening_balance_core_v1(uuid,uuid,text,uuid,numeric,uuid,text,numeric,date,text,text)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'anon',
+    'private.post_party_opening_balance_core_v1(uuid,uuid,text,uuid,numeric,uuid,text,numeric,date,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Private atomic core execute grants are not scoped correctly';
+  END IF;
+
   IF NOT has_function_privilege(
     'authenticated',
     'public.post_party_opening_balance_v1(uuid,uuid,text,uuid,numeric,uuid,text,numeric,date,text,text)',
