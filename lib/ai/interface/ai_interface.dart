@@ -63,14 +63,20 @@ class AIInterface {
     String? companyId,
     String? branchId,
     String? userId,
+    bool clearBranchId = false,
+    bool clearUserId = false,
   }) {
-    if (companyId != null && companyId.isNotEmpty) {
+    if (companyId != null) {
       _companyId = companyId;
     }
-    if (branchId != null) {
+    if (clearBranchId) {
+      _branchId = null;
+    } else if (branchId != null) {
       _branchId = branchId;
     }
-    if (userId != null) {
+    if (clearUserId) {
+      _userId = null;
+    } else if (userId != null) {
       _userId = userId;
     }
   }
@@ -100,6 +106,10 @@ class AIInterface {
       final effectiveCompanyId = companyId ?? _companyId;
       final effectiveBranchId = branchId ?? _branchId;
       final effectiveUserId = userId ?? _userId;
+
+      _companyId = effectiveCompanyId;
+      _branchId = effectiveBranchId;
+      _userId = effectiveUserId;
 
       final context = <String, dynamic>{
         'companyId': effectiveCompanyId,
@@ -159,9 +169,11 @@ class AIInterface {
         if (context != null) ...context,
       };
 
-      final pendingResponse =
-          await _handlePendingCommand(userMessage, fullContext);
-      if (pendingResponse != null) return pendingResponse;
+      if (executeCommands) {
+        final pendingResponse =
+            await _handlePendingCommand(userMessage, fullContext);
+        if (pendingResponse != null) return pendingResponse;
+      }
 
       return await _chatWithContextInternal(
         userMessage,
@@ -253,6 +265,8 @@ class AIInterface {
             'command': result.command ?? jsonResponse['command'],
             'parameters': Map<String, dynamic>.from(result.parameters ?? params),
             'companyId': context['companyId'] ?? _companyId,
+            'branchId': context['branchId'],
+            'userId': context['userId'],
           };
           return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
         }
@@ -348,15 +362,17 @@ class AIInterface {
     final pending = _pendingCommand;
     if (pending == null) return null;
 
-    if (pending['companyId'] != context['companyId']) {
+    if (pending['companyId'] != context['companyId'] ||
+        pending['branchId'] != context['branchId'] ||
+        pending['userId'] != context['userId']) {
       _pendingCommand = null;
-      return 'أُلغي الأمر المعلّق لأن الشركة النشطة تغيّرت. أعد إرسال الطلب في الشركة الحالية.';
+      return 'أُلغي الأمر المعلّق لأن سياق الشركة أو الفرع أو المستخدم تغيّر. أعد إرسال الطلب في السياق الحالي.';
     }
 
     final answer = userMessage
         .trim()
         .toLowerCase()
-        .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670]'), '')
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
         .replaceAll(RegExp(r'[.!؟?،,]+'), '')
         .trim();
 
@@ -426,6 +442,9 @@ class AIInterface {
 
   void clearHistoryForCompany(String companyId) {
     _chatHistoryMap.remove(companyId);
+    if (_pendingCommand?['companyId'] == companyId) {
+      _pendingCommand = null;
+    }
   }
 
   // ============================================================
@@ -522,6 +541,7 @@ class AIInterface {
   // ============================================================
   void dispose() {
     _chatHistoryMap.clear();
+    _pendingCommand = null;
     _engine.dispose();
   }
 
