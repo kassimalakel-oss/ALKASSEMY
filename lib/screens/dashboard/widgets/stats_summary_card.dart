@@ -28,10 +28,10 @@ class StatsSummaryCard extends StatefulWidget {
   });
 
   @override
-  State<StatsSummaryCard> createState() => _StatsSummaryCardState();
+  State<StatsSummaryCard> createState() => StatsSummaryCardState();
 }
 
-class _StatsSummaryCardState extends State<StatsSummaryCard> {
+class StatsSummaryCardState extends State<StatsSummaryCard> {
   double _totalSales = 0;
   double _totalPurchases = 0;
   double _cashBalance = 0;
@@ -63,6 +63,8 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
       _loadStats();
     }
   }
+
+  Future<void> refresh() => _loadStats();
 
   Future<void> _loadStats() async {
     if (!mounted) return;
