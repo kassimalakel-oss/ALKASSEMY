@@ -209,9 +209,23 @@ class AIRouter {
     final registry = _registry;
     if (registry == null) return '';
 
-    final categories = category == 'reports'
-        ? const ['accounting', 'sales', 'purchase', 'inventory', 'warehouse']
-        : [category];
+    final categories = switch (category) {
+      'reports' => const [
+          'accounting',
+          'sales',
+          'purchase',
+          'inventory',
+          'warehouse',
+          'sales_report',
+          'purchase_report',
+          'inventory_report',
+          'stock_alert',
+        ],
+      'sales' => const ['sales', 'sales_report'],
+      'purchase' => const ['purchase', 'purchase_report'],
+      'inventory' => const ['inventory', 'inventory_report', 'stock_alert'],
+      _ => [category],
+    };
     final commands = <String, Map<String, dynamic>>{};
     for (final item in categories) {
       for (final capability in registry.getByCategory(item)) {
