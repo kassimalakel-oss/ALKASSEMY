@@ -44,8 +44,15 @@ class CommandEngine {
   // الحد الأقصى لسجل التنفيذ
   static const int maxLogSize = 100;
 
-  CommandEngine({required CommandRegistry registry}) : _registry = registry {
-    _initializeAdapters();
+  CommandEngine({
+    required CommandRegistry registry,
+    Map<String, dynamic>? adapters,
+  })  : _registry = registry {
+    if (adapters != null) {
+      _adapters = adapters;
+    } else {
+      _initializeAdapters();
+    }
   }
 
   // ============================================================
