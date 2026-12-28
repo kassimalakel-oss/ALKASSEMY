@@ -131,6 +131,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261229010000_atomic_idempotent_party_opening_balance.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261229011000_private_atomic_party_opening_balance.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/party_opening_balance_atomic_contract.sql
 
       - name: Inspect voucher and journal schema in isolated PostgreSQL
