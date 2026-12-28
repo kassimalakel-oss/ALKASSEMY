@@ -76,6 +76,29 @@ void main() {
           reason: 'An internal ArgumentError must never trigger a second call.');
     });
 
+    test('records adapter business failures as failed executions', () async {
+      final engine = CommandEngine(
+        registry: registry,
+        adapters: {
+          'FinancialReportAdapter': {
+            'getTrialBalance': (Map<String, dynamic> params) async => {
+                  'success': false,
+                  'message': 'fixture failure',
+                },
+          },
+        },
+      );
+
+      final result = await engine.executeCommand({
+        'command': 'get_trial_balance',
+        'parameters': {'companyId': 'company-test'},
+      });
+
+      expect(result.success, isFalse);
+      expect(engine.getExecutionStats()['failureCount'], 1);
+      expect(engine.hasAdapterMethodForCommand('get_trial_balance'), isTrue);
+    });
+
     test('dispatches a command through its explicit adapter method table', () async {
       final engine = CommandEngine(
         registry: registry,
