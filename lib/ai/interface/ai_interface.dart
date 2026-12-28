@@ -215,6 +215,13 @@ class AIInterface {
       final effectiveCompanyId = companyId ?? _companyId;
       final effectiveBranchId = branchId ?? _branchId;
       final effectiveUserId = userId ?? _userId;
+      if (effectiveCompanyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
+
+      _companyId = effectiveCompanyId;
+      _branchId = effectiveBranchId;
+      _userId = effectiveUserId;
 
       final context = <String, dynamic>{
         'companyId': effectiveCompanyId,
