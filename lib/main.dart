@@ -266,7 +266,7 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
         registry: _commandRegistry,
         engine: _commandEngine,
         apiKey: apiKey.isNotEmpty ? apiKey : 'dummy_key_for_fallback',
-        companyId: 'default',
+        companyId: '',
       );
 
       debugPrint('✅ AI System initialized successfully');
@@ -544,10 +544,28 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
           create: (_) => SpeechService(),
           lazy: false,
         ),
-        ChangeNotifierProvider<ChatProvider>(
+        ChangeNotifierProxyProvider<AuthService, ChatProvider>(
           create: (context) {
-            final ai = Provider.of<AIInterface>(context, listen: false);
-            return ChatProvider(ai);
+            final auth = context.read<AuthService>();
+            return ChatProvider(
+              context.read<AIInterface>(),
+              companyId: auth.companyId ?? '',
+              branchId: auth.currentBranchId,
+              userId: auth.currentUserId,
+            );
+          },
+          update: (context, auth, chatProvider) {
+            final provider = chatProvider ??
+                ChatProvider(
+                  context.read<AIInterface>(),
+                  companyId: auth.companyId ?? '',
+                  branchId: auth.currentBranchId,
+                  userId: auth.currentUserId,
+                );
+            provider.updateCompanyId(auth.companyId ?? '');
+            provider.updateBranchId(auth.currentBranchId);
+            provider.updateUserId(auth.currentUserId);
+            return provider;
           },
           lazy: false,
         ),
