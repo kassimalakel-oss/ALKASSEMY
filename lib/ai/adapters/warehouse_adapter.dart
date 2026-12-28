@@ -324,4 +324,42 @@ class WarehouseAdapter {
       };
     }
   }
+
+  /// Retrieves a warehouse only when it belongs to the active company.
+  Future<Map<String, dynamic>> getWarehouseById(
+    Map<String, dynamic> params,
+  ) async {
+    final companyId = params['companyId'] as String?;
+    final warehouseId = params['warehouseId'] as String?;
+    if (companyId == null || companyId.isEmpty ||
+        warehouseId == null || warehouseId.isEmpty) {
+      return {'success': false, 'message': 'معرّف الشركة والمخزن مطلوبان.'};
+    }
+    try {
+      final warehouse = await _warehouseService.getWarehouseById(warehouseId);
+      if (warehouse == null || warehouse.companyId != companyId) {
+        return {'success': false, 'message': 'المخزن غير موجود ضمن الشركة النشطة.'};
+      }
+      return {
+        'success': true,
+        'message': 'تم جلب بيانات المخزن.',
+        'data': {
+          'id': warehouse.id,
+          'code': warehouse.code,
+          'name': warehouse.name,
+          'address': warehouse.address,
+          'managerName': warehouse.managerName,
+          'phone': warehouse.phone,
+          'companyId': warehouse.companyId,
+          'branchId': warehouse.branchId,
+          'isDefault': warehouse.isDefault,
+          'isActive': warehouse.isActive,
+        },
+        'command': 'get_warehouse_by_id',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'تعذر جلب المخزن: $error'};
+    }
+  }
+
 }
