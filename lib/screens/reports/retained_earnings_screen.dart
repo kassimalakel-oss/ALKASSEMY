@@ -48,8 +48,8 @@ class _RetainedEarningsScreenState extends State<RetainedEarningsScreen> {
     }
   }
 
-  String _date(DateTime d) => d.year.toString() + '-' +
-      d.month.toString().padLeft(2, '0') + '-' + d.day.toString().padLeft(2, '0');
+  String _date(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Widget _row(String label, double value, SettingsProvider settings,
       {bool bold = false, Color? color}) {
@@ -80,7 +80,7 @@ class _RetainedEarningsScreenState extends State<RetainedEarningsScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
                 Text('lbl_قائمة_الأرباح_المحتجزة'.tr(), style: Theme.of(context).textTheme.titleLarge),
-                Text(_date(_start) + ' — ' + _date(_end)),
+                Text('${_date(_start)} — ${_date(_end)}'),
               ]))),
               const SizedBox(height: 12),
               Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
