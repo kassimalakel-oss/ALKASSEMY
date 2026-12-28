@@ -2376,6 +2376,9 @@ class AccountingService extends ChangeNotifier {
       _setLoading(false);
       return (r as List)
           .map((i) => LedgerEntry(
+                isOpening: i['is_opening'] == true,
+                entryId: i['entry_id']?.toString(),
+                entryType: i['entry_type']?.toString(),
                 date: DateTime.parse(i['date']),
                 description: i['description'] ?? '',
                 reference: i['reference'],
