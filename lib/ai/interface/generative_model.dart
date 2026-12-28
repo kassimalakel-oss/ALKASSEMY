@@ -32,7 +32,7 @@ class GenerativeModel {
   ) async {
     try {
       final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
       );
 
       final requestBody = {
