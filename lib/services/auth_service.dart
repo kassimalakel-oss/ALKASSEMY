@@ -14,6 +14,7 @@ import '../services/local_storage_service.dart';
 import '../services/offline_auth_cache.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class AuthService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
 
@@ -60,7 +61,8 @@ class AuthService extends ChangeNotifier {
   List<BranchModel> get userBranches => _userBranches;
   bool get hasMultipleBranches => _userBranches.length > 1;
   bool get hasAnyBranch => _userBranches.isNotEmpty;
-  String get currentBranchName => _currentBranch?.displayName ?? 'not_specified'.tr();
+  String get currentBranchName =>
+      _currentBranch?.displayName ?? 'not_specified'.tr();
   String? get currentUserId => _currentUser?.id;
   // ✅ تحديد نوع المستخدم بشكل صحيح
   // The single platform identity is pinned by immutable auth user id.
@@ -144,12 +146,14 @@ class AuthService extends ChangeNotifier {
           // A transport failure is not evidence that the account was revoked.
           // Restore only the last server-authorized snapshot and retain the
           // persisted session for refresh/re-authentication when online.
-          debugPrint('Auth revalidation unavailable; trying secure offline snapshot: $e');
+          debugPrint(
+              'Auth revalidation unavailable; trying secure offline snapshot: $e');
           await _restoreOfflineSnapshot(expectedUserId: _currentUser!.id);
         } else {
           // RLS denials, missing profiles, and server-side authorization errors
           // must never be converted into an offline authorization bypass.
-          debugPrint('Auth revalidation rejected; clearing local authorization: $e');
+          debugPrint(
+              'Auth revalidation rejected; clearing local authorization: $e');
           await signOut();
         }
       }
@@ -242,6 +246,7 @@ class AuthService extends ChangeNotifier {
       _isLoadingPermissions = false;
     }
   }
+
   Future<void> refreshPermissions() async {
     await _loadUserPermissionsFromDB();
     notifyListeners();
@@ -347,8 +352,7 @@ class AuthService extends ChangeNotifier {
         }
         if (_currentBranch == null) {
           await _loadCachedBranch();
-          if (_currentBranch != null &&
-              !await _canUseBranch(_currentBranch!)) {
+          if (_currentBranch != null && !await _canUseBranch(_currentBranch!)) {
             await clearCurrentBranch();
           }
 
@@ -508,8 +512,7 @@ class AuthService extends ChangeNotifier {
         },
       );
 
-      if (companyResponse is! Map ||
-          companyResponse['company_id'] == null) {
+      if (companyResponse is! Map || companyResponse['company_id'] == null) {
         throw StateError('تعذر إنشاء الشركة عبر المسار الآمن');
       }
 
@@ -848,7 +851,8 @@ class AuthService extends ChangeNotifier {
     final companyId = _cachedCompanyId;
     if (user == null || companyId == null || companyId.isEmpty) return;
     final profile = Map<String, dynamic>.from(_userProfile ?? {});
-    profile['assigned_branches'] = _userBranches.map((b) => b.toJson()).toList();
+    profile['assigned_branches'] =
+        _userBranches.map((b) => b.toJson()).toList();
     try {
       if (password != null) {
         await OfflineAuthCache.instance.save(
@@ -902,19 +906,17 @@ class AuthService extends ChangeNotifier {
         .map((value) => BranchModel.fromJson(Map<String, dynamic>.from(value)))
         .toList();
     await LocalStorageService.saveLastCompanyId(companyId);
-    if (_currentUser == null) {
-      _currentUser = User.fromJson({
-        'id': record['user_id'],
-        'app_metadata': <String, dynamic>{},
-        'user_metadata': <String, dynamic>{},
-        'aud': 'authenticated',
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-        'email': record['email'],
-        'email_confirmed_at': record['email_confirmed'] == true
-            ? DateTime.now().toUtc().toIso8601String()
-            : null,
-      });
-    }
+    _currentUser ??= User.fromJson({
+      'id': record['user_id'],
+      'app_metadata': <String, dynamic>{},
+      'user_metadata': <String, dynamic>{},
+      'aud': 'authenticated',
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'email': record['email'],
+      'email_confirmed_at': record['email_confirmed'] == true
+          ? DateTime.now().toUtc().toIso8601String()
+          : null,
+    });
     _isInitialized = true;
     return true;
   }
@@ -934,7 +936,8 @@ class AuthService extends ChangeNotifier {
       expectedUserId: _currentUser?.id,
     );
     if (!restored || !isEmailConfirmed) return false;
-    debugPrint('Offline login unlocked from the last verified device snapshot.');
+    debugPrint(
+        'Offline login unlocked from the last verified device snapshot.');
     return true;
   }
 
@@ -1073,10 +1076,12 @@ class AuthService extends ChangeNotifier {
           .single();
 
       if (companyData['currency_code'] != selectedCurrencyCode ||
-          settingsData['base_currency_id']?.toString() != currencyData['id'].toString() ||
+          settingsData['base_currency_id']?.toString() !=
+              currencyData['id'].toString() ||
           settingsData['base_currency_code'] != selectedCurrencyCode ||
           result['base_currency_code'] != selectedCurrencyCode) {
-        throw Exception('Company registration did not persist the selected base currency consistently');
+        throw Exception(
+            'Company registration did not persist the selected base currency consistently');
       }
 
       // Save only the non-financial company language/name preferences here.

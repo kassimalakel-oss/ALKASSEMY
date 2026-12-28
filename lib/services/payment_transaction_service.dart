@@ -18,13 +18,13 @@ class PaymentTransactionService {
       companyId: companyId,
       entityType: cacheType,
       records: rows.map((row) => OfflineCacheRecord(
-        companyId: companyId,
-        branchId: '',
-        entityType: cacheType,
-        entityId: row['id'].toString(),
-        payload: row,
-        fetchedAt: DateTime.now().toUtc(),
-      )),
+            companyId: companyId,
+            branchId: '',
+            entityType: cacheType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
     );
   }
 
@@ -68,12 +68,12 @@ class PaymentTransactionService {
         companyId: companyId,
         entityType: cacheType,
         records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          entityType: cacheType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+              companyId: companyId,
+              entityType: cacheType,
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
       );
       return rows.map(PaymentTransactionModel.fromJson).toList();
     } catch (e) {
@@ -93,7 +93,7 @@ class PaymentTransactionService {
     String status, {
     String? cashBoxId,
   }) async {
-    final cacheType = 'payment_status|' + status + '|' + (cashBoxId ?? 'all');
+    final cacheType = 'payment_status|$status|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -120,7 +120,7 @@ class PaymentTransactionService {
     String paymentMethod, {
     String? cashBoxId,
   }) async {
-    final cacheType = 'payment_method|' + paymentMethod + '|' + (cashBoxId ?? 'all');
+    final cacheType = 'payment_method|$paymentMethod|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -147,7 +147,7 @@ class PaymentTransactionService {
     String partyId, {
     String? cashBoxId,
   }) async {
-    final cacheType = 'payment_party|' + partyId + '|' + (cashBoxId ?? 'all');
+    final cacheType = 'payment_party|$partyId|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase.from('payment_transactions').select('''
             *,
@@ -208,9 +208,8 @@ class PaymentTransactionService {
     DateTime endDate, {
     String? cashBoxId,
   }) async {
-    final cacheType = 'payment_range|' +
-        startDate.toUtc().toIso8601String() + '|' +
-        endDate.toUtc().toIso8601String() + '|' + (cashBoxId ?? 'all');
+    final cacheType =
+        'payment_range|${startDate.toUtc().toIso8601String()}|${endDate.toUtc().toIso8601String()}|${cashBoxId ?? 'all'}';
     try {
       var query = _supabase
           .from('payment_transactions')

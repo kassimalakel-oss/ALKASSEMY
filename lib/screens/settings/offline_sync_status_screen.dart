@@ -1,5 +1,5 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../config/supabase_config.dart';
@@ -196,7 +196,9 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                         color: _connected ? Colors.green : Colors.orange,
                       ),
                       title: Text(
-                        _connected ? 'offline_sync_connected'.tr() : 'offline_sync_disconnected'.tr(),
+                        _connected
+                            ? 'offline_sync_connected'.tr()
+                            : 'offline_sync_disconnected'.tr(),
                       ),
                       subtitle: Text(
                         SupabaseConfig.client.auth.currentSession == null
@@ -210,7 +212,8 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                       color: Theme.of(context).colorScheme.errorContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Text('${'offline_sync_loading_error'.tr()}: $_loadError'),
+                        child: Text(
+                            '${'offline_sync_loading_error'.tr()}: $_loadError'),
                       ),
                     ),
                   Card(
@@ -260,16 +263,29 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     childAspectRatio: 2.2,
                     children: [
-                      _CountCard(label: 'offline_sync_pending_count'.tr(), count: pending, color: Colors.orange),
-                      _CountCard(label: 'offline_sync_failed_count'.tr(), count: failed, color: Colors.deepOrange),
-                      _CountCard(label: 'offline_sync_conflict_count'.tr(), count: conflicts, color: Colors.red),
-                      _CountCard(label: 'offline_sync_synced_count'.tr(), count: synced, color: Colors.green),
+                      _CountCard(
+                          label: 'offline_sync_pending_count'.tr(),
+                          count: pending,
+                          color: Colors.orange),
+                      _CountCard(
+                          label: 'offline_sync_failed_count'.tr(),
+                          count: failed,
+                          color: Colors.deepOrange),
+                      _CountCard(
+                          label: 'offline_sync_conflict_count'.tr(),
+                          count: conflicts,
+                          color: Colors.red),
+                      _CountCard(
+                          label: 'offline_sync_synced_count'.tr(),
+                          count: synced,
+                          color: Colors.green),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'offline_sync_recent_operations'.tr(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   if (_operations.isEmpty)
@@ -312,7 +328,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'offline_sync_conflict_note'.tr(),
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ),

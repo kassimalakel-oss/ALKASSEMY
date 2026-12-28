@@ -171,7 +171,8 @@ class OfflineSyncService with WidgetsBindingObserver {
       }
 
       _retryTimer = Timer.periodic(const Duration(seconds: 45), (_) {
-        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
           unawaited(syncPendingNow());
         }
       });
@@ -208,7 +209,9 @@ class OfflineSyncService with WidgetsBindingObserver {
     // A real Supabase session is required so RLS remains authoritative.
     if (rpc == null &&
         _supabase?.auth.currentSession == null &&
-        !_allowUnauthenticatedTesting) return;
+        !_allowUnauthenticatedTesting) {
+      return;
+    }
     final userId = currentUserId?.call() ?? _supabase?.auth.currentUser?.id;
     if (userId == null) return;
 
@@ -220,7 +223,8 @@ class OfflineSyncService with WidgetsBindingObserver {
                   .from('user_profiles')
                   .select('company_id')
                   .eq('id', userId)
-                  .maybeSingle())?['company_id']?.toString();
+                  .maybeSingle())?['company_id']
+              ?.toString();
       if (companyId == null || companyId.isEmpty) return;
 
       final operations = await _outbox.claimPending(
@@ -252,22 +256,61 @@ class OfflineSyncService with WidgetsBindingObserver {
         }
 
         const supportedOperations = {
-          'sales_invoice.create': ('sales_invoice', 'sync_sales_invoice_create_v1'),
-          'sales_invoice.update': ('sales_invoice_update', 'sync_sales_invoice_update_v1'),
-          'sales_invoice.cancel': ('sales_invoice_cancel', 'cancel_sales_invoice_v1'),
-          'purchase_invoice.create': ('purchase_invoice', 'sync_purchase_invoice_create_v1'),
-          'purchase_invoice.update': ('purchase_invoice_update', 'sync_purchase_invoice_create_v1'),
-          'purchase_invoice.cancel': ('purchase_invoice_cancel', 'cancel_purchase_invoice_v1'),
-          'sales_return.create': ('sales_return', 'sync_sales_return_create_v1'),
-          'sales_return.update': ('sales_return_update', 'sync_sales_return_update_v1'),
+          'sales_invoice.create': (
+            'sales_invoice',
+            'sync_sales_invoice_create_v1'
+          ),
+          'sales_invoice.update': (
+            'sales_invoice_update',
+            'sync_sales_invoice_update_v1'
+          ),
+          'sales_invoice.cancel': (
+            'sales_invoice_cancel',
+            'cancel_sales_invoice_v1'
+          ),
+          'purchase_invoice.create': (
+            'purchase_invoice',
+            'sync_purchase_invoice_create_v1'
+          ),
+          'purchase_invoice.update': (
+            'purchase_invoice_update',
+            'sync_purchase_invoice_create_v1'
+          ),
+          'purchase_invoice.cancel': (
+            'purchase_invoice_cancel',
+            'cancel_purchase_invoice_v1'
+          ),
+          'sales_return.create': (
+            'sales_return',
+            'sync_sales_return_create_v1'
+          ),
+          'sales_return.update': (
+            'sales_return_update',
+            'sync_sales_return_update_v1'
+          ),
           'sales_return.cancel': ('sales_return_cancel', 'cancel_return_v1'),
-          'purchase_return.create': ('purchase_return', 'sync_purchase_return_create_v1'),
-          'receipt_voucher.create': ('receipt_voucher', 'sync_receipt_voucher_create_v1'),
-          'payment_voucher.create': ('payment_voucher', 'sync_payment_voucher_create_v1'),
-          'invoice_payment.create': ('invoice_payment', 'sync_invoice_payment_create_v1'),
+          'purchase_return.create': (
+            'purchase_return',
+            'sync_purchase_return_create_v1'
+          ),
+          'receipt_voucher.create': (
+            'receipt_voucher',
+            'sync_receipt_voucher_create_v1'
+          ),
+          'payment_voucher.create': (
+            'payment_voucher',
+            'sync_payment_voucher_create_v1'
+          ),
+          'invoice_payment.create': (
+            'invoice_payment',
+            'sync_invoice_payment_create_v1'
+          ),
           // Inventory adjustments and transfers are sent only through their
           // idempotent atomic server RPCs. Local queueing never mutates stock.
-          'stock_adjustment.apply': ('stock_adjustment', 'sync_stock_adjustment_v1'),
+          'stock_adjustment.apply': (
+            'stock_adjustment',
+            'sync_stock_adjustment_v1'
+          ),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
         };
         final operationContract = supportedOperations[operation.operationType];
@@ -275,7 +318,8 @@ class OfflineSyncService with WidgetsBindingObserver {
           // Preserve unknown operations durably for a compatible app version.
           await _outbox.markFailed(
             operation.operationId,
-            error: 'نوع العملية غير مدعوم في إصدار المزامنة الحالي: ${operation.operationType}',
+            error:
+                'نوع العملية غير مدعوم في إصدار المزامنة الحالي: ${operation.operationType}',
             retryAt: DateTime.now().toUtc().add(const Duration(days: 30)),
           );
           continue;
@@ -284,7 +328,8 @@ class OfflineSyncService with WidgetsBindingObserver {
         try {
           final documentId = operation.payload['document_id']?.toString();
           if (documentId == null || documentId.isEmpty) {
-            throw const FormatException('معرّف المستند المحلي مفقود من سجل Outbox');
+            throw const FormatException(
+                'معرّف المستند المحلي مفقود من سجل Outbox');
           }
 
           final document = await _documents.getById(
@@ -341,11 +386,16 @@ class OfflineSyncService with WidgetsBindingObserver {
             throw StateError('استجابة خادم المزامنة ليست كائناً صالحاً');
           }
           final result = Map<String, dynamic>.from(response);
-          final isPurchase = operation.operationType.startsWith('purchase_invoice.');
-          final isReturn = operation.operationType.startsWith('sales_return.') ||
-              operation.operationType.startsWith('purchase_return.');
-          final isInvoicePayment = operation.operationType == 'invoice_payment.create';
-          final isVoucher = operation.operationType.endsWith('_voucher.create') || isInvoicePayment;
+          final isPurchase =
+              operation.operationType.startsWith('purchase_invoice.');
+          final isReturn =
+              operation.operationType.startsWith('sales_return.') ||
+                  operation.operationType.startsWith('purchase_return.');
+          final isInvoicePayment =
+              operation.operationType == 'invoice_payment.create';
+          final isVoucher =
+              operation.operationType.endsWith('_voucher.create') ||
+                  isInvoicePayment;
           final serverId = isVoucher
               ? result['voucher_id']
               : isReturn

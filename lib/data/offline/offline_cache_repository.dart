@@ -28,7 +28,8 @@ class OfflineCacheRecord {
   Map<String, Object?> toRow({
     required String encryptedPayload,
     required String userId,
-  }) => {
+  }) =>
+      {
         'user_id': userId,
         'company_id': companyId,
         'branch_id': branchId,
@@ -166,7 +167,8 @@ class OfflineCacheRepository {
     final db = await _offlineDatabase.database;
     final rows = await db.query(
       'offline_cache',
-      where: 'user_id = ? AND entity_type = ? AND entity_id = ? AND is_deleted = 0',
+      where:
+          'user_id = ? AND entity_type = ? AND entity_id = ? AND is_deleted = 0',
       whereArgs: [userId, entityType, entityId],
       orderBy: 'fetched_at DESC',
       limit: 1,
@@ -190,7 +192,8 @@ class OfflineCacheRepository {
       'SELECT MAX(fetched_at) AS latest_fetched_at FROM offline_cache WHERE $where',
       args,
     );
-    final value = rows.isEmpty ? null : rows.first['latest_fetched_at']?.toString();
+    final value =
+        rows.isEmpty ? null : rows.first['latest_fetched_at']?.toString();
     return value == null ? null : DateTime.tryParse(value)?.toUtc();
   }
 
@@ -223,7 +226,8 @@ class OfflineCacheRepository {
         row['latest_fetched_at']?.toString() ?? '',
       );
       if (fetchedAt == null) {
-        throw FormatException('Invalid offline cache timestamp for dataset');
+        throw const FormatException(
+            'Invalid offline cache timestamp for dataset');
       }
       return OfflineCacheDatasetFreshness(
         companyId: row['company_id']! as String,
@@ -247,12 +251,14 @@ class OfflineCacheRepository {
     final encryptedRows = <Map<String, Object?>>[];
     for (final record in records) {
       final encrypted = await _cipher.encryptMap(record.payload);
-      encryptedRows.add(record.toRow(encryptedPayload: encrypted, userId: userId));
+      encryptedRows
+          .add(record.toRow(encryptedPayload: encrypted, userId: userId));
     }
     await db.transaction((transaction) async {
       await transaction.delete(
         'offline_cache',
-        where: 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
+        where:
+            'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
         whereArgs: [userId, companyId, branchId, entityType],
       );
       final batch = transaction.batch();
@@ -277,7 +283,8 @@ class OfflineCacheRepository {
     final db = await _offlineDatabase.database;
     await db.delete(
       'offline_cache',
-      where: 'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
+      where:
+          'user_id = ? AND company_id = ? AND branch_id = ? AND entity_type = ?',
       whereArgs: [userId, companyId, branchId, entityType],
     );
   }

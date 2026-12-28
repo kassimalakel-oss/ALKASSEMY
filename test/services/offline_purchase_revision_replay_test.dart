@@ -26,7 +26,7 @@ class _Harness {
     final raw = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     final database = OfflineDatabase.testing(raw);
     await database.createSchemaForTesting();
-    final userIdResolver = () async => 'user-1';
+    Future<String> userIdResolver() async => 'user-1';
     final outbox = SyncOutboxRepository(
       database: database,
       userIdResolver: userIdResolver,
@@ -159,7 +159,7 @@ void main() {
       final database = OfflineDatabase.testing(raw);
       await database.createSchemaForTesting();
       var activeUserId = 'user-a';
-      final userIdResolver = () async => activeUserId;
+      Future<String> userIdResolver() async => activeUserId;
       final outbox = SyncOutboxRepository(
         database: database,
         userIdResolver: userIdResolver,

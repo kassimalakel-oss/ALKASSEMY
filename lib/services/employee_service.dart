@@ -11,6 +11,7 @@ import 'employee_account_service.dart';
 import 'party_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class EmployeeService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
   final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
@@ -48,10 +49,8 @@ class EmployeeService extends ChangeNotifier {
     _setLoading(true);
     _error = null;
     notifyListeners();
-    final cacheType = 'employees_' +
-        activeOnly.toString() + '_' +
-        (offset ?? 0).toString() + '_' +
-        (limit?.toString() ?? 'all');
+    final cacheType =
+        'employees_${activeOnly}_${offset ?? 0}_${limit?.toString() ?? 'all'}';
 
     try {
       dynamic query = _supabase
@@ -98,23 +97,23 @@ class EmployeeService extends ChangeNotifier {
         companyId: companyId,
         entityType: cacheType,
         records: employees.map((employee) => OfflineCacheRecord(
-          companyId: companyId,
-          branchId: '',
-          entityType: cacheType,
-          entityId: employee['id'].toString(),
-          payload: employee,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+              companyId: companyId,
+              branchId: '',
+              entityType: cacheType,
+              entityId: employee['id'].toString(),
+              payload: employee,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
       );
       await _offlineCache.putAll(
         employees.map((employee) => OfflineCacheRecord(
-          companyId: companyId,
-          branchId: '',
-          entityType: 'employee_by_id',
-          entityId: employee['id'].toString(),
-          payload: employee,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+              companyId: companyId,
+              branchId: '',
+              entityType: 'employee_by_id',
+              entityId: employee['id'].toString(),
+              payload: employee,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
       );
       _setLoading(false);
       return employees.map(EmployeeModel.fromJson).toList();
@@ -594,12 +593,12 @@ class EmployeeService extends ChangeNotifier {
           .order('code');
       final rows = List<Map<String, dynamic>>.from(response);
       await _offlineCache.putAll(rows.map((row) => OfflineCacheRecord(
-        companyId: companyId,
-        entityType: 'employee_by_id',
-        entityId: row['id'].toString(),
-        payload: row,
-        fetchedAt: DateTime.now().toUtc(),
-      )));
+            companyId: companyId,
+            entityType: 'employee_by_id',
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )));
       return rows.map(EmployeeModel.fromJson).toList();
     } catch (e) {
       final cached = await _offlineCache.getAll(

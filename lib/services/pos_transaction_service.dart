@@ -18,7 +18,9 @@ class PosTransactionService {
       companyId: companyId,
       entityType: entityType,
     );
-    return rows.map((row) => PosTransactionModel.fromJson(row.payload)).toList();
+    return rows
+        .map((row) => PosTransactionModel.fromJson(row.payload))
+        .toList();
   }
 
   Future<void> _writeCached(
@@ -30,13 +32,13 @@ class PosTransactionService {
       companyId: companyId,
       entityType: entityType,
       records: rows.map((row) => OfflineCacheRecord(
-        companyId: companyId,
-        branchId: '',
-        entityType: entityType,
-        entityId: row['id'].toString(),
-        payload: row,
-        fetchedAt: DateTime.now().toUtc(),
-      )),
+            companyId: companyId,
+            branchId: '',
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
     );
   }
 
@@ -72,7 +74,9 @@ class PosTransactionService {
         entityType: 'pos_transaction_by_id',
         entityId: transactionId,
       );
-      return cached == null ? null : PosTransactionModel.fromJson(cached.payload);
+      return cached == null
+          ? null
+          : PosTransactionModel.fromJson(cached.payload);
     }
   }
 
@@ -128,9 +132,8 @@ class PosTransactionService {
           .eq('session_id', sessionId)
           .order('date', ascending: false);
       final rows = List<Map<String, dynamic>>.from(response);
-      String? companyId = rows.isEmpty
-          ? null
-          : rows.first['company_id']?.toString();
+      String? companyId =
+          rows.isEmpty ? null : rows.first['company_id']?.toString();
       if (companyId == null || companyId.isEmpty) {
         final session = await _supabase
             .from('pos_sessions')
@@ -170,7 +173,7 @@ class PosTransactionService {
   // ✅ جلب آخر المعاملات لشركة
   Future<List<PosTransactionModel>> getRecentTransactions(String companyId,
       {int limit = 20}) async {
-    final cacheType = 'pos_recent_transactions_' + limit.toString();
+    final cacheType = 'pos_recent_transactions_$limit';
     try {
       final response = await _supabase
           .from('pos_transactions')
@@ -202,7 +205,7 @@ class PosTransactionService {
     final startOfDay = DateTime(today.year, today.month, today.day);
     final endOfDay = startOfDay.add(const Duration(days: 1));
     final dayKey = startOfDay.toIso8601String().substring(0, 10);
-    final cacheType = 'pos_today_transactions_' + dayKey;
+    final cacheType = 'pos_today_transactions_$dayKey';
     try {
       final response = await _supabase
           .from('pos_transactions')
@@ -343,7 +346,9 @@ class PosTransactionService {
         entityType: 'pos_transaction_by_number',
         entityId: '$companyId|$transactionNumber',
       );
-      return cached == null ? null : PosTransactionModel.fromJson(cached.payload);
+      return cached == null
+          ? null
+          : PosTransactionModel.fromJson(cached.payload);
     }
   }
 
@@ -369,12 +374,12 @@ class PosTransactionService {
           .limit(limit);
 
       final rows = List<Map<String, dynamic>>.from(response);
-      final cacheType = 'pos_cashier_transactions_' + cashierId + '_' + limit.toString();
+      final cacheType = 'pos_cashier_transactions_${cashierId}_$limit';
       await _writeCached(companyId, cacheType, rows);
       return rows.map(PosTransactionModel.fromJson).toList();
     } catch (e) {
       debugPrint('Error getting transactions by cashier: $e');
-      final cacheType = 'pos_cashier_transactions_' + cashierId + '_' + limit.toString();
+      final cacheType = 'pos_cashier_transactions_${cashierId}_$limit';
       return _readCached(companyId, cacheType);
     }
   }

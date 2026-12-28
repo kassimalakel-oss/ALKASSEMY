@@ -13,6 +13,7 @@ import 'period_service.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 enum POSErrorType {
   insufficientStock,
   sessionClosed,
@@ -132,8 +133,8 @@ class PosService {
       if (!isValid) {
         final isTrial = await _subscriptionService.isTrialActive(companyId);
         if (!isTrial) {
-          return Result.failure(POSError(POSErrorType.subscriptionExpired,
-              'tr_local_49140e'.tr()));
+          return Result.failure(POSError(
+              POSErrorType.subscriptionExpired, 'tr_local_49140e'.tr()));
         }
       }
       return Result.success(true);
@@ -184,8 +185,8 @@ class PosService {
         final isValidBox = await _validateCashBox(cashBoxId, companyId);
         if (!isValidBox) {
           _setLoading(false);
-          return Result.failure(POSError(
-              POSErrorType.invalidData, 'tr_local_826757'.tr()));
+          return Result.failure(
+              POSError(POSErrorType.invalidData, 'tr_local_826757'.tr()));
         }
       }
 
@@ -265,7 +266,8 @@ class PosService {
     try {
       _setLoading(true);
       _clearError();
-      if (!actualCash.isFinite || actualCash < 0 ||
+      if (!actualCash.isFinite ||
+          actualCash < 0 ||
           _supabase.auth.currentUser?.id != userId) {
         throw StateError('قيمة النقد الفعلي أو هوية منفذ الإغلاق غير صالحة');
       }
@@ -303,7 +305,8 @@ class PosService {
           },
         );
       } catch (notificationError) {
-        debugPrint('POS session closed; notification failed: $notificationError');
+        debugPrint(
+            'POS session closed; notification failed: $notificationError');
       }
       _setLoading(false);
       return Result.success(closedSession);
@@ -335,10 +338,12 @@ class PosService {
           POSError(POSErrorType.sessionClosed, 'tr_local_07a3ea'.tr()));
     }
     if (s['company_id'] != companyId) {
-      return Result.failure(POSError(POSErrorType.unauthorized, 'tr_local_834332'.tr()));
+      return Result.failure(
+          POSError(POSErrorType.unauthorized, 'tr_local_834332'.tr()));
     }
     if (s['cashier_id'] != userId) {
-      return Result.failure(POSError(POSErrorType.unauthorized, 'tr_local_8646d0'.tr()));
+      return Result.failure(
+          POSError(POSErrorType.unauthorized, 'tr_local_8646d0'.tr()));
     }
     return Result.success(
         {'company_id': s['company_id'], 'cashier_id': s['cashier_id']});
@@ -380,8 +385,8 @@ class PosService {
         final isValidBox = await _validateCashBox(cashBoxId, companyId);
         if (!isValidBox) {
           _setLoading(false);
-          return Result.failure(POSError(
-              POSErrorType.invalidData, 'tr_local_826757'.tr()));
+          return Result.failure(
+              POSError(POSErrorType.invalidData, 'tr_local_826757'.tr()));
         }
       }
 
@@ -419,8 +424,8 @@ class PosService {
       }
       if (!allowedPaymentMethods.contains(paymentMethod)) {
         _setLoading(false);
-        return Result.failure(
-            POSError(POSErrorType.paymentMethodInvalid, 'tr_local_4f239a'.tr()));
+        return Result.failure(POSError(
+            POSErrorType.paymentMethodInvalid, 'tr_local_4f239a'.tr()));
       }
 
       final v = await _validateSession(
@@ -436,26 +441,29 @@ class PosService {
       double totalAmount = subtotal - discountAmount + taxAmount;
 
       final txnNumber = 'TXN-${DateTime.now().millisecondsSinceEpoch}';
-      final txnResponse = await _supabase.rpc('create_pos_transaction_full_v2', params: {
+      final txnResponse =
+          await _supabase.rpc('create_pos_transaction_full_v2', params: {
         'p_session_id': sessionId,
         'p_company_id': companyId,
         'p_branch_id': branchId,
         'p_warehouse_id': warehouseId,
         'p_user_id': userId,
         'p_transaction_number': txnNumber,
-        'p_items': items.map((item) => {
-          'product_id': item.productId,
-          'product_name': item.productName,
-          'barcode': item.barcode,
-          'quantity': item.quantity,
-          'unit_price': item.unitPrice,
-          'cost_per_unit_base': item.costPerUnit,
-          'discount_percent': item.discountPercent,
-          'discount_amount': item.discountAmount,
-          'tax_rate': item.taxRate,
-          'tax_amount': item.taxAmount,
-          'total': item.total,
-        }).toList(),
+        'p_items': items
+            .map((item) => {
+                  'product_id': item.productId,
+                  'product_name': item.productName,
+                  'barcode': item.barcode,
+                  'quantity': item.quantity,
+                  'unit_price': item.unitPrice,
+                  'cost_per_unit_base': item.costPerUnit,
+                  'discount_percent': item.discountPercent,
+                  'discount_amount': item.discountAmount,
+                  'tax_rate': item.taxRate,
+                  'tax_amount': item.taxAmount,
+                  'total': item.total,
+                })
+            .toList(),
         'p_payment_method': paymentMethod,
         'p_discount_percent': discountPercent,
         'p_tax_rate': taxRate,
@@ -466,11 +474,14 @@ class PosService {
         'p_exchange_rate': exchangeRate,
         'p_cash_box_id': cashBoxId,
       }) as Map<String, dynamic>;
-      if (txnResponse['success'] != true || txnResponse['transaction_id'] == null) {
-        throw StateError('تعذر إنشاء معاملة نقاط البيع ومزامنة المخزون: ${txnResponse['error'] ?? 'unknown'}');
+      if (txnResponse['success'] != true ||
+          txnResponse['transaction_id'] == null) {
+        throw StateError(
+            'تعذر إنشاء معاملة نقاط البيع ومزامنة المخزون: ${txnResponse['error'] ?? 'unknown'}');
       }
       final txnId = txnResponse['transaction_id'] as String;
-      final savedTxnNumber = txnResponse['transaction_number'] as String? ?? txnNumber;
+      final savedTxnNumber =
+          txnResponse['transaction_number'] as String? ?? txnNumber;
       subtotal = (txnResponse['subtotal'] as num).toDouble();
       discountAmount = (txnResponse['discount_amount'] as num).toDouble();
       taxAmount = (txnResponse['tax_amount'] as num).toDouble();
@@ -531,8 +542,8 @@ class PosService {
         final isValidBox = await _validateCashBox(cashBoxId, companyId);
         if (!isValidBox) {
           _setLoading(false);
-          return Result.failure(POSError(
-              POSErrorType.invalidData, 'tr_local_826757'.tr()));
+          return Result.failure(
+              POSError(POSErrorType.invalidData, 'tr_local_826757'.tr()));
         }
       }
 
@@ -568,7 +579,9 @@ class PosService {
         return Result.failure(v.failureOrThrow);
       }
 
-      if (items.any((item) => (item.sourceItemId ?? item.id) == null || (item.sourceItemId ?? item.id)!.isEmpty)) {
+      if (items.any((item) =>
+          (item.sourceItemId ?? item.id) == null ||
+          (item.sourceItemId ?? item.id)!.isEmpty)) {
         _setLoading(false);
         return Result.failure(POSError(
           POSErrorType.returnExceedsOriginal,
@@ -576,7 +589,8 @@ class PosService {
         ));
       }
       final retNumber = 'RET-${DateTime.now().millisecondsSinceEpoch}';
-      final returnResponse = await _supabase.rpc('create_pos_return_full_v1', params: {
+      final returnResponse =
+          await _supabase.rpc('create_pos_return_full_v1', params: {
         'p_original_transaction_id': originalTransactionId,
         'p_session_id': sessionId,
         'p_company_id': companyId,
@@ -584,24 +598,28 @@ class PosService {
         'p_warehouse_id': warehouseId,
         'p_user_id': userId,
         'p_return_number': retNumber,
-        'p_items': items.map((item) => {
-          'source_item_id': item.sourceItemId ?? item.id,
-          'product_id': item.productId,
-          'product_name': item.productName,
-          'quantity': item.quantity,
-          'unit_price': item.unitPrice,
-          'cost_per_unit_base': item.costPerUnit,
-          'discount_amount': item.discountAmount,
-          'tax_amount': item.taxAmount,
-        }).toList(),
+        'p_items': items
+            .map((item) => {
+                  'source_item_id': item.sourceItemId ?? item.id,
+                  'product_id': item.productId,
+                  'product_name': item.productName,
+                  'quantity': item.quantity,
+                  'unit_price': item.unitPrice,
+                  'cost_per_unit_base': item.costPerUnit,
+                  'discount_amount': item.discountAmount,
+                  'tax_amount': item.taxAmount,
+                })
+            .toList(),
         'p_reason': reason,
         'p_period_id': finalPeriodId,
         'p_currency': currency,
         'p_exchange_rate': exchangeRate,
         'p_cash_box_id': cashBoxId,
       }) as Map<String, dynamic>;
-      if (returnResponse['success'] != true || returnResponse['return_id'] == null) {
-        throw StateError('تعذر إنشاء مرتجع نقاط البيع ومزامنة المخزون: ${returnResponse['error'] ?? 'unknown'}');
+      if (returnResponse['success'] != true ||
+          returnResponse['return_id'] == null) {
+        throw StateError(
+            'تعذر إنشاء مرتجع نقاط البيع ومزامنة المخزون: ${returnResponse['error'] ?? 'unknown'}');
       }
       final returnId = returnResponse['return_id'] as String;
       final totalAmount = (returnResponse['total_amount'] as num).toDouble();
@@ -616,7 +634,8 @@ class PosService {
       _setLoading(false);
       return Result.success({
         'return_id': returnId,
-        'return_number': returnResponse['return_number'] as String? ?? retNumber,
+        'return_number':
+            returnResponse['return_number'] as String? ?? retNumber,
         'total_amount': totalAmount,
         'is_posted': true,
         'journal_entry_id': journalEntryId,
@@ -660,7 +679,8 @@ class PosService {
   // ============================================================
   // 📊 ترحيل حركة POS يدوياً
   // ============================================================
-  @Deprecated('POS posting is performed atomically by create_pos_transaction_full_v2')
+  @Deprecated(
+      'POS posting is performed atomically by create_pos_transaction_full_v2')
   Future<Result<Map<String, dynamic>, POSError>> postTransactionManually({
     required String transactionId,
     required String userId,
@@ -751,10 +771,7 @@ class PosService {
     int offset = 0,
     String? status,
   }) async {
-    final cacheType = 'pos_sessions_' +
-        (status ?? 'all') + '_' +
-        limit.toString() + '_' +
-        offset.toString();
+    final cacheType = 'pos_sessions_${status ?? 'all'}_${limit}_$offset';
     try {
       dynamic q = _supabase
           .from('pos_sessions')
@@ -770,13 +787,13 @@ class PosService {
         companyId: companyId,
         entityType: cacheType,
         records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          branchId: '',
-          entityType: cacheType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+              companyId: companyId,
+              branchId: '',
+              entityType: cacheType,
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
       );
       return rows.map((row) => PosSessionModel.fromJson(row)).toList();
     } catch (e) {
@@ -858,7 +875,8 @@ class PosService {
     }
   }
 
-  @Deprecated('Historical POS reconciliation must run through an audited server-side operation')
+  @Deprecated(
+      'Historical POS reconciliation must run through an audited server-side operation')
   Future<Result<Map<String, dynamic>, POSError>> postAllUnpostedTransactions({
     required String companyId,
     required String userId,

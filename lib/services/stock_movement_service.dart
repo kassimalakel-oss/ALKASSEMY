@@ -7,6 +7,7 @@ import '../models/stock_movement_model.dart';
 import 'period_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// ⚙️ محرك المخزون بمصدر حقيقة واحد:
 /// كل تغيير كمية يسجل في stock_movements؛ والعمليات متعددة المخازن تتم عبر RPC ذرية واحدة.
 /// التريغر في قاعدة البيانات يحدّث: products.quantity +
@@ -25,13 +26,13 @@ class StockMovementService {
       companyId: companyId,
       entityType: entityType,
       records: rows.map((row) => OfflineCacheRecord(
-        companyId: companyId,
-        branchId: '',
-        entityType: entityType,
-        entityId: row['id'].toString(),
-        payload: row,
-        fetchedAt: DateTime.now().toUtc(),
-      )),
+            companyId: companyId,
+            branchId: '',
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
     );
   }
 
@@ -47,6 +48,7 @@ class StockMovementService {
         .map((record) => StockMovementModel.fromJson(record.payload))
         .toList();
   }
+
   final PeriodService _periodService = PeriodService();
 
   static const String _table = 'stock_movements';
@@ -102,7 +104,8 @@ class StockMovementService {
     return null;
   }
 
-  Future<StockMovementModel> _resolveMovementCost(StockMovementModel movement) async {
+  Future<StockMovementModel> _resolveMovementCost(
+      StockMovementModel movement) async {
     if (movement.unitCost != null) {
       if (!movement.unitCost!.isFinite || movement.unitCost! < 0) {
         throw ArgumentError('تكلفة حركة المخزون غير صالحة');
@@ -170,9 +173,10 @@ class StockMovementService {
         throw ArgumentError('tr_local_ee9ac3'.tr());
       }
       if ({
-        StockMovementModel.typeTransferOut,
-        StockMovementModel.typeTransferIn,
-      }.contains(movement.movementType) || movement.referenceType == 'transfer') {
+            StockMovementModel.typeTransferOut,
+            StockMovementModel.typeTransferIn,
+          }.contains(movement.movementType) ||
+          movement.referenceType == 'transfer') {
         throw StateError(
           'تحويل المخزون لا يُرحّل كحركة منفردة؛ استخدم transferStock لإنشاء الصرف والاستلام والدفعات ذرياً.',
         );
@@ -354,7 +358,8 @@ class StockMovementService {
           warehouseId: warehouseId,
           branchId: branchId,
           quantity: quantity,
-          unitCost: unitCost, // Resolved from warehouse moving-average when omitted.
+          unitCost:
+              unitCost, // Resolved from warehouse moving-average when omitted.
           referenceType: 'sale',
           referenceId: referenceId,
           referenceLineId: referenceLineId,
@@ -526,7 +531,8 @@ class StockMovementService {
     );
     final result = Map<String, dynamic>.from(response as Map);
     if (result['success'] != true) {
-      throw StateError(result['error']?.toString() ?? 'فشل ترحيل تسوية المخزون');
+      throw StateError(
+          result['error']?.toString() ?? 'فشل ترحيل تسوية المخزون');
     }
     if (result['no_change'] == true) return null;
     final movementId = result['movement_id']?.toString();
@@ -555,8 +561,10 @@ class StockMovementService {
     String? periodId,
     String? notes,
   }) async {
-    if (!quantity.isFinite || quantity < 0 ||
-        !unitCost.isFinite || unitCost < 0) {
+    if (!quantity.isFinite ||
+        quantity < 0 ||
+        !unitCost.isFinite ||
+        unitCost < 0) {
       throw ArgumentError('كمية أو تكلفة الرصيد الافتتاحي غير صالحة');
     }
     if (quantity == 0) return null;
@@ -596,7 +604,8 @@ class StockMovementService {
     );
     final result = Map<String, dynamic>.from(response as Map);
     if (result['success'] != true) {
-      throw StateError(result['error']?.toString() ?? 'فشل إنشاء الرصيد الافتتاحي');
+      throw StateError(
+          result['error']?.toString() ?? 'فشل إنشاء الرصيد الافتتاحي');
     }
     final movementId = result['movement_id']?.toString();
     if (movementId == null || movementId.isEmpty) {
@@ -674,14 +683,14 @@ class StockMovementService {
         'p_new_quantity': newQuantity,
         'p_user_id': userId,
         'p_period_id': resolvedPeriodId,
-        'p_notes': notes ??
-            'تسوية جرد إلى ${newQuantity.toStringAsFixed(2)}',
+        'p_notes': notes ?? 'تسوية جرد إلى ${newQuantity.toStringAsFixed(2)}',
         'p_fallback_unit_cost': unitCost,
       },
     );
     final result = Map<String, dynamic>.from(response as Map);
     if (result['success'] != true) {
-      throw StateError(result['error']?.toString() ?? 'فشل ترحيل تسوية المخزون');
+      throw StateError(
+          result['error']?.toString() ?? 'فشل ترحيل تسوية المخزون');
     }
     if (result['no_change'] == true) return null;
     final movementId = result['movement_id']?.toString();
@@ -804,12 +813,12 @@ class StockMovementService {
           .order('created_at', ascending: false)
           .range(page * pageSize, (page + 1) * pageSize - 1);
       final rows = List<Map<String, dynamic>>.from(response);
-      final cacheKey = 'stock_movements_page_' + page.toString() + '_' + pageSize.toString();
+      final cacheKey = 'stock_movements_page_${page}_$pageSize';
       await _cacheMovementRows(companyId, cacheKey, rows);
       return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching movements: $e');
-      final cacheKey = 'stock_movements_page_' + page.toString() + '_' + pageSize.toString();
+      final cacheKey = 'stock_movements_page_${page}_$pageSize';
       return _readCachedMovements(companyId, cacheKey);
     }
   }
@@ -859,7 +868,9 @@ class StockMovementService {
         entityType: 'stock_movement_by_id',
         entityId: id,
       );
-      return cached == null ? null : StockMovementModel.fromJson(cached.payload);
+      return cached == null
+          ? null
+          : StockMovementModel.fromJson(cached.payload);
     }
   }
 
@@ -867,7 +878,7 @@ class StockMovementService {
     required String companyId,
     required String periodId,
   }) async {
-    final cacheKey = 'stock_period_' + periodId;
+    final cacheKey = 'stock_period_$periodId';
     try {
       final response = await _supabase
           .from(_table)
@@ -896,11 +907,11 @@ class StockMovementService {
       final response =
           await q.order('created_at', ascending: false).limit(limit);
       final rows = List<Map<String, dynamic>>.from(response);
-      final cacheKey = 'stock_recent_' + limit.toString() + '_' + (periodId ?? 'all');
+      final cacheKey = 'stock_recent_${limit}_${periodId ?? 'all'}';
       await _cacheMovementRows(companyId, cacheKey, rows);
       return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
-      final cacheKey = 'stock_recent_' + limit.toString() + '_' + (periodId ?? 'all');
+      final cacheKey = 'stock_recent_${limit}_${periodId ?? 'all'}';
       return _readCachedMovements(companyId, cacheKey);
     }
   }
@@ -910,7 +921,7 @@ class StockMovementService {
     required String movementType,
     String? periodId,
   }) async {
-    final cacheKey = 'stock_type_' + movementType + '_' + (periodId ?? 'all');
+    final cacheKey = 'stock_type_${movementType}_${periodId ?? 'all'}';
     try {
       var q = _supabase
           .from(_table)
@@ -934,9 +945,8 @@ class StockMovementService {
     required DateTime endDate,
     String? periodId,
   }) async {
-    final cacheKey = 'stock_range_' +
-        startDate.toUtc().toIso8601String() + '_' +
-        endDate.toUtc().toIso8601String() + '_' + (periodId ?? 'all');
+    final cacheKey =
+        'stock_range_${startDate.toUtc().toIso8601String()}_${endDate.toUtc().toIso8601String()}_${periodId ?? 'all'}';
     try {
       var q = _supabase
           .from(_table)
@@ -1069,8 +1079,11 @@ class StockMovementService {
           totalOut += qty;
         }
       }
-      final product = await _supabase.from('products')
-          .select('company_id').eq('id', productId).maybeSingle();
+      final product = await _supabase
+          .from('products')
+          .select('company_id')
+          .eq('id', productId)
+          .maybeSingle();
       final valuation = product == null
           ? null
           : await _supabase.rpc('get_inventory_valuation', params: {
@@ -1078,18 +1091,25 @@ class StockMovementService {
               'p_product_id': productId,
               'p_warehouse_id': null,
             });
-      final valuationMap = valuation is Map ? Map<String, dynamic>.from(valuation) : <String, dynamic>{};
-      final value = periodId == null ? (valuationMap['inventory_value'] as num?)?.toDouble() : null;
-      final valuedQuantity = (valuationMap['valued_quantity'] as num?)?.toDouble() ?? 0;
+      final valuationMap = valuation is Map
+          ? Map<String, dynamic>.from(valuation)
+          : <String, dynamic>{};
+      final value = periodId == null
+          ? (valuationMap['inventory_value'] as num?)?.toDouble()
+          : null;
+      final valuedQuantity =
+          (valuationMap['valued_quantity'] as num?)?.toDouble() ?? 0;
       return {
         'total': rows.length,
         'totalIn': totalIn,
         'totalOut': totalOut,
         'netChange': totalIn - totalOut,
         'totalValue': value ?? 0.0,
-        'averageCost': value != null && valuedQuantity > 0 ? value / valuedQuantity : 0.0,
+        'averageCost':
+            value != null && valuedQuantity > 0 ? value / valuedQuantity : 0.0,
         'valuationAsOfCurrent': periodId == null,
-        'valuationComplete': periodId == null && valuationMap['valuation_complete'] == true,
+        'valuationComplete':
+            periodId == null && valuationMap['valuation_complete'] == true,
         'unresolvedCostPositions': valuationMap['unresolved_positions'] ?? 0,
         'periodId': periodId,
       };
@@ -1137,15 +1157,19 @@ class StockMovementService {
               'p_warehouse_id': null,
             })
           : null;
-      final valuationMap = valuation is Map ? Map<String, dynamic>.from(valuation) : <String, dynamic>{};
+      final valuationMap = valuation is Map
+          ? Map<String, dynamic>.from(valuation)
+          : <String, dynamic>{};
       return {
         'total': rows.length,
         'totalIn': totalIn,
         'totalOut': totalOut,
         'netChange': totalIn - totalOut,
-        'totalValue': (valuationMap['inventory_value'] as num?)?.toDouble() ?? 0.0,
+        'totalValue':
+            (valuationMap['inventory_value'] as num?)?.toDouble() ?? 0.0,
         'valuationAsOfCurrent': periodId == null,
-        'valuationComplete': periodId == null && valuationMap['valuation_complete'] == true,
+        'valuationComplete':
+            periodId == null && valuationMap['valuation_complete'] == true,
         'unresolvedCostPositions': valuationMap['unresolved_positions'] ?? 0,
         'periodId': periodId,
       };
