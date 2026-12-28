@@ -2,11 +2,13 @@
 
 import '../utils/party_resolver.dart';
 import '../utils/product_resolver.dart';
+import '../utils/warehouse_resolver.dart';
 import '../../services/sales_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
 import '../../services/period_service.dart';
 import '../../services/currency_service.dart';
+import '../../services/warehouse_service.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/party_model.dart';
@@ -19,6 +21,7 @@ class SalesAdapter {
   final PartyService _partyService;
   final ProductService _productService;
   final CurrencyService _currencyService;
+  final WarehouseService _warehouseService;
 
   SalesAdapter({
     SalesService? salesService,
@@ -26,10 +29,12 @@ class SalesAdapter {
     ProductService? productService,
     PeriodService? periodService,
     CurrencyService? currencyService,
+    WarehouseService? warehouseService,
   })  : _salesService = salesService ?? SalesService(),
         _partyService = partyService ?? PartyService(),
         _productService = productService ?? ProductService(),
-        _currencyService = currencyService ?? CurrencyService();
+        _currencyService = currencyService ?? CurrencyService(),
+        _warehouseService = warehouseService ?? WarehouseService();
 
   // ============================================================
   // 📄 إنشاء فاتورة مبيعات
