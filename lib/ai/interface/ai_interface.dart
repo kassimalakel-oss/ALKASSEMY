@@ -201,16 +201,15 @@ class AIInterface {
       fullMessage,
       conversationHistory: conversationHistory,
     );
-    _addToHistory(userMessage, aiResponse, context);
-
     final executionResult = executeCommands
         ? await _tryExecuteCommand(aiResponse, context)
         : null;
-    if (executionResult != null) {
-      return executionResult;
-    }
-
-    return aiResponse;
+    // Keep the conversation history aligned with what the user actually saw.
+    // Storing raw command JSON here makes follow-up questions reason from an
+    // internal dispatch payload instead of the execution result or confirmation.
+    final displayedResponse = executionResult ?? aiResponse;
+    _addToHistory(userMessage, displayedResponse, context);
+    return displayedResponse;
   }
 
   // ============================================================
