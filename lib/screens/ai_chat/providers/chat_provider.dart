@@ -196,7 +196,18 @@ class ChatProvider extends ChangeNotifier {
   }
 
   void addUserMessage(String text, {bool isVoice = false}) {
-    addMessage(ChatMessage.user(text, isVoice: isVoice));
+    final normalized = text.trim();
+    if (normalized.isEmpty) return;
+    if (_messages.isNotEmpty) {
+      final previous = _messages.last;
+      if (previous.isUser &&
+          previous.text.trim() == normalized &&
+          DateTime.now().difference(previous.timestamp) <
+              const Duration(milliseconds: 1500)) {
+        return;
+      }
+    }
+    addMessage(ChatMessage.user(normalized, isVoice: isVoice));
   }
 
   void addAIMessage(String text) {
