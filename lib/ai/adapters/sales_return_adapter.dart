@@ -81,7 +81,6 @@ class SalesReturnAdapter {
       final reason = params['reason'] as String?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
-      final branchId = params['branchId'] as String?;
 
       // 1. جلب معلومات الفاتورة الأصلية للحصول على العميل
       final originalInvoice =
@@ -231,6 +230,7 @@ class SalesReturnAdapter {
       final toDate = params['toDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
 
       String? partyId;
       if (customerQuery != null && customerQuery.trim().isNotEmpty) {
