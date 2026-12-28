@@ -117,14 +117,18 @@ class _CostCenterFilterWidgetState extends State<CostCenterFilterWidget> {
       // ✅ فحص الأمان بعد فجوة الانتظار الثالثة
       if (!mounted) return;
 
-      final branchId = filterProvider.selectedBranch?.id;
+      final branchId = widget.useGlobalSelection
+          ? filterProvider.selectedBranch?.id
+          : null;
       if (branchId != null && branchId.isNotEmpty) {
         allCenters = allCenters.where((c) {
           return c.branchId == branchId || c.branchId == null;
         }).toList();
       }
 
-      final periodId = filterProvider.selectedPeriod?.id;
+      final periodId = widget.useGlobalSelection
+          ? filterProvider.selectedPeriod?.id
+          : null;
       if (periodId != null && periodId.isNotEmpty) {
         allCenters = allCenters.where((c) {
           return c.periodId == periodId || c.periodId == null;
