@@ -12,6 +12,18 @@ void main() {
       engine = CommandEngine(registry: registry);
     });
 
+    test('purchase statement command maps to the implemented adapter method', () {
+      final capability = CommandRegistry().find('get_purchase_party_statement');
+
+      expect(capability, isNotNull);
+      expect(capability!.method, 'getPurchasePartyStatement');
+      expect(
+        capability.parameters.any((parameter) =>
+            parameter.name == 'partyName' && !parameter.required),
+        isTrue,
+      );
+    });
+
     test('rejects account creation for a non-admin user', () async {
       final result = await engine.executeCommand({
         'command': 'create_account',
