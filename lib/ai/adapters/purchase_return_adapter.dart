@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import '../utils/party_resolver.dart';
 import '../../services/purchase_return_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -232,8 +233,26 @@ class PurchaseReturnAdapter {
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
 
-      List<PurchaseReturnModel> returns;
+      String? partyId;
+      if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
+          role: 'supplier',
+        );
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates, 'returns': []},
+          };
+        }
+        partyId = resolution.id;
+      }
 
+      List<PurchaseReturnModel> returns;
       if (fromDate != null && toDate != null) {
         returns = await _purchaseReturnService.getReturnsByDateRange(
           companyId: companyId,
@@ -242,33 +261,22 @@ class PurchaseReturnAdapter {
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
-      } else if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
-          role: 'supplier',
+      } else if (partyId != null) {
+        returns = await _purchaseReturnService.getReturnsByParty(
+          companyId: companyId,
+          partyId: partyId,
+          cashBoxId: cashBoxId,
+          periodId: periodId,
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          if (partyId != null && partyId.isNotEmpty) {
-            returns = await _purchaseReturnService.getReturnsByParty(
-              companyId: companyId,
-              partyId: partyId,
-              cashBoxId: cashBoxId,
-              periodId: periodId,
-            );
-          } else {
-            returns = [];
-          }
-        } else {
-          returns = [];
-        }
       } else {
         returns = await _purchaseReturnService.getPurchaseReturns(
           companyId,
           cashBoxId: cashBoxId,
           periodId: periodId,
         );
+      }
+      if (partyId != null) {
+        returns = returns.where((item) => item.partyId == partyId).toList();
       }
 
       // ✅ حساب الإجماليات
