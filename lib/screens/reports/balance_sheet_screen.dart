@@ -651,6 +651,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
         children: [
           // ✅ شريط الفلاتر المدمج
           FilterBarWidget(
+            isolateFilters: true,
             showPeriod: _hasMultiplePeriods,
             showBranch: _hasMultipleBranches,
             showCashBox: _hasMultipleCashBoxes,
