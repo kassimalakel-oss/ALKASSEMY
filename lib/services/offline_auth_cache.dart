@@ -34,6 +34,13 @@ class OfflineAuthCache {
     required List<String> permissions,
     required bool emailConfirmed,
   }) async {
+    if (companyId.trim().isEmpty ||
+        profile['company_id']?.toString() != companyId ||
+        profile['is_active'] != true ||
+        !emailConfirmed ||
+        role.trim().isEmpty) {
+      throw ArgumentError('Invalid offline authorization snapshot');
+    }
     final record = <String, dynamic>{
       'version': 1,
       'email': email.trim().toLowerCase(),
@@ -42,7 +49,11 @@ class OfflineAuthCache {
       'company_id': companyId,
       'profile': profile,
       'role': role,
-      'permissions': permissions,
+      'permissions': permissions
+          .where((value) => value.trim().isNotEmpty && value != 'system.owner')
+          .toSet()
+          .toList()
+        ..sort(),
       'email_confirmed': emailConfirmed,
       'saved_at': DateTime.now().toUtc().toIso8601String(),
     };
@@ -58,11 +69,21 @@ class OfflineAuthCache {
     required bool emailConfirmed,
   }) async {
     final record = await read();
-    if (record == null || record['user_id'] != userId) return;
+    if (record == null ||
+        record['user_id'] != userId ||
+        record['company_id'] != companyId ||
+        profile['company_id']?.toString() != companyId ||
+        profile['is_active'] != true ||
+        !emailConfirmed ||
+        role.trim().isEmpty) return;
     record['company_id'] = companyId;
     record['profile'] = profile;
     record['role'] = role;
-    record['permissions'] = permissions;
+    record['permissions'] = permissions
+        .where((value) => value.trim().isNotEmpty && value != 'system.owner')
+        .toSet()
+        .toList()
+      ..sort();
     record['email_confirmed'] = emailConfirmed;
     record['saved_at'] = DateTime.now().toUtc().toIso8601String();
     await _storage.write(key: _key, value: jsonEncode(record));
@@ -77,11 +98,38 @@ class OfflineAuthCache {
       final record = Map<String, dynamic>.from(value);
       if (record['version'] != 1 ||
           record['user_id'] is! String ||
+          (record['user_id'] as String).trim().isEmpty ||
           record['email'] is! String ||
+          (record['email'] as String).trim().isEmpty ||
           record['password_hash'] is! String ||
-          record['profile'] is! Map) {
+          record['profile'] is! Map ||
+          record['company_id'] is! String ||
+          (record['company_id'] as String).trim().isEmpty ||
+          record['role'] is! String ||
+          (record['role'] as String).trim().isEmpty ||
+          record['email_confirmed'] != true ||
+          record['permissions'] is! List) {
         return null;
       }
+
+      final profile = Map<String, dynamic>.from(record['profile'] as Map);
+      final companyId = record['company_id'] as String;
+      if (profile['is_active'] != true ||
+          profile['company_id']?.toString() != companyId) {
+        return null;
+      }
+
+      final permissions = record['permissions'] as List;
+      if (permissions.any((value) =>
+          value is! String || value.trim().isEmpty || value == 'system.owner')) {
+        return null;
+      }
+
+      final savedAt = DateTime.tryParse(record['saved_at']?.toString() ?? '');
+      if (savedAt == null) return null;
+      final age = DateTime.now().toUtc().difference(savedAt.toUtc());
+      if (age.isNegative || age > _maxSnapshotAge) return null;
+
       return record;
     } catch (_) {
       return null;
