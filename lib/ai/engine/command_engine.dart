@@ -111,6 +111,26 @@ class CommandEngine {
         return AIResponse.error('الأمر غير معروف: $commandName');
       }
 
+      final requiredPermission = capability.permissionLevel;
+      if (requiredPermission != null) {
+        final permissions = command['permissions'] is List
+            ? (command['permissions'] as List).whereType<String>().toSet()
+            : <String>{};
+        final isOwner = command['isOwner'] == true;
+        final isAdmin = command['isAdmin'] == true || isOwner;
+        final allowed = switch (requiredPermission) {
+          'system_owner' => isOwner,
+          'admin' => isAdmin,
+          _ => permissions.contains(requiredPermission),
+        };
+        if (!allowed) {
+          return AIResponse.error(
+            'لا تملك الصلاحية المطلوبة لتنفيذ هذا الأمر.',
+            command: commandName,
+          );
+        }
+      }
+
       // 3. استخراج المعاملات
       final params = command['parameters'] as Map<String, dynamic>? ?? {};
 
