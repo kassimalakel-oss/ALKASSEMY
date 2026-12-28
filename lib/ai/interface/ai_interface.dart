@@ -24,6 +24,28 @@ class AIInterface {
   Map<String, dynamic>? _pendingCommand;
   Map<String, dynamic> _activeAuthorizationContext = const {};
 
+  void updateAuthorizationContext({
+    required bool isAdmin,
+    required bool isOwner,
+    required List<String> permissions,
+  }) {
+    _activeAuthorizationContext = {
+      'isAdmin': isAdmin,
+      'isOwner': isOwner,
+      'permissions': List<String>.unmodifiable(permissions),
+    };
+  }
+
+  void _setAuthorizationContext(Map<String, dynamic> context) {
+    _activeAuthorizationContext = {
+      'isAdmin': context['isAdmin'] == true,
+      'isOwner': context['isOwner'] == true,
+      'permissions': context['permissions'] is List
+          ? List<String>.from(context['permissions'] as List)
+          : const <String>[],
+    };
+  }
+
   String _authorizationFingerprint(Map<String, dynamic> context) {
     final List<String> permissions = context['permissions'] is List
         ? (context['permissions'] as List)
@@ -190,8 +212,7 @@ class AIInterface {
         if (effectiveUserId != null) 'userId': effectiveUserId,
       };
 
-      _activeAuthorizationContext = Map<String, dynamic>.from(context);
-      _activeAuthorizationContext = Map<String, dynamic>.from(context);
+      _setAuthorizationContext(context);
       final pendingResponse = await _handlePendingCommand(userMessage, context);
       if (pendingResponse != null) return pendingResponse;
 
@@ -249,7 +270,7 @@ class AIInterface {
         if (_userId != null) 'userId': _userId,
       };
 
-      _activeAuthorizationContext = Map<String, dynamic>.from(fullContext);
+      _setAuthorizationContext(fullContext);
       if (executeCommands) {
         final pendingResponse =
             await _handlePendingCommand(userMessage, fullContext);
@@ -275,6 +296,7 @@ class AIInterface {
     String? companyId,
     String? branchId,
     String? userId,
+    Map<String, dynamic>? additionalContext,
   }) async {
     try {
       final effectiveCompanyId = companyId ?? _companyId;
@@ -291,10 +313,12 @@ class AIInterface {
       );
 
       final context = <String, dynamic>{
+        if (additionalContext != null) ...additionalContext,
         'companyId': effectiveCompanyId,
         if (effectiveBranchId != null) 'branchId': effectiveBranchId,
         if (effectiveUserId != null) 'userId': effectiveUserId,
       };
+      _setAuthorizationContext(context);
 
       final pendingResponse = await _handlePendingCommand(userMessage, context);
       if (pendingResponse != null) return pendingResponse;
@@ -304,14 +328,10 @@ class AIInterface {
         category,
         conversationHistory: _buildConversationHistory(context),
       );
-      _addToHistory(userMessage, aiResponse, context);
-
       final executionResult = await _tryExecuteCommand(aiResponse, context);
-      if (executionResult != null) {
-        return executionResult;
-      }
-
-      return aiResponse;
+      final displayedResponse = executionResult ?? aiResponse;
+      _addToHistory(userMessage, displayedResponse, context);
+      return displayedResponse;
     } catch (e) {
       return '❌ عذراً، حدث خطأ: $e';
     }
