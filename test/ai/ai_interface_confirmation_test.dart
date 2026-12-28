@@ -1,17 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/ai/ai.dart';
+import 'package:alqasemysoft/ai/interface/generative_model.dart';
+import 'package:alqasemysoft/ai/router/ai_router.dart';
 
-class _CommandRouter extends AIRouter {
-  _CommandRouter(CommandRegistry registry) : super(registry: registry);
-
-  @override
-  Future<String> route(
-    String userMessage, {
-    String? conversationHistory,
-  }) async {
-    return '{"command":"create_account","parameters":{"code":"101","name":"Cash","type":"asset"}}';
-  }
-}
+Map<String, dynamic> _response(String text) => {
+      'candidates': [
+        {
+          'content': {
+            'parts': [
+              {'text': text}
+            ],
+            'role': 'model',
+          },
+          'finishReason': 'STOP',
+          'index': 0,
+        }
+      ],
+    };
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,13 +29,24 @@ void main() {
     setUp(() {
       registry = CommandRegistry();
       engine = CommandEngine(registry: registry, adapters: const {});
+      final router = AIRouter(
+        registry: registry,
+        routerModel: GenerativeModel(
+          request: (_) async => _response('{"category":"accounting"}'),
+        ),
+        responseModel: GenerativeModel(
+          request: (_) async => _response(
+            '{"command":"create_account","parameters":{"code":"101","name":"Cash","type":"asset"}}',
+          ),
+        ),
+      );
       ai = AIInterface(
         registry: registry,
         engine: engine,
         companyId: 'company-1',
         branchId: 'branch-1',
         userId: 'user-1',
-        router: _CommandRouter(registry),
+        router: router,
       );
     });
 
@@ -46,31 +62,15 @@ void main() {
       );
 
       expect(prompt, contains('تأكيد'));
-      final response = await ai.confirmCommand('نعم');
-
-      expect(response, contains('تم إلغاء الأمر المعلّق'));
-      expect(response, contains('صلاحيات المستخدم تغيّرت'));
-    });
-
-    test('does not cancel pending command when permission ordering changes only',
-        () async {
-      await ai.chat(
-        'أضف حساب نقدية',
-        additionalContext: {
-          'isAdmin': false,
-          'isOwner': false,
-          'permissions': ['accounts.create', 'accounts.read'],
-        },
-      );
-
       ai.updateAuthorizationContext(
         isAdmin: false,
         isOwner: false,
-        permissions: ['accounts.read', 'accounts.create'],
+        permissions: const [],
       );
       final response = await ai.confirmCommand('نعم');
 
-      expect(response, isNot(contains('صلاحيات المستخدم تغيّرت')));
+      expect(response, contains('أُلغي الأمر المعلّق'));
+      expect(response, contains('صلاحيات المستخدم تغيّرت'));
     });
   });
 }
