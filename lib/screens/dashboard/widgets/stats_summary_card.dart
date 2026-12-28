@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../providers/company_provider.dart';
 import '../../../providers/settings_provider.dart';
-import '../../../providers/filter_provider.dart';
+import '../../../data/offline/dashboard_snapshot_cache.dart';
 import '../../../services/sales_service.dart';
 import '../../../services/purchase_service.dart';
 import '../../../services/accounting_service.dart';
@@ -38,6 +38,8 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
 
   final SalesService _salesService = SalesService();
   final PurchaseService _purchaseService = PurchaseService();
+  final DashboardSnapshotCache _snapshotCache = DashboardSnapshotCache();
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -60,99 +62,135 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
 
   Future<void> _loadStats() async {
     if (!mounted) return;
+    final generation = ++_loadGeneration;
+    final cp = Provider.of<CompanyProvider>(context, listen: false);
+    final companyId = cp.currentCompanyId;
 
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    if (companyId == null || companyId.isEmpty) {
+      setState(() {
+        _isLoading = false;
+        _error = 'company_logo_no_company'.tr();
+      });
+      return;
+    }
+
+    // Dashboard defaults are company-wide. Only explicitly supplied filters
+    // may narrow these figures; FilterProvider's auto-selected defaults must
+    // never hide opening balances.
+    final periodId = widget.periodId;
+    final cashBoxId = widget.cashBoxId;
+    final branchId = widget.branchId;
+    final costCenterId = widget.costCenterId;
+
+    Map<String, dynamic>? cached;
+    try {
+      cached = await _snapshotCache.read(
+        entityType: 'dashboard_summary_v1',
+        companyId: companyId,
+        periodId: periodId,
+        cashBoxId: cashBoxId,
+        branchId: branchId,
+        costCenterId: costCenterId,
+      );
+    } catch (e) {
+      debugPrint('Dashboard local snapshot unavailable: $e');
+    }
+    if (!mounted || generation != _loadGeneration) return;
+
+    if (cached != null) {
+      setState(() {
+        _totalSales = (cached!['total_sales'] as num?)?.toDouble() ?? 0;
+        _totalPurchases =
+            (cached['total_purchases'] as num?)?.toDouble() ?? 0;
+        _cashBalance = (cached['cash_balance'] as num?)?.toDouble() ?? 0;
+        _netProfit = (cached['net_profit'] as num?)?.toDouble() ?? 0;
+        _isLoading = false;
+        _error = null;
+      });
+    } else {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     try {
-      final cp = Provider.of<CompanyProvider>(context, listen: false);
-      final companyId = cp.currentCompanyId;
-
-      if (companyId == null || companyId.isEmpty) {
-        setState(() {
-          _isLoading = false;
-          _error = 'company_logo_no_company'.tr();
-        });
-        return;
-      }
-
-      final filterProvider =
-          Provider.of<FilterProvider>(context, listen: false);
-
-      final periodId = widget.periodId ?? filterProvider.selectedPeriod?.id;
-      final cashBoxId = widget.cashBoxId ?? filterProvider.selectedCashBox?.id;
-      final branchId = widget.branchId ?? filterProvider.selectedBranch?.id;
-      final costCenterId =
-          widget.costCenterId ?? filterProvider.selectedCostCenter?.id;
-
       final accounting = Provider.of<AccountingService>(context, listen: false);
+      final results = await Future.wait([
+        _salesService.getSalesStats(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+        ).timeout(const Duration(seconds: 12)),
+        _purchaseService.getPurchasesStats(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+        ).timeout(const Duration(seconds: 12)),
+        accounting.getDashboardSummary(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+          throwOnError: true,
+        ).timeout(const Duration(seconds: 12)),
+      ]);
 
-      // 1. جلب المبيعات والمشتريات
-      final salesStats = await _salesService.getSalesStats(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      final purchaseStats = await _purchaseService.getPurchasesStats(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      final totalSalesBase =
-          salesStats['totalBaseSales'] ?? salesStats['totalSales'] ?? 0.0;
-      final totalPurchasesBase = purchaseStats['totalBasePurchases'] ??
-          purchaseStats['totalPurchases'] ??
-          0.0;
-
-      // 2. جلب ملخص الحسابات (الصندوق والربح الفعلي)
-      final summary = await accounting.getDashboardSummary(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      // ✅ إصلاح مفاتيح رصيد الصندوق (دعم snake_case و camelCase)
-      final cashBalance = (summary['cash_balance'] ??
-              summary['cashBalance'] ??
-              summary['total_cash'] ??
-              0)
+      final salesStats = results[0] as Map<String, dynamic>;
+      final purchaseStats = results[1] as Map<String, dynamic>;
+      final summary = results[2] as Map<String, dynamic>;
+      final totalSales = ((salesStats['totalBaseSales'] ??
+              salesStats['totalSales'] ?? 0) as num).toDouble();
+      final totalPurchases = ((purchaseStats['totalBasePurchases'] ??
+              purchaseStats['totalPurchases'] ?? 0) as num).toDouble();
+      final cashBalance = ((summary['cashBalance'] ??
+              summary['cash_balance'] ?? summary['total_cash'] ?? 0) as num)
+          .toDouble();
+      final netProfit = ((summary['netProfit'] ??
+              summary['net_profit'] ?? summary['profit'] ?? 0) as num)
           .toDouble();
 
-      // ✅ جلب صافي الربح الحقيقي من قاعدة البيانات بدلاً من طرح المشتريات
-      final netProfit = (summary['net_profit'] ??
-              summary['netProfit'] ??
-              summary['profit'] ??
-              0)
-          .toDouble();
-
-      if (mounted) {
-        setState(() {
-          _totalSales = (totalSalesBase as num).toDouble();
-          _totalPurchases = (totalPurchasesBase as num).toDouble();
-          _cashBalance = cashBalance;
-          _netProfit = netProfit; // تم التصحيح هنا
-          _isLoading = false;
-          _error = null;
-        });
+      final snapshot = <String, dynamic>{
+        'total_sales': totalSales,
+        'total_purchases': totalPurchases,
+        'cash_balance': cashBalance,
+        'net_profit': netProfit,
+      };
+      try {
+        await _snapshotCache.write(
+          entityType: 'dashboard_summary_v1',
+          companyId: companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+          payload: snapshot,
+        );
+      } catch (e) {
+        debugPrint('Dashboard local snapshot write failed: $e');
       }
+
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _totalSales = totalSales;
+        _totalPurchases = totalPurchases;
+        _cashBalance = cashBalance;
+        _netProfit = netProfit;
+        _isLoading = false;
+        _error = null;
+      });
     } catch (e) {
-      debugPrint('❌ StatsSummaryCard error: $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _error = 'tr_local_9bb660'.tr();
-        });
-      }
+      debugPrint('Dashboard stats refresh failed; keeping local snapshot: $e');
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _isLoading = false;
+        _error = cached == null ? 'tr_local_9bb660'.tr() : null;
+      });
     }
   }
 
