@@ -2,82 +2,90 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
-/// نموذج ذكاء اصطناعي بديل لـ Gemini API
-/// يستخدم HTTP مباشرة بدلاً من الحزمة google_generative_ai
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+typedef GeminiGatewayRequest = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> body,
+);
+
+/// Gemini is called only through the authenticated Supabase Edge Function.
+/// The API key must never be embedded in or shipped with the Flutter client.
 class GenerativeModel {
-  final String apiKey;
   final String model;
   final Map<String, dynamic> generationConfig;
+  final GeminiGatewayRequest? _request;
 
   GenerativeModel({
-    required this.apiKey,
     this.model = 'gemini-3.8-flash',
     Map<String, dynamic>? generationConfig,
-  }) : generationConfig = generationConfig ??
+    GeminiGatewayRequest? request,
+  })  : generationConfig = generationConfig ??
             {
               'temperature': 0.1,
               'topP': 0.95,
               'maxOutputTokens': 2048,
-            };
+              'responseMimeType': 'application/json',
+            },
+        _request = request;
 
-  /// إنشاء محتوى من النص
   static GMChatContent text(String text) {
     return GMChatContent(parts: [GMChatPart.text(text)]);
   }
 
-  /// توليد محتوى من قائمة الرسائل
   Future<GMGenerateContentResponse> generateContent(
     List<GMChatContent> contents,
   ) async {
-    if (apiKey.trim().isEmpty) {
-      throw StateError('GEMINI_API_KEY is not configured.');
+    if (contents.isEmpty) {
+      throw ArgumentError.value(contents, 'contents', 'Must not be empty.');
     }
 
-    final url = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
-    );
     final requestBody = {
       'contents': contents.map((content) => content.toJson()).toList(),
       'generationConfig': generationConfig,
     };
 
+    const retryableStatusCodes = {429, 500, 502, 503, 504};
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        final response = await http
-            .post(
-              url,
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-              },
-              body: jsonEncode(requestBody),
-            )
-            .timeout(const Duration(seconds: 45));
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          return GMGenerateContentResponse.fromJson(data);
-        }
-
-        const retryableStatusCodes = {429, 500, 502, 503, 504};
-        if (!retryableStatusCodes.contains(response.statusCode) ||
-            attempt == 2) {
-          throw Exception(
-            'Gemini API request failed with HTTP ${response.statusCode}.',
+        final data = await _sendToGateway(requestBody)
+            .timeout(const Duration(seconds: 50));
+        return GMGenerateContentResponse.fromJson(data);
+      } on FunctionException catch (error) {
+        if (!retryableStatusCodes.contains(error.status) || attempt == 2) {
+          throw StateError(
+            'AI gateway request failed with HTTP ${error.status}.',
           );
         }
       } on TimeoutException {
         if (attempt == 2) rethrow;
-      } on http.ClientException {
+      } on FormatException {
+        rethrow;
+      } catch (_) {
         if (attempt == 2) rethrow;
       }
 
       await Future.delayed(Duration(milliseconds: 500 * (1 << attempt)));
     }
 
-    throw StateError('Gemini API request failed after retries.');
+    throw StateError('AI gateway request failed after retries.');
+  }
+
+  Future<Map<String, dynamic>> _sendToGateway(
+    Map<String, dynamic> body,
+  ) async {
+    final request = _request;
+    if (request != null) return request(body);
+
+    final response = await Supabase.instance.client.functions.invoke(
+      'ai-gateway',
+      body: body,
+    );
+    final data = response.data;
+    if (data is! Map) {
+      throw const FormatException('AI gateway returned an invalid response.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 }
 
