@@ -121,7 +121,7 @@ class SalesCapabilities {
             type: ParameterType.string,
             required: false,
             enumValues: ['cash', 'credit', 'bank_transfer', 'check'],
-            defaultValue: 'cash',
+            defaultValue: 'credit',
             example: 'cash',
           ),
           AIParameter(
@@ -137,8 +137,6 @@ class SalesCapabilities {
             description: 'invoice_currency'.tr(),
             type: ParameterType.string,
             required: false,
-            enumValues: ['YER', 'SAR', 'USD', 'AED'],
-            defaultValue: 'YER',
             example: 'SAR',
           ),
           AIParameter(
