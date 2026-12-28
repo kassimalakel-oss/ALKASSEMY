@@ -569,8 +569,11 @@ class PurchaseAdapter {
   // ============================================================
   Future<PartyModel> _resolveSupplier(
     String companyId,
-    String query,
+    String? query,
   ) async {
+    if (query == null || query.trim().isEmpty) {
+      throw StateError('اسم المورد مطلوب لإنشاء فاتورة الشراء.');
+    }
     final resolution = await AIPartyResolver.resolve(
       service: _partyService,
       companyId: companyId,
