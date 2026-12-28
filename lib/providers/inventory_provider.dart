@@ -55,13 +55,17 @@ class InventoryProvider extends ChangeNotifier {
 
       if (result['success'] == true && result['data'] is Map) {
         final data = Map<String, dynamic>.from(result['data'] as Map);
-        await _snapshotCache.write(
-          entityType: 'dashboard_inventory_v1',
-          companyId: companyId,
-          periodId: periodId,
-          warehouseId: warehouseId,
-          payload: data,
-        );
+        try {
+          await _snapshotCache.write(
+            entityType: 'dashboard_inventory_v1',
+            companyId: companyId,
+            periodId: periodId,
+            warehouseId: warehouseId,
+            payload: data,
+          );
+        } catch (cacheError) {
+          debugPrint('Dashboard inventory snapshot write failed: $cacheError');
+        }
         _quickSummary = data;
         _error = null;
       } else {
