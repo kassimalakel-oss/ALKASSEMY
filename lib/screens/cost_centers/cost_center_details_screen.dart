@@ -71,7 +71,7 @@ class _CostCenterDetailsScreenState extends State<CostCenterDetailsScreen>
   }
 
   Future<List<Map<String, dynamic>>> _loadTransactions() async {
-    // TODO: تنفيذ جلب الحركات المرتبطة بمركز التكلفة
+    // Transaction rows remain empty until a schema-backed cost-center movement query is available.
     return [];
   }
 
