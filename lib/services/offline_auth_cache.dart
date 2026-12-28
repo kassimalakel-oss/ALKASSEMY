@@ -66,7 +66,9 @@ class OfflineAuthCache {
     required List<String> permissions,
     required bool emailConfirmed,
   }) async {
-    if (companyId.trim().isEmpty ||
+    if (userId.trim().isEmpty ||
+        profile['id']?.toString() != userId ||
+        companyId.trim().isEmpty ||
         profile['company_id']?.toString() != companyId ||
         profile['is_active'] != true ||
         !emailConfirmed ||
@@ -170,7 +172,8 @@ class OfflineAuthCache {
 
       final profile = Map<String, dynamic>.from(record['profile'] as Map);
       final companyId = record['company_id'] as String;
-      if (profile['is_active'] != true ||
+      if (profile['id']?.toString() != record['user_id'] ||
+          profile['is_active'] != true ||
           profile['company_id']?.toString() != companyId) {
         return null;
       }
