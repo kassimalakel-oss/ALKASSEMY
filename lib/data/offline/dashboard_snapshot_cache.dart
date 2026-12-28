@@ -70,7 +70,7 @@ class DashboardSnapshotCache {
     await _repository.put(
       OfflineCacheRecord(
         companyId: companyId,
-        branchId: '',
+        branchId: branchId ?? '',
         entityType: entityType,
         entityId: scopeId,
         payload: payload,
