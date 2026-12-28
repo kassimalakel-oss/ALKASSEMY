@@ -898,13 +898,12 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<bool> _restoreOfflineSnapshot({String? expectedUserId}) async {
-    final record = await OfflineAuthCache.instance.read();
-    if (record == null ||
-        (expectedUserId != null && record['user_id'] != expectedUserId) ||
-        (_currentUser?.email != null &&
-            record['email'] != _currentUser!.email!.trim().toLowerCase())) {
-      return false;
-    }
+    final record = await OfflineAuthCache.instance.readForIdentity(
+      expectedUserId: expectedUserId,
+      expectedEmail: _currentUser?.email,
+      expectedCompanyId: _cachedCompanyId,
+    );
+    if (record == null) return false;
     final profile = Map<String, dynamic>.from(record['profile'] as Map);
     final companyId = record['company_id']?.toString();
     // A snapshot is accepted only when its user, tenant and active profile
