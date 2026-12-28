@@ -212,6 +212,7 @@ class AIRouter {
       'party' => const ['party', 'sales_report', 'purchase_report'],
       'reports' => const [
           'accounting',
+          'financial_report',
           'sales',
           'purchase',
           'inventory',
