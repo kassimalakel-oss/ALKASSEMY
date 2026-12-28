@@ -1,0 +1,66 @@
+name: Apply Dart Analyzer Fixes
+
+on:
+  push:
+    branches:
+      - offline-first-payments-release-2026-12-27
+    paths:
+      - .github/workflows/apply-dart-analyzer-fixes.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dart-analyzer-fixes-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fix-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: offline-first-payments-release-2026-12-27
+          fetch-depth: 0
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Apply supported Dart fixes
+        run: dart fix --apply
+      - name: Format changed Dart files
+        shell: bash
+        run: |
+          changed="$(git diff --name-only -- '*.dart')"
+          if [[ -n "$changed" ]]; then
+            printf '%s\n' "$changed" | while IFS= read -r file; do
+              dart format "$file"
+            done
+          fi
+      - name: Run Flutter analyzer
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee analyzer-report.txt
+          info_count="$(grep -cE ' • info • ' analyzer-report.txt || true)"
+          echo "Remaining analyzer info findings: $info_count" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run unit tests
+        run: flutter test --no-pub --reporter expanded
+      - name: Commit verified Dart fixes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.dart'
+          if git diff --cached --quiet; then
+            echo "No Dart source changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: apply verified Dart analyzer fixes"
+          git push origin HEAD:offline-first-payments-release-2026-12-27
