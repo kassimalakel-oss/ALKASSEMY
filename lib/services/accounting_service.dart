@@ -2821,6 +2821,7 @@ class AccountingService extends ChangeNotifier {
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
+    bool throwOnError = false,
   }) async {
     try {
       final cash = await getCashAccount(companyId);
@@ -2918,6 +2919,7 @@ class AccountingService extends ChangeNotifier {
       };
     } catch (e) {
       _setError(e.toString());
+      if (throwOnError) rethrow;
       return {
         'cashBalance': 0,
         'bankBalance': 0,
