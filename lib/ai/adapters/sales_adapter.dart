@@ -207,6 +207,18 @@ class SalesAdapter {
       );
       final estimatedNet =
           estimatedGross * (1 - (discountPercent / 100));
+      if (paymentMethod != 'credit' && paidAmount <= 0) {
+        return {
+          'success': false,
+          'message': 'حدّد المبلغ المدفوع عند اختيار طريقة دفع غير آجلة.',
+        };
+      }
+      if (paidAmount > estimatedNet + 0.000001) {
+        return {
+          'success': false,
+          'message': 'المبلغ المدفوع يتجاوز صافي قيمة الفاتورة.',
+        };
+      }
       final paymentStatus = paidAmount <= 0
           ? SalesInvoiceModel.paymentUnpaid
           : paidAmount + 0.000001 >= estimatedNet
