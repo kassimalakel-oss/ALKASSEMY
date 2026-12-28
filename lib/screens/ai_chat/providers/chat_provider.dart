@@ -81,6 +81,7 @@ class ChatProvider extends ChangeNotifier {
   void updateCompanyId(String newCompanyId) {
     if (_companyId != newCompanyId) {
       _companyId = newCompanyId;
+      _ai.updateContext(companyId: newCompanyId);
       notifyListeners();
     }
   }
@@ -88,6 +89,10 @@ class ChatProvider extends ChangeNotifier {
   void updateBranchId(String? newBranchId) {
     if (_branchId != newBranchId) {
       _branchId = newBranchId;
+      _ai.updateContext(
+        branchId: newBranchId,
+        clearBranchId: newBranchId == null,
+      );
       notifyListeners();
     }
   }
@@ -95,6 +100,10 @@ class ChatProvider extends ChangeNotifier {
   void updateUserId(String? newUserId) {
     if (_userId != newUserId) {
       _userId = newUserId;
+      _ai.updateContext(
+        userId: newUserId,
+        clearUserId: newUserId == null,
+      );
       notifyListeners();
     }
   }
