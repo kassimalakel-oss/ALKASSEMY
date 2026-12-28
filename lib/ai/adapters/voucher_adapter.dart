@@ -1,5 +1,6 @@
 // lib/ai/adapters/voucher_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/voucher_service.dart';
 import '../../services/party_service.dart';
 import '../../services/period_service.dart';
@@ -119,17 +120,24 @@ class VoucherAdapter {
       String? finalPartyId = partyId;
       String? finalPartyName = partyName;
 
-      if (partyId == null && partyName != null && partyName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          partyName,
+      if ((partyId == null || partyId.isEmpty) &&
+          partyName != null &&
+          partyName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: partyName,
+          entityLabel: 'الجهة',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
-          finalPartyName = parties.first.displayName;
-        } else {
-          finalPartyName = partyName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalPartyId = resolution.id;
+        finalPartyName = resolution.name;
       }
 
       // 4. إنشاء سند القبض
@@ -252,17 +260,24 @@ class VoucherAdapter {
       String? finalPartyId = partyId;
       String? finalPartyName = partyName;
 
-      if (partyId == null && partyName != null && partyName.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          partyName,
+      if ((partyId == null || partyId.isEmpty) &&
+          partyName != null &&
+          partyName.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: partyName,
+          entityLabel: 'الجهة',
         );
-        if (parties.isNotEmpty) {
-          finalPartyId = parties.first.id;
-          finalPartyName = parties.first.displayName;
-        } else {
-          finalPartyName = partyName;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        finalPartyId = resolution.id;
+        finalPartyName = resolution.name;
       }
 
       // 4. إنشاء سند الصرف
