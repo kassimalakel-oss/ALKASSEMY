@@ -3,6 +3,7 @@
 import '../utils/product_resolver.dart';
 import '../../services/product_service.dart';
 import '../../services/inventory_report_service.dart';
+import '../../services/stock_movement_service.dart';
 import '../../models/product_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -10,13 +11,16 @@ import 'package:easy_localization/easy_localization.dart';
 class ProductAdapter {
   final ProductService _productService;
   final InventoryReportService _inventoryReportService;
+  final StockMovementService _stockMovementService;
 
   ProductAdapter({
     ProductService? productService,
     InventoryReportService? inventoryReportService,
+    StockMovementService? stockMovementService,
   })  : _productService = productService ?? ProductService(),
         _inventoryReportService =
-            inventoryReportService ?? InventoryReportService();
+            inventoryReportService ?? InventoryReportService(),
+        _stockMovementService = stockMovementService ?? StockMovementService();
 
   // ============================================================
   // 🔍 جلب المنتجات
@@ -251,13 +255,35 @@ class ProductAdapter {
         };
       }
       final product = resolution.product!;
+      final targetWarehouseId = warehouseId ?? product.warehouseId;
+      if (targetWarehouseId == null || targetWarehouseId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'حدّد المخزن قبل تسوية رصيد المنتج.',
+        };
+      }
 
-      // تحديث المخزون
+      final currentWarehouseQuantity =
+          await _stockMovementService.getWarehouseBalance(
+        productId: product.id!,
+        warehouseId: targetWarehouseId,
+      );
+      final newWarehouseQuantity = currentWarehouseQuantity + quantity;
+      if (newWarehouseQuantity < 0) {
+        return {
+          'success': false,
+          'message':
+              'لا يمكن أن يصبح رصيد المخزن سالباً. الرصيد الحالي: $currentWarehouseQuantity والكمية المطلوبة: $quantity',
+        };
+      }
+
+      // ProductService creates an auditable stock movement for the exact
+      // warehouse balance; never use the product-wide aggregate as this base.
       final success = await _productService.updateProductQuantity(
         productId: product.id!,
-        newQuantity: product.quantity + quantity,
+        newQuantity: newWarehouseQuantity,
         branchId: branchId,
-        warehouseId: warehouseId,
+        warehouseId: targetWarehouseId,
       );
 
       if (!success) {
