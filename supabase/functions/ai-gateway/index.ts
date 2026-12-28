@@ -113,6 +113,7 @@ Deno.serve(async (request: Request) => {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
+    const startedAt = Date.now();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
@@ -128,6 +129,15 @@ Deno.serve(async (request: Request) => {
 
       if (upstream.ok) {
         const result = await upstream.json();
+        const candidates = Array.isArray(result?.candidates)
+          ? result.candidates
+          : [];
+        console.info("AI gateway: Gemini request succeeded.", {
+          model: MODEL,
+          latencyMs: Date.now() - startedAt,
+          candidateCount: candidates.length,
+          finishReason: candidates[0]?.finishReason ?? null,
+        });
         return jsonResponse(result, 200);
       }
 
