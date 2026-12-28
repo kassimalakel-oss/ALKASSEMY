@@ -64,10 +64,11 @@ class InventoryReportService {
             ? [warehouse]
             : [];
       } else if (branchId != null && branchId.isNotEmpty) {
-        warehouses = await _warehouseService.getWarehousesByBranch(
-          companyId: companyId,
-          branchId: branchId,
-        );
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        warehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
       } else {
         warehouses = await _warehouseService.getWarehouses(companyId);
       }
@@ -433,7 +434,7 @@ class InventoryReportService {
         warehouseId: warehouseId,
         periodId: periodId,
         targetCurrencyCode: targetCurrencyCode,
-        includeZeroStock: false,
+        includeZeroStock: true,
         branchId: branchId,
       );
       if (report['success'] != true) return report;
@@ -584,7 +585,7 @@ class InventoryReportService {
         companyId: companyId,
         warehouseId: warehouseId,
         periodId: periodId,
-        includeZeroStock: false,
+        includeZeroStock: true,
         branchId: branchId,
       );
       if (report['success'] != true) return report;
@@ -605,10 +606,11 @@ class InventoryReportService {
         periodId: periodId,
       );
       if (branchId != null && branchId.isNotEmpty) {
-        final branchWarehouses = await _warehouseService.getWarehousesByBranch(
-          companyId: companyId,
-          branchId: branchId,
-        );
+        final companyWarehouses = await _warehouseService.getWarehouses(companyId);
+        final branchWarehouses = companyWarehouses
+            .where((warehouse) =>
+                warehouse.branchId == null || warehouse.branchId == branchId)
+            .toList();
         final ids = branchWarehouses
             .map((warehouse) => warehouse.id)
             .whereType<String>()
@@ -632,12 +634,13 @@ class InventoryReportService {
         }
       }
 
+      final companyWarehouses = await _warehouseService.getWarehouses(companyId);
       final warehouses = branchId != null && branchId.isNotEmpty
-          ? await _warehouseService.getWarehousesByBranch(
-              companyId: companyId,
-              branchId: branchId,
-            )
-          : await _warehouseService.getWarehouses(companyId);
+          ? companyWarehouses
+              .where((warehouse) =>
+                  warehouse.branchId == null || warehouse.branchId == branchId)
+              .toList()
+          : companyWarehouses;
 
       return {
         'success': true,
