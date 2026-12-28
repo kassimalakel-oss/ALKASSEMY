@@ -167,13 +167,33 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     }
   }
 
+  // A party insert is authorized by the unified permission or by the
+  // permission for every selected role. Company admins are also authorized;
+  // the database RLS policy independently validates the company-admin role.
+  bool _canCreateParty(PermissionProvider permissions) {
+    if (permissions.isAdmin || permissions.hasPermission('parties.create')) {
+      return true;
+    }
+    // Every selected role must be authorized; a permission for one role
+    // must not authorize creating a multi-role party.
+    return _selectedRoles.isNotEmpty && _selectedRoles.every((role) {
+      final module = switch (role) {
+        'customer' => 'customers',
+        'supplier' => 'suppliers',
+        'employee' => 'employees',
+        _ => null,
+      };
+      return module != null && permissions.hasPermission('$module.create');
+    });
+  }
+
   // ============================================================
   // 💾 حفظ الجهة + إنشاء الحسابات الفرعية دائماً
   // ============================================================
   Future<void> _saveParty() async {
     if (!_formKey.currentState!.validate()) return;
     final pp = Provider.of<PermissionProvider>(context, listen: false);
-    if (!pp.hasPermission('parties.create')) {
+    if (!_canCreateParty(pp)) {
       _showPermissionDeniedMessage();
       return;
     }
@@ -187,6 +207,16 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     }
     if (_generatedCode == null) {
       setState(() => _error = 'code_generation_error'.tr());
+      return;
+    }
+
+    final openingBalance =
+        double.tryParse(_openingBalanceController.text) ?? 0;
+    if (openingBalance != 0 &&
+        _selectedRoles.contains('customer') &&
+        _selectedRoles.contains('supplier')) {
+      setState(() => _error =
+          'لا يمكن إدخال رصيد افتتاحي واحد لجهة تجمع بين العميل والمورد. أنشئ الجهة أولاً ثم سجّل رصيد كل حساب من شاشته المختصة.');
       return;
     }
 
@@ -238,46 +268,56 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       // ============================================================
       PartyModel updatedParty = created;
 
-      if (created.isCustomer && created.customerAccountId == null) {
+      if (created.isCustomer) {
         final customerAccount =
             await _partyService.createCustomerAccount(created);
-        if (customerAccount != null) {
-          debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
-        } else {
-          debugPrint('⚠️ فشل إنشاء حساب العميل الفرعي');
+        if (customerAccount == null) {
+          throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للعميل. لم تكتمل العملية.');
         }
+        debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
       }
 
-      if (created.isSupplier && created.supplierAccountId == null) {
+      if (created.isSupplier) {
         final supplierAccount =
             await _partyService.createSupplierAccount(created);
-        if (supplierAccount != null) {
-          debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
-        } else {
-          debugPrint('⚠️ فشل إنشاء حساب المورد الفرعي');
+        if (supplierAccount == null) {
+          throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للمورد. لم تكتمل العملية.');
         }
+        debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
       }
 
       // 3) أعد تحميل الجهة لقراءة الحسابات المُنشأة
       final refreshed = await _partyService.getPartyById(created.id!);
-      if (refreshed != null) {
-        updatedParty = refreshed;
+      if (refreshed == null ||
+          (created.isCustomer && refreshed.customerAccountId == null) ||
+          (created.isSupplier && refreshed.supplierAccountId == null)) {
+        throw Exception(
+          'لم يتم تأكيد ربط جميع الحسابات المحاسبية بالجهة. لم تكتمل العملية.',
+        );
       }
+      updatedParty = refreshed;
 
       // ============================================================
       // 4) الرصيد الافتتاحي (إن وُجد)
       // ============================================================
-      final openingBalance =
-          double.tryParse(_openingBalanceController.text) ?? 0;
-
       if (openingBalance != 0) {
         if (updatedParty.isCustomer && updatedParty.customerAccountId != null) {
-          await _partyService.postCustomerOpeningBalance(
-              updatedParty, openingBalance);
+          final posted = await _partyService.postCustomerOpeningBalance(
+            updatedParty, openingBalance);
+          if (!posted) {
+            throw Exception('فشل ترحيل الرصيد الافتتاحي للعميل.');
+          }
         } else if (updatedParty.isSupplier &&
             updatedParty.supplierAccountId != null) {
-          await _partyService.postSupplierOpeningBalance(
-              updatedParty, openingBalance);
+          final posted = await _partyService.postSupplierOpeningBalance(
+            updatedParty, openingBalance);
+          if (!posted) {
+            throw Exception('فشل ترحيل الرصيد الافتتاحي للمورد.');
+          }
+        } else {
+          throw Exception(
+            'لا يمكن ترحيل الرصيد الافتتاحي: الحساب المحاسبي غير مرتبط.',
+          );
         }
       }
 
@@ -362,7 +402,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     final pp = context.watch<PermissionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
-    final canCreate = pp.hasPermission('parties.create') || pp.isAdmin;
+    final canCreate = _canCreateParty(pp);
 
     if (!canCreate) {
       return Scaffold(
