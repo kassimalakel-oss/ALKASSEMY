@@ -1,10 +1,8 @@
 name: Android Debug APK
 
 on:
+  # Manual only: APK builds remain disabled until the screen audit is complete.
   workflow_dispatch:
-  push:
-    branches:
-      - offline-first-payments-release-2026-12-27
 
 permissions:
   contents: read
