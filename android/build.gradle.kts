@@ -21,15 +21,18 @@ tasks.register<Delete>("clean") {
 }
 
 /*
- * file_picker 11.0.3 skips the Kotlin Gradle Plugin whenever AGP >= 9,
- * even when android.builtInKotlin=false. Its Android plugin is Kotlin, so
- * GeneratedPluginRegistrant.java cannot resolve FilePickerPlugin unless
- * the module is compiled. Apply KGP only to that subproject and keep its
- * bytecode target aligned with the app's Java 17 target.
+ * AGP 9 no longer applies Kotlin to third-party Flutter plugins consistently.
+ * Keep file_picker's Kotlin compilation aligned with the app's Java 17 target.
+ * Also compile Android library plugins against the app's API level: otherwise
+ * mobile_scanner remains at its template default (33) and fails AAR metadata
+ * checks for its AndroidX Camera/Lifecycle dependencies.
  */
 subprojects {
-    if (name == "file_picker") {
-        pluginManager.withPlugin("com.android.library") {
+    pluginManager.withPlugin("com.android.library") {
+        extensions.configure<com.android.build.gradle.LibraryExtension> {
+            compileSdk = 36
+        }
+        if (name == "file_picker") {
             pluginManager.apply("org.jetbrains.kotlin.android")
             tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
                 compilerOptions {
