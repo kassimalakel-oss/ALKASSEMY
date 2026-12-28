@@ -681,107 +681,14 @@ class PartyService extends ChangeNotifier {
     String? currencyCode,
     double? exchangeRate,
   }) async {
-    if (party.customerAccountId == null) {
-      debugPrint(
-        'tr_local_f3f383'.tr(),
-      );
-      return false;
-    }
-
-    try {
-      final openingSuspenseAccount =
-          await _accountingService.getOpeningBalanceAccount(
-        party.companyId,
-      );
-
-      if (openingSuspenseAccount == null) {
-        debugPrint(
-          'tr_local_6c0421'.tr(),
-        );
-        return false;
-      }
-
-      final baseCurrency = await _currencyService.getCompanyBaseCurrency(
-        party.companyId,
-      );
-
-      final baseCurrencyCode = baseCurrency?.code ?? 'YER';
-      final entryCurrency = currencyCode ?? baseCurrencyCode;
-      final effectiveRate = exchangeRate ?? 1.0;
-
-      final details = <JournalDetailModel>[
-        JournalDetailModel(
-          entryId: '',
-          accountId: party.customerAccountId!,
-          partyId: party.id, // تم تفعيل بُعد الجهة التحليلي
-          debit: amount > 0 ? amount : 0,
-          credit: amount < 0 ? amount.abs() : 0,
-          description: 'رصيد افتتاحي للعميل ${party.fullName}',
-          currencyCode: entryCurrency,
-          exchangeRate: effectiveRate,
-          originalAmount: amount,
-          originalCurrencyCode: currencyCode,
-        ),
-        JournalDetailModel(
-          entryId: '',
-          accountId: openingSuspenseAccount.id!,
-          debit: amount < 0 ? amount.abs() : 0,
-          credit: amount > 0 ? amount : 0,
-          description: 'طرف عكسي - رصيد افتتاحي للعميل ${party.fullName}',
-          currencyCode: entryCurrency,
-          exchangeRate: effectiveRate,
-          originalAmount: amount,
-          originalCurrencyCode: currencyCode,
-        ),
-      ];
-
-      // 1. ترحيل القيد المحاسبي
-      await _accountingService.postJournalEntry(
-        companyId: party.companyId,
-        date: DateTime.now(),
-        description: 'tr_local_47ca57'.tr(),
-        reference: 'OPENING-CUST-${party.code}',
-        createdBy: null,
-        details: details,
-        currency: entryCurrency,
-        exchangeRate: effectiveRate,
-      );
-
-      // ✅ 2. رمي الرصيد في الدفتر المساعد للعميل (أهم خطوة)
-      await _supabase.from('party_transactions').insert({
-        'party_id': party.id,
-        'reference_id': party.id, // نستخدم ID العميل كمرجع لغياب مستند
-        'reference_type': 'opening_balance',
-        'reference_number': 'OB-CUST-${party.code}',
-        'amount': amount.abs(),
-        'type': amount > 0 ? 'debit' : 'credit', // مدين يعني العميل مدين لنا
-        'transaction_date': DateTime.now().toIso8601String().split('T').first,
-        'description': 'رصيد افتتاحي للعميل ${party.fullName}',
-        'is_posted': true,
-        'posted_at': DateTime.now().toIso8601String(),
-        'posted_by': _supabase.auth.currentUser?.id,
-        'company_id': party.companyId,
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      });
-
-      debugPrint(
-        '${'tr_local_371b8b'.tr()} $amount $entryCurrency',
-      );
-
-      return true;
-    } catch (e) {
-      debugPrint(
-        '❌ postCustomerOpeningBalance: $e',
-      );
-
-      return false;
-    }
+    return _postPartyOpeningBalance(
+      party,
+      amount,
+      partyType: 'customer',
+      currencyCode: currencyCode,
+      exchangeRate: exchangeRate,
+    );
   }
-
-  // ============================================================
-  // 💰 رصيد افتتاحي للمورد (تمت إضافة التوثيق في party_transactions)
-  // ============================================================
 
   Future<bool> postSupplierOpeningBalance(
     PartyModel party,
@@ -789,100 +696,92 @@ class PartyService extends ChangeNotifier {
     String? currencyCode,
     double? exchangeRate,
   }) async {
-    if (party.supplierAccountId == null) {
-      debugPrint(
-        'tr_local_6fd2b6'.tr(),
-      );
+    return _postPartyOpeningBalance(
+      party,
+      amount,
+      partyType: 'supplier',
+      currencyCode: currencyCode,
+      exchangeRate: exchangeRate,
+    );
+  }
+
+  /// Posts the journal and its party-ledger projection in one PostgreSQL
+  /// transaction. The stable key makes retries return the original result
+  /// instead of creating a second opening balance.
+  Future<bool> _postPartyOpeningBalance(
+    PartyModel party,
+    double amount, {
+    required String partyType,
+    String? currencyCode,
+    double? exchangeRate,
+  }) async {
+    final partyId = party.id;
+    if (partyId == null || partyId.isEmpty || !amount.isFinite || amount == 0) {
+      return false;
+    }
+
+    final partyAccountId = partyType == 'customer'
+        ? party.customerAccountId
+        : party.supplierAccountId;
+    if (partyAccountId == null || partyAccountId.isEmpty) {
+      debugPrint('Missing $partyType account for party $partyId');
       return false;
     }
 
     try {
-      final openingSuspenseAccount =
-          await _accountingService.getOpeningBalanceAccount(
-        party.companyId,
-      );
-
-      if (openingSuspenseAccount == null) {
-        debugPrint(
-          'tr_local_6c0421'.tr(),
-        );
+      final openingAccount =
+          await _accountingService.getOpeningBalanceAccount(party.companyId);
+      if (openingAccount?.id == null) {
+        debugPrint('Opening balance suspense account is not configured.');
         return false;
       }
 
       final baseCurrency = await _currencyService.getCompanyBaseCurrency(
         party.companyId,
       );
-
-      final baseCurrencyCode = baseCurrency?.code ?? 'YER';
-      final entryCurrency = currencyCode ?? baseCurrencyCode;
+      final entryCurrency = (currencyCode ?? baseCurrency?.code ?? 'YER')
+          .trim()
+          .toUpperCase();
       final effectiveRate = exchangeRate ?? 1.0;
+      if (!effectiveRate.isFinite || effectiveRate <= 0) {
+        debugPrint('Invalid opening balance exchange rate: $effectiveRate');
+        return false;
+      }
 
-      final details = <JournalDetailModel>[
-        JournalDetailModel(
-          entryId: '',
-          accountId: party.supplierAccountId!,
-          partyId: party.id, // تم تفعيل بُعد الجهة التحليلي
-          debit: amount < 0 ? amount.abs() : 0,
-          credit: amount > 0 ? amount : 0,
-          description: 'رصيد افتتاحي للمورد ${party.fullName}',
-          currencyCode: entryCurrency,
-          exchangeRate: effectiveRate,
-          originalAmount: amount,
-          originalCurrencyCode: currencyCode,
-        ),
-        JournalDetailModel(
-          entryId: '',
-          accountId: openingSuspenseAccount.id!,
-          debit: amount > 0 ? amount : 0,
-          credit: amount < 0 ? amount.abs() : 0,
-          description: 'طرف عكسي - رصيد افتتاحي للمورد ${party.fullName}',
-          currencyCode: entryCurrency,
-          exchangeRate: effectiveRate,
-          originalAmount: amount,
-          originalCurrencyCode: currencyCode,
-        ),
-      ];
-
-      // 1. ترحيل القيد المحاسبي
-      await _accountingService.postJournalEntry(
-        companyId: party.companyId,
-        date: DateTime.now(),
-        description: 'tr_local_673903'.tr(),
-        reference: 'OPENING-SUPP-${party.code}',
-        createdBy: null,
-        details: details,
-        currency: entryCurrency,
-        exchangeRate: effectiveRate,
+      final description = partyType == 'customer'
+          ? 'رصيد افتتاحي للعميل ${party.fullName}'
+          : 'رصيد افتتاحي للمورد ${party.fullName}';
+      final result = await _supabase.rpc(
+        'post_party_opening_balance_v1',
+        params: {
+          'p_company_id': party.companyId,
+          'p_party_id': partyId,
+          'p_party_type': partyType,
+          'p_amount': amount,
+          'p_opening_account_id': openingAccount!.id,
+          'p_currency_code': entryCurrency,
+          'p_exchange_rate': effectiveRate,
+          'p_transaction_date':
+              DateTime.now().toIso8601String().split('T').first,
+          'p_description': description,
+          'p_idempotency_key':
+              'party-opening:${party.companyId}:$partyId:$partyType',
+        },
       );
 
-      // ✅ 2. رمي الرصيد في الدفتر المساعد للمورد (أهم خطوة)
-      await _supabase.from('party_transactions').insert({
-        'party_id': party.id,
-        'reference_id': party.id,
-        'reference_type': 'opening_balance',
-        'reference_number': 'OB-SUPP-${party.code}',
-        'amount': amount.abs(),
-        'type': amount > 0 ? 'credit' : 'debit', // دائن يعني المورد دائن لنا
-        'transaction_date': DateTime.now().toIso8601String().split('T').first,
-        'description': 'رصيد افتتاحي للمورد ${party.fullName}',
-        'is_posted': true,
-        'posted_at': DateTime.now().toIso8601String(),
-        'posted_by': _supabase.auth.currentUser?.id,
-        'company_id': party.companyId,
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      });
-
-      debugPrint(
-        '${'tr_local_d8551b'.tr()} $amount $entryCurrency',
-      );
-
-      return true;
+      final response = Map<String, dynamic>.from(result as Map);
+      final success = response['success'] == true;
+      if (!success) {
+        debugPrint('Opening balance RPC returned an unsuccessful result: $response');
+      } else {
+        debugPrint(
+          'Posted $partyType opening balance for $partyId '
+          '(duplicate=${response['duplicate'] == true}).',
+        );
+      }
+      return success;
     } catch (e) {
-      debugPrint(
-        '❌ postSupplierOpeningBalance: $e',
-      );
-
+      debugPrint('❌ _postPartyOpeningBalance ($partyType): $e');
       return false;
     }
   }
