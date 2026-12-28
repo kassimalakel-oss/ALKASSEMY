@@ -60,40 +60,153 @@ class CommandEngine {
   // ============================================================
 
   void _initializeAdapters() {
+    final party = PartyAdapter();
+    final product = ProductAdapter();
+    final sales = SalesAdapter();
+    final purchase = PurchaseAdapter();
+    final salesReturn = SalesReturnAdapter();
+    final purchaseReturn = PurchaseReturnAdapter();
+    final voucher = VoucherAdapter();
+    final payment = PaymentAdapter();
+    final pos = PosAdapter();
+    final accounting = AccountingAdapter();
+    final warehouse = WarehouseAdapter();
+    final inventoryReport = InventoryReportAdapter();
+    final stockAlert = StockAlertAdapter();
+    final financialReport = FinancialReportAdapter();
+    final salesReport = SalesReportAdapter();
+    final purchaseReport = PurchaseReportAdapter();
+
+    // Dart objects do not support reflective method lookup. Each adapter is
+    // therefore exposed as an explicit, typed method table. This keeps the
+    // capability registry and executable dispatch contract aligned.
     _adapters = {
-      // 📦 Adapters القديمة
-      'PartyAdapter': PartyAdapter(),
-      'ProductAdapter': ProductAdapter(),
-      'SalesAdapter': SalesAdapter(),
-      'PurchaseAdapter': PurchaseAdapter(),
-      'SalesReturnAdapter': SalesReturnAdapter(),
-      'PurchaseReturnAdapter': PurchaseReturnAdapter(),
-      'VoucherAdapter': VoucherAdapter(),
-      'PaymentAdapter': PaymentAdapter(),
-      'PosAdapter': PosAdapter(),
-      'AccountingAdapter': AccountingAdapter(),
-
-      // ============================================================
-      // 🆕 Adapters الجديدة
-      // ============================================================
-
-      // 🏚️ المخازن
-      'WarehouseAdapter': WarehouseAdapter(),
-
-      // 📊 تقارير المخزون
-      'InventoryReportAdapter': InventoryReportAdapter(),
-
-      // 🔔 تنبيهات المخزون
-      'StockAlertAdapter': StockAlertAdapter(),
-
-      // 📈 التقارير المالية
-      'FinancialReportAdapter': FinancialReportAdapter(),
-
-      // 📊 تقارير المبيعات
-      'SalesReportAdapter': SalesReportAdapter(),
-
-      // 📊 تقارير المشتريات
-      'PurchaseReportAdapter': PurchaseReportAdapter(),
+      'PartyAdapter': {
+        'getParties': party.getParties,
+        'createParty': party.createParty,
+        'findParty': party.findParty,
+        'getPartyBalances': party.getPartyBalances,
+        'getPartyStats': party.getPartyStats,
+        'getCustomerSupplierStats': party.getCustomerSupplierStats,
+        'updatePreferredCurrency': party.updatePreferredCurrency,
+        'togglePartyStatus': party.togglePartyStatus,
+        'updateParty': party.updateParty,
+      },
+      'ProductAdapter': {
+        'getProducts': product.getProducts,
+        'createProduct': product.createProduct,
+        'updateStock': product.updateStock,
+        'getStockReport': product.getStockReport,
+        'quickSearch': product.quickSearch,
+        'getLowStockProducts': product.getLowStockProducts,
+      },
+      'SalesAdapter': {
+        'createInvoice': sales.createInvoice,
+        'getInvoices': sales.getInvoices,
+        'getInvoice': sales.getInvoice,
+        'cancelInvoice': sales.cancelInvoice,
+        'getSalesStats': sales.getSalesStats,
+      },
+      'PurchaseAdapter': {
+        'createPurchase': purchase.createPurchase,
+        'getPurchases': purchase.getPurchases,
+        'getPurchaseStats': purchase.getPurchaseStats,
+        'getPurchaseById': purchase.getPurchaseById,
+      },
+      'SalesReturnAdapter': {
+        'createReturn': salesReturn.createReturn,
+        'getReturns': salesReturn.getReturns,
+        'getReturnStats': salesReturn.getReturnStats,
+        'getReturnById': salesReturn.getReturnById,
+        'deleteReturn': salesReturn.deleteReturn,
+      },
+      'PurchaseReturnAdapter': {
+        'createReturn': purchaseReturn.createReturn,
+        'getReturns': purchaseReturn.getReturns,
+        'getReturnById': purchaseReturn.getReturnById,
+      },
+      'VoucherAdapter': {
+        'createReceiptVoucher': voucher.createReceiptVoucher,
+        'createPaymentVoucher': voucher.createPaymentVoucher,
+        'getReceiptVouchers': voucher.getReceiptVouchers,
+        'getPaymentVouchers': voucher.getPaymentVouchers,
+      },
+      'PaymentAdapter': {
+        'createReceipt': payment.createReceipt,
+        'createPayment': payment.createPayment,
+        'getPayments': payment.getPayments,
+        'getPaymentStats': payment.getPaymentStats,
+        'getPaymentById': payment.getPaymentById,
+      },
+      'PosAdapter': {
+        'openSession': pos.openSession,
+        'closeSession': pos.closeSession,
+        'createTransaction': pos.createTransaction,
+        'createReturn': pos.createReturn,
+        'getCashierStats': pos.getCashierStats,
+        'getTransactions': pos.getTransactions,
+      },
+      'AccountingAdapter': {
+        'createAccount': accounting.createAccount,
+        'getTrialBalance': accounting.getTrialBalance,
+        'getIncomeStatement': accounting.getIncomeStatement,
+        'getCashFlow': accounting.getCashFlow,
+        'getJournalEntries': accounting.getJournalEntries,
+        'getAccountBalance': accounting.getAccountBalance,
+        'getDashboardSummary': accounting.getDashboardSummary,
+        'getAccountLedger': accounting.getAccountLedger,
+      },
+      'WarehouseAdapter': {
+        'getWarehouses': warehouse.getWarehouses,
+        'createWarehouse': warehouse.createWarehouse,
+        'updateWarehouse': warehouse.updateWarehouse,
+        'deleteWarehouse': warehouse.deleteWarehouse,
+        'getWarehouseStats': warehouse.getWarehouseStats,
+        'getWarehouseStatsWithParams': warehouse.getWarehouseStatsWithParams,
+      },
+      'InventoryReportAdapter': {
+        'getInventoryReport': inventoryReport.getInventoryReport,
+        'getInventoryByCategory': inventoryReport.getInventoryByCategory,
+        'getInventoryMovements': inventoryReport.getInventoryMovements,
+        'getLowStockReport': inventoryReport.getLowStockReport,
+        'getInventoryValuation': inventoryReport.getInventoryValuation,
+        'getInventoryQuickSummary': inventoryReport.getInventoryQuickSummary,
+      },
+      'StockAlertAdapter': {
+        'getStockAlerts': stockAlert.getStockAlerts,
+        'getProductAlerts': stockAlert.getProductAlerts,
+        'resolveStockAlert': stockAlert.resolveStockAlert,
+        'resolveProductAlerts': stockAlert.resolveProductAlerts,
+        'checkAndCreateAlerts': stockAlert.checkAndCreateAlerts,
+        'getAlertStats': stockAlert.getAlertStats,
+        'cleanOldAlerts': stockAlert.cleanOldAlerts,
+      },
+      'FinancialReportAdapter': {
+        'getTrialBalance': financialReport.getTrialBalance,
+        'getIncomeStatement': financialReport.getIncomeStatement,
+        'getBalanceSheet': financialReport.getBalanceSheet,
+        'getCashFlowStatement': financialReport.getCashFlowStatement,
+        'getFinancialSummary': financialReport.getFinancialSummary,
+        'comparePeriods': financialReport.comparePeriods,
+        'getMainAccountBalances': financialReport.getMainAccountBalances,
+      },
+      'SalesReportAdapter': {
+        'getSalesReport': salesReport.getSalesReport,
+        'getSalesByParty': salesReport.getSalesByParty,
+        'getPartyStatement': salesReport.getPartyStatement,
+        'getSalesReturnsReport': salesReport.getSalesReturnsReport,
+        'getDailySalesReport': salesReport.getDailySalesReport,
+        'getMonthlySalesReport': salesReport.getMonthlySalesReport,
+        'getSalesByProduct': salesReport.getSalesByProduct,
+        'getSalesByPaymentMethod': salesReport.getSalesByPaymentMethod,
+      },
+      'PurchaseReportAdapter': {
+        'getPurchaseReport': purchaseReport.getPurchaseReport,
+        'getPurchasesByParty': purchaseReport.getPurchasesByParty,
+        'getPurchasePartyStatement': purchaseReport.getPurchasePartyStatement,
+        'getPurchaseReturnsReport': purchaseReport.getPurchaseReturnsReport,
+        'getDailyPurchaseReport': purchaseReport.getDailyPurchaseReport,
+      },
     };
   }
 
