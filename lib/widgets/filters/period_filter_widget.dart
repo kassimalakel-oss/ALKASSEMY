@@ -24,6 +24,7 @@ class PeriodFilterWidget extends StatefulWidget {
   final bool showAllOption;
   final String? allOptionText;
   final bool autoSelectCurrent;
+  final bool useGlobalSelection;
   final bool showDetails; // ✅ إضافة خيار لعرض أو إخفاء التفاصيل الإضافية
 
   const PeriodFilterWidget({
@@ -42,6 +43,7 @@ class PeriodFilterWidget extends StatefulWidget {
     this.showAllOption = false,
     this.allOptionText,
     this.autoSelectCurrent = true,
+    this.useGlobalSelection = true,
     this.showDetails = false, // ✅ إخفاء التفاصيل الإضافية افتراضياً لتوفير المساحة
   });
 
@@ -80,7 +82,7 @@ class _PeriodFilterWidgetState extends State<PeriodFilterWidget> {
 
       _periods = filterProvider.availablePeriods;
 
-      if (filterProvider.selectedPeriod != null) {
+      if (widget.useGlobalSelection && filterProvider.selectedPeriod != null) {
         _selectedPeriod = filterProvider.selectedPeriod;
       } else if (widget.autoSelectCurrent && _periods.isNotEmpty) {
         final currentPeriod = _periods.firstWhere(
@@ -88,7 +90,7 @@ class _PeriodFilterWidgetState extends State<PeriodFilterWidget> {
           orElse: () => _periods.first,
         );
         _selectedPeriod = currentPeriod;
-        await filterProvider.setPeriod(currentPeriod);
+        if (widget.useGlobalSelection) await filterProvider.setPeriod(currentPeriod);
       }
 
       widget.onPeriodSelected?.call(_selectedPeriod);
@@ -127,7 +129,7 @@ class _PeriodFilterWidgetState extends State<PeriodFilterWidget> {
 
     if (selected != null) {
       setState(() => _selectedPeriod = selected);
-      await filterProvider.setPeriod(selected);
+      if (widget.useGlobalSelection) await filterProvider.setPeriod(selected);
       widget.onPeriodSelected?.call(selected);
     }
   }
