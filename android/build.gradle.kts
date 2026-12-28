@@ -36,8 +36,13 @@ subprojects {
             pluginManager.apply("org.jetbrains.kotlin.android")
         }
 
-        extensions.configure<com.android.build.gradle.LibraryExtension> {
-            compileSdk = 36
+        // Some Flutter plugins assign compileSdk = 33 in their own build
+        // scripts. Apply the project-wide SDK level after their configuration
+        // so AndroidX AAR metadata checks use the app's supported API level.
+        afterEvaluate {
+            extensions.configure<com.android.build.gradle.LibraryExtension> {
+                compileSdk = 36
+            }
         }
     }
 }
