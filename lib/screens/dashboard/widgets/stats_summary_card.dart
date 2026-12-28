@@ -153,9 +153,9 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
         ).timeout(const Duration(seconds: 12)),
       ]);
 
-      final salesStats = results[0] as Map<String, dynamic>;
-      final purchaseStats = results[1] as Map<String, dynamic>;
-      final summary = results[2] as Map<String, dynamic>;
+      final salesStats = results[0];
+      final purchaseStats = results[1];
+      final summary = results[2];
       final totalSales = ((salesStats['totalBaseSales'] ??
               salesStats['totalSales'] ?? 0) as num).toDouble();
       final totalPurchases = ((purchaseStats['totalBasePurchases'] ??
