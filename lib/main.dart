@@ -565,6 +565,11 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
             provider.updateCompanyId(auth.companyId ?? '');
             provider.updateBranchId(auth.currentBranchId);
             provider.updateUserId(auth.currentUserId);
+            provider.updateAuthorization(
+              isAdmin: auth.isAdmin,
+              isOwner: auth.isOwner,
+              permissions: auth.userPermissions ?? const [],
+            );
             return provider;
           },
           lazy: false,
