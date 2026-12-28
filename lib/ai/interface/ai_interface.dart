@@ -21,6 +21,7 @@ class AIInterface {
   String? _userId;
 
   final Map<String, List<GMChatContent>> _chatHistoryMap = {};
+  Map<String, dynamic>? _pendingCommand;
 
   static const int maxHistorySize = 50;
 
@@ -107,6 +108,9 @@ class AIInterface {
         if (additionalContext != null) ...additionalContext,
       };
 
+      final pendingResponse = await _handlePendingCommand(userMessage, context);
+      if (pendingResponse != null) return pendingResponse;
+
       return await _chatWithContextInternal(userMessage, context);
     } catch (e) {
       if (kDebugMode) {
@@ -118,8 +122,9 @@ class AIInterface {
 
   Future<String> _chatWithContextInternal(
     String userMessage,
-    Map<String, dynamic> context,
-  ) async {
+    Map<String, dynamic> context, {
+    bool executeCommands = true,
+  }) async {
     final contextText = _buildContextText(context);
     final fullMessage = contextText.isNotEmpty
         ? 'السياق: $contextText\n\nالمستخدم: $userMessage'
@@ -128,7 +133,9 @@ class AIInterface {
     final aiResponse = await _router.route(fullMessage);
     _addToHistory(userMessage, aiResponse, context);
 
-    final executionResult = await _tryExecuteCommand(aiResponse, context);
+    final executionResult = executeCommands
+        ? await _tryExecuteCommand(aiResponse, context)
+        : null;
     if (executionResult != null) {
       return executionResult;
     }
@@ -152,7 +159,15 @@ class AIInterface {
         if (context != null) ...context,
       };
 
-      return await _chatWithContextInternal(userMessage, fullContext);
+      final pendingResponse =
+          await _handlePendingCommand(userMessage, fullContext);
+      if (pendingResponse != null) return pendingResponse;
+
+      return await _chatWithContextInternal(
+        userMessage,
+        fullContext,
+        executeCommands: executeCommands,
+      );
     } catch (e) {
       return '❌ عذراً، حدث خطأ: $e';
     }
@@ -178,6 +193,9 @@ class AIInterface {
         if (effectiveBranchId != null) 'branchId': effectiveBranchId,
         if (effectiveUserId != null) 'userId': effectiveUserId,
       };
+
+      final pendingResponse = await _handlePendingCommand(userMessage, context);
+      if (pendingResponse != null) return pendingResponse;
 
       final aiResponse = await _router.routeWithCategory(userMessage, category);
       _addToHistory(userMessage, aiResponse, context);
@@ -226,10 +244,16 @@ class AIInterface {
         final result = await _engine.executeCommand({
           'command': jsonResponse['command'],
           'parameters': params,
-          'confirmed': jsonResponse['confirmed'] ?? false,
+          // لا نثق بموافقة يولدها النموذج؛ التأكيد يأتي برسالة لاحقة صريحة من المستخدم.
+          'confirmed': false,
         });
 
         if (result.requiresConfirmation) {
+          _pendingCommand = {
+            'command': result.command ?? jsonResponse['command'],
+            'parameters': Map<String, dynamic>.from(result.parameters ?? params),
+            'companyId': context['companyId'] ?? _companyId,
+          };
           return "🔐 ${result.message}\n\n${result.confirmationMessage ?? ""}\n${"tr_local_aae6e2".tr()} ${"confirm".tr()} / ${"yes".tr()}";
         }
 
@@ -305,67 +329,72 @@ class AIInterface {
   // ============================================================
   Future<String> confirmCommand(String userMessage) async {
     try {
-      final lastCommand = _getLastUnconfirmedCommand();
-      if (lastCommand == null) {
-        return 'tr_local_30cf9f'.tr();
-      }
-
-      lastCommand['parameters']['companyId'] = _companyId;
-      if (_branchId != null) {
-        lastCommand['parameters']['branchId'] = _branchId;
-      }
-      if (_userId != null) {
-        lastCommand['parameters']['userId'] = _userId;
-      }
-      lastCommand['confirmed'] = true;
-
-      final result = await _engine.executeCommand(lastCommand);
-      return _formatExecutionResult(result);
+      final context = <String, dynamic>{
+        'companyId': _companyId,
+        if (_branchId != null) 'branchId': _branchId,
+        if (_userId != null) 'userId': _userId,
+      };
+      return await _handlePendingCommand(userMessage, context) ??
+          'tr_local_30cf9f'.tr();
     } catch (e) {
       return '❌ خطأ في تأكيد الأمر: $e';
     }
   }
 
-  // ============================================================
-  // ✅ دالة مساعدة للحصول على آخر أمر غير مؤكد
-  // ============================================================
-  Map<String, dynamic>? _getLastUnconfirmedCommand() {
-    final history = _chatHistory;
+  Future<String?> _handlePendingCommand(
+    String userMessage,
+    Map<String, dynamic> context,
+  ) async {
+    final pending = _pendingCommand;
+    if (pending == null) return null;
 
-    // نبحث في آخر 10 رسائل
-    final startIndex = history.length > 10 ? history.length - 10 : 0;
-
-    for (int i = history.length - 1; i >= startIndex; i--) {
-      final content = history[i];
-
-      if (content.role == 'user' && content.parts.isNotEmpty) {
-        try {
-          final text = content.parts.first.text;
-          if (text != null && text.contains('{') && text.contains('}')) {
-            final jsonMatch = RegExp(r'\{[^{}]*\}').firstMatch(text);
-            if (jsonMatch != null) {
-              final json =
-                  jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
-
-              if (json['command'] != null &&
-                  json['command'] != 'unknown' &&
-                  json['requiresApproval'] == true) {
-                return {
-                  'command': json['command'],
-                  'parameters':
-                      json['parameters'] as Map<String, dynamic>? ?? {},
-                  'confirmed': false,
-                };
-              }
-            }
-          }
-        } catch (_) {
-          // تجاهل
-        }
-      }
+    if (pending['companyId'] != context['companyId']) {
+      _pendingCommand = null;
+      return 'أُلغي الأمر المعلّق لأن الشركة النشطة تغيّرت. أعد إرسال الطلب في الشركة الحالية.';
     }
 
-    return null;
+    final answer = userMessage
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670]'), '')
+        .replaceAll(RegExp(r'[.!؟?،,]+'), '')
+        .trim();
+
+    const affirmative = {
+      'yes', 'y', 'confirm', 'approve', 'نعم', 'موافق', 'موافقة',
+      'اوافق', 'نفذ', 'تاكيد', 'تأكيد'
+    };
+    const negative = {
+      'no', 'n', 'cancel', 'رفض', 'لا', 'الغاء', 'إلغاء'
+    };
+
+    if (affirmative.contains(answer)) {
+      _pendingCommand = null;
+      final parameters = Map<String, dynamic>.from(
+        pending['parameters'] as Map<String, dynamic>? ?? {},
+      );
+      parameters['companyId'] = context['companyId'] ?? _companyId;
+      if (context.containsKey('branchId')) {
+        parameters['branchId'] = context['branchId'];
+      }
+      if (context.containsKey('userId')) {
+        parameters['userId'] = context['userId'];
+      }
+
+      final result = await _engine.executeCommand({
+        'command': pending['command'],
+        'parameters': parameters,
+        'confirmed': true,
+      });
+      return _formatExecutionResult(result);
+    }
+
+    if (negative.contains(answer)) {
+      _pendingCommand = null;
+      return 'تم إلغاء العملية. لم يتم تنفيذ أي تغيير.';
+    }
+
+    return 'يوجد أمر ينتظر التأكيد. أرسل «نعم» لتنفيذه أو «إلغاء» لإلغائه.';
   }
 
   // ============================================================
@@ -391,6 +420,7 @@ class AIInterface {
 
   void clearHistory() {
     _chatHistoryMap.remove(_companyId);
+    _pendingCommand = null;
     _engine.clearExecutionLog();
   }
 
