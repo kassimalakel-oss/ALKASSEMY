@@ -47,12 +47,23 @@ function safeGenerationConfig(value: unknown): Record<string, unknown> {
     ? Math.max(256, Math.min(Math.trunc(requestedTokens), 4096))
     : 2048;
 
-  return {
-    maxOutputTokens,
-    responseMimeType: source.responseMimeType === "application/json"
-      ? "application/json"
-      : "application/json",
-  };
+  const safeConfig: Record<string, unknown> = { maxOutputTokens };
+
+  const temperature = Number(source.temperature);
+  if (Number.isFinite(temperature) && temperature >= 0 && temperature <= 2) {
+    safeConfig.temperature = temperature;
+  }
+
+  const topP = Number(source.topP);
+  if (Number.isFinite(topP) && topP > 0 && topP <= 1) {
+    safeConfig.topP = topP;
+  }
+
+  if (source.responseMimeType === "application/json") {
+    safeConfig.responseMimeType = "application/json";
+  }
+
+  return safeConfig;
 }
 
 Deno.serve(async (request: Request) => {
