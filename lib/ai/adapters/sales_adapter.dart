@@ -120,6 +120,12 @@ class SalesAdapter {
           'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء الفاتورة.',
         };
       }
+      if (discountPercent < 0 || discountPercent > 100 || paidAmount < 0) {
+        return {
+          'success': false,
+          'message': 'نسبة الخصم يجب أن تكون بين 0 و100، والمبلغ المدفوع لا يمكن أن يكون سالباً.',
+        };
+      }
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
@@ -149,6 +155,20 @@ class SalesAdapter {
         }
 
         final unitPrice = itemData['unitPrice'] as num?;
+        final itemDiscount =
+            (itemData['discountPercent'] as num?)?.toDouble() ?? 0;
+        final itemTaxRate =
+            (itemData['taxRate'] as num?)?.toDouble() ?? 0;
+        if ((unitPrice != null && unitPrice < 0) ||
+            itemDiscount < 0 ||
+            itemDiscount > 100 ||
+            itemTaxRate < 0 ||
+            itemTaxRate > 100) {
+          return {
+            'success': false,
+            'message': 'تحقق من سعر الوحدة والخصم والضريبة للمنتج $productQuery.',
+          };
+        }
 
         final product = await _getProduct(companyId, productQuery);
         if (product == null) {
@@ -157,17 +177,18 @@ class SalesAdapter {
             'message': '❌ المنتج غير موجود: $productQuery',
           };
         }
+        final resolvedUnitPrice = unitPrice?.toDouble() ??
+            (product.getEffectivePrice(branchId: branchId) * exchangeRate);
 
         items.add(SalesInvoiceItemModel(
           invoiceId: '', // سيتم تعيينه لاحقاً
           productId: product.id,
           productName: product.name,
           quantity: quantity,
-          unitPrice: unitPrice?.toDouble() ?? product.sellingPrice,
-          discountPercent:
-              (itemData['discountPercent'] as num?)?.toDouble() ?? 0,
-          taxRate: (itemData['taxRate'] as num?)?.toDouble() ?? 0,
-          total: quantity * (unitPrice?.toDouble() ?? product.sellingPrice),
+          unitPrice: resolvedUnitPrice,
+          discountPercent: itemDiscount,
+          taxRate: itemTaxRate,
+          total: quantity * resolvedUnitPrice,
           createdAt: DateTime.now(),
           product: product,
         ));
