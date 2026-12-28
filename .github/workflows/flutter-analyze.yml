@@ -88,6 +88,9 @@ jobs:
             exit 0
           fi
           git commit -m "chore: apply verified Dart analyzer fixes"
+          git status --short
+          # Keep runner-generated artifacts and lockfile noise out of the rebase.
+          git stash push --include-untracked -m "ci generated artifacts"
           git fetch origin "refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
           git rebase "refs/remotes/origin/${GITHUB_REF_NAME}"
 
