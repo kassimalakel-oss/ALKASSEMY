@@ -10,7 +10,7 @@ class _FakeAIInterface extends AIInterface {
   _FakeAIInterface._(CommandRegistry registry)
       : super(
           registry: registry,
-          engine: CommandEngine(registry: registry),
+          engine: CommandEngine(registry: registry, adapters: const {}),
           apiKey: 'test-key',
           companyId: 'company-1',
         );
