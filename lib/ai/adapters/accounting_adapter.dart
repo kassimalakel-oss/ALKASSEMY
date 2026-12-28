@@ -523,6 +523,10 @@ class AccountingAdapter {
       }
 
       final periodId = params['periodId'] as String?;
+      final asOfDate = params['asOfDate'] as DateTime?;
+      final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
+      final costCenterId = params['costCenterId'] as String?;
 
       final account =
           await _accountingService.getAccountByCode(companyId, accountCode);
@@ -535,7 +539,11 @@ class AccountingAdapter {
 
       final balance = await _accountingService.getAccountBalance(
         accountId: account.id!,
+        asOfDate: asOfDate,
         periodId: periodId,
+        cashBoxId: cashBoxId,
+        branchId: branchId,
+        costCenterId: costCenterId,
       );
 
       // ✅ حساب isDebitNature يدوياً
