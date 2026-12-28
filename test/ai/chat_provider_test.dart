@@ -11,7 +11,6 @@ class _FakeAIInterface extends AIInterface {
       : super(
           registry: registry,
           engine: CommandEngine(registry: registry, adapters: const {}),
-          apiKey: 'test-key',
           companyId: 'company-1',
         );
 
