@@ -335,9 +335,22 @@ class CommandEngine {
         executionTimeMs: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
+      final failedCommand =
+          command['command'] is String ? command['command'] as String : 'unknown';
+      final rawParameters = command['parameters'];
+      final failedParameters = rawParameters is Map<String, dynamic>
+          ? rawParameters
+          : <String, dynamic>{};
+      _logExecution(
+        failedCommand,
+        failedParameters,
+        const {'success': false},
+        stopwatch.elapsedMilliseconds,
+      );
       return AIResponse.error(
         'خطأ في التنفيذ: $e',
-        command: command['command'] as String?,
+        command: failedCommand,
+        parameters: failedParameters,
       );
     }
   }
