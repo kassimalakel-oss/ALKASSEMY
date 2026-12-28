@@ -37,8 +37,9 @@ class _SalesReturnReportScreenState extends State<SalesReturnReportScreen> {
     try {
       final auth = Provider.of<AuthService>(context, listen: false);
       final companyId = await auth.getCurrentCompanyId();
-      if (companyId == null || companyId.isEmpty)
+      if (companyId == null || companyId.isEmpty) {
         throw StateError('لم يتم تحديد الشركة الحالية');
+      }
       final from = _date(_start), to = _date(_end);
       final result = await Future.wait([
         SupabaseConfig.client
