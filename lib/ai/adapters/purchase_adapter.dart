@@ -269,6 +269,9 @@ class PurchaseAdapter {
           cashBoxId: cashBoxId,
         );
       }
+      if (partyId != null) {
+        purchases = purchases.where((purchase) => purchase.partyId == partyId).toList();
+      }
 
       // تطبيق الفلتر حسب الحالة
       if (status != null) {
