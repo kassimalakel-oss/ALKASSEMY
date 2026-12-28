@@ -1,9 +1,6 @@
 name: Android Debug APK
 
 on:
-  push:
-    branches:
-      - offline-first-payments-release-2026-12-27
   workflow_dispatch:
 
 permissions:
