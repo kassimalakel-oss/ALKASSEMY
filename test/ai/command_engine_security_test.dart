@@ -1,0 +1,55 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:alqasemysoft/ai/ai.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('AI command authorization', () {
+    late CommandEngine engine;
+
+    setUp(() {
+      final registry = CommandRegistry();
+      engine = CommandEngine(registry: registry);
+    });
+
+    test('rejects account creation for a non-admin user', () async {
+      final result = await engine.executeCommand({
+        'command': 'create_account',
+        'parameters': {
+          'companyId': 'company-1',
+          'code': '101',
+          'name': 'Cash',
+          'type': 'asset',
+        },
+        'isAdmin': false,
+        'isOwner': false,
+        'permissions': <String>[],
+        'confirmed': false,
+      });
+
+      expect(result.success, isFalse);
+      expect(result.requiresConfirmation, isFalse);
+      expect(result.message, contains('الصلاحية'));
+    });
+
+    test('requires explicit confirmation even for an admin user', () async {
+      final result = await engine.executeCommand({
+        'command': 'create_account',
+        'parameters': {
+          'companyId': 'company-1',
+          'code': '101',
+          'name': 'Cash',
+          'type': 'asset',
+        },
+        'isAdmin': true,
+        'isOwner': false,
+        'permissions': <String>[],
+        'confirmed': false,
+      });
+
+      expect(result.success, isTrue);
+      expect(result.requiresConfirmation, isTrue);
+      expect(result.command, 'create_account');
+    });
+  });
+}
