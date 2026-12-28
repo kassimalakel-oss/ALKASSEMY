@@ -61,6 +61,7 @@ class SalesReportAdapter {
         partyId: finalPartyId,
         status: status,
         transactionType: transactionType,
+        branchId: branchId,
       );
 
       // تصفية حسب حالة الدفع إذا كانت محددة
@@ -212,6 +213,7 @@ class SalesReportAdapter {
         partyId: finalPartyId,
         startDate: startDate,
         endDate: endDate,
+        branchId: branchId,
       );
 
       return {
