@@ -424,8 +424,13 @@ extension LedgerEntryListExtension on List<LedgerEntry> {
   /// الرصيد الافتتاحي (أول سطر)
   double get openingBalance {
     if (isEmpty) return 0;
-    final opening = firstWhere((e) => e.isOpening, orElse: () => first);
-    return opening.balance;
+    final openingEntries = where((entry) => entry.isOpening);
+    if (openingEntries.isNotEmpty) return openingEntries.first.balance;
+
+    final firstMovement = first;
+    return firstMovement.balance -
+        firstMovement.debit +
+        firstMovement.credit;
   }
 
   /// الحصول على حركات الرصيد الافتتاحي
