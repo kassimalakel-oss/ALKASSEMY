@@ -36,6 +36,14 @@ class PurchaseReportService {
       if (branchId != null && branchId.isNotEmpty) {
         purchaseQuery = purchaseQuery.eq('branch_id', branchId);
       }
+      if (status != null && status.isNotEmpty) {
+        purchaseQuery = purchaseQuery.eq('status', status);
+      } else {
+        purchaseQuery = purchaseQuery.inFilter('status', [
+          PurchaseModel.statusConfirmed,
+          PurchaseModel.statusCompleted,
+        ]);
+      }
       final response = await purchaseQuery.order('date', ascending: false);
 
       var purchases =
@@ -197,7 +205,11 @@ class PurchaseReportService {
             .select(
                 'total_amount, paid_amount, remaining_amount, tax_amount, status, date, currency')
             .eq('company_id', companyId)
-            .eq('party_id', party['id']);
+            .eq('party_id', party['id'])
+            .inFilter('status', [
+              PurchaseModel.statusConfirmed,
+              PurchaseModel.statusCompleted,
+            ]);
         if (branchId != null && branchId.isNotEmpty) {
           purchasesQuery = purchasesQuery.eq('branch_id', branchId);
         }
