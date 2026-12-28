@@ -6,6 +6,7 @@ import '../../services/sales_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
 import '../../services/period_service.dart';
+import '../../services/currency_service.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/party_model.dart';
@@ -17,15 +18,18 @@ class SalesAdapter {
   final SalesService _salesService;
   final PartyService _partyService;
   final ProductService _productService;
+  final CurrencyService _currencyService;
 
   SalesAdapter({
     SalesService? salesService,
     PartyService? partyService,
     ProductService? productService,
     PeriodService? periodService,
+    CurrencyService? currencyService,
   })  : _salesService = salesService ?? SalesService(),
         _partyService = partyService ?? PartyService(),
-        _productService = productService ?? ProductService();
+        _productService = productService ?? ProductService(),
+        _currencyService = currencyService ?? CurrencyService();
 
   // ============================================================
   // 📄 إنشاء فاتورة مبيعات
@@ -82,10 +86,40 @@ class SalesAdapter {
         };
       }
 
-      final discountPercent = params['discountPercent'] as double? ?? 0;
-      final paymentMethod = params['paymentMethod'] as String? ?? 'cash';
-      final paidAmount = params['paidAmount'] as double? ?? 0;
-      final currency = params['currency'] as String? ?? 'YER';
+      final discountPercent =
+          (params['discountPercent'] as num?)?.toDouble() ?? 0;
+      final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
+      final paidAmount = (params['paidAmount'] as num?)?.toDouble() ?? 0;
+      final baseCurrency =
+          await _currencyService.getCompanyBaseCurrency(companyId);
+      if (baseCurrency == null || baseCurrency.code.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'لم يتم ضبط العملة الأساسية للشركة؛ أوقفنا إنشاء الفاتورة لتجنب تسجيل مبلغ بعملة خاطئة.',
+        };
+      }
+      final requestedCurrency = params['currency'] as String?;
+      final currency = requestedCurrency == null ||
+              requestedCurrency.trim().isEmpty
+          ? baseCurrency.code
+          : requestedCurrency.trim().toUpperCase();
+      final suppliedExchangeRate =
+          (params['exchangeRate'] as num?)?.toDouble();
+      final exchangeRate = suppliedExchangeRate ??
+          (currency == baseCurrency.code
+              ? 1.0
+              : await _currencyService.getExchangeRateValue(
+                  fromCurrencyCode: baseCurrency.code,
+                  toCurrencyCode: currency,
+                  companyId: companyId,
+                  date: DateTime.now(),
+                ));
+      if (exchangeRate == null || exchangeRate <= 0) {
+        return {
+          'success': false,
+          'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء الفاتورة.',
+        };
+      }
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
@@ -124,23 +158,15 @@ class SalesAdapter {
           };
         }
 
-        // التحقق من المخزون
-        if (product.quantity < quantity) {
-          return {
-            'success': false,
-            'message':
-                '❌ المخزون غير كافٍ للمنتج ${product.name}. المتوفر: ${product.quantity}',
-          };
-        }
-
         items.add(SalesInvoiceItemModel(
           invoiceId: '', // سيتم تعيينه لاحقاً
           productId: product.id,
           productName: product.name,
           quantity: quantity,
           unitPrice: unitPrice?.toDouble() ?? product.sellingPrice,
-          discountPercent: itemData['discountPercent'] as double? ?? 0,
-          taxRate: itemData['taxRate'] as double? ?? 0,
+          discountPercent:
+              (itemData['discountPercent'] as num?)?.toDouble() ?? 0,
+          taxRate: (itemData['taxRate'] as num?)?.toDouble() ?? 0,
           total: quantity * (unitPrice?.toDouble() ?? product.sellingPrice),
           createdAt: DateTime.now(),
           product: product,
@@ -148,9 +174,17 @@ class SalesAdapter {
       }
 
       // 3. تحديد حالة الدفع
+      final estimatedGross = items.fold<double>(
+        0,
+        (total, item) => total + item.total + (item.total * item.taxRate / 100),
+      );
+      final estimatedNet =
+          estimatedGross * (1 - (discountPercent / 100));
       final paymentStatus = paidAmount <= 0
           ? SalesInvoiceModel.paymentUnpaid
-          : SalesInvoiceModel.paymentPartial;
+          : paidAmount + 0.000001 >= estimatedNet
+              ? SalesInvoiceModel.paymentPaid
+              : SalesInvoiceModel.paymentPartial;
 
       // 4. إنشاء الفاتورة
       final invoice = await _salesService.createSalesInvoice(
@@ -165,7 +199,7 @@ class SalesAdapter {
         bonusPercent: 0,
         bonusAmount: 0,
         currency: currency,
-        exchangeRate: 1.0,
+        exchangeRate: exchangeRate,
         paymentMethod: paymentMethod,
         paidAmount: paidAmount,
         paymentStatus: paymentStatus,
