@@ -24,7 +24,6 @@ class PurchaseCapabilities {
         requiredParameterNames: [
           'companyId',
           'branchId',
-          'warehouseId',
           'userId',
           'supplier',
           'items'
@@ -53,9 +52,15 @@ class PurchaseCapabilities {
           ),
           AIParameter(
             name: 'warehouseId',
-            description: 'tr_local_eed0dc'.tr(),
+            description: 'معرّف المخزن عند توفره؛ لا تخمّنه',
             type: ParameterType.string,
-            required: true,
+            required: false,
+          ),
+          AIParameter(
+            name: 'warehouseName',
+            description: 'اسم المخزن كما يظهر في النظام؛ عند وجود مخزن واحد في الفرع سيختاره النظام تلقائياً',
+            type: ParameterType.string,
+            required: false,
           ),
           AIParameter(
             name: 'userId',
