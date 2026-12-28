@@ -441,60 +441,65 @@ class ProductAdapter {
   // 📊 المنتجات منخفضة المخزون
   // ============================================================
   Future<Map<String, dynamic>> getLowStockProducts(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
+    final companyId = params['companyId'] as String?;
+    if (companyId == null || companyId.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'معرّف الشركة مطلوب.',
+        'data': {'products': []},
+      };
+    }
+
     try {
-      // ✅ التحقق من companyId
-      final companyId = params['companyId'] as String?;
-      if (companyId == null || companyId.isEmpty) {
-        return {
-          'success': false,
-          'message': 'tr_local_1992df'.tr(),
-          'data': {'products': []},
-        };
-      }
-
       final branchId = params['branchId'] as String?;
-
-      final products = await _productService.getLowStockProducts(
-        companyId,
+      final report = await _inventoryReportService.getLowStockReport(
+        companyId: companyId,
         branchId: branchId,
       );
+      if (report['success'] != true) return report;
 
-      // حساب عدد المنتجات المنخفضة والمنتهية
+      final data = Map<String, dynamic>.from(report['data'] as Map);
+      final items = (data['items'] as List).cast<Map<String, dynamic>>();
       final lowCount =
-          products.where((p) => p.isLowStock && !p.isOutOfStock).length;
-      final outCount = products.where((p) => p.isOutOfStock).length;
+          items.where((item) => item['is_low_stock'] == true).length;
+      final outCount =
+          items.where((item) => item['is_out_of_stock'] == true).length;
 
       return {
         'success': true,
-        'message': '✅ تم جلب ${products.length} منتج منخفض المخزون',
+        'message': 'تم جلب المنتجات منخفضة أو منتهية المخزون حسب الفرع والمخزن.',
         'data': {
-          'count': products.length,
+          'count': items.length,
           'lowCount': lowCount,
           'outOfStockCount': outCount,
-          'products': products
-              .map((p) => ({
-                    'id': p.id,
-                    'name': p.displayName,
-                    'code': p.code,
-                    'stock': p.quantity,
-                    'minStock': p.minQuantity,
-                    'unit': p.unit,
-                    'needed':
-                        (p.minQuantity - p.quantity).clamp(0, double.infinity),
-                    'status': p.stockStatus,
-                    'isOutOfStock': p.isOutOfStock,
-                  }))
-              .toList(),
+          'products': items.map((item) => {
+            'id': item['product_id'],
+            'name': item['product_name'],
+            'code': item['product_code'],
+            'stock': item['quantity'],
+            'minStock': item['min_quantity'],
+            'unit': item['product_unit'],
+            'warehouseId': item['warehouse_id'],
+            'warehouseName': item['warehouse_name'],
+            'needed': ((item['min_quantity'] as num?)?.toDouble() ?? 0) -
+                ((item['quantity'] as num?)?.toDouble() ?? 0),
+            'status': item['stock_status'],
+            'isOutOfStock': item['is_out_of_stock'] == true,
+          }).toList(),
+          'summary': data['summary'],
+          'branchId': branchId,
         },
         'command': 'get_low_stock_products',
       };
-    } catch (e) {
+    } catch (error) {
       return {
         'success': false,
-        'message': '❌ خطأ في جلب المنتجات منخفضة المخزون: $e',
+        'message': 'تعذر جلب المنتجات منخفضة المخزون: $error',
         'data': {'products': []},
       };
     }
   }
+
 }
