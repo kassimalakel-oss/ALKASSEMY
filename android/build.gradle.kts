@@ -29,6 +29,13 @@ tasks.register<Delete>("clean") {
  */
 subprojects {
     pluginManager.withPlugin("com.android.library") {
+        // file_picker 11.0.3 skips applying Kotlin Gradle Plugin on AGP 9,
+        // even when android.builtInKotlin=false. Its Android implementation
+        // is Kotlin, so explicitly apply KGP to compile FilePickerPlugin.
+        if (project.name == "file_picker") {
+            pluginManager.apply("org.jetbrains.kotlin.android")
+        }
+
         extensions.configure<com.android.build.gradle.LibraryExtension> {
             compileSdk = 36
         }
