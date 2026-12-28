@@ -117,10 +117,10 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.accounts a
+    SELECT 1 FROM public.chart_of_accounts a
     WHERE a.id = v_party_account_id AND a.company_id = p_company_id
   ) OR NOT EXISTS (
-    SELECT 1 FROM public.accounts a
+    SELECT 1 FROM public.chart_of_accounts a
     WHERE a.id = p_opening_account_id
       AND a.company_id = p_company_id
       AND a.code = '3199'
