@@ -24,7 +24,8 @@ import '../registry/command_registry.dart';
 import 'package:easy_localization/easy_localization.dart';
 /// AI Router - يحدد نوع الطلب ويوجهه للـ Prompt المناسب
 class AIRouter {
-  final GenerativeModel _model;
+  final GenerativeModel _routerModel;
+  final GenerativeModel _responseModel;
   final CommandRegistry? _registry;
 
   AIRouter({
@@ -34,17 +35,25 @@ class AIRouter {
     int maxOutputTokens = 2048,
     String model = 'gemini-3.8-flash',
   })  : _registry = registry,
-        _model = GenerativeModel(
+        _routerModel = GenerativeModel(
           model: model,
           generationConfig: {
             'temperature': temperature,
             'topP': topP,
-            'maxOutputTokens': maxOutputTokens,
+            'maxOutputTokens': 512,
             'responseMimeType': 'application/json',
+          },
+        ),
+        _responseModel = GenerativeModel(
+          model: model,
+          generationConfig: {
+            'temperature': 0.2,
+            'topP': 0.9,
+            'maxOutputTokens': maxOutputTokens,
           },
         );
 
-  String get model => _model.model;
+  String get model => _responseModel.model;
 
   /// تحديد نوع الطلب وتوجيهه
   Future<String> route(
@@ -65,7 +74,7 @@ class AIRouter {
         GMChatContent.text('طلب المستخدم الحالي: $userMessage'),
       ];
 
-      final response = await _model.generateContent(messages);
+      final response = await _routerModel.generateContent(messages);
       final result = response.text?.trim() ?? '';
 
       // 2. استخراج الفئة
@@ -113,7 +122,7 @@ class AIRouter {
         GMChatContent.text('طلب المستخدم: $userMessage'),
       ];
 
-      final response = await _model.generateContent(messages);
+      final response = await _responseModel.generateContent(messages);
       return response.text?.trim() ?? '';
     } catch (e) {
       return '{"command":"unknown","message":"حدث خطأ: $e"}';
@@ -199,7 +208,7 @@ class AIRouter {
       GMChatContent.text('طلب المستخدم الحالي: $userMessage'),
     ];
 
-    final response = await _model.generateContent(messages);
+    final response = await _responseModel.generateContent(messages);
     return response.text?.trim() ?? '';
   }
 
