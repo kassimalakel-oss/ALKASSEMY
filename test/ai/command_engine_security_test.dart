@@ -44,6 +44,25 @@ void main() {
       expect(result.message, contains('الصلاحية'));
     });
 
+    test('requires confirmation before creating and posting a sales invoice', () async {
+      final result = await engine.executeCommand({
+        'command': 'create_sales_invoice',
+        'parameters': {
+          'companyId': 'company-1',
+          'branchId': 'branch-1',
+          'warehouseId': 'warehouse-1',
+          'userId': 'user-1',
+          'customer': <String, dynamic>{'id': 'customer-1'},
+          'items': <Map<String, dynamic>>[],
+        },
+        'confirmed': false,
+      });
+
+      expect(result.success, isTrue);
+      expect(result.requiresConfirmation, isTrue);
+      expect(result.command, 'create_sales_invoice');
+    });
+
     test('requires explicit confirmation for a user with accounts.create', () async {
       final result = await engine.executeCommand({
         'command': 'create_account',
