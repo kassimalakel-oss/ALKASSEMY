@@ -52,8 +52,24 @@ jobs:
           path: pubspec.lock
           if-no-files-found: error
           retention-days: 1
-      - name: Run Flutter analyzer
-        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Flutter analyzer (zero findings required)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee analyzer-report.txt
+          info_count="$(grep -cE ' • info • ' analyzer-report.txt || true)"
+          warning_count="$(grep -cE ' • warning • ' analyzer-report.txt || true)"
+          error_count="$(grep -cE ' • error • ' analyzer-report.txt || true)"
+          {
+            echo "### Flutter analyzer findings"
+            echo "- Info: $info_count"
+            echo "- Warnings: $warning_count"
+            echo "- Errors: $error_count"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$info_count" -ne 0 || "$warning_count" -ne 0 || "$error_count" -ne 0 ]]; then
+            echo "Analyzer must report zero findings before acceptance."
+            exit 1
+          fi
       - name: Run unit tests
         run: flutter test --no-pub --reporter expanded
       - name: Commit verified Dart fixes
