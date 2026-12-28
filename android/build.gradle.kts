@@ -21,6 +21,22 @@ tasks.register<Delete>("clean") {
 }
 
 /*
+ * Keep every Android subproject's Kotlin compiler target aligned with the
+ * app's Java 17 bytecode target. This includes Flutter plugins that apply
+ * Kotlin Gradle Plugin independently (for example file_picker on AGP 9).
+ * The CI JDK may be 21; that is the toolchain runtime, not the bytecode target.
+ */
+subprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.android") {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
+        }
+    }
+}
+
+/*
  * AGP 9 / Flutter plugin compatibility:
  * Some Flutter Android libraries (notably mobile_scanner) assign compileSdk
  * in their own build script. Configure the Android library extension when
