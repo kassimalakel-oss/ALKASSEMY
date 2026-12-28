@@ -175,11 +175,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (_) => FilterDialog(
         onApply: () {
-          _dashboardFiltersApplied = true;
-          // ✅ تحديث HomeTab بعد تطبيق الفلاتر
-          _homeTabKey.currentState?.refreshData();
-          // ✅ تحديث الـ NavigationItem ليعكس الفلاتر الجديدة
-          _updateHomeTabWithFilters();
+          setState(() {
+            _dashboardFiltersApplied = true;
+            // Update HomeTab with the explicitly applied filter selection.
+            _updateHomeTabWithFilters();
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _homeTabKey.currentState?.refreshData();
+          });
         },
       ),
     );
