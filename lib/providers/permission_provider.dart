@@ -298,6 +298,32 @@ class PermissionProvider extends ChangeNotifier {
   Future<void> loadUserPermissions(String userId) async {
     _currentUserId = userId;
 
+    // AuthService only marks a session offline after restoring a previously
+    // server-authorized snapshot from secure storage for this same user.
+    // Reuse that snapshot instead of clearing it and making an RPC that cannot
+    // succeed without a network connection. This does not grant new access:
+    // it preserves the last permissions returned by the authorization RPC.
+    if (_authService.isOfflineSession) {
+      final cachedUserId = _authService.currentUser?.id;
+      if (cachedUserId != null && cachedUserId == userId) {
+        _userPermissions =
+            List<String>.from(_authService.userPermissions ?? const []);
+        _userRole = _authService.userRole;
+        _companyId = _authService.companyId;
+        final cachedRoleId = _authService.userProfile?['role_id'];
+        _userRoleId = cachedRoleId?.toString();
+      } else {
+        // Never reuse a permission snapshot across user identities.
+        _userPermissions = [];
+        _userRole = null;
+        _userRoleId = null;
+        _companyId = null;
+      }
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     // Fail closed while identity or role permissions are being refreshed.
     _userPermissions = [];
     _userRoleId = null;
