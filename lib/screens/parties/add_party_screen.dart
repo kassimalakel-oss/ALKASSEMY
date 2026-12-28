@@ -258,7 +258,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       // ============================================================
       PartyModel updatedParty = created;
 
-      if (created.isCustomer && created.customerAccountId == null) {
+      if (created.isCustomer) {
         final customerAccount =
             await _partyService.createCustomerAccount(created);
         if (customerAccount == null) {
@@ -267,7 +267,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
       }
 
-      if (created.isSupplier && created.supplierAccountId == null) {
+      if (created.isSupplier) {
         final supplierAccount =
             await _partyService.createSupplierAccount(created);
         if (supplierAccount == null) {
@@ -294,6 +294,11 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
           double.tryParse(_openingBalanceController.text) ?? 0;
 
       if (openingBalance != 0) {
+        if (updatedParty.isCustomer && updatedParty.isSupplier) {
+          throw Exception(
+            'لا يمكن تحديد حساب الرصيد الافتتاحي لجهة تجمع بين العميل والمورد. حدّد الرصيد من شاشة الحساب المناسبة بعد الإنشاء.',
+          );
+        }
         if (updatedParty.isCustomer && updatedParty.customerAccountId != null) {
           final posted = await _partyService.postCustomerOpeningBalance(
             updatedParty, openingBalance);
