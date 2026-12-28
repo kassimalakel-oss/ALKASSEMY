@@ -134,10 +134,9 @@ class SalesCapabilities {
           ),
           AIParameter(
             name: 'currency',
-            description: 'invoice_currency'.tr(),
+            description: 'عملة الفاتورة؛ اتركها فارغة لاستخدام العملة الأساسية للشركة',
             type: ParameterType.string,
             required: false,
-            example: 'SAR',
           ),
           AIParameter(
             name: 'dueDate',
