@@ -57,6 +57,16 @@ void main() {
       expect(provider.isLoading, isFalse);
     });
 
+    test('deduplicates adjacent identical user message bubbles', () {
+      final ai = _FakeAIInterface();
+      final provider = ChatProvider(ai, companyId: 'company-1');
+
+      provider.addUserMessage('اعرض مبيعات اليوم');
+      provider.addUserMessage('اعرض مبيعات اليوم');
+
+      expect(provider.userMessageCount, 1);
+    });
+
     test('suppresses an immediate repeated command after a fast response', () async {
       final ai = _FakeAIInterface();
       ai.response.complete('تم');
