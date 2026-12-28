@@ -12,6 +12,7 @@ import '../../../services/auth_service.dart';
 import '../../../utils/theme_helper.dart';
 
 class StatsSummaryCard extends StatefulWidget {
+  final String? companyId;
   final String? periodId;
   final String? cashBoxId;
   final String? branchId;
@@ -19,6 +20,7 @@ class StatsSummaryCard extends StatefulWidget {
 
   const StatsSummaryCard({
     super.key,
+    this.companyId,
     this.periodId,
     this.cashBoxId,
     this.branchId,
@@ -53,7 +55,8 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
   @override
   void didUpdateWidget(StatsSummaryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.periodId != widget.periodId ||
+    if (oldWidget.companyId != widget.companyId ||
+        oldWidget.periodId != widget.periodId ||
         oldWidget.cashBoxId != widget.cashBoxId ||
         oldWidget.branchId != widget.branchId ||
         oldWidget.costCenterId != widget.costCenterId) {
@@ -65,7 +68,7 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
     if (!mounted) return;
     final generation = ++_loadGeneration;
     final cp = Provider.of<CompanyProvider>(context, listen: false);
-    var companyId = cp.currentCompanyId;
+    var companyId = widget.companyId ?? cp.currentCompanyId;
     if (companyId == null || companyId.isEmpty) {
       companyId = await Provider.of<AuthService>(context, listen: false)
           .getCurrentCompanyId()
