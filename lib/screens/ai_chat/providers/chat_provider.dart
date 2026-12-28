@@ -136,17 +136,25 @@ class ChatProvider extends ChangeNotifier {
     String? companyId,
     String? branchId,
     String? userId,
+    bool clearBranchId = false,
+    bool clearUserId = false,
   }) {
     bool updated = false;
-    if (companyId != null && companyId.isNotEmpty && _companyId != companyId) {
+    if (companyId != null && _companyId != companyId) {
       _companyId = companyId;
       updated = true;
     }
-    if (branchId != null && _branchId != branchId) {
+    if (clearBranchId && _branchId != null) {
+      _branchId = null;
+      updated = true;
+    } else if (branchId != null && _branchId != branchId) {
       _branchId = branchId;
       updated = true;
     }
-    if (userId != null && _userId != userId) {
+    if (clearUserId && _userId != null) {
+      _userId = null;
+      updated = true;
+    } else if (userId != null && _userId != userId) {
       _userId = userId;
       updated = true;
     }
