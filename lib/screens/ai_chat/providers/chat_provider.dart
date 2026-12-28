@@ -59,6 +59,9 @@ class ChatProvider extends ChangeNotifier {
   bool _isLoading = false;
   String _inputText = '';
   bool _isVoiceMode = false;
+  bool _isAdmin = false;
+  bool _isOwner = false;
+  List<String> _permissions = const [];
 
   ChatProvider(
     this._ai, {
@@ -77,6 +80,9 @@ class ChatProvider extends ChangeNotifier {
   String get companyId => _companyId;
   String? get branchId => _branchId;
   String? get userId => _userId;
+  bool get isAdmin => _isAdmin;
+  bool get isOwner => _isOwner;
+  List<String> get permissions => List.unmodifiable(_permissions);
 
   void updateCompanyId(String newCompanyId) {
     if (_companyId != newCompanyId) {
@@ -106,6 +112,23 @@ class ChatProvider extends ChangeNotifier {
       );
       notifyListeners();
     }
+  }
+
+  void updateAuthorization({
+    required bool isAdmin,
+    required bool isOwner,
+    required List<String> permissions,
+  }) {
+    final nextPermissions = List<String>.unmodifiable(permissions);
+    if (_isAdmin == isAdmin &&
+        _isOwner == isOwner &&
+        listEquals(_permissions, nextPermissions)) {
+      return;
+    }
+    _isAdmin = isAdmin;
+    _isOwner = isOwner;
+    _permissions = nextPermissions;
+    notifyListeners();
   }
 
   void updateContext({
@@ -196,6 +219,11 @@ class ChatProvider extends ChangeNotifier {
         companyId: _companyId,
         branchId: _branchId,
         userId: _userId,
+        additionalContext: {
+          'isAdmin': _isAdmin,
+          'isOwner': _isOwner,
+          'permissions': _permissions,
+        },
       );
       addAIMessage(response);
     } catch (e) {
