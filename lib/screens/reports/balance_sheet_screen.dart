@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import 'package:printing/printing.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
-import '../../providers/filter_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/reports_service.dart';
 import '../../services/period_service.dart';
@@ -192,8 +191,6 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
 
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final filterProvider =
-          Provider.of<FilterProvider>(context, listen: false);
       _companyId = await authService.getCurrentCompanyId();
 
       if (_companyId == null) {
@@ -213,10 +210,11 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
         }
       }
 
-      final cashBoxId = _cashBoxId ?? filterProvider.selectedCashBox?.id;
-      final branchId = _branchId ?? filterProvider.selectedBranch?.id;
-      final costCenterId =
-          _costCenterId ?? filterProvider.selectedCostCenter?.id;
+      // Financial statements must not inherit global dashboard filters.
+      // Only filters explicitly selected in this report may restrict its ledger.
+      final cashBoxId = _cashBoxId;
+      final branchId = _branchId;
+      final costCenterId = _costCenterId;
 
       if (finalPeriodId == null || finalPeriodId.isEmpty) {
         setState(() {
