@@ -202,9 +202,9 @@ class ChartService extends ChangeNotifier {
           'low=$_lowStockProducts, out=$_outOfStockProducts');
       notifyListeners();
     } catch (e) {
-      _error = 'فشل تحميل بيانات المخزون: $e';
       debugPrint('❌ Error loading inventory data: $e');
-      rethrow;
+      // Inventory KPIs have their own persisted read model. A failure here
+      // must not suppress otherwise successful sales/expense chart data.
     }
   }
 
