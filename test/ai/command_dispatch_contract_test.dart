@@ -74,6 +74,8 @@ void main() {
       expect(result.success, isFalse);
       expect(invocationCount, 1,
           reason: 'An internal ArgumentError must never trigger a second call.');
+      expect(engine.getExecutionStats()['failureCount'], 1,
+          reason: 'Thrown adapter errors must be visible in execution metrics.');
     });
 
     test('records adapter business failures as failed executions', () async {
