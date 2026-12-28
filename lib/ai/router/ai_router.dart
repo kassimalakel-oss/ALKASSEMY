@@ -28,7 +28,6 @@ class AIRouter {
   final CommandRegistry? _registry;
 
   AIRouter({
-    required String apiKey,
     CommandRegistry? registry,
     double temperature = 0.1,
     double topP = 0.95,
@@ -37,7 +36,6 @@ class AIRouter {
   })  : _registry = registry,
         _model = GenerativeModel(
           model: model,
-          apiKey: apiKey,
           generationConfig: {
             'temperature': temperature,
             'topP': topP,
