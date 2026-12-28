@@ -39,6 +39,7 @@ class _VoiceButtonState extends State<VoiceButton>
   late final SpeechService _speechService;
   bool _isInitialized = false;
   bool _isListening = false;
+  bool _finalResultSent = false;
 
   late final AnimationController _animationController;
 
@@ -99,6 +100,7 @@ class _VoiceButtonState extends State<VoiceButton>
 
     if (!widget.enabled || _isListening) return;
 
+    _finalResultSent = false;
     // ✅ تحديث الحالة
     setState(() {
       _isListening = true;
@@ -161,7 +163,8 @@ class _VoiceButtonState extends State<VoiceButton>
   // ============================================================
   void _sendIfNeeded(String text) {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || _finalResultSent) return;
+    _finalResultSent = true;
     try {
       context.read<ChatProvider>().sendVoiceMessage(trimmed);
     } catch (_) {
