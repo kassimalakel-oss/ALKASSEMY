@@ -770,8 +770,10 @@ class PosService {
     int limit = 100,
     int offset = 0,
     String? status,
+    String? branchId,
   }) async {
-    final cacheType = 'pos_sessions_${status ?? 'all'}_${limit}_$offset';
+    final cacheType =
+        'pos_sessions_${branchId ?? 'all'}_${status ?? 'all'}_${limit}_$offset';
     try {
       dynamic q = _supabase
           .from('pos_sessions')
@@ -779,6 +781,9 @@ class PosService {
               '*, cashier:cashier_id(id, full_name, email), warehouse:warehouse_id(id, name)')
           .eq('company_id', companyId);
       if (status != null) q = q.eq('status', status);
+      if (branchId != null && branchId.isNotEmpty) {
+        q = q.eq('branch_id', branchId);
+      }
       final response = await q
           .order('opened_at', ascending: false)
           .range(offset, offset + limit - 1);
@@ -788,7 +793,7 @@ class PosService {
         entityType: cacheType,
         records: rows.map((row) => OfflineCacheRecord(
               companyId: companyId,
-              branchId: '',
+              branchId: branchId ?? '',
               entityType: cacheType,
               entityId: row['id'].toString(),
               payload: row,
