@@ -88,6 +88,7 @@ class PurchaseAdapter {
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
+      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
 
       // 1. البحث عن المورد أو إنشاؤه
@@ -255,6 +256,7 @@ class PurchaseAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else if (partyId != null) {
         purchases = await _purchaseService.getPurchasesByParty(
@@ -262,12 +264,14 @@ class PurchaseAdapter {
           partyId: partyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         purchases = await _purchaseService.getPurchases(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
       if (partyId != null) {
@@ -364,12 +368,14 @@ class PurchaseAdapter {
           endDate: toDate,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       } else {
         purchases = await _purchaseService.getPurchases(
           companyId,
           periodId: periodId,
           cashBoxId: cashBoxId,
+          branchId: branchId,
         );
       }
 
