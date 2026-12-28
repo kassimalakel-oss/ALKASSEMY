@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart' as material_ui show GlobalMaterialLocalizations;
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sqflite/sqflite.dart' show databaseFactory;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart'
+    show databaseFactoryFfiWeb;
 import 'package:app_links/app_links.dart';
 import 'config/supabase_config.dart';
 import 'data/offline/offline_database.dart';
@@ -106,6 +110,12 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await EasyLocalization.ensureInitialized();
+
+  // Web uses SQLite compiled to WASM and persisted in IndexedDB.
+  // This must be configured before OfflineDatabase opens its first connection.
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
 
   // Open the local database before any network-dependent initialization.
   await OfflineDatabase.instance.database;
