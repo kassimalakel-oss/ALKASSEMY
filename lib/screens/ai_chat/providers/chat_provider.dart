@@ -62,7 +62,7 @@ class ChatProvider extends ChangeNotifier {
 
   ChatProvider(
     this._ai, {
-    String companyId = 'default',
+    String companyId = '',
     String? branchId,
     String? userId,
   })  : _companyId = companyId,
@@ -79,7 +79,7 @@ class ChatProvider extends ChangeNotifier {
   String? get userId => _userId;
 
   void updateCompanyId(String newCompanyId) {
-    if (_companyId != newCompanyId && newCompanyId.isNotEmpty) {
+    if (_companyId != newCompanyId) {
       _companyId = newCompanyId;
       notifyListeners();
     }
@@ -169,6 +169,12 @@ class ChatProvider extends ChangeNotifier {
   Future<void> _sendMessage(String text, {bool isVoice = false}) async {
     final trimmedText = text.trim();
     if (trimmedText.isEmpty || _isLoading) return;
+    if (_companyId.trim().isEmpty) {
+      addUserMessage(trimmedText, isVoice: isVoice);
+      addAIMessage('تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.');
+      clearInputText();
+      return;
+    }
 
     _isLoading = true;
     addUserMessage(trimmedText, isVoice: isVoice);
