@@ -153,7 +153,13 @@ class PurchaseReportCapabilities {
             name: 'partyId',
             description: 'tr_local_673f17'.tr(),
             type: ParameterType.string,
-            required: true,
+            required: false,
+          ),
+          AIParameter(
+            name: 'partyName',
+            description: 'اسم المورد أو الجهة',
+            type: ParameterType.string,
+            required: false,
           ),
           AIParameter(
             name: 'startDate',
