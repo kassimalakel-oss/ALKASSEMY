@@ -126,11 +126,27 @@ class ChartService extends ChangeNotifier {
 
       if (entriesResponse.isEmpty) return [];
 
-      final entryIds = entriesResponse.map((e) => e['id'] as String).toList();
+      var entryIds = entriesResponse.map((e) => e['id'] as String).toList();
 
-      // 2️⃣ جلب كل التفاصيل دفعة واحدة مع معلومات القيد
-      var detailQuery =
-          _supabase.from(SupabaseConfig.tableJournalDetails).select('''
+      // A cash-box filter scopes the journal entry by the presence of at least
+      // one matching cash-box line, then keeps every line in that entry so
+      // revenue/expense accounts are not accidentally discarded.
+      if (cashBoxId != null && cashBoxId.isNotEmpty) {
+        final cashBoxLines = await _supabase
+            .from(SupabaseConfig.tableJournalDetails)
+            .select('entry_id')
+            .eq('cash_box_id', cashBoxId)
+            .inFilter('entry_id', entryIds);
+        final matchingEntryIds =
+            cashBoxLines.map((row) => row['entry_id'] as String).toSet();
+        entryIds =
+            entryIds.where((entryId) => matchingEntryIds.contains(entryId)).toList();
+        if (entryIds.isEmpty) return [];
+      }
+
+      // 2️⃣ جلب جميع تفاصيل القيود المطابقة دفعة واحدة.
+      final details =
+          await _supabase.from(SupabaseConfig.tableJournalDetails).select('''
             debit,
             credit,
             account_id,
@@ -144,11 +160,6 @@ class ChartService extends ChangeNotifier {
               is_posted
             )
           ''').inFilter('entry_id', entryIds);
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        detailQuery = detailQuery.eq('cash_box_id', cashBoxId);
-      }
-
-      final details = await detailQuery;
       return List<Map<String, dynamic>>.from(details);
     } catch (e) {
       debugPrint('❌ _fetchJournalDetailsForPeriod: $e');
