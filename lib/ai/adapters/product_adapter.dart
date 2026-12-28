@@ -222,7 +222,14 @@ class ProductAdapter {
 
       final reason = params['reason'] as String? ?? 'adjustment';
       final warehouseId = params['warehouseId'] as String?;
+      final branchId = params['branchId'] as String?;
       final notes = params['notes'] as String?;
+      if (branchId == null || branchId.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'يجب تحديد الفرع النشط قبل تسوية المخزون.',
+        };
+      }
 
       // البحث عن المنتج
       final resolution = await AIProductResolver.resolve(
@@ -243,7 +250,7 @@ class ProductAdapter {
       final success = await _productService.updateProductQuantity(
         productId: product.id!,
         newQuantity: product.quantity + quantity,
-        branchId: warehouseId ?? 'default',
+        branchId: branchId,
         warehouseId: warehouseId,
       );
 
