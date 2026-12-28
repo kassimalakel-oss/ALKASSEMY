@@ -6,6 +6,7 @@ import '../../services/purchase_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
 import '../../services/period_service.dart';
+import '../../services/currency_service.dart';
 import '../../models/purchase_model.dart';
 import '../../models/purchase_item_model.dart';
 import '../../models/party_model.dart';
@@ -17,15 +18,18 @@ class PurchaseAdapter {
   final PurchaseService _purchaseService;
   final PartyService _partyService;
   final ProductService _productService;
+  final CurrencyService _currencyService;
 
   PurchaseAdapter({
     PurchaseService? purchaseService,
     PartyService? partyService,
     ProductService? productService,
     PeriodService? periodService,
+    CurrencyService? currencyService,
   })  : _purchaseService = purchaseService ?? PurchaseService(),
         _partyService = partyService ?? PartyService(),
-        _productService = productService ?? ProductService();
+        _productService = productService ?? ProductService(),
+        _currencyService = currencyService ?? CurrencyService();
 
   // ============================================================
   // 📄 إنشاء فاتورة شراء
@@ -82,9 +86,39 @@ class PurchaseAdapter {
         };
       }
 
-      final discountPercent = params['discountPercent'] as double? ?? 0;
+      final discountPercent =
+          (params['discountPercent'] as num?)?.toDouble() ?? 0;
       final paymentMethod = params['paymentMethod'] as String? ?? 'credit';
-      final currency = params['currency'] as String? ?? 'YER';
+      final baseCurrency =
+          await _currencyService.getCompanyBaseCurrency(companyId);
+      if (baseCurrency == null || baseCurrency.code.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'لم يتم ضبط العملة الأساسية للشركة؛ أوقفنا إنشاء فاتورة الشراء لتجنب تسجيل مبلغ بعملة خاطئة.',
+        };
+      }
+      final requestedCurrency = params['currency'] as String?;
+      final currency = requestedCurrency == null ||
+              requestedCurrency.trim().isEmpty
+          ? baseCurrency.code
+          : requestedCurrency.trim().toUpperCase();
+      final suppliedExchangeRate =
+          (params['exchangeRate'] as num?)?.toDouble();
+      final exchangeRate = suppliedExchangeRate ??
+          (currency == baseCurrency.code
+              ? 1.0
+              : await _currencyService.getExchangeRateValue(
+                  fromCurrencyCode: baseCurrency.code,
+                  toCurrencyCode: currency,
+                  companyId: companyId,
+                  date: DateTime.now(),
+                ));
+      if (exchangeRate == null || exchangeRate <= 0) {
+        return {
+          'success': false,
+          'message': 'لا يوجد سعر صرف صالح من ${baseCurrency.code} إلى $currency؛ لم يتم إنشاء فاتورة الشراء.',
+        };
+      }
       final dueDate = params['dueDate'] as DateTime?;
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
@@ -155,7 +189,7 @@ class PurchaseAdapter {
         bonusPercent: 0,
         bonusAmount: 0,
         currency: currency,
-        exchangeRate: 1.0,
+        exchangeRate: exchangeRate,
         paymentMethod: paymentMethod,
         paidAmount: 0,
         paymentStatus: PurchaseModel.paymentUnpaid,
