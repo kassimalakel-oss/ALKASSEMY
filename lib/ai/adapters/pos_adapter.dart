@@ -581,12 +581,16 @@ class PosAdapter {
       final limit = (params['limit'] as num?)?.toInt() ?? 100;
       final offset = (params['offset'] as num?)?.toInt() ?? 0;
       final status = params['status'] as String?;
-      final sessions = await _posService.getSessions(
+      final branchId = params['branchId'] as String?;
+      final fetchedSessions = await _posService.getSessions(
         companyId: companyId,
-        limit: limit.clamp(1, 500),
+        limit: limit.clamp(1, 500).toInt(),
         offset: offset < 0 ? 0 : offset,
         status: status,
       );
+      final sessions = branchId == null || branchId.isEmpty
+          ? fetchedSessions
+          : fetchedSessions.where((session) => session.branchId == branchId).toList();
       return {
         'success': true,
         'message': 'تم جلب ${sessions.length} جلسة نقاط بيع.',
