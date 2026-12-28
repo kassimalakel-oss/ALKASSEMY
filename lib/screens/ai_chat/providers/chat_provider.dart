@@ -63,8 +63,6 @@ class ChatProvider extends ChangeNotifier {
   bool _isAdmin = false;
   bool _isOwner = false;
   List<String> _permissions = const [];
-  String? _lastSubmittedText;
-  DateTime? _lastSubmittedAt;
 
   ChatProvider(
     this._ai, {
@@ -90,7 +88,6 @@ class ChatProvider extends ChangeNotifier {
   void updateCompanyId(String newCompanyId) {
     if (_companyId != newCompanyId) {
       _companyId = newCompanyId;
-      _resetSubmissionDeduplication();
       _ai.updateContext(companyId: newCompanyId);
       notifyListeners();
     }
@@ -229,24 +226,6 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  bool _isDuplicateSubmission(String text) {
-    final now = DateTime.now();
-    final lastAt = _lastSubmittedAt;
-    if (_lastSubmittedText == text &&
-        lastAt != null &&
-        now.difference(lastAt) < const Duration(milliseconds: 1500)) {
-      return true;
-    }
-    _lastSubmittedText = text;
-    _lastSubmittedAt = now;
-    return false;
-  }
-
-  void _resetSubmissionDeduplication() {
-    _lastSubmittedText = null;
-    _lastSubmittedAt = null;
-  }
-
   Future<void> sendMessage(String text) async {
     await _sendMessage(text);
   }
@@ -258,7 +237,6 @@ class ChatProvider extends ChangeNotifier {
   Future<void> _sendMessage(String text, {bool isVoice = false}) async {
     final trimmedText = text.trim();
     if (trimmedText.isEmpty || _isLoading) return;
-    if (_isDuplicateSubmission(trimmedText)) return;
     if (_companyId.trim().isEmpty) {
       addUserMessage(trimmedText, isVoice: isVoice);
       addAIMessage('تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.');
@@ -296,8 +274,6 @@ class ChatProvider extends ChangeNotifier {
     final trimmedText = text.trim();
     if (trimmedText.isEmpty || _isLoading) return;
 
-    // Retry is an explicit user action; it must bypass duplicate-submit suppression.
-    _resetSubmissionDeduplication();
     _isLoading = true;
     addUserMessage(trimmedText);
     clearInputText();
