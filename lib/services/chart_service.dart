@@ -115,9 +115,6 @@ class ChartService extends ChangeNotifier {
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
       }
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -132,25 +129,30 @@ class ChartService extends ChangeNotifier {
       final entryIds = entriesResponse.map((e) => e['id'] as String).toList();
 
       // 2️⃣ جلب كل التفاصيل دفعة واحدة مع معلومات القيد
-      final details =
-          await _supabase.from(SupabaseConfig.tableJournalDetails).select('''
-            debit, 
-            credit, 
-            account_id, 
+      var detailQuery =
+          _supabase.from(SupabaseConfig.tableJournalDetails).select('''
+            debit,
+            credit,
+            account_id,
+            cash_box_id,
             journal_entries!inner(
               id,
               date,
               period_id,
-              cash_box_id,
               branch_id,
-              cost_center_id
+              cost_center_id,
+              is_posted
             )
           ''').inFilter('entry_id', entryIds);
+      if (cashBoxId != null && cashBoxId.isNotEmpty) {
+        detailQuery = detailQuery.eq('cash_box_id', cashBoxId);
+      }
 
+      final details = await detailQuery;
       return List<Map<String, dynamic>>.from(details);
     } catch (e) {
       debugPrint('❌ _fetchJournalDetailsForPeriod: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -200,8 +202,9 @@ class ChartService extends ChangeNotifier {
           'low=$_lowStockProducts, out=$_outOfStockProducts');
       notifyListeners();
     } catch (e) {
+      _error = 'فشل تحميل بيانات المخزون: $e';
       debugPrint('❌ Error loading inventory data: $e');
-      // في حالة الخطأ، نحتفظ بالقيم الافتراضية (0)
+      rethrow;
     }
   }
 
