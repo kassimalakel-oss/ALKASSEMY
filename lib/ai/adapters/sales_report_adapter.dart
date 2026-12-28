@@ -299,7 +299,7 @@ class SalesReportAdapter {
           return {
             'success': false,
             'message': 'لم أعثر على عميل بهذا الاسم؛ لم يتم عرض تقرير لجميع العملاء.',
-            'data': {'sales': [], 'summary': {}},
+            'data': {'returns': [], 'summary': {}},
           };
         }
         if (parties.length == 1) {
