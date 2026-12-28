@@ -1,6 +1,7 @@
 // lib/ai/adapters/accounting_adapter.dart
 
 import '../../services/accounting_service.dart';
+import '../../models/ledger_entry.dart';
 import '../../models/account_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
