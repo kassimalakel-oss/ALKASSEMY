@@ -13,6 +13,7 @@ class DashboardSnapshotCache {
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
+    String? warehouseId,
   }) =>
       [
         'v1',
@@ -21,6 +22,7 @@ class DashboardSnapshotCache {
         cashBoxId ?? '',
         branchId ?? '',
         costCenterId ?? '',
+        warehouseId ?? '',
       ].join('::');
 
   Future<Map<String, dynamic>?> read({
@@ -30,6 +32,7 @@ class DashboardSnapshotCache {
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
+    String? warehouseId,
   }) async {
     final record = await _repository.getByEntityId(
       entityType: entityType,
@@ -39,6 +42,7 @@ class DashboardSnapshotCache {
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
+        warehouseId: warehouseId,
       ),
     );
     if (record == null || record.companyId != companyId) return null;
@@ -53,6 +57,7 @@ class DashboardSnapshotCache {
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
+    String? warehouseId,
   }) async {
     final scopeId = _scopeId(
       companyId: companyId,
@@ -60,6 +65,7 @@ class DashboardSnapshotCache {
       cashBoxId: cashBoxId,
       branchId: branchId,
       costCenterId: costCenterId,
+      warehouseId: warehouseId,
     );
     await _repository.put(
       OfflineCacheRecord(
