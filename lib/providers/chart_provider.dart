@@ -185,7 +185,7 @@ class ChartProvider extends ChangeNotifier {
 
       debugPrint('📊 Dashboard chart snapshot refreshed: '
           'sales=${_weeklySales.values.fold(0.0, (a, b) => a + b)}, '
-          'expenses=${_weeklyExpenses.values.fold(0.0, (a, b) => a + b}');
+          'expenses=${_weeklyExpenses.values.fold(0.0, (a, b) => a + b)}');
     } catch (e) {
       _error = 'تعذر تحديث بيانات لوحة التحكم: $e';
       debugPrint('❌ ChartProvider refresh failed; keeping local snapshot: $e');
