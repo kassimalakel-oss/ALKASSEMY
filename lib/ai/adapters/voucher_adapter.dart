@@ -351,12 +351,20 @@ class VoucherAdapter {
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
 
-      // جلب جميع سندات القبض
-      var vouchers = await _voucherService.getReceiptVouchers(
-        companyId,
-        cashBoxId: cashBoxId,
-        periodId: periodId,
-      );
+      final branchId = params['branchId'] as String?;
+      // Fetch vouchers only from the active branch when one is selected.
+      var vouchers = branchId != null && branchId.isNotEmpty
+          ? await _voucherService.getReceiptVouchersByBranch(
+              companyId: companyId,
+              branchId: branchId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            )
+          : await _voucherService.getReceiptVouchers(
+              companyId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            );
 
       // تطبيق التصفية حسب التاريخ
       if (fromDate != null) {
@@ -433,12 +441,20 @@ class VoucherAdapter {
       final periodId = params['periodId'] as String?;
       final cashBoxId = params['cashBoxId'] as String?;
 
-      // جلب جميع سندات الصرف
-      var vouchers = await _voucherService.getPaymentVouchers(
-        companyId,
-        cashBoxId: cashBoxId,
-        periodId: periodId,
-      );
+      final branchId = params['branchId'] as String?;
+      // Fetch vouchers only from the active branch when one is selected.
+      var vouchers = branchId != null && branchId.isNotEmpty
+          ? await _voucherService.getPaymentVouchersByBranch(
+              companyId: companyId,
+              branchId: branchId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            )
+          : await _voucherService.getPaymentVouchers(
+              companyId,
+              cashBoxId: cashBoxId,
+              periodId: periodId,
+            );
 
       // تطبيق التصفية حسب التاريخ
       if (fromDate != null) {
