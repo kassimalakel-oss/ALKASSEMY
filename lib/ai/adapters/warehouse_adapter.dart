@@ -303,7 +303,10 @@ class WarehouseAdapter {
       Map<String, dynamic> params) async {
     try {
       // ✅ تحويل String? إلى String بقيمة افتراضية
-      final companyId = (params['companyId'] as String?) ?? 'default';
+      final companyId = params['companyId'] as String?;
+      if (companyId == null || companyId.trim().isEmpty) {
+        return {'success': false, 'message': 'معرّف الشركة مطلوب.'};
+      }
       final branchId = params['branchId'] as String?;
 
       final stats = await _warehouseService.getWarehouseStats(
@@ -337,8 +340,14 @@ class WarehouseAdapter {
     }
     try {
       final warehouse = await _warehouseService.getWarehouseById(warehouseId);
-      if (warehouse == null || warehouse.companyId != companyId) {
-        return {'success': false, 'message': 'المخزن غير موجود ضمن الشركة النشطة.'};
+      final branchId = params['branchId'] as String?;
+      if (warehouse == null ||
+          warehouse.companyId != companyId ||
+          (branchId != null &&
+              branchId.isNotEmpty &&
+              warehouse.branchId != null &&
+              warehouse.branchId != branchId)) {
+        return {'success': false, 'message': 'المخزن غير موجود ضمن الشركة أو الفرع النشط.'};
       }
       return {
         'success': true,
