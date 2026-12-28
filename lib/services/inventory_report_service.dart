@@ -593,8 +593,20 @@ class InventoryReportService {
       final data = Map<String, dynamic>.from(report['data'] as Map);
       final items = (data['items'] as List).cast<Map<String, dynamic>>();
       final summary = Map<String, dynamic>.from(data['summary'] as Map);
-      final totalProducts =
-          items.map((item) => item['product_id']).whereType<String>().toSet().length;
+      final allProductIds =
+          items.map((item) => item['product_id']).whereType<String>().toSet();
+      final lowStockProductIds = items
+          .where((item) => item['is_low_stock'] == true)
+          .map((item) => item['product_id'])
+          .whereType<String>()
+          .toSet();
+      final outOfStockProductIds = items
+          .where((item) => item['is_out_of_stock'] == true)
+          .map((item) => item['product_id'])
+          .whereType<String>()
+          .toSet();
+      final totalProducts = allProductIds.length;
+      final affectedProductIds = {...lowStockProductIds, ...outOfStockProductIds};
 
       final today = DateTime.now();
       final todayStart = DateTime(today.year, today.month, today.day);
@@ -647,11 +659,9 @@ class InventoryReportService {
         'message': 'ملخص المخزون للفرع والمخزن المحددين.',
         'data': {
           'total_products': totalProducts,
-          'low_stock': summary['low_stock_items'] ?? 0,
-          'out_of_stock': summary['out_of_stock_items'] ?? 0,
-          'healthy_stock': totalProducts -
-              ((summary['low_stock_items'] as num?)?.toInt() ?? 0) -
-              ((summary['out_of_stock_items'] as num?)?.toInt() ?? 0),
+          'low_stock': lowStockProductIds.length,
+          'out_of_stock': outOfStockProductIds.length,
+          'healthy_stock': totalProducts - affectedProductIds.length,
           'total_stock_value': summary['total_stock_value'] ?? 0,
           'unvalued_stock_positions': summary['unvalued_stock_positions'] ?? 0,
           'total_warehouses': warehouses.length,
