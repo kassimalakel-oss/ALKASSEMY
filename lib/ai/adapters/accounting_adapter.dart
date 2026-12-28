@@ -1,6 +1,7 @@
 // lib/ai/adapters/accounting_adapter.dart
 
 import '../../services/accounting_service.dart';
+import '../../models/account_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 /// ربط الذكاء الاصطناعي بخدمة المحاسبة
@@ -10,6 +11,108 @@ class AccountingAdapter {
   AccountingAdapter({
     AccountingService? accountingService,
   }) : _accountingService = accountingService ?? AccountingService();
+
+  // ============================================================
+  // 🧾 إنشاء حساب في شجرة الحسابات
+  // ============================================================
+  Future<Map<String, dynamic>> createAccount(
+    Map<String, dynamic> params,
+  ) async {
+    try {
+      final companyId = params['companyId'] as String?;
+      final code = (params['code'] as String?)?.trim();
+      final name = (params['name'] as String?)?.trim();
+      final type = (params['type'] as String?)?.trim();
+      if (companyId == null ||
+          companyId.isEmpty ||
+          code == null ||
+          code.isEmpty ||
+          name == null ||
+          name.isEmpty ||
+          type == null ||
+          !AccountModel.accountTypes.contains(type)) {
+        return {
+          'success': false,
+          'message': 'بيانات الحساب غير مكتملة أو نوع الحساب غير صالح.',
+        };
+      }
+
+      final parentId = params['parentId'] as String?;
+      if (parentId != null && parentId.isNotEmpty) {
+        final parent = await _accountingService.getAccountById(parentId);
+        if (parent == null ||
+            parent.companyId != companyId ||
+            !parent.isParent ||
+            parent.type != type) {
+          return {
+            'success': false,
+            'message':
+                'الحساب الأب غير صالح أو لا ينتمي إلى الشركة أو نوع الحساب مختلف.',
+          };
+        }
+      }
+
+      final isContra = params['isContra'] as bool? ?? false;
+      final defaultDebit = type == 'asset' || type == 'expense';
+      final normalBalance = params['normalBalance'] as String? ??
+          ((isContra ? !defaultDebit : defaultDebit) ? 'debit' : 'credit');
+      if (normalBalance != 'debit' && normalBalance != 'credit') {
+        return {
+          'success': false,
+          'message': 'طبيعة الحساب يجب أن تكون مدين أو دائن.',
+        };
+      }
+
+      final now = DateTime.now();
+      final account = AccountModel(
+        code: code,
+        name: name,
+        nameAr: (params['nameAr'] as String?)?.trim().isNotEmpty == true
+            ? (params['nameAr'] as String).trim()
+            : name,
+        type: type,
+        parentId: parentId,
+        companyId: companyId,
+        userId: params['userId'] as String?,
+        isParent: params['isParent'] as bool? ?? false,
+        isContra: isContra,
+        balance: 0,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        normalBalance: normalBalance,
+      );
+
+      final created = await _accountingService.createAccount(account);
+      if (created == null) {
+        return {
+          'success': false,
+          'message': _accountingService.error ?? 'تعذر إنشاء الحساب.',
+        };
+      }
+
+      return {
+        'success': true,
+        'message': 'تم إنشاء الحساب بنجاح.',
+        'data': {
+          'id': created.id,
+          'code': created.code,
+          'name': created.name,
+          'nameAr': created.nameAr,
+          'type': created.type,
+          'parentId': created.parentId,
+          'normalBalance': created.normalBalance,
+          'isParent': created.isParent,
+        },
+        'command': 'create_account',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'تعذر إنشاء الحساب: $e',
+      };
+    }
+  }
 
   // ============================================================
   // 📊 الميزانية العمومية
