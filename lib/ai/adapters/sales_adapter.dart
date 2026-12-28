@@ -475,14 +475,16 @@ class SalesAdapter {
           )
           .toList();
 
-      if (matchingInvoices.isEmpty) {
+      if (matchingInvoices.length != 1) {
         return {
           'success': false,
-          'message': 'tr_local_e92a4f'.tr(),
+          'message': matchingInvoices.isEmpty
+              ? 'tr_local_e92a4f'.tr()
+              : 'رقم الفاتورة غير فريد؛ حدّد رقم المستند مع الفرع أو التاريخ.',
         };
       }
 
-      final invoice = matchingInvoices.first;
+      final invoice = matchingInvoices.single;
 
       final success = await _salesService.deleteSalesInvoice(invoice.id!);
 
