@@ -112,16 +112,19 @@ class AIInterface {
       final effectiveCompanyId = companyId ?? _companyId;
       final effectiveBranchId = branchId ?? _branchId;
       final effectiveUserId = userId ?? _userId;
+      if (effectiveCompanyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
 
       _companyId = effectiveCompanyId;
       _branchId = effectiveBranchId;
       _userId = effectiveUserId;
 
       final context = <String, dynamic>{
+        if (additionalContext != null) ...additionalContext,
         'companyId': effectiveCompanyId,
         if (effectiveBranchId != null) 'branchId': effectiveBranchId,
         if (effectiveUserId != null) 'userId': effectiveUserId,
-        if (additionalContext != null) ...additionalContext,
       };
 
       final pendingResponse = await _handlePendingCommand(userMessage, context);
@@ -172,11 +175,14 @@ class AIInterface {
     bool executeCommands = true,
   }) async {
     try {
+      if (_companyId.trim().isEmpty) {
+        return 'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.';
+      }
       final fullContext = <String, dynamic>{
+        if (context != null) ...context,
         'companyId': _companyId,
         if (_branchId != null) 'branchId': _branchId,
         if (_userId != null) 'userId': _userId,
-        if (context != null) ...context,
       };
 
       if (executeCommands) {
