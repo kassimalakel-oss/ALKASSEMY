@@ -121,7 +121,10 @@ BEGIN
     WHERE a.id = v_party_account_id AND a.company_id = p_company_id
   ) OR NOT EXISTS (
     SELECT 1 FROM public.accounts a
-    WHERE a.id = p_opening_account_id AND a.company_id = p_company_id
+    WHERE a.id = p_opening_account_id
+      AND a.company_id = p_company_id
+      AND a.code = '3199'
+      AND COALESCE(a.is_active, true) = true
   ) THEN
     RAISE EXCEPTION 'حساب الجهة أو حساب الأرصدة الافتتاحية لا يتبع الشركة';
   END IF;
