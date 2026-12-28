@@ -101,9 +101,9 @@ Deno.serve(async (request: Request) => {
   };
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 40_000);
+    const timeout = setTimeout(() => controller.abort(), 25_000);
     try {
       const upstream = await fetch(endpoint, {
         method: "POST",
@@ -126,9 +126,9 @@ Deno.serve(async (request: Request) => {
       }
 
       const retryable = upstream.status === 429 || upstream.status >= 500;
-      if (retryable && attempt < 2) {
+      if (retryable && attempt < 1) {
         await upstream.body?.cancel();
-        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
         continue;
       }
 
@@ -138,7 +138,7 @@ Deno.serve(async (request: Request) => {
         upstream.status === 429 ? 429 : 502,
       );
     } catch (error) {
-      if (attempt < 2) {
+      if (attempt < 1) {
         await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
         continue;
       }
