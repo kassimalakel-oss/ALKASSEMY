@@ -409,6 +409,9 @@ class CommandEngine {
       'reverse_',
       'void_',
       'sync_',
+      'toggle_',
+      'resolve_',
+      'clean_',
       'check_and_create_',
     ];
 
