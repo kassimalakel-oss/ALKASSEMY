@@ -96,7 +96,6 @@ class ChatProvider extends ChangeNotifier {
   void updateBranchId(String? newBranchId) {
     if (_branchId != newBranchId) {
       _branchId = newBranchId;
-      _resetSubmissionDeduplication();
       _ai.updateContext(
         branchId: newBranchId,
         clearBranchId: newBranchId == null,
