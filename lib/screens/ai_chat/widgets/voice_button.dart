@@ -127,11 +127,21 @@ class _VoiceButtonState extends State<VoiceButton>
 
         _sendIfNeeded(finalText);
       },
-      localeId: 'ar_SA',
+      localeId: _speechLocaleId(context),
       // ✅ مدة أطول للمساعد المحاسبي
       listenFor: const Duration(seconds: 30),
       pauseFor: const Duration(seconds: 5),
     );
+  }
+
+  String _speechLocaleId(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return switch (languageCode) {
+      'en' => 'en_US',
+      'fr' => 'fr_FR',
+      'es' => 'es_ES',
+      _ => 'ar_SA',
+    };
   }
 
   // ============================================================
