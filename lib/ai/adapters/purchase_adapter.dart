@@ -1,5 +1,6 @@
 // lib/ai/adapters/purchase_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/purchase_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -226,15 +227,22 @@ class PurchaseAdapter {
       final cashBoxId = params['cashBoxId'] as String?;
 
       String? partyId;
-      if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
+      if (supplierQuery != null && supplierQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
           role: 'supplier',
         );
-        if (parties.isNotEmpty) {
-          partyId = parties.first.id;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        partyId = resolution.id;
       }
 
       List<PurchaseModel> purchases;
@@ -363,15 +371,24 @@ class PurchaseAdapter {
 
       // تصفية حسب المورد
       if (supplierQuery != null && supplierQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          supplierQuery,
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: supplierQuery,
+          entityLabel: 'المورد',
           role: 'supplier',
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          purchases = purchases.where((p) => p.partyId == partyId).toList();
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        final resolvedPartyId = resolution.id;
+        purchases = purchases
+            .where((purchase) => purchase.partyId == resolvedPartyId)
+            .toList();
       }
 
       double totalPurchases = 0;
