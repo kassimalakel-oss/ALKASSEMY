@@ -395,4 +395,35 @@ class PurchaseReturnAdapter {
       };
     }
   }
+
+  /// Cancels a purchase return through the atomic reversal workflow.
+  Future<Map<String, dynamic>> deleteReturn(Map<String, dynamic> params) async {
+    final returnId = params['returnId'] as String?;
+    if (returnId == null || returnId.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'معرّف مرتجع المشتريات مطلوب.',
+        'command': 'delete_purchase_return',
+      };
+    }
+    try {
+      final cancelled =
+          await _purchaseReturnService.deletePurchaseReturn(returnId);
+      return {
+        'success': cancelled,
+        'message': cancelled
+            ? 'تم إلغاء مرتجع المشتريات وعكس آثاره عبر المسار المحاسبي الذري.'
+            : 'تعذر إلغاء مرتجع المشتريات. لم يتم تأكيد نجاح العملية.',
+        'data': {'returnId': returnId, 'cancelled': cancelled},
+        'command': 'delete_purchase_return',
+      };
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'تعذر إلغاء مرتجع المشتريات: $error',
+        'command': 'delete_purchase_return',
+      };
+    }
+  }
+
 }
