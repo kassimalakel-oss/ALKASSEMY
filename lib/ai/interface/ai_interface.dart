@@ -72,18 +72,27 @@ class AIInterface {
     bool clearBranchId = false,
     bool clearUserId = false,
   }) {
-    if (companyId != null) {
+    var changed = false;
+    if (companyId != null && _companyId != companyId) {
       _companyId = companyId;
+      changed = true;
     }
-    if (clearBranchId) {
+    if (clearBranchId && _branchId != null) {
       _branchId = null;
-    } else if (branchId != null) {
+      changed = true;
+    } else if (branchId != null && _branchId != branchId) {
       _branchId = branchId;
+      changed = true;
     }
-    if (clearUserId) {
+    if (clearUserId && _userId != null) {
       _userId = null;
-    } else if (userId != null) {
+      changed = true;
+    } else if (userId != null && _userId != userId) {
       _userId = userId;
+      changed = true;
+    }
+    if (changed) {
+      _pendingCommand = null;
     }
   }
 
