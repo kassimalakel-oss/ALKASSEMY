@@ -1,5 +1,6 @@
 // lib/ai/adapters/sales_adapter.dart
 
+import '../utils/party_resolver.dart';
 import '../../services/sales_service.dart';
 import '../../services/party_service.dart';
 import '../../services/product_service.dart';
@@ -236,15 +237,22 @@ class SalesAdapter {
       final cashBoxId = params['cashBoxId'] as String?;
 
       String? partyId;
-      if (customerQuery != null && customerQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerQuery,
+      if (customerQuery != null && customerQuery.trim().isNotEmpty) {
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerQuery,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          partyId = parties.first.id;
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        partyId = resolution.id;
       }
 
       List<SalesInvoiceModel> invoices;
@@ -537,15 +545,24 @@ class SalesAdapter {
 
       // تصفية حسب العميل
       if (customerQuery != null && customerQuery.isNotEmpty) {
-        final parties = await _partyService.searchParties(
-          companyId,
-          customerQuery,
+        final resolution = await AIPartyResolver.resolve(
+          service: _partyService,
+          companyId: companyId,
+          query: customerQuery,
+          entityLabel: 'العميل',
           role: 'customer',
         );
-        if (parties.isNotEmpty) {
-          final partyId = parties.first.id;
-          invoices = invoices.where((inv) => inv.partyId == partyId).toList();
+        if (!resolution.success) {
+          return {
+            'success': false,
+            'message': resolution.error,
+            'data': {'candidates': resolution.candidates},
+          };
         }
+        final resolvedPartyId = resolution.id;
+        invoices = invoices
+            .where((invoice) => invoice.partyId == resolvedPartyId)
+            .toList();
       }
 
       double totalSales = 0;
