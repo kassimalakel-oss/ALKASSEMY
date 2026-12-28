@@ -25,6 +25,7 @@ class CashBoxFilterWidget extends StatefulWidget {
   final bool showAllOption;
   final String? allOptionText;
   final bool autoSelectDefault;
+  final bool useGlobalSelection;
   final bool showDetails; // ✅ التحكم بظهور تفاصيل الحالة تحت الفلتر
 
   const CashBoxFilterWidget({
@@ -44,6 +45,7 @@ class CashBoxFilterWidget extends StatefulWidget {
     this.showAllOption = false,
     this.allOptionText,
     this.autoSelectDefault = true,
+    this.useGlobalSelection = true,
     this.showDetails = false, // ✅ مخفية افتراضياً لتوفير المساحة
   });
 
@@ -85,7 +87,7 @@ class _CashBoxFilterWidgetState extends State<CashBoxFilterWidget> {
 
       _cashBoxes = filterProvider.availableCashBoxes;
 
-      if (filterProvider.selectedCashBox != null) {
+      if (widget.useGlobalSelection && filterProvider.selectedCashBox != null) {
         _selectedCashBox = filterProvider.selectedCashBox;
       } else if (widget.autoSelectDefault && _cashBoxes.isNotEmpty) {
         final defaultBox = _cashBoxes.firstWhere(
@@ -93,7 +95,7 @@ class _CashBoxFilterWidgetState extends State<CashBoxFilterWidget> {
           orElse: () => _cashBoxes.first,
         );
         _selectedCashBox = defaultBox;
-        await filterProvider.setCashBox(defaultBox);
+        if (widget.useGlobalSelection) await filterProvider.setCashBox(defaultBox);
       }
 
       widget.onCashBoxSelected?.call(_selectedCashBox);
@@ -132,7 +134,7 @@ class _CashBoxFilterWidgetState extends State<CashBoxFilterWidget> {
 
     if (selected != null) {
       setState(() => _selectedCashBox = selected);
-      await filterProvider.setCashBox(selected);
+      if (widget.useGlobalSelection) await filterProvider.setCashBox(selected);
       widget.onCashBoxSelected?.call(selected);
     }
   }

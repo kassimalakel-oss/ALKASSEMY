@@ -22,6 +22,8 @@ class FilterBarWidget extends StatelessWidget {
   final bool showBranch;
   final bool showCostCenter;
   final bool showClearButton;
+  /// Keeps report filters local instead of reading/writing dashboard selections.
+  final bool isolateFilters;
   final bool isCollapsible;
   final EdgeInsets padding;
   final double spacing;
@@ -37,6 +39,7 @@ class FilterBarWidget extends StatelessWidget {
     this.showBranch = true,
     this.showCostCenter = true,
     this.showClearButton = true,
+    this.isolateFilters = false,
     this.isCollapsible = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8), // ✅ تقليل الهوامش
     this.spacing = 8, // ✅ تقليل المسافات بين الفلاتر
@@ -52,7 +55,7 @@ class FilterBarWidget extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // التحقق من وجود فلاتر نشطة
-    final hasFilters = filterProvider.hasFilters;
+    final hasFilters = !isolateFilters && filterProvider.hasFilters;
 
     return Container(
       padding: padding,
@@ -115,7 +118,7 @@ class FilterBarWidget extends StatelessWidget {
               const Spacer(),
               
               // 🔹 زر مسح الفلاتر (أصغر وأكثر أناقة)
-              if (showClearButton && hasFilters) ...[
+              if (showClearButton && hasFilters && !isolateFilters) ...[
                 TextButton.icon(
                   onPressed: () => _clearAllFilters(context, filterProvider),
                   icon: const Icon(Icons.clear_all_rounded, size: 16),
@@ -169,7 +172,7 @@ class FilterBarWidget extends StatelessWidget {
           ),
           
           // 🔹 ملخص الفلاتر النشطة (علامات/Tags)
-          if (hasFilters) ...[
+          if (hasFilters && !isolateFilters) ...[
             const SizedBox(height: 10),
             _buildActiveFiltersSummary(context, filterProvider),
           ],
@@ -194,6 +197,7 @@ class FilterBarWidget extends StatelessWidget {
         height: 36, // ✅ الارتفاع القياسي الجديد
         onPeriodSelected: onPeriodChanged,
         autoSelectCurrent: true,
+        useGlobalSelection: !isolateFilters,
         showAllOption: true,
         allOptionText: 'filter_all_periods'.tr(),
       ),
@@ -212,7 +216,8 @@ class FilterBarWidget extends StatelessWidget {
         padding: EdgeInsets.zero,
         height: 36, // ✅ الارتفاع القياسي الجديد
         onCashBoxSelected: onCashBoxChanged,
-        autoSelectDefault: true,
+        autoSelectDefault: !isolateFilters,
+        useGlobalSelection: !isolateFilters,
         showAllOption: true,
         allOptionText: 'filter_all_cash_boxes'.tr(),
       ),
@@ -231,7 +236,8 @@ class FilterBarWidget extends StatelessWidget {
         padding: EdgeInsets.zero,
         height: 36, // ✅ الارتفاع القياسي الجديد
         onBranchSelected: onBranchChanged,
-        autoSelectUserBranch: true,
+        autoSelectUserBranch: !isolateFilters,
+        useGlobalSelection: !isolateFilters,
         showAllOption: true,
         allOptionText: 'filter_all_branches'.tr(),
       ),
@@ -250,7 +256,8 @@ class FilterBarWidget extends StatelessWidget {
         padding: EdgeInsets.zero,
         height: 36, // ✅ الارتفاع القياسي الجديد
         onCostCenterSelected: onCostCenterChanged,
-        autoSelectFirst: true,
+        autoSelectFirst: !isolateFilters,
+        useGlobalSelection: !isolateFilters,
         showAllOption: true,
         allOptionText: 'filter_all_cost_centers'.tr(),
         showHierarchy: false,

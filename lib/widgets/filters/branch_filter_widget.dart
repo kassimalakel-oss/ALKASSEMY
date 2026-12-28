@@ -25,6 +25,7 @@ class BranchFilterWidget extends StatefulWidget {
   final bool showAllOption;
   final String? allOptionText;
   final bool autoSelectUserBranch;
+  final bool useGlobalSelection;
   final bool showDetails; // ✅ التحكم بظهور التفاصيل السفلية للفرع
 
   const BranchFilterWidget({
@@ -44,6 +45,7 @@ class BranchFilterWidget extends StatefulWidget {
     this.showAllOption = false,
     this.allOptionText,
     this.autoSelectUserBranch = true,
+    this.useGlobalSelection = true,
     this.showDetails = false, // ✅ مخفية افتراضياً لتوفير المساحة
   });
 
@@ -86,7 +88,7 @@ class _BranchFilterWidgetState extends State<BranchFilterWidget> {
 
       _branches = filterProvider.availableBranches;
 
-      if (filterProvider.selectedBranch != null) {
+      if (widget.useGlobalSelection && filterProvider.selectedBranch != null) {
         _selectedBranch = filterProvider.selectedBranch;
       } else if (widget.autoSelectUserBranch && _branches.isNotEmpty) {
         final userBranch = filterProvider.userCurrentBranch;
@@ -98,7 +100,7 @@ class _BranchFilterWidgetState extends State<BranchFilterWidget> {
             orElse: () => _branches.first,
           );
         }
-        await filterProvider.setBranch(_selectedBranch!);
+        if (widget.useGlobalSelection) await filterProvider.setBranch(_selectedBranch!);
       }
 
       widget.onBranchSelected?.call(_selectedBranch);
@@ -137,7 +139,7 @@ class _BranchFilterWidgetState extends State<BranchFilterWidget> {
 
     if (selected != null) {
       setState(() => _selectedBranch = selected);
-      await filterProvider.setBranch(selected);
+      if (widget.useGlobalSelection) await filterProvider.setBranch(selected);
       widget.onBranchSelected?.call(selected);
     }
   }

@@ -28,6 +28,7 @@ class CostCenterFilterWidget extends StatefulWidget {
   final String? allOptionText;
   final bool showHierarchy;
   final bool autoSelectFirst;
+  final bool useGlobalSelection;
   final bool showDetails; // ✅ التحكم بظهور التفاصيل السفلية
 
   const CostCenterFilterWidget({
@@ -49,6 +50,7 @@ class CostCenterFilterWidget extends StatefulWidget {
     this.allOptionText,
     this.showHierarchy = true,
     this.autoSelectFirst = true,
+    this.useGlobalSelection = true,
     this.showDetails = false, // ✅ مخفية افتراضياً لتوفير المساحة
   });
 
@@ -115,14 +117,18 @@ class _CostCenterFilterWidgetState extends State<CostCenterFilterWidget> {
       // ✅ فحص الأمان بعد فجوة الانتظار الثالثة
       if (!mounted) return;
 
-      final branchId = filterProvider.selectedBranch?.id;
+      final branchId = widget.useGlobalSelection
+          ? filterProvider.selectedBranch?.id
+          : null;
       if (branchId != null && branchId.isNotEmpty) {
         allCenters = allCenters.where((c) {
           return c.branchId == branchId || c.branchId == null;
         }).toList();
       }
 
-      final periodId = filterProvider.selectedPeriod?.id;
+      final periodId = widget.useGlobalSelection
+          ? filterProvider.selectedPeriod?.id
+          : null;
       if (periodId != null && periodId.isNotEmpty) {
         allCenters = allCenters.where((c) {
           return c.periodId == periodId || c.periodId == null;
@@ -133,14 +139,14 @@ class _CostCenterFilterWidgetState extends State<CostCenterFilterWidget> {
         _costCenters = allCenters;
       });
 
-      if (filterProvider.selectedCostCenter != null) {
+      if (widget.useGlobalSelection && filterProvider.selectedCostCenter != null) {
         _selectedCostCenter = filterProvider.selectedCostCenter;
       } else if (widget.autoSelectFirst && _costCenters.isNotEmpty) {
         _selectedCostCenter = _costCenters.firstWhere(
           (c) => !c.hasParent,
           orElse: () => _costCenters.first,
         );
-        await filterProvider.setCostCenter(_selectedCostCenter!);
+        if (widget.useGlobalSelection) await filterProvider.setCostCenter(_selectedCostCenter!);
 
         // ✅ فحص الأمان رابع للتأكد من حالة البناء قبل التحديث النهائي
         if (!mounted) return;
@@ -190,7 +196,7 @@ class _CostCenterFilterWidgetState extends State<CostCenterFilterWidget> {
 
     if (selected != null) {
       setState(() => _selectedCostCenter = selected);
-      await filterProvider.setCostCenter(selected);
+      if (widget.useGlobalSelection) await filterProvider.setCostCenter(selected);
 
       if (!mounted) return;
       widget.onCostCenterSelected?.call(selected);
