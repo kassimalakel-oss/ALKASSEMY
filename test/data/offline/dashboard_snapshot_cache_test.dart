@@ -27,13 +27,14 @@ void main() {
     final raw = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     final database = OfflineDatabase.testing(raw);
     await database.createSchemaForTesting();
+    var currentUserId = 'user-a';
     final cache = DashboardSnapshotCache(
       repository: OfflineCacheRepository(
         database: database,
         cipher: OfflinePayloadCipher.testing(
           keyStore: _MemoryKeyStore(),
         ),
-        userIdResolver: () async => 'user-a',
+        userIdResolver: () async => currentUserId,
       ),
     );
 
@@ -52,6 +53,16 @@ void main() {
       ))?['cash_balance'],
       10000.0,
     );
+    currentUserId = 'user-b';
+    expect(
+      await cache.read(
+        entityType: 'dashboard_summary_v1',
+        companyId: 'company-a',
+        periodId: 'period-a',
+      ),
+      isNull,
+    );
+    currentUserId = 'user-a';
     expect(
       await cache.read(
         entityType: 'dashboard_summary_v1',
