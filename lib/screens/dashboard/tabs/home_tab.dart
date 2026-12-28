@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../providers/company_provider.dart';
 import '../../../providers/subscription_provider.dart';
-import '../../../providers/filter_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/inventory_provider.dart';
 import '../../../providers/chart_provider.dart';
@@ -224,7 +223,6 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     if (_companyId == null) return;
 
     try {
-      final filterProvider = Provider.of<FilterProvider>(context, listen: false);
       final chartProvider = Provider.of<ChartProvider>(context, listen: false);
       final inventoryProvider = Provider.of<InventoryProvider>(context, listen: false);
 
@@ -232,15 +230,15 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
       await Future.wait([
         chartProvider.loadChartData(
           companyId: _companyId!,
-          periodId: filterProvider.selectedPeriod?.id ?? widget.period?.id,
-          cashBoxId: filterProvider.selectedCashBox?.id ?? widget.cashBox?.id,
-          branchId: filterProvider.selectedBranch?.id ?? widget.branch?.id,
-          costCenterId: filterProvider.selectedCostCenter?.id ?? widget.costCenter?.id,
+          periodId: widget.period?.id,
+          cashBoxId: widget.cashBox?.id,
+          branchId: widget.branch?.id,
+          costCenterId: widget.costCenter?.id,
           forceRefresh: forceRefresh,
         ).catchError((err) => debugPrint('Chart load error: $err')),
         inventoryProvider.loadQuickSummary(
           companyId: _companyId!,
-          periodId: filterProvider.selectedPeriod?.id ?? widget.period?.id,
+          periodId: widget.period?.id,
         ).catchError((err) => debugPrint('Inventory load error: $err')),
       ]);
 
@@ -784,7 +782,14 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             ),
           ),
           const SizedBox(height: 6),
-          const Expanded(child: StatsSummaryCard()),
+          Expanded(
+            child: StatsSummaryCard(
+              periodId: widget.period?.id,
+              cashBoxId: widget.cashBox?.id,
+              branchId: widget.branch?.id,
+              costCenterId: widget.costCenter?.id,
+            ),
+          ),
         ],
       ),
     );
