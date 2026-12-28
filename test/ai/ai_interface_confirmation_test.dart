@@ -61,7 +61,7 @@ void main() {
         maxRetries: 3,
       );
 
-      expect(response, startsWith('🔐'));
+      expect(response, contains('لا تملك الصلاحية'));
       expect(responseModelCalls, 1);
     });
 
