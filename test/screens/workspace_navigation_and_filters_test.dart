@@ -35,7 +35,7 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
   late final List<_WorkspaceTab> _tabs;
   int _selectedIndex = 0;
   int _nextId = 0;
-  int _listRefreshCount = 0;
+  final ValueNotifier<int> _listRefreshCount = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -87,10 +87,6 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
     });
   }
 
-  void _refreshList() {
-    setState(() => _listRefreshCount++);
-  }
-
   void _closeTab(int index) {
     if (index <= 0 || index >= _tabs.length) return;
     final tab = _tabs[index];
@@ -104,6 +100,12 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
       _selectedIndex = next.selectedIndex;
     });
     tab.onClosed?.call();
+  }
+
+  @override
+  void dispose() {
+    _listRefreshCount.dispose();
+    super.dispose();
   }
 
   @override
@@ -157,22 +159,26 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
 }
 
 class _WorkspaceListPage extends StatelessWidget {
-  const _WorkspaceListPage();
+  final ValueNotifier<int> refreshCount;
+
+  const _WorkspaceListPage({required this.refreshCount});
 
   @override
   Widget build(BuildContext context) {
-    final state = context.findAncestorStateOfType<_WorkspaceHarnessState>()!;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text('list refresh ${state._listRefreshCount}'),
+        ValueListenableBuilder<int>(
+          valueListenable: refreshCount,
+          builder: (context, count, _) => Text('list refresh $count'),
+        ),
         ElevatedButton(
           key: const ValueKey('open-details'),
           onPressed: () {
             WorkspaceNavigationScope.maybeOf(context)!.openPage(
               const _WorkspaceDetailPage(),
               'Details',
-              onClosed: state._refreshList,
+              onClosed: () => refreshCount.value++,
             );
           },
           child: const Text('Open details'),
@@ -263,10 +269,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('close-purchases')));
     await tester.pumpAndSettle();
 
-    expect(find.text('home tab'), findsOneWidget);
-    expect(find.text('sales tab'), findsOneWidget);
-    expect(find.text('purchases tab'), findsNothing);
-    expect(find.text('accounts tab'), findsOneWidget);
+    expect(find.text('Home tab'), findsOneWidget);
+    expect(find.text('Sales tab'), findsOneWidget);
+    expect(find.text('Purchases tab'), findsNothing);
+    expect(find.text('Accounts tab'), findsOneWidget);
     expect(find.text('accounts content'), findsOneWidget);
   });
 
