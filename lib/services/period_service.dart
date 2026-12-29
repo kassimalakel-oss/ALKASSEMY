@@ -391,7 +391,8 @@ class PeriodService {
           .order('period_number', ascending: false)
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      if (rows.isNotEmpty) await cache.replaceScope(
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
         companyId: companyId,
         entityType: 'open_fiscal_periods',
         records: rows.map((row) => OfflineCacheRecord(
@@ -402,6 +403,7 @@ class PeriodService {
           fetchedAt: DateTime.now().toUtc(),
         )),
       );
+      }
       return rows.map(FiscalPeriodModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching open periods: $e');

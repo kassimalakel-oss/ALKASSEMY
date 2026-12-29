@@ -13,6 +13,7 @@ import 'exchange_rate_service.dart';
 import 'period_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class PartyService extends ChangeNotifier {
   final SupabaseClient _supabase = SupabaseConfig.client;
 
@@ -97,14 +98,9 @@ class PartyService extends ChangeNotifier {
         targetCurrencyCode: targetCurrencyCode,
       );
     } catch (e) {
-      debugPrint(
-        '❌ getCustomerBalanceWithCurrency: $e',
-      );
+      debugPrint('❌ getCustomerBalanceWithCurrency: $e');
 
-      return {
-        ..._emptyBalance(),
-        'error': e.toString(),
-      };
+      return {..._emptyBalance(), 'error': e.toString()};
     }
   }
 
@@ -131,14 +127,9 @@ class PartyService extends ChangeNotifier {
         targetCurrencyCode: targetCurrencyCode,
       );
     } catch (e) {
-      debugPrint(
-        '❌ getSupplierBalanceWithCurrency: $e',
-      );
+      debugPrint('❌ getSupplierBalanceWithCurrency: $e');
 
-      return {
-        ..._emptyBalance(),
-        'error': e.toString(),
-      };
+      return {..._emptyBalance(), 'error': e.toString()};
     }
   }
 
@@ -174,11 +165,10 @@ class PartyService extends ChangeNotifier {
       }
     }
 
-    final currency = await _currencyService.getCurrencyByCode(
-      targetCurrency,
-    );
+    final currency = await _currencyService.getCurrencyByCode(targetCurrency);
 
-    final formattedBalance = currency?.format(convertedBalance) ??
+    final formattedBalance =
+        currency?.format(convertedBalance) ??
         '${convertedBalance.toStringAsFixed(2)} $targetCurrency';
 
     return {
@@ -206,17 +196,13 @@ class PartyService extends ChangeNotifier {
   // 💰 العملة المفضلة
   // ============================================================
 
-  Future<String> getPartyPreferredCurrency(
-    String partyId,
-  ) async {
+  Future<String> getPartyPreferredCurrency(String partyId) async {
     try {
       final party = await getPartyById(partyId);
 
       return party?.preferredCurrencyCode ?? 'YER';
     } catch (e) {
-      debugPrint(
-        '❌ getPartyPreferredCurrency: $e',
-      );
+      debugPrint('❌ getPartyPreferredCurrency: $e');
 
       return 'YER';
     }
@@ -227,10 +213,13 @@ class PartyService extends ChangeNotifier {
     String currencyCode,
   ) async {
     try {
-      await _supabase.from('parties').update({
-        'preferred_currency_code': currencyCode,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', partyId);
+      await _supabase
+          .from('parties')
+          .update({
+            'preferred_currency_code': currencyCode,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', partyId);
 
       notifyListeners();
       return true;
@@ -272,9 +261,7 @@ class PartyService extends ChangeNotifier {
 
       return result;
     } catch (e) {
-      debugPrint(
-        '❌ getCustomersWithBalance: $e',
-      );
+      debugPrint('❌ getCustomersWithBalance: $e');
 
       return [];
     }
@@ -312,9 +299,7 @@ class PartyService extends ChangeNotifier {
 
       return result;
     } catch (e) {
-      debugPrint(
-        '❌ getSuppliersWithBalance: $e',
-      );
+      debugPrint('❌ getSuppliersWithBalance: $e');
 
       return [];
     }
@@ -324,16 +309,12 @@ class PartyService extends ChangeNotifier {
   // 🆕 إنشاء جهة
   // ============================================================
 
-  Future<PartyModel?> createParty(
-    PartyModel party,
-  ) async {
+  Future<PartyModel?> createParty(PartyModel party) async {
     try {
       _setLoading(true);
       _error = null;
 
-      final partyJson = Map<String, dynamic>.from(
-        party.toJson(),
-      );
+      final partyJson = Map<String, dynamic>.from(party.toJson());
 
       if (partyJson['first_name'] == null ||
           (partyJson['first_name'] as String?)?.trim().isEmpty == true) {
@@ -360,11 +341,13 @@ class PartyService extends ChangeNotifier {
         final value = rawValue?.trim() ?? '';
         if (value.isEmpty) return;
         final match = await _supabase
-            .from('parties').select()
+            .from('parties')
+            .select()
             .eq('company_id', party.companyId)
             .eq(column, value)
             .maybeSingle();
-        if (match != null && !matches.any((item) => item['id'] == match['id'])) {
+        if (match != null &&
+            !matches.any((item) => item['id'] == match['id'])) {
           matches.add(Map<String, dynamic>.from(match));
         }
       }
@@ -388,7 +371,9 @@ class PartyService extends ChangeNotifier {
         }
         final missingRoles = party.roles
             .map((role) => role.trim().toLowerCase())
-            .where((role) => role.isNotEmpty && !existingParty.roles.contains(role))
+            .where(
+              (role) => role.isNotEmpty && !existingParty.roles.contains(role),
+            )
             .toList();
         if (missingRoles.isNotEmpty) {
           throw StateError(
@@ -403,7 +388,8 @@ class PartyService extends ChangeNotifier {
       }
 
       final codeCollision = await _supabase
-          .from('parties').select('id')
+          .from('parties')
+          .select('id')
           .eq('company_id', party.companyId)
           .eq('code', partyJson['code'])
           .maybeSingle();
@@ -411,8 +397,11 @@ class PartyService extends ChangeNotifier {
         partyJson['code'] = 'PRT-${DateTime.now().microsecondsSinceEpoch}';
       }
 
-      final response =
-          await _supabase.from('parties').insert(partyJson).select().single();
+      final response = await _supabase
+          .from('parties')
+          .insert(partyJson)
+          .select()
+          .single();
 
       final createdParty = PartyModel.fromJson(response);
       final ensuredParty = await ensurePartyAccounts(createdParty);
@@ -420,9 +409,7 @@ class PartyService extends ChangeNotifier {
         throw StateError('تعذر ربط حسابات الذمم المطلوبة بالجهة الجديدة.');
       }
 
-      debugPrint(
-        'tr_local_ba61e8'.tr() + ensuredParty.fullName,
-      );
+      debugPrint('tr_local_ba61e8'.tr() + ensuredParty.fullName);
 
       notifyListeners();
 
@@ -451,27 +438,19 @@ class PartyService extends ChangeNotifier {
       final created = await createParty(party);
 
       if (created == null) {
-        throw Exception(
-          'tr_local_23bbad'.tr(),
-        );
+        throw Exception('tr_local_23bbad'.tr());
       }
 
       PartyModel updatedParty = created;
 
       if (updatedParty.customerAccountId == null) {
-        final account = await createCustomerAccount(
-          updatedParty,
-        );
+        final account = await createCustomerAccount(updatedParty);
 
         if (account == null) {
-          throw Exception(
-            'tr_local_7cee58'.tr(),
-          );
+          throw Exception('tr_local_7cee58'.tr());
         }
 
-        final refreshed = await getPartyById(
-          updatedParty.id!,
-        );
+        final refreshed = await getPartyById(updatedParty.id!);
 
         if (refreshed != null) {
           updatedParty = refreshed;
@@ -487,9 +466,7 @@ class PartyService extends ChangeNotifier {
         );
 
         if (!success) {
-          debugPrint(
-            'tr_local_1a33f8'.tr(),
-          );
+          debugPrint('tr_local_1a33f8'.tr());
         }
       }
 
@@ -516,27 +493,19 @@ class PartyService extends ChangeNotifier {
       final created = await createParty(party);
 
       if (created == null) {
-        throw Exception(
-          'tr_local_fbb620'.tr(),
-        );
+        throw Exception('tr_local_fbb620'.tr());
       }
 
       PartyModel updatedParty = created;
 
       if (updatedParty.supplierAccountId == null) {
-        final account = await createSupplierAccount(
-          updatedParty,
-        );
+        final account = await createSupplierAccount(updatedParty);
 
         if (account == null) {
-          throw Exception(
-            'tr_local_6586b0'.tr(),
-          );
+          throw Exception('tr_local_6586b0'.tr());
         }
 
-        final refreshed = await getPartyById(
-          updatedParty.id!,
-        );
+        final refreshed = await getPartyById(updatedParty.id!);
 
         if (refreshed != null) {
           updatedParty = refreshed;
@@ -552,9 +521,7 @@ class PartyService extends ChangeNotifier {
         );
 
         if (!success) {
-          debugPrint(
-            'tr_local_79d3f7'.tr(),
-          );
+          debugPrint('tr_local_79d3f7'.tr());
         }
       }
 
@@ -595,9 +562,12 @@ class PartyService extends ChangeNotifier {
         type: 'asset',
         companyId: party.companyId,
       );
-      if (account == null || account.id == null || account.code != '1300' &&
-          party.customerAccountId == null) {
-        throw StateError('Company receivable control account 1300 is not configured.');
+      if (account == null ||
+          account.id == null ||
+          account.code != '1300' && party.customerAccountId == null) {
+        throw StateError(
+          'Company receivable control account 1300 is not configured.',
+        );
       }
 
       if (party.customerAccountId != account.id) {
@@ -633,9 +603,12 @@ class PartyService extends ChangeNotifier {
         type: 'liability',
         companyId: party.companyId,
       );
-      if (account == null || account.id == null || account.code != '2100' &&
-          party.supplierAccountId == null) {
-        throw StateError('Company payable control account 2100 is not configured.');
+      if (account == null ||
+          account.id == null ||
+          account.code != '2100' && party.supplierAccountId == null) {
+        throw StateError(
+          'Company payable control account 2100 is not configured.',
+        );
       }
 
       if (party.supplierAccountId != account.id) {
@@ -651,14 +624,16 @@ class PartyService extends ChangeNotifier {
   // 🔗 ربط حساب العميل بالجهة
   // ============================================================
 
-  Future<void> _linkCustomerAccount(
-    String partyId,
-    String accountId,
-  ) async {
-    final linked = await _supabase.from('parties').update({
-      'customer_account_id': accountId,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', partyId).select('id, customer_account_id').single();
+  Future<void> _linkCustomerAccount(String partyId, String accountId) async {
+    final linked = await _supabase
+        .from('parties')
+        .update({
+          'customer_account_id': accountId,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', partyId)
+        .select('id, customer_account_id')
+        .single();
     if (linked['customer_account_id'] != accountId) {
       throw StateError('Customer account link was not persisted.');
     }
@@ -668,14 +643,16 @@ class PartyService extends ChangeNotifier {
   // 🔗 ربط حساب المورد بالجهة
   // ============================================================
 
-  Future<void> _linkSupplierAccount(
-    String partyId,
-    String accountId,
-  ) async {
-    final linked = await _supabase.from('parties').update({
-      'supplier_account_id': accountId,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', partyId).select('id, supplier_account_id').single();
+  Future<void> _linkSupplierAccount(String partyId, String accountId) async {
+    final linked = await _supabase
+        .from('parties')
+        .update({
+          'supplier_account_id': accountId,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', partyId)
+        .select('id, supplier_account_id')
+        .single();
     if (linked['supplier_account_id'] != accountId) {
       throw StateError('Supplier account link was not persisted.');
     }
@@ -743,8 +720,9 @@ class PartyService extends ChangeNotifier {
     }
 
     try {
-      final openingAccount =
-          await _accountingService.getOpeningBalanceAccount(party.companyId);
+      final openingAccount = await _accountingService.getOpeningBalanceAccount(
+        party.companyId,
+      );
       if (openingAccount?.id == null) {
         debugPrint('Opening balance suspense account is not configured.');
         return false;
@@ -770,7 +748,9 @@ class PartyService extends ChangeNotifier {
         autoOpenClosed: false,
       );
       if (period?.id == null) {
-        debugPrint('Could not resolve an open fiscal period for opening balance.');
+        debugPrint(
+          'Could not resolve an open fiscal period for opening balance.',
+        );
         return false;
       }
 
@@ -788,8 +768,10 @@ class PartyService extends ChangeNotifier {
           'p_opening_account_id': openingAccount!.id,
           'p_currency_code': entryCurrency,
           'p_exchange_rate': effectiveRate,
-          'p_transaction_date':
-              transactionDate.toIso8601String().split('T').first,
+          'p_transaction_date': transactionDate
+              .toIso8601String()
+              .split('T')
+              .first,
           'p_description': description,
           'p_idempotency_key':
               'party-opening:${party.companyId}:$partyId:$partyType',
@@ -799,7 +781,9 @@ class PartyService extends ChangeNotifier {
       final response = Map<String, dynamic>.from(result as Map);
       final success = response['success'] == true;
       if (!success) {
-        debugPrint('Opening balance RPC returned an unsuccessful result: $response');
+        debugPrint(
+          'Opening balance RPC returned an unsuccessful result: $response',
+        );
       } else {
         debugPrint(
           'Posted $partyType opening balance for $partyId '
@@ -817,9 +801,7 @@ class PartyService extends ChangeNotifier {
   // 🔍 جلب الجهات للبيع
   // ============================================================
 
-  Future<List<PartyModel>> getPartiesForSales(
-    String companyId,
-  ) async {
+  Future<List<PartyModel>> getPartiesForSales(String companyId) async {
     final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
@@ -830,23 +812,35 @@ class PartyService extends ChangeNotifier {
           .order('full_name')
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      if (rows.isNotEmpty) await cache.replaceScope(
-        companyId: companyId,
-        entityType: 'sales_parties',
-        records: rows.map((row) => OfflineCacheRecord(
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
           companyId: companyId,
           entityType: 'sales_parties',
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
-      return rows.map(PartyModel.fromJson).where((party) => party.canSellTo).toList();
+          records: rows.map(
+            (row) => OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'sales_parties',
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            ),
+          ),
+        );
+      }
+      return rows
+          .map(PartyModel.fromJson)
+          .where((party) => party.canSellTo)
+          .toList();
     } catch (e) {
       debugPrint('❌ getPartiesForSales: $e');
-      final cached = await cache.getAll(companyId: companyId, entityType: 'sales_parties');
-      return cached.map((record) => PartyModel.fromJson(record.payload))
-          .where((party) => party.canSellTo).toList();
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: 'sales_parties',
+      );
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.canSellTo)
+          .toList();
     }
   }
 
@@ -854,9 +848,7 @@ class PartyService extends ChangeNotifier {
   // 🔍 جلب الجهات للشراء
   // ============================================================
 
-  Future<List<PartyModel>> getPartiesForPurchases(
-    String companyId,
-  ) async {
+  Future<List<PartyModel>> getPartiesForPurchases(String companyId) async {
     final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
@@ -867,27 +859,35 @@ class PartyService extends ChangeNotifier {
           .order('full_name')
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      if (rows.isNotEmpty) await cache.replaceScope(
-        companyId: companyId,
-        entityType: 'purchase_parties',
-        records: rows.map((row) => OfflineCacheRecord(
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
           companyId: companyId,
           entityType: 'purchase_parties',
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
-      return rows.map(PartyModel.fromJson)
-          .where((party) => party.canBuyFrom).toList();
+          records: rows.map(
+            (row) => OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'purchase_parties',
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            ),
+          ),
+        );
+      }
+      return rows
+          .map(PartyModel.fromJson)
+          .where((party) => party.canBuyFrom)
+          .toList();
     } catch (e) {
       debugPrint('❌ getPartiesForPurchases; using local snapshot: $e');
       final cached = await cache.getAll(
         companyId: companyId,
         entityType: 'purchase_parties',
       );
-      return cached.map((record) => PartyModel.fromJson(record.payload))
-          .where((party) => party.canBuyFrom).toList();
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.canBuyFrom)
+          .toList();
     }
   }
 
@@ -895,9 +895,7 @@ class PartyService extends ChangeNotifier {
   // 🔍 العملاء فقط
   // ============================================================
 
-  Future<List<PartyModel>> getCustomers(
-    String companyId,
-  ) async {
+  Future<List<PartyModel>> getCustomers(String companyId) async {
     final cache = OfflineCacheRepository();
     const entityType = 'parties_customers';
     try {
@@ -911,33 +909,37 @@ class PartyService extends ChangeNotifier {
       await cache.replaceScope(
         companyId: companyId,
         entityType: entityType,
-        records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          entityType: entityType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+        records: rows.map(
+          (row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          ),
+        ),
       );
-      return rows.map(PartyModel.fromJson)
-          .where((party) => party.isCustomer).toList();
+      return rows
+          .map(PartyModel.fromJson)
+          .where((party) => party.isCustomer)
+          .toList();
     } catch (e) {
       debugPrint('getCustomers: using offline snapshot: $e');
       final cached = await cache.getAll(
         companyId: companyId,
         entityType: entityType,
       );
-      return cached.map((record) => PartyModel.fromJson(record.payload))
-          .where((party) => party.isCustomer).toList();
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isCustomer)
+          .toList();
     }
   }
 
   // 🔍 الموردون فقط
   // ============================================================
 
-  Future<List<PartyModel>> getSuppliers(
-    String companyId,
-  ) async {
+  Future<List<PartyModel>> getSuppliers(String companyId) async {
     final cache = OfflineCacheRepository();
     const entityType = 'parties_suppliers';
     try {
@@ -951,33 +953,37 @@ class PartyService extends ChangeNotifier {
       await cache.replaceScope(
         companyId: companyId,
         entityType: entityType,
-        records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          entityType: entityType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+        records: rows.map(
+          (row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          ),
+        ),
       );
-      return rows.map(PartyModel.fromJson)
-          .where((party) => party.isSupplier).toList();
+      return rows
+          .map(PartyModel.fromJson)
+          .where((party) => party.isSupplier)
+          .toList();
     } catch (e) {
       debugPrint('getSuppliers: using offline snapshot: $e');
       final cached = await cache.getAll(
         companyId: companyId,
         entityType: entityType,
       );
-      return cached.map((record) => PartyModel.fromJson(record.payload))
-          .where((party) => party.isSupplier).toList();
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isSupplier)
+          .toList();
     }
   }
 
   // 🔍 الموظفون فقط
   // ============================================================
 
-  Future<List<PartyModel>> getEmployees(
-    String companyId,
-  ) async {
+  Future<List<PartyModel>> getEmployees(String companyId) async {
     final cache = OfflineCacheRepository();
     const entityType = 'parties_employees';
     try {
@@ -999,22 +1005,26 @@ class PartyService extends ChangeNotifier {
           .toSet();
       final activeEmployeeParties = rows
           .map(PartyModel.fromJson)
-          .where((party) =>
-              party.isEmployee &&
-              party.id != null &&
-              activeEmployeePartyIds.contains(party.id))
+          .where(
+            (party) =>
+                party.isEmployee &&
+                party.id != null &&
+                activeEmployeePartyIds.contains(party.id),
+          )
           .toList();
 
       await cache.replaceScope(
         companyId: companyId,
         entityType: entityType,
-        records: activeEmployeeParties.map((party) => OfflineCacheRecord(
-          companyId: companyId,
-          entityType: entityType,
-          entityId: party.id!,
-          payload: party.toJson(),
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+        records: activeEmployeeParties.map(
+          (party) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: entityType,
+            entityId: party.id!,
+            payload: party.toJson(),
+            fetchedAt: DateTime.now().toUtc(),
+          ),
+        ),
       );
       return activeEmployeeParties;
     } catch (e) {
@@ -1023,8 +1033,10 @@ class PartyService extends ChangeNotifier {
         companyId: companyId,
         entityType: entityType,
       );
-      return cached.map((record) => PartyModel.fromJson(record.payload))
-          .where((party) => party.isEmployee).toList();
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isEmployee)
+          .toList();
     }
   }
 
@@ -1042,13 +1054,15 @@ class PartyService extends ChangeNotifier {
       await cache.replaceScope(
         companyId: companyId,
         entityType: entityType,
-        records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          entityType: entityType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
+        records: rows.map(
+          (row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: entityType,
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          ),
+        ),
       );
       return rows.map(PartyModel.fromJson).toList();
     } catch (e) {
@@ -1057,13 +1071,13 @@ class PartyService extends ChangeNotifier {
         companyId: companyId,
         entityType: entityType,
       );
-      return cached.map((record) => PartyModel.fromJson(record.payload)).toList();
+      return cached
+          .map((record) => PartyModel.fromJson(record.payload))
+          .toList();
     }
   }
 
-  Future<PartyModel?> getPartyById(
-    String id,
-  ) async {
+  Future<PartyModel?> getPartyById(String id) async {
     final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
@@ -1080,13 +1094,15 @@ class PartyService extends ChangeNotifier {
       final companyId = response['company_id']?.toString();
       if (companyId != null && companyId.isNotEmpty) {
         for (final entityType in ['sales_parties', 'purchase_parties']) {
-          await cache.put(OfflineCacheRecord(
-            companyId: companyId,
-            entityType: entityType,
-            entityId: id,
-            payload: Map<String, dynamic>.from(response),
-            fetchedAt: DateTime.now().toUtc(),
-          ));
+          await cache.put(
+            OfflineCacheRecord(
+              companyId: companyId,
+              entityType: entityType,
+              entityId: id,
+              payload: Map<String, dynamic>.from(response),
+              fetchedAt: DateTime.now().toUtc(),
+            ),
+          );
         }
       }
       return party;
@@ -1117,14 +1133,8 @@ class PartyService extends ChangeNotifier {
       dynamic queryBuilder = _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
+          .eq('company_id', companyId)
+          .eq('is_active', true)
           .or(
             'full_name.ilike.%$query%,'
             'code.ilike.%$query%,'
@@ -1142,46 +1152,28 @@ class PartyService extends ChangeNotifier {
       final response = await queryBuilder.limit(20);
 
       var parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
+          .map((json) => PartyModel.fromJson(json as Map<String, dynamic>))
           .toList();
 
       if (role != null) {
         switch (role) {
           case 'customer':
-            parties = parties
-                .where(
-                  (p) => p.isCustomer,
-                )
-                .toList();
+            parties = parties.where((p) => p.isCustomer).toList();
             break;
 
           case 'supplier':
-            parties = parties
-                .where(
-                  (p) => p.isSupplier,
-                )
-                .toList();
+            parties = parties.where((p) => p.isSupplier).toList();
             break;
 
           case 'employee':
-            parties = parties
-                .where(
-                  (p) => p.isEmployee,
-                )
-                .toList();
+            parties = parties.where((p) => p.isEmployee).toList();
             break;
         }
       }
 
       return parties;
     } catch (e) {
-      debugPrint(
-        '❌ searchParties: $e',
-      );
+      debugPrint('❌ searchParties: $e');
 
       return [];
     }
@@ -1191,71 +1183,35 @@ class PartyService extends ChangeNotifier {
   // 📊 إحصائيات الجهات
   // ============================================================
 
-  Future<Map<String, dynamic>> getPartyStats(
-    String companyId,
-  ) async {
+  Future<Map<String, dynamic>> getPartyStats(String companyId) async {
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          );
+          .eq('company_id', companyId)
+          .eq('is_active', true);
 
       final parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
+          .map((json) => PartyModel.fromJson(json as Map<String, dynamic>))
           .toList();
 
       return {
         'total': parties.length,
-        'customers': parties
-            .where(
-              (p) => p.isCustomer,
-            )
-            .length,
-        'suppliers': parties
-            .where(
-              (p) => p.isSupplier,
-            )
-            .length,
-        'employees': parties
-            .where(
-              (p) => p.isEmployee,
-            )
-            .length,
-        'multi_role': parties
-            .where(
-              (p) => p.isMultiRole,
-            )
-            .length,
+        'customers': parties.where((p) => p.isCustomer).length,
+        'suppliers': parties.where((p) => p.isSupplier).length,
+        'employees': parties.where((p) => p.isEmployee).length,
+        'multi_role': parties.where((p) => p.isMultiRole).length,
         'has_preferred_currency': parties
-            .where(
-              (p) => p.hasPreferredCurrency,
-            )
+            .where((p) => p.hasPreferredCurrency)
             .length,
         'preferred_currencies': parties
-            .where(
-              (p) => p.hasPreferredCurrency,
-            )
-            .map(
-              (p) => p.preferredCurrencyCode,
-            )
+            .where((p) => p.hasPreferredCurrency)
+            .map((p) => p.preferredCurrencyCode)
             .toSet()
             .toList(),
       };
     } catch (e) {
-      debugPrint(
-        '❌ getPartyStats: $e',
-      );
+      debugPrint('❌ getPartyStats: $e');
 
       return {
         'total': 0,
@@ -1278,13 +1234,9 @@ class PartyService extends ChangeNotifier {
     String? targetCurrencyCode,
   }) async {
     try {
-      final customers = await getCustomers(
-        companyId,
-      );
+      final customers = await getCustomers(companyId);
 
-      final suppliers = await getSuppliers(
-        companyId,
-      );
+      final suppliers = await getSuppliers(companyId);
 
       double totalCustomerBalance = 0;
       double totalSupplierBalance = 0;
@@ -1323,23 +1275,20 @@ class PartyService extends ChangeNotifier {
 
       final finalCurrency = usedCurrency ?? 'YER';
 
-      final formattedCustomerBalance = currency?.format(
-            totalCustomerBalance,
-          ) ??
+      final formattedCustomerBalance =
+          currency?.format(totalCustomerBalance) ??
           '${totalCustomerBalance.toStringAsFixed(2)} '
               '$finalCurrency';
 
-      final formattedSupplierBalance = currency?.format(
-            totalSupplierBalance,
-          ) ??
+      final formattedSupplierBalance =
+          currency?.format(totalSupplierBalance) ??
           '${totalSupplierBalance.toStringAsFixed(2)} '
               '$finalCurrency';
 
       final netPosition = totalCustomerBalance - totalSupplierBalance;
 
-      final formattedNetPosition = currency?.format(
-            netPosition,
-          ) ??
+      final formattedNetPosition =
+          currency?.format(netPosition) ??
           '${netPosition.toStringAsFixed(2)} '
               '$finalCurrency';
 
@@ -1355,9 +1304,7 @@ class PartyService extends ChangeNotifier {
         'formatted_net_position': formattedNetPosition,
       };
     } catch (e) {
-      debugPrint(
-        '❌ getCustomerSupplierStatsWithCurrency: $e',
-      );
+      debugPrint('❌ getCustomerSupplierStatsWithCurrency: $e');
 
       return {
         'total_customers': 0,
@@ -1380,13 +1327,24 @@ class PartyService extends ChangeNotifier {
 
   Future<bool> _hasPartyRoleHistory(PartyModel party, String role) async {
     final partyId = party.id!;
-    final journal = await _supabase.from('journal_details').select('id')
-        .eq('party_id', partyId).eq('party_type', role).limit(1).maybeSingle();
+    final journal = await _supabase
+        .from('journal_details')
+        .select('id')
+        .eq('party_id', partyId)
+        .eq('party_type', role)
+        .limit(1)
+        .maybeSingle();
     if (journal != null) return true;
     Future<bool> exists(String table, String column, String value) async {
-      final row = await _supabase.from(table).select('id').eq(column, value).limit(1).maybeSingle();
+      final row = await _supabase
+          .from(table)
+          .select('id')
+          .eq(column, value)
+          .limit(1)
+          .maybeSingle();
       return row != null;
     }
+
     if (await exists('party_transactions', 'party_id', partyId) ||
         await exists('payments', 'party_id', partyId)) {
       return true;
@@ -1397,7 +1355,8 @@ class PartyService extends ChangeNotifier {
           await exists('receipt_vouchers', 'party_id', partyId)) {
         return true;
       }
-      if (party.customerId != null && party.customerId!.isNotEmpty &&
+      if (party.customerId != null &&
+          party.customerId!.isNotEmpty &&
           await exists('pos_transactions', 'customer_id', party.customerId!)) {
         return true;
       }
@@ -1413,26 +1372,33 @@ class PartyService extends ChangeNotifier {
     return false;
   }
 
-  Future<PartyModel?> updateParty(
-    String id,
-    Map<String, dynamic> data,
-  ) async {
+  Future<PartyModel?> updateParty(String id, Map<String, dynamic> data) async {
     try {
       final updateData = Map<String, dynamic>.from(data);
 
       if (updateData['roles'] is List) {
-        final existingRow = await _supabase.from('parties').select().eq('id', id).maybeSingle();
+        final existingRow = await _supabase
+            .from('parties')
+            .select()
+            .eq('id', id)
+            .maybeSingle();
         if (existingRow == null) throw StateError('الجهة غير موجودة.');
-        final existingParty = PartyModel.fromJson(Map<String, dynamic>.from(existingRow));
+        final existingParty = PartyModel.fromJson(
+          Map<String, dynamic>.from(existingRow),
+        );
         final newRoles = (updateData['roles'] as List)
             .map((value) => value.toString().trim().toLowerCase())
-            .where((value) => value.isNotEmpty).toSet();
+            .where((value) => value.isNotEmpty)
+            .toSet();
         final removedRoles = existingParty.roles
             .map((value) => value.trim().toLowerCase())
-            .where((value) => value.isNotEmpty && !newRoles.contains(value)).toSet();
+            .where((value) => value.isNotEmpty && !newRoles.contains(value))
+            .toSet();
         for (final role in removedRoles) {
           if (await _hasPartyRoleHistory(existingParty, role)) {
-            throw StateError('لا يمكن إزالة دور $role لوجود معاملات أو قيود تاريخية مرتبطة به. احتفظ بالدور التاريخي وأضف الدور الجديد عند الحاجة.');
+            throw StateError(
+              'لا يمكن إزالة دور $role لوجود معاملات أو قيود تاريخية مرتبطة به. احتفظ بالدور التاريخي وأضف الدور الجديد عند الحاجة.',
+            );
           }
         }
       }
@@ -1442,17 +1408,12 @@ class PartyService extends ChangeNotifier {
       final response = await _supabase
           .from('parties')
           .update(updateData)
-          .eq(
-            'id',
-            id,
-          )
+          .eq('id', id)
           .select()
           .maybeSingle();
 
       if (response == null) {
-        throw Exception(
-          'tr_local_319aee'.tr(),
-        );
+        throw Exception('tr_local_319aee'.tr());
       }
 
       PartyModel updatedParty = PartyModel.fromJson(response);
@@ -1482,23 +1443,38 @@ class PartyService extends ChangeNotifier {
   /// Removes a role only when no historical documents or journal lines depend on it.
   Future<bool> removePartyRole(String id, String role) async {
     final normalizedRole = role.trim().toLowerCase();
-    if (!{'customer', 'supplier', 'employee'}.contains(normalizedRole)) return false;
+    if (!{'customer', 'supplier', 'employee'}.contains(normalizedRole))
+      return false;
     try {
-      final row = await _supabase.from('parties').select().eq('id', id).maybeSingle();
+      final row = await _supabase
+          .from('parties')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
       if (row == null) return false;
       final party = PartyModel.fromJson(Map<String, dynamic>.from(row));
-      if (!party.roles.any((value) => value.trim().toLowerCase() == normalizedRole)) return true;
+      if (!party.roles.any(
+        (value) => value.trim().toLowerCase() == normalizedRole,
+      ))
+        return true;
       if (await _hasPartyRoleHistory(party, normalizedRole)) {
-        _setError(StateError('لا يمكن إزالة هذا الدور لوجود معاملات أو قيود تاريخية مرتبطة به. احتفظ بالدور وأضف الدور الجديد عند الحاجة.'));
+        _setError(
+          StateError(
+            'لا يمكن إزالة هذا الدور لوجود معاملات أو قيود تاريخية مرتبطة به. احتفظ بالدور وأضف الدور الجديد عند الحاجة.',
+          ),
+        );
         return false;
       }
       final updatedParty = party.withoutRole(normalizedRole);
-      await _supabase.from('parties').update({
-        'roles': updatedParty.roles,
-        'party_type': updatedParty.partyType,
-        'is_active': updatedParty.isActive,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', id);
+      await _supabase
+          .from('parties')
+          .update({
+            'roles': updatedParty.roles,
+            'party_type': updatedParty.partyType,
+            'is_active': updatedParty.isActive,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', id);
       notifyListeners();
       return true;
     } catch (e) {
@@ -1507,17 +1483,15 @@ class PartyService extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteParty(
-    String id,
-  ) async {
+  Future<bool> deleteParty(String id) async {
     try {
-      await _supabase.from('parties').update({
-        'is_active': false,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq(
-        'id',
-        id,
-      );
+      await _supabase
+          .from('parties')
+          .update({
+            'is_active': false,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', id);
 
       notifyListeners();
 
@@ -1532,14 +1506,14 @@ class PartyService extends ChangeNotifier {
   // 🔄 التأكد من حسابات الجهة
   // ============================================================
 
-  Future<PartyModel?> ensurePartyAccounts(
-    PartyModel party,
-  ) async {
+  Future<PartyModel?> ensurePartyAccounts(PartyModel party) async {
     try {
       PartyModel current = party;
 
       if (current.id == null) {
-        throw StateError('A persisted party is required to ensure accounting defaults.');
+        throw StateError(
+          'A persisted party is required to ensure accounting defaults.',
+        );
       }
 
       if (current.isCustomer && current.customerAccountId == null) {
@@ -1560,9 +1534,7 @@ class PartyService extends ChangeNotifier {
       }
       return result;
     } catch (e) {
-      debugPrint(
-        '❌ ensurePartyAccounts: $e',
-      );
+      debugPrint('❌ ensurePartyAccounts: $e');
 
       return null;
     }
@@ -1575,7 +1547,9 @@ class PartyService extends ChangeNotifier {
     required String partyId,
   }) async {
     final parties = await getAllParties(companyId);
-    final currentMatches = parties.where((party) => party.id == partyId).toList();
+    final currentMatches = parties
+        .where((party) => party.id == partyId)
+        .toList();
     if (currentMatches.isEmpty) {
       return {'parent': null, 'children': <PartyModel>[]};
     }
@@ -1583,7 +1557,9 @@ class PartyService extends ChangeNotifier {
     final parentMatches = current.parentPartyId == null
         ? <PartyModel>[]
         : parties.where((party) => party.id == current.parentPartyId).toList();
-    final children = parties.where((party) => party.parentPartyId == partyId).toList();
+    final children = parties
+        .where((party) => party.parentPartyId == partyId)
+        .toList();
     return {
       'parent': parentMatches.isEmpty ? null : parentMatches.first,
       'children': children,
@@ -1608,7 +1584,6 @@ class PartyService extends ChangeNotifier {
       return [];
     }
   }
-
 
   // ============================================================
   // Dispose

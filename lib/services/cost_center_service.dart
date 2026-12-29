@@ -11,6 +11,7 @@ import '../config/default_entity_codes.dart';
 import '../models/cost_center_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class CostCenterService {
   final SupabaseClient _supabase = SupabaseConfig.client;
 
@@ -26,36 +27,46 @@ class CostCenterService {
   }) async {
     final cache = OfflineCacheRepository();
     final scope = branchId ?? '';
-    final entityType =
-        includeInactive ? 'all_cost_centers' : 'active_cost_centers';
+    final entityType = includeInactive
+        ? 'all_cost_centers'
+        : 'active_cost_centers';
     try {
-      var query = _supabase.from('cost_centers').select('''
+      var query = _supabase
+          .from('cost_centers')
+          .select('''
             *,
             branch:branch_id(id, name, name_ar),
             manager:manager_id(id, first_name, last_name, code, email, job_title),
             parent:parent_cost_center_id(id, name, name_ar),
             period:period_id(id, period_name)
-          ''').eq('company_id', companyId).eq('is_deleted', false);
+          ''')
+          .eq('company_id', companyId)
+          .eq('is_deleted', false);
       if (!includeInactive) query = query.eq('is_active', true);
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
-      final response = await query.order('code')
+      final response = await query
+          .order('code')
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      if (rows.isNotEmpty) await cache.replaceScope(
-        companyId: companyId,
-        branchId: scope,
-        entityType: entityType,
-        records: rows.map((row) => OfflineCacheRecord(
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
           companyId: companyId,
           branchId: scope,
           entityType: entityType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
+          records: rows.map(
+            (row) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: scope,
+              entityType: entityType,
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            ),
+          ),
+        );
+      }
       return rows.map(CostCenterModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error getting cost centers: $e');
@@ -70,13 +81,16 @@ class CostCenterService {
     }
   }
 
-    /// جلب مراكز التكلفة النشطة فقط
+  /// جلب مراكز التكلفة النشطة فقط
   Future<List<CostCenterModel>> getActiveCostCenters(
     String companyId, {
     String? branchId,
   }) async {
-    return await getCostCenters(companyId,
-        branchId: branchId, includeInactive: false);
+    return await getCostCenters(
+      companyId,
+      branchId: branchId,
+      includeInactive: false,
+    );
   }
 
   /// جلب مراكز التكلفة الرئيسية (بدون أب)
@@ -117,12 +131,16 @@ class CostCenterService {
     bool includeInactive = false,
   }) async {
     try {
-      var query = _supabase.from('cost_centers').select('''
+      var query = _supabase
+          .from('cost_centers')
+          .select('''
             *,
             branch:branch_id(id, name, name_ar),
             manager:manager_id(id, first_name, last_name, code, email, job_title),
             period:period_id(id, period_name)
-          ''').eq('parent_cost_center_id', parentId).eq('is_deleted', false);
+          ''')
+          .eq('parent_cost_center_id', parentId)
+          .eq('is_deleted', false);
 
       if (!includeInactive) {
         query = query.eq('is_active', true);
@@ -140,13 +158,18 @@ class CostCenterService {
   /// جلب مركز تكلفة بالمعرف
   Future<CostCenterModel?> getCostCenterById(String id) async {
     try {
-      final response = await _supabase.from('cost_centers').select('''
+      final response = await _supabase
+          .from('cost_centers')
+          .select('''
             *,
             branch:branch_id(id, name, name_ar),
             manager:manager_id(id, first_name, last_name, code, email, job_title),
             parent:parent_cost_center_id(id, name, name_ar),
             period:period_id(id, period_name)
-          ''').eq('id', id).eq('is_deleted', false).maybeSingle();
+          ''')
+          .eq('id', id)
+          .eq('is_deleted', false)
+          .maybeSingle();
 
       if (response == null) return null;
       return CostCenterModel.fromJson(response);
@@ -184,9 +207,11 @@ class CostCenterService {
   }
 
   /// جلب مراكز التكلفة حسب النوع
-  Future<List<CostCenterModel>> getCostCentersByType(String companyId,
-      String type, // operational, project, department, service
-      {String? branchId}) async {
+  Future<List<CostCenterModel>> getCostCentersByType(
+    String companyId,
+    String type, { // operational, project, department, service
+    String? branchId,
+  }) async {
     try {
       var query = _supabase
           .from('cost_centers')
@@ -216,8 +241,10 @@ class CostCenterService {
 
   /// جلب مراكز التكلفة حسب الفترة
   Future<List<CostCenterModel>> getCostCentersByPeriod(
-      String companyId, String periodId,
-      {String? branchId}) async {
+    String companyId,
+    String periodId, {
+    String? branchId,
+  }) async {
     try {
       var query = _supabase
           .from('cost_centers')
@@ -291,14 +318,15 @@ class CostCenterService {
         'updated_at': DateTime.now().toIso8601String(),
       };
 
-      final response =
-          await _supabase.from('cost_centers').insert(data).select('''
+      final response = await _supabase.from('cost_centers').insert(data).select(
+        '''
             *,
             branch:branch_id(id, name, name_ar),
             manager:manager_id(id, first_name, last_name, code, email, job_title),
             parent:parent_cost_center_id(id, name, name_ar),
             period:period_id(id, period_name)
-          ''').single();
+          ''',
+      ).single();
 
       if (kDebugMode) print('✅ Cost center created: $code - $name');
       return CostCenterModel.fromJson(response);
@@ -338,7 +366,8 @@ class CostCenterService {
             manager:manager_id(id, first_name, last_name, code, email, job_title),
             parent:parent_cost_center_id(id, name, name_ar),
             period:period_id(id, period_name)
-          ''').single();
+          ''')
+          .single();
 
       if (kDebugMode) print('✅ Cost center updated: $id');
       return CostCenterModel.fromJson(response);
@@ -349,10 +378,7 @@ class CostCenterService {
   }
 
   /// تحديث المبلغ المنفق لمركز تكلفة
-  Future<bool> updateSpentAmount(
-    String id,
-    double additionalAmount,
-  ) async {
+  Future<bool> updateSpentAmount(String id, double additionalAmount) async {
     try {
       final center = await getCostCenterById(id);
       if (center == null) return false;
@@ -360,11 +386,14 @@ class CostCenterService {
       final newSpent = center.spentAmount + additionalAmount;
       final newRemaining = center.budget - newSpent;
 
-      await _supabase.from('cost_centers').update({
-        'spent_amount': newSpent,
-        'remaining_budget': newRemaining,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', id);
+      await _supabase
+          .from('cost_centers')
+          .update({
+            'spent_amount': newSpent,
+            'remaining_budget': newRemaining,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', id);
 
       if (kDebugMode) print('✅ Spent amount updated for cost center: $id');
       return true;
@@ -385,13 +414,16 @@ class CostCenterService {
         throw Exception('tr_local_002410'.tr());
       }
 
-      await _supabase.from('cost_centers').update({
-        'is_deleted': true,
-        'is_active': false,
-        'deleted_at': DateTime.now().toIso8601String(),
-        'deleted_by': deletedBy,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', id);
+      await _supabase
+          .from('cost_centers')
+          .update({
+            'is_deleted': true,
+            'is_active': false,
+            'deleted_at': DateTime.now().toIso8601String(),
+            'deleted_by': deletedBy,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', id);
 
       if (kDebugMode) print('✅ Cost center deleted: $id');
       return true;
@@ -419,8 +451,10 @@ class CostCenterService {
 
       double totalBudget = centers.fold(0.0, (sum, c) => sum + c.budget);
       double totalSpent = centers.fold(0.0, (sum, c) => sum + c.spentAmount);
-      double totalRemaining =
-          centers.fold(0.0, (sum, c) => sum + c.remainingBudget);
+      double totalRemaining = centers.fold(
+        0.0,
+        (sum, c) => sum + c.remainingBudget,
+      );
 
       final Map<String, int> typeCount = {};
       final Map<String, double> typeBudget = {};
@@ -450,8 +484,9 @@ class CostCenterService {
         'totalBudget': totalBudget,
         'totalSpent': totalSpent,
         'totalRemaining': totalRemaining,
-        'utilizationPercentage':
-            totalBudget > 0 ? (totalSpent / totalBudget * 100) : 0,
+        'utilizationPercentage': totalBudget > 0
+            ? (totalSpent / totalBudget * 100)
+            : 0,
         'typeCount': typeCount,
         'typeBudget': typeBudget,
         'typeSpent': typeSpent,
@@ -621,8 +656,10 @@ class CostCenterService {
         });
       }
 
-      report.sort((a, b) =>
-          (b['utilization'] as double).compareTo(a['utilization'] as double));
+      report.sort(
+        (a, b) =>
+            (b['utilization'] as double).compareTo(a['utilization'] as double),
+      );
 
       return report;
     } catch (e) {
@@ -683,7 +720,7 @@ class CostCenterService {
         companyId,
         DefaultEntityCodes.costCenter,
       );
-      
+
       if (existing != null) {
         return existing; // موجود بالفعل
       }
@@ -715,9 +752,6 @@ class CostCenterService {
 
   /// ✅ جلب مركز التكلفة الافتراضي باستخدام الكود الرسمي
   Future<CostCenterModel?> getDefaultCostCenterByCode(String companyId) async {
-    return await getCostCenterByCode(
-      companyId,
-      DefaultEntityCodes.costCenter,
-    );
+    return await getCostCenterByCode(companyId, DefaultEntityCodes.costCenter);
   }
 }
