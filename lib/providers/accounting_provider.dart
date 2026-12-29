@@ -177,12 +177,12 @@ class AccountingProvider extends ChangeNotifier {
   }
 
   /// جلب تفاصيل قيد محدد من الذاكرة المؤقتة مباشرة
-  Future<List<JournalDetailModel>> getEntryDetails(String entryId) async {
-    if (_detailsCache.containsKey(entryId)) {
-      return _detailsCache[entryId]!;
-    }
-
-    final details = await _accountingService.getJournalDetails(entryId);
+  Future<List<JournalDetailModel>> getEntryDetails(
+    String entryId, {String? companyId}
+  ) async {
+    if (_detailsCache.containsKey(entryId)) return _detailsCache[entryId]!;
+    final details = await _accountingService.getJournalDetails(
+      entryId, companyId: companyId);
     _detailsCache[entryId] = details;
     return details;
   }
@@ -257,7 +257,7 @@ class AccountingProvider extends ChangeNotifier {
       for (var entry in entries) {
         if (entry.id != null) {
           // نستخدم دالة getEntryDetails التي تستفيد من الكاش اللحظي
-          final details = await getEntryDetails(entry.id!);
+          final details = await getEntryDetails(entry.id!, companyId: companyId);
           _completeEntries.add(
             CompleteJournalEntry(entry: entry, details: details),
           );
