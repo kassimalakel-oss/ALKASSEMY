@@ -33,6 +33,16 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   final _emailController = TextEditingController();
   final _addressController = TextEditingController();
   final _taxNumberController = TextEditingController();
+  final _companyNameController = TextEditingController();
+  final _vatNumberController = TextEditingController();
+  final _commercialRegisterController = TextEditingController();
+  final _mobileController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _countryController = TextEditingController();
+  final _postalCodeController = TextEditingController();
+  final _websiteController = TextEditingController();
+  final _creditDaysController = TextEditingController(text: '30');
+  final _currencyController = TextEditingController();
   final _creditLimitController = TextEditingController();
   final _openingBalanceController = TextEditingController();
 
@@ -64,6 +74,10 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   ];
 
   List<String> _selectedRoles = [];
+  String _entityKind = 'person';
+  String _contactType = 'contact';
+  String? _parentPartyId;
+  List<PartyModel> _parentCandidates = [];
   final PartyService _partyService = PartyService();
 
   @override
@@ -85,6 +99,12 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       _companyId = await authService.getCurrentCompanyId();
+      if (_companyId != null) {
+        final parties = await _partyService.getAllParties(_companyId!);
+        _parentCandidates = parties
+            .where((party) => party.isActive && party.entityKind == 'company')
+            .toList();
+      }
     } catch (e) {
       debugPrint('Error: $e');
     } finally {
@@ -250,6 +270,29 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         taxNumber: _taxNumberController.text.trim().isNotEmpty
             ? _taxNumberController.text.trim()
             : null,
+        companyName: _companyNameController.text.trim().isNotEmpty
+            ? _companyNameController.text.trim()
+            : null,
+        vatNumber: _vatNumberController.text.trim().isNotEmpty
+            ? _vatNumberController.text.trim()
+            : null,
+        commercialRegister: _commercialRegisterController.text.trim().isNotEmpty
+            ? _commercialRegisterController.text.trim()
+            : null,
+        mobile: _mobileController.text.trim().isNotEmpty
+            ? _mobileController.text.trim()
+            : null,
+        city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
+        country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : null,
+        postalCode: _postalCodeController.text.trim().isNotEmpty ? _postalCodeController.text.trim() : null,
+        website: _websiteController.text.trim().isNotEmpty ? _websiteController.text.trim() : null,
+        entityKind: _entityKind,
+        parentPartyId: (_parentPartyId?.isNotEmpty ?? false) ? _parentPartyId : null,
+        contactType: _contactType,
+        creditDays: int.tryParse(_creditDaysController.text) ?? 30,
+        preferredCurrencyCode: _currencyController.text.trim().isNotEmpty
+            ? _currencyController.text.trim().toUpperCase()
+            : null,
         creditLimit: double.tryParse(_creditLimitController.text) ?? 0,
         isActive: true,
         createdAt: DateTime.now(),
@@ -354,6 +397,16 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     _emailController.dispose();
     _addressController.dispose();
     _taxNumberController.dispose();
+    _companyNameController.dispose();
+    _vatNumberController.dispose();
+    _commercialRegisterController.dispose();
+    _mobileController.dispose();
+    _cityController.dispose();
+    _countryController.dispose();
+    _postalCodeController.dispose();
+    _websiteController.dispose();
+    _creditDaysController.dispose();
+    _currencyController.dispose();
     _creditLimitController.dispose();
     _openingBalanceController.dispose();
     super.dispose();
@@ -632,13 +685,76 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                         isDark: isDark,
                         primaryColor: pc),
                     const SizedBox(height: 16),
-                    _buildTextField(
-                        _addressController, 'address'.tr(), Icons.location_on,
+                    _buildTextField(_mobileController, 'mobile'.tr(), Icons.phone_android,
+                        keyboardType: TextInputType.phone, isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_addressController, 'address'.tr(), Icons.location_on,
                         maxLines: 2, isDark: isDark, primaryColor: pc),
                     const SizedBox(height: 16),
-                    _buildTextField(
-                        _taxNumberController, 'tax_number'.tr(), Icons.receipt,
+                    _buildTextField(_cityController, 'city'.tr(), Icons.location_city,
                         isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_countryController, 'country'.tr(), Icons.public,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_postalCodeController, 'postal_code'.tr(), Icons.markunread_mailbox,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_companyNameController, 'company_name'.tr(), Icons.apartment,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_taxNumberController, 'tax_number'.tr(), Icons.receipt,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_vatNumberController, 'vat_number'.tr(), Icons.receipt_long,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_commercialRegisterController, 'commercial_register'.tr(), Icons.business_center,
+                        isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    _buildTextField(_websiteController, 'website'.tr(), Icons.language,
+                        keyboardType: TextInputType.url, isDark: isDark, primaryColor: pc),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: _entityKind,
+                      decoration: InputDecoration(labelText: 'entity_kind'.tr(), border: const OutlineInputBorder()),
+                      items: [
+                        DropdownMenuItem(value: 'person', child: Text('person'.tr())),
+                        DropdownMenuItem(value: 'company', child: Text('company'.tr())),
+                      ],
+                      onChanged: (value) => setState(() => _entityKind = value ?? 'person'),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: _contactType,
+                      decoration: InputDecoration(labelText: 'contact_type'.tr(), border: const OutlineInputBorder()),
+                      items: [
+                        DropdownMenuItem(value: 'contact', child: Text('contact'.tr())),
+                        DropdownMenuItem(value: 'invoice', child: Text('invoice_address'.tr())),
+                        DropdownMenuItem(value: 'delivery', child: Text('delivery_address'.tr())),
+                        DropdownMenuItem(value: 'other', child: Text('other'.tr())),
+                      ],
+                      onChanged: (value) => setState(() => _contactType = value ?? 'contact'),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: _parentPartyId ?? '',
+                      decoration: InputDecoration(labelText: 'parent_company'.tr(), border: const OutlineInputBorder()),
+                      items: [
+                        DropdownMenuItem(value: '', child: Text('no_parent_company'.tr())),
+                        ..._parentCandidates.map((party) => DropdownMenuItem(
+                          value: party.id!,
+                          child: Text(party.displayName, overflow: TextOverflow.ellipsis),
+                        )),
+                      ],
+                      onChanged: (value) => setState(() => _parentPartyId = value?.isEmpty == true ? null : value),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(_currencyController, 'preferred_currency'.tr(), Icons.currency_exchange,
+                        isDark: isDark, primaryColor: pc, hint: 'YER / USD / SAR'),
+                    const SizedBox(height: 16),
+                    _buildTextField(_creditDaysController, 'credit_days'.tr(), Icons.event,
+                        keyboardType: TextInputType.number, isDark: isDark, primaryColor: pc),
                     const SizedBox(height: 16),
                     _buildTextField(_creditLimitController, 'credit_limit'.tr(),
                         Icons.credit_card,
