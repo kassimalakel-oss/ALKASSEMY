@@ -10,6 +10,7 @@ import '../../services/product_service.dart';
 import '../../services/notification_service.dart';
 import '../../models/product_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_product_screen.dart';
 import 'edit_product_screen.dart';
 import 'product_details_screen.dart';
