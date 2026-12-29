@@ -14,6 +14,26 @@ PartyModel _party(List<String> roles) => PartyModel(
 
 void main() {
   group('PartyModel multi-role capabilities', () {
+    test('removing employee role preserves customer and supplier roles', () {
+      final party = _party(['customer', 'supplier', 'employee']);
+      final updated = party.withoutRole('employee');
+
+      expect(updated.isCustomer, isTrue);
+      expect(updated.isSupplier, isTrue);
+      expect(updated.isEmployee, isFalse);
+      expect(updated.isActive, isTrue);
+      expect(updated.partyType, 'all');
+    });
+
+    test('removing the only role deactivates but retains party identity', () {
+      final party = _party(['employee']);
+      final updated = party.withoutRole('employee');
+
+      expect(updated.id, party.id);
+      expect(updated.isActive, isFalse);
+      expect(updated.isEmployee, isTrue);
+    });
+
     test('adding employee role preserves customer and supplier roles', () {
       final party = _party(['customer', 'supplier']);
       final updated = party.withRole('employee');
