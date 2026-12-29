@@ -17,7 +17,7 @@ void main() {
     expect(sales, contains('.range(offset, offset + pageSize - 1)'));
     expect(sales, contains("entityType: 'sales_invoices'"));
     expect(sales, contains("entityType: 'sales_invoice_items'"));
-    expect(sales, contains('final rawItems = local?.payload[\'items\']'));
+    expect(sales, contains('final localItems = local?.payload[\'items\']'));
     expect(sales, contains('final rawHeader = local?.payload[\'header\']'));
 
     expect(stock, contains("from('item_warehouse_stock')"));
