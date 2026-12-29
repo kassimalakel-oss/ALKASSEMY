@@ -563,11 +563,11 @@ class PartyService extends ChangeNotifier {
   }
 
   // ============================================================
-  // 🆕 إنشاء حساب العميل (تم التعديل لربط الحساب التجميعي للمطابقة فقط)
+  // Odoo-style partner accounting defaults
   // ============================================================
 
   // ============================================================
-  // 🆕 إنشاء حساب العميل — يُنشئ حسابًا فرعيًا تحت 1300
+  // ربط حساب الذمم المدينة الافتراضي للشركة
   // ============================================================
   /// Odoo-style partner accounting: use the company's shared receivable
   /// control account by default. A pre-existing explicit account remains an
