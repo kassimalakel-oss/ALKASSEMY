@@ -1397,6 +1397,9 @@ class PartyService extends ChangeNotifier {
       if (row == null) return false;
 
       final party = PartyModel.fromJson(Map<String, dynamic>.from(row));
+      if (!party.roles.any((value) => value.trim().toLowerCase() == normalizedRole)) {
+        return true;
+      }
       final updatedParty = party.withoutRole(normalizedRole);
       if (updatedParty.roles == party.roles &&
           updatedParty.isActive == party.isActive) {
