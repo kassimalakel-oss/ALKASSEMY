@@ -142,6 +142,29 @@ class AuditLogModel {
     return names[tableName] ?? tableName;
   }
 
+  /// Human-readable document number where the audited row contains one.
+  String get documentLabel {
+    final snapshots = [newData, oldData];
+    const keys = [
+      'document_number',
+      'invoice_number',
+      'purchase_number',
+      'return_number',
+      'voucher_number',
+      'entry_number',
+      'reference',
+      'number',
+    ];
+    for (final snapshot in snapshots) {
+      if (snapshot == null) continue;
+      for (final key in keys) {
+        final value = snapshot[key]?.toString().trim();
+        if (value != null && value.isNotEmpty) return value;
+      }
+    }
+    return recordId;
+  }
+
   String get formattedChangedAt {
     return '${changedAt.year}-${changedAt.month.toString().padLeft(2, '0')}-${changedAt.day.toString().padLeft(2, '0')} ${changedAt.hour.toString().padLeft(2, '0')}:${changedAt.minute.toString().padLeft(2, '0')}';
   }
