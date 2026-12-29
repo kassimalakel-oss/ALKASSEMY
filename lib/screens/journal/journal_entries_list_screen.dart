@@ -95,6 +95,13 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       _showPermissionDeniedMessage();
       return;
     }
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddJournalEntryScreen(), 'journal_entries'.tr(), onClosed: () {
+        if (mounted) _refreshData();
+      });
+      return;
+    }
     Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddJournalEntryScreen()))
         .then((_) => _refreshData()); // تحديث القائمة بعد العودة
@@ -107,10 +114,15 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => JournalEntryDetailsScreen(entryId: entry.id!)))
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = JournalEntryDetailsScreen(entryId: entry.id!);
+    if (workspace != null) {
+      workspace.openPage(screen, 'journal_entries'.tr(), onClosed: () {
+        if (mounted) _loadEntries();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadEntries());
   }
 
@@ -121,11 +133,14 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => JournalEntryDetailsScreen(
-                entryId: entry.id!, printOnLoad: true)));
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = JournalEntryDetailsScreen(
+        entryId: entry.id!, printOnLoad: true);
+    if (workspace != null) {
+      workspace.openPage(screen, 'journal_entries'.tr());
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _showPermissionDeniedMessage() {
