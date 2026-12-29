@@ -14,6 +14,7 @@ import '../../services/branch_service.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/branch_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../subscriptions/subscription_plans_screen.dart';
 import 'add_sales_invoice_screen.dart';
 import 'sales_invoice_details_screen.dart';
@@ -244,6 +245,16 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
       return;
     }
 
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddSalesInvoiceScreen(), 'sales'.tr(),
+          onClosed: () {
+        if (!mounted) return;
+        _loadInvoices();
+        _checkSubscriptionLimits();
+      });
+      return;
+    }
     Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddSalesInvoiceScreen()))
         .then((_) {
@@ -338,10 +349,15 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => SalesInvoiceDetailsScreen(invoiceId: inv.id!)));
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = SalesInvoiceDetailsScreen(invoiceId: inv.id!);
+    if (workspace != null) {
+      workspace.openPage(screen, 'sales'.tr(), onClosed: () {
+        if (mounted) _loadInvoices();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   // ============================================================
