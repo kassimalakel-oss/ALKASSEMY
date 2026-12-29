@@ -271,6 +271,15 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         // ProductService.getProducts falls back to its persisted offline
         // snapshot when Supabase is unavailable.
         if (product == null) {
+          final cachedProducts = await productService.getCachedProductsForCurrentBranch();
+          for (final cachedProduct in cachedProducts) {
+            if (cachedProduct.id == productId) {
+              product = cachedProduct;
+              break;
+            }
+          }
+        }
+        if (product == null) {
           final cachedProducts =
               await productService.getProducts(notification.companyId);
           for (final cachedProduct in cachedProducts) {
