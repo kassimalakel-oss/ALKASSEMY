@@ -8,6 +8,7 @@ import '../../services/party_service.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
 import 'edit_party_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class PartyDetailsScreen extends StatefulWidget {
   final PartyModel party;
@@ -73,11 +74,15 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       );
       return;
     }
+    final screen = EditPartyScreen(party: _party);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'edit'.tr(), onClosed: _refreshData);
+      return;
+    }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditPartyScreen(party: _party),
-      ),
+      MaterialPageRoute(builder: (_) => screen),
     ).then((_) => _refreshData());
   }
 
