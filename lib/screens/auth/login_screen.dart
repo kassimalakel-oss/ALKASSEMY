@@ -556,7 +556,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final desktop = constraints.maxWidth >= 900;
+            final desktop = constraints.maxWidth >= 900 && constraints.maxHeight >= 620;
             return Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: desktop ? 1120 : 520),
