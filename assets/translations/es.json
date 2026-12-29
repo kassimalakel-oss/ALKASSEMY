@@ -5662,4 +5662,6 @@
   "customer_balance": "Saldo del cliente",
   "supplier_balance": "Saldo del proveedor",
   "no_party_ledger_role": "Este contacto no tiene función de cliente ni proveedor."
+,
+  "role_required_for_balance": "Seleccione el rol de cliente o proveedor para determinar el sentido del saldo."
 }
