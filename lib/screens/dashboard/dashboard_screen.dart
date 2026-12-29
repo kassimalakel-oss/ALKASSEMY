@@ -582,9 +582,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Expanded(
           child: WorkspaceNavigationScope(
             openPage: _openWorkspacePage,
-            child: IndexedStack(
-              index: activeTabIndex,
-              children: children,
+            child: PopScope<void>(
+              canPop: false,
+              onPopInvoked: (didPop) {
+                if (!didPop && safeSelected > 0) {
+                  _closeWorkspaceTab(safeSelected);
+                }
+              },
+              child: IndexedStack(
+                index: activeTabIndex,
+                children: children,
+              ),
             ),
           ),
         ),
