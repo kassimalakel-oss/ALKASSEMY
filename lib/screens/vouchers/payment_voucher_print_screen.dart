@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:printing/printing.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/voucher_provider.dart';
 import '../../services/auth_service.dart';
 import '../../models/payment_voucher_model.dart';
 import '../../services/pdf/voucher_pdf_generator.dart';
@@ -128,37 +129,24 @@ class _PaymentVoucherPrintScreenState extends State<PaymentVoucherPrintScreen>
       _branchData = results[1];
       _userData = results[2];
 
-      // ✅ محاولة جلب السند مع حماية كاملة من الأخطاء
-      try {
-        _voucher = await _pdfGenerator.fetchPaymentVoucher(widget.voucherId);
-      } catch (e) {
-        debugPrint('⚠️ فشل الجلب المباشر للسند: $e');
+      // Read the same offline-aware voucher detail source used by the
+      // details screen. Never print a fabricated zero-value voucher.
+      final voucherProvider = context.read<VoucherProvider>();
+      await voucherProvider.loadPaymentVoucherDetails(
+        voucherId: widget.voucherId,
+        forceRefresh: true,
+      );
+      final voucherData = voucherProvider.selectedPaymentVoucher;
+      final voucher = voucherData?['voucher'];
+      if (voucher is! PaymentVoucherModel) {
+        throw Exception('payment_voucher_not_found'.tr());
       }
-
-      // 🛡️ Fallback: نموذج افتراضي آمن
-      if (_voucher == null) {
-        debugPrint(
-            '⚠️ لم يتم العثور على السند ${widget.voucherId}، نموذج افتراضي.');
-        _voucher = PaymentVoucherModel(
-          id: widget.voucherId,
-          voucherNumber: widget.voucherId.length > 8
-              ? widget.voucherId.substring(0, 8).toUpperCase()
-              : 'VOUCHER',
-          date: DateTime.now(),
-          branchId: resolvedBranchId ?? '',
-          partyId: '',
-          amount: 0.0,
-          paymentMethod: 'cash',
-          status: 'posted',
-          companyId: resolvedCompanyId ?? '',
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
-      }
+      _voucher = voucher;
 
       _pdfBytes = await _pdfGenerator.generatePaymentVoucher(
         voucher: _voucher!,
         settingsProvider: sp,
+        cashBoxName: voucherData?['cashBoxName'] as String?,
       );
 
       if (mounted) setState(() => _isLoading = false);
