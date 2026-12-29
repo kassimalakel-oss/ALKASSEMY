@@ -292,7 +292,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       setState(() => _error = 'select_at_least_one_role'.tr());
       return;
     }
-    if (_generatedCode == null) {
+    if (_existingPartyToExtend == null && _generatedCode == null) {
       setState(() => _error = 'code_generation_error'.tr());
       return;
     }
@@ -330,7 +330,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         companyId: _companyId!,
         partyType: partyType,
         roles: _selectedRoles,
-        code: _generatedCode!,
+        code: _generatedCode ?? _existingPartyToExtend?.code ?? '',
         firstName: _nameController.text.trim(),
         fullName: _nameController.text.trim(),
         phone: _phoneController.text.trim().isNotEmpty
