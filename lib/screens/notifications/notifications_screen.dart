@@ -6,6 +6,7 @@ import '../../providers/settings_provider.dart';
 import '../../services/notification_service.dart';
 import '../../models/notification_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -224,6 +225,18 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          tooltip: 'back'.tr(),
+          onPressed: () {
+            final workspace = WorkspaceNavigationScope.maybeOf(context);
+            if (workspace != null) {
+              workspace.closeCurrentPage();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Text('notifications'.tr()),
         centerTitle: true,
         backgroundColor: primaryColor,
