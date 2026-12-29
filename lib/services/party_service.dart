@@ -973,19 +973,35 @@ class PartyService extends ChangeNotifier {
           .eq('is_active', true)
           .order('full_name');
       final rows = List<Map<String, dynamic>>.from(response);
+      final employeeRows = await _supabase
+          .from('employees')
+          .select('party_id')
+          .eq('company_id', companyId)
+          .eq('is_active', true);
+      final activeEmployeePartyIds = employeeRows
+          .map((row) => row['party_id'] as String?)
+          .whereType<String>()
+          .toSet();
+      final activeEmployeeParties = rows
+          .map(PartyModel.fromJson)
+          .where((party) =>
+              party.isEmployee &&
+              party.id != null &&
+              activeEmployeePartyIds.contains(party.id))
+          .toList();
+
       await cache.replaceScope(
         companyId: companyId,
         entityType: entityType,
-        records: rows.map((row) => OfflineCacheRecord(
+        records: activeEmployeeParties.map((party) => OfflineCacheRecord(
           companyId: companyId,
           entityType: entityType,
-          entityId: row['id'].toString(),
-          payload: row,
+          entityId: party.id!,
+          payload: party.toJson(),
           fetchedAt: DateTime.now().toUtc(),
         )),
       );
-      return rows.map(PartyModel.fromJson)
-          .where((party) => party.isEmployee).toList();
+      return activeEmployeeParties;
     } catch (e) {
       debugPrint('getEmployees: using offline snapshot: $e');
       final cached = await cache.getAll(
@@ -997,8 +1013,6 @@ class PartyService extends ChangeNotifier {
     }
   }
 
-  /// Returns the active unified party directory for linking a new employee
-  /// to an existing customer/supplier identity.
   Future<List<PartyModel>> getAllParties(String companyId) async {
     final cache = OfflineCacheRepository();
     const entityType = 'parties_all';
