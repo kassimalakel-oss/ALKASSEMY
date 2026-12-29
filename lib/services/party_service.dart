@@ -370,21 +370,30 @@ class PartyService extends ChangeNotifier {
           '⚠️ الجهة موجودة مسبقًا: ${partyJson['code']}',
         );
 
-        return PartyModel.fromJson(existing);
+        final existingParty = PartyModel.fromJson(existing);
+        final ensuredExisting = await ensurePartyAccounts(existingParty);
+        if (ensuredExisting == null) {
+          throw StateError('تعذر استكمال حسابات الذمم للجهة الموجودة.');
+        }
+        return ensuredExisting;
       }
 
       final response =
           await _supabase.from('parties').insert(partyJson).select().single();
 
       final createdParty = PartyModel.fromJson(response);
+      final ensuredParty = await ensurePartyAccounts(createdParty);
+      if (ensuredParty == null) {
+        throw StateError('تعذر ربط حسابات الذمم المطلوبة بالجهة الجديدة.');
+      }
 
       debugPrint(
-        'tr_local_ba61e8'.tr() + createdParty.fullName,
+        'tr_local_ba61e8'.tr() + ensuredParty.fullName,
       );
 
       notifyListeners();
 
-      return createdParty;
+      return ensuredParty;
     } catch (e) {
       _setError(e);
       return null;
@@ -1485,23 +1494,27 @@ class PartyService extends ChangeNotifier {
     try {
       PartyModel current = party;
 
+      if (current.id == null) {
+        throw StateError('A persisted party is required to ensure accounting defaults.');
+      }
+
       if (current.isCustomer && current.customerAccountId == null) {
-        await createCustomerAccount(
-          current,
-        );
+        final account = await createCustomerAccount(current);
+        if (account == null) return null;
       }
 
       if (current.isSupplier && current.supplierAccountId == null) {
-        await createSupplierAccount(
-          current,
-        );
+        final account = await createSupplierAccount(current);
+        if (account == null) return null;
       }
 
-      final refreshed = await getPartyById(
-        current.id!,
-      );
-
-      return refreshed ?? current;
+      final refreshed = await getPartyById(current.id!);
+      final result = refreshed ?? current;
+      if ((result.isCustomer && result.customerAccountId == null) ||
+          (result.isSupplier && result.supplierAccountId == null)) {
+        return null;
+      }
+      return result;
     } catch (e) {
       debugPrint(
         '❌ ensurePartyAccounts: $e',
