@@ -692,4 +692,479 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
           ],
         ),
       );
+}  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final pp = context.watch<PermissionProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pc = ThemeHelper.primaryColor;
+    final canView = pp.hasPermission('parties.view') || pp.isAdmin;
+    final canCreate = pp.hasPermission('parties.create') || pp.isAdmin;
+    final canEdit = pp.hasPermission('parties.update') || pp.isAdmin;
+
+    if (!canView) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null
+            ? AppBar(
+                title: Text(_getTitle()),
+                backgroundColor: pc,
+                foregroundColor: Colors.white,
+              )
+            : null,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline,
+                  size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+              const SizedBox(height: 16),
+              Text('permission_denied_page'.tr()),
+              const SizedBox(height: 8),
+              Text('permission_denied_message'.tr()),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null
+          ? AppBar(
+              title: Text(_getTitle()),
+              centerTitle: false,
+              backgroundColor: pc,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              actions: [
+                Consumer<NotificationService>(
+                  builder: (_, ns, __) => Stack(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          ns.unreadCount > 0
+                              ? Icons.notifications_active
+                              : Icons.notifications_outlined,
+                          color: Colors.white,
+                        ),
+                        onPressed: () => Navigator.of(context)
+                            .push(MaterialPageRoute(
+                                builder: (_) => const NotificationsScreen()))
+                            .then((_) => ns.getUnreadCount()),
+                      ),
+                      if (ns.unreadCount > 0)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            constraints: const BoxConstraints(
+                                minWidth: 18, minHeight: 18),
+                            child: Text(
+                              ns.unreadCount > 99
+                                  ? '99+'
+                                  : ns.unreadCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (canCreate)
+                  IconButton(
+                    icon: const Icon(Icons.add, color: Colors.white),
+                    onPressed: _navigateToAddParty,
+                    tooltip: _getAddTitle(),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.search, color: Colors.white),
+                  onPressed: () => _showSearchDialog(isDark),
+                  tooltip: 'search'.tr(),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  onPressed: _refreshData,
+                  tooltip: 'refresh'.tr(),
+                ),
+              ],
+            )
+          : null,
+      body: ResponsivePageContent(
+        maxWidth: 1200,
+        child: Column(
+          children: [
+            if (WorkspaceNavigationScope.maybeOf(context) != null)
+              _workspaceActions(pc, canCreate, isDark),
+            Expanded(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: pc))
+                  : _error != null
+                      ? _buildError(pc)
+                      : _parties.isEmpty
+                          ? _buildEmpty(canCreate, pc, isDark)
+                          : RefreshIndicator(
+                              onRefresh: _refreshData,
+                              color: pc,
+                              backgroundColor:
+                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              child: _buildList(
+                                  settings, canView, canEdit, isDark, pc),
+                            ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: canCreate &&
+              WorkspaceNavigationScope.maybeOf(context) == null
+          ? FloatingActionButton(
+              onPressed: _navigateToAddParty,
+              backgroundColor: pc,
+              tooltip: _getAddTitle(),
+              child: const Icon(Icons.add, color: Colors.white),
+            )
+          : null,
+    );
+  }
+
+  Widget _workspaceActions(Color color, bool canCreate, bool isDark) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          Expanded(child: Text(_getTitle(), style: const TextStyle(fontWeight: FontWeight.w600))),
+          IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
+          if (canCreate) IconButton(tooltip: _getAddTitle(), onPressed: _navigateToAddParty, icon: Icon(Icons.add, color: color)),
+        ]),
+      );
+
+  Widget _buildError(Color pc) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            Text(_error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadParties,
+              style: ElevatedButton.styleFrom(backgroundColor: pc),
+              child: Text('retry'.tr()),
+            ),
+          ],
+        ),
+      );
+
+  Widget _buildEmpty(bool canCreate, Color pc, bool dark) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.people,
+                size: 64, color: dark ? Colors.grey[400] : Colors.grey),
+            const SizedBox(height: 16),
+            Text('no_parties'.tr(),
+                style: TextStyle(
+                    fontSize: 18,
+                    color: dark ? Colors.white70 : Colors.black54)),
+            if (canCreate) ...[
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _navigateToAddParty,
+                icon: const Icon(Icons.add),
+                label: Text(_getAddTitle()),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: pc,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  Widget _buildList(
+    SettingsProvider settings,
+    bool canView,
+    bool canEdit,
+    bool dark,
+    Color pc,
+  ) =>
+      ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _filteredParties.length,
+        itemBuilder: (_, i) {
+          final party = _filteredParties[i];
+          final roleColor = _getRoleColor(party);
+          final roleIcon = _getRoleIcon(party);
+
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            elevation: dark ? 2 : 2,
+            color: dark ? ThemeHelper.darkCard : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: InkWell(
+              onTap: canView ? () => _navigateToPartyDetails(party) : null,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: roleColor.withValues(alpha: dark ? 0.3 : 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          roleIcon,
+                          size: 28,
+                          color: roleColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                party.displayName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: dark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // ✅ عرض شارة الأدوار
+                              if (party.isMultiRole)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.purple.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'multi_role'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 8,
+                                      color: Colors.purple,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              if (party.isCustomer)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'customer'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 8,
+                                      color: Colors.blue,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              if (party.isSupplier)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'supplier'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 8,
+                                      color: Colors.orange,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              if (party.isEmployee)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.teal.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'employee'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 8,
+                                      color: Colors.teal,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${'code'.tr()}: ${party.code}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: dark ? Colors.grey[400] : Colors.grey,
+                            ),
+                          ),
+                          if (party.phone != null && party.phone!.isNotEmpty)
+                            Text(
+                              '${'phone'.tr()}: ${party.phone}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: dark ? Colors.grey[400] : Colors.grey,
+                              ),
+                            ),
+                          if (party.email != null && party.email!.isNotEmpty)
+                            Text(
+                              '${'email'.tr()}: ${party.email}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: dark ? Colors.grey[400] : Colors.grey,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        // ✅ حالة النشاط
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: party.isActive
+                                ? Colors.green
+                                    .withValues(alpha: dark ? 0.3 : 0.1)
+                                : Colors.red
+                                    .withValues(alpha: dark ? 0.3 : 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            party.isActive ? 'active'.tr() : 'inactive'.tr(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: party.isActive ? Colors.green : Colors.red,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (canEdit)
+                              IconButton(
+                                icon: const Icon(Icons.edit,
+                                    size: 20, color: Colors.blue),
+                                onPressed: () => _navigateToEditParty(party),
+                                tooltip: 'edit'.tr(),
+                              ),
+                            if (canEdit)
+                              IconButton(
+                                icon: const Icon(Icons.delete,
+                                    size: 20, color: Colors.red),
+                                onPressed: () => _deleteParty(party),
+                                tooltip: 'delete'.tr(),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+  void _showSearchDialog(bool dark) => showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: dark ? ThemeHelper.darkCard : Colors.white,
+          title: Text(
+            'search_party'.tr(),
+            style: TextStyle(color: dark ? Colors.white : Colors.black87),
+          ),
+          content: TextField(
+            autofocus: true,
+            style: TextStyle(color: dark ? Colors.white : Colors.black87),
+            decoration: InputDecoration(
+              hintText: 'search_by_name_code_phone_email'.tr(),
+              hintStyle:
+                  TextStyle(color: dark ? Colors.grey[500] : Colors.grey),
+              prefixIcon: Icon(
+                Icons.search,
+                color: dark ? Colors.grey[400] : null,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: dark ? Colors.grey[700]! : Colors.grey[300]!,
+                ),
+              ),
+              filled: true,
+              fillColor: dark ? const Color(0xFF2C2C2C) : Colors.white,
+            ),
+            onChanged: (v) => setState(() => _searchQuery = v),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                setState(() => _searchQuery = '');
+                Navigator.pop(ctx);
+              },
+              child: Text(
+                'clear'.tr(),
+                style: TextStyle(color: dark ? Colors.white70 : null),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'close'.tr(),
+                style: TextStyle(color: dark ? Colors.white70 : null),
+              ),
+            ),
+          ],
+        ),
+      );
 }
