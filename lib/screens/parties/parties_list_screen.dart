@@ -254,6 +254,31 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
 
     if (!canView) {
       return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null
+            ? AppBar(
+                title: Text(_getTitle()),
+                backgroundColor: pc,
+                foregroundColor: Colors.white,
+              )
+            : null,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline,
+                  size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+              const SizedBox(height: 16),
+              Text('permission_denied_page'.tr()),
+              const SizedBox(height: 8),
+              Text('permission_denied_message'.tr()),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: WorkspaceNavigationScope.maybeOf(context) == null
           ? AppBar(
@@ -289,11 +314,11 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
                               shape: BoxShape.circle,
                             ),
                             constraints: const BoxConstraints(
-                              minWidth: 18,
-                              minHeight: 18,
-                            ),
+                                minWidth: 18, minHeight: 18),
                             child: Text(
-                              ns.unreadCount > 99 ? '99+' : ns.unreadCount.toString(),
+                              ns.unreadCount > 99
+                                  ? '99+'
+                                  : ns.unreadCount.toString(),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
