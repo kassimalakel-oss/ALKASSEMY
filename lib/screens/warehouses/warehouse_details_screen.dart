@@ -588,7 +588,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) {
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       _loadStockData();
       Navigator.pop(context, true);
     });
