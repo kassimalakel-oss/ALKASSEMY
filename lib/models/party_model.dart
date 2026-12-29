@@ -165,13 +165,13 @@ class PartyModel {
   // ============================================================
 
   /// هل الجهة عميل؟
-  bool get isCustomer => roles.any((r) => r.toLowerCase().contains('customer'));
+  bool get isCustomer => roles.any((r) => r.trim().toLowerCase() == 'customer');
 
   /// هل الجهة مورد؟
-  bool get isSupplier => roles.any((r) => r.toLowerCase().contains('supplier'));
+  bool get isSupplier => roles.any((r) => r.trim().toLowerCase() == 'supplier');
 
   /// هل الجهة موظف؟
-  bool get isEmployee => roles.any((r) => r.toLowerCase().contains('employee'));
+  bool get isEmployee => roles.any((r) => r.trim().toLowerCase() == 'employee');
 
   /// هل الجهة متعددة الأدوار؟
   bool get isMultiRole => roles.length > 1;
@@ -227,10 +227,10 @@ class PartyModel {
   // ============================================================
 
   /// هل يمكن البيع له؟
-  bool get canSellTo => isCustomer || isEmployee || isSupplier;
+  bool get canSellTo => isCustomer;
 
   /// هل يمكن الشراء منه؟
-  bool get canBuyFrom => isSupplier || isCustomer || isEmployee;
+  bool get canBuyFrom => isSupplier;
 
   /// العنوان الكامل
   String get fullAddress {
