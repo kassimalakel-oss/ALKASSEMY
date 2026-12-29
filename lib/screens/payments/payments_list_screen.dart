@@ -714,6 +714,12 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                 color: isDark ? Colors.white70 : Colors.black54,
               ),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _clearPaymentFilters,
+              icon: const Icon(Icons.clear),
+              label: Text('clear'.tr()),
+            ),
           ],
         ),
       );
@@ -843,6 +849,14 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
   // ============================================================
   // دوال البحث والفلترة
   // ============================================================
+  void _clearPaymentFilters() {
+    setState(() {
+      _searchQuery = '';
+      _selectedType = 'all';
+      _selectedBranchId = null;
+    });
+  }
+
   void _showSearchDialog(bool isDark) {
     showDialog(
       context: context,
