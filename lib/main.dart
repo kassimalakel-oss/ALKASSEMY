@@ -564,7 +564,11 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
           lazy: false,
         ),
       ],
-      child: MaterialApp(
+      child: ValueListenableBuilder<int>(
+        valueListenable: ThemeHelper.themeRevision,
+        builder: (context, revision, _) {
+          final isDark = ThemeHelper.currentBrightness == Brightness.dark;
+          return MaterialApp(
         navigatorKey: navigatorKey,
         title: 'ALQASEMYSOFT',
         debugShowCheckedModeBanner: false,
@@ -681,6 +685,8 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
                 ),
               ),
             ),
+          );
+        },
           );
         },
       ),
