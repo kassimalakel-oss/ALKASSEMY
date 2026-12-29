@@ -19,6 +19,7 @@ import 'package:alqasemysoft/models/journal_detail_model.dart';
 import 'package:alqasemysoft/models/cash_box_model.dart';
 import 'package:alqasemysoft/models/fiscal_period_model.dart';
 import 'package:alqasemysoft/config/supabase_config.dart';
+import 'package:alqasemysoft/data/offline/offline_operation_id.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
 import 'package:alqasemysoft/widgets/currency_display_badge.dart';
@@ -323,6 +324,20 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   bool get _isBalanced => (_totalDebit - _totalCredit).abs() < 0.001;
   double get _difference => (_totalDebit - _totalCredit).abs();
 
+  bool _isNetworkFailure(dynamic error) {
+    final message = error?.toString().toLowerCase() ?? '';
+    return message.contains('socketexception') ||
+        message.contains('failed host lookup') ||
+        message.contains('network is unreachable') ||
+        message.contains('connection refused') ||
+        message.contains('connection reset') ||
+        message.contains('clientexception') ||
+        message.contains('timeoutexception') ||
+        message.contains('timed out') ||
+        message.contains('no address associated with hostname') ||
+        message.contains('fetch failed');
+  }
+
   Future<void> _saveEntry() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -434,7 +449,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         );
       }).toList();
 
-      final result = await _accountingService.postJournalEntry(
+      final idempotencyKey = newOfflineOperationId();
+      var result = await _accountingService.postJournalEntry(
         companyId: _companyId!,
         date: _selectedDate,
         description: description,
@@ -443,21 +459,59 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             : _referenceController.text.trim(),
         createdBy: _currentUserId,
         details: processedDetails,
+        entryType: _entryType.toUpperCase(),
         currency: _baseCurrencyCode ?? 'YER',
         cashBoxId: _selectedCashBoxId,
         periodId: _selectedPeriodId,
         costCenterId: _selectedCostCenterId,
+        idempotencyKey: idempotencyKey,
       );
+
+      // Only transport failures are queued. Permission and accounting-rule
+      // failures remain visible. The same key is retained in both paths so a
+      // lost HTTP response cannot cause a duplicate journal when retried.
+      if (result['success'] != true && _isNetworkFailure(result['error'])) {
+        if (_selectedPeriodId == null || _selectedPeriodId!.isEmpty) {
+          result = {
+            'success': false,
+            'error': 'لا يمكن حفظ القيد دون فترة مالية محفوظة محلياً. اتصل بالشبكة لتحميل الفترة أولاً.',
+          };
+        } else if (_currentUserId == null || _currentUserId!.isEmpty) {
+          result = {
+            'success': false,
+            'error': 'تعذر التحقق من هوية المستخدم لحفظ القيد دون اتصال.',
+          };
+        } else {
+          final filters = Provider.of<FilterProvider>(context, listen: false);
+          result = await _accountingService.queueJournalEntry(
+            companyId: _companyId!,
+            userId: _currentUserId!,
+            date: _selectedDate,
+            description: description,
+            reference: _referenceController.text.trim().isEmpty
+                ? null
+                : _referenceController.text.trim(),
+            details: processedDetails,
+            periodId: _selectedPeriodId!,
+            idempotencyKey: idempotencyKey,
+            entryType: _entryType.toUpperCase(),
+            currency: _baseCurrencyCode ?? 'YER',
+            cashBoxId: _selectedCashBoxId,
+            costCenterId: _selectedCostCenterId,
+            branchId: filters.selectedBranch?.id,
+          );
+        }
+      }
 
       if (mounted) {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'entry_created_success'.tr(
-                  args: [result['entry_number']?.toString() ?? ''],
-                ),
-              ),
+              content: Text(result['queued'] == true
+                  ? 'تم حفظ القيد محلياً برقم ' + result['entry_number'].toString() + '، وسيتم ترحيله تلقائياً عند عودة الاتصال.'
+                  : 'entry_created_success'.tr(
+                      args: [result['entry_number']?.toString() ?? ''],
+                    )),
               backgroundColor: Colors.green,
             ),
           );
