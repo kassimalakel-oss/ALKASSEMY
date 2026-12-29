@@ -5,7 +5,9 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../services/party_service.dart';
+import '../../services/reports_service.dart';
 import '../../models/party_model.dart';
+import '../../models/ledger_entry.dart';
 import '../../utils/theme_helper.dart';
 import 'edit_party_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
@@ -32,11 +34,12 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   String? _ledgerRole;
   bool _ledgerLoading = false;
   String? _ledgerError;
-  List<Map<String, dynamic>> _ledgerLines = [];
+  List<LedgerEntry> _ledgerLines = [];
   PartyModel? _parentParty;
   List<PartyModel> _childParties = [];
 
   final PartyService _partyService = PartyService();
+  final ReportsService _reportsService = ReportsService();
 
   @override
   void initState() {
@@ -70,7 +73,17 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
     if (!_party.isSupplier && role == 'supplier') return;
     setState(() { _ledgerLoading = true; _ledgerError = null; _ledgerRole = role; });
     try {
-      final lines = await _partyService.getPartyLedgerLines(partyId: _party.id!, partyType: role);
+      final entries = await _reportsService.getPartyLedger(
+        partyId: _party.id!,
+        partyType: role,
+      );
+      double runningBalance = 0;
+      final lines = entries.map((entry) {
+        runningBalance += role == 'customer'
+            ? entry.debit - entry.credit
+            : entry.credit - entry.debit;
+        return entry.copyWith(balance: runningBalance);
+      }).toList();
       if (mounted) setState(() => _ledgerLines = lines);
     } catch (e) {
       if (mounted) setState(() { _ledgerLines = []; _ledgerError = e.toString(); });
@@ -82,6 +95,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _reportsService.dispose();
     super.dispose();
   }
 
@@ -597,9 +611,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   Widget _buildTransactionsTab() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final role = _ledgerRole;
-    final balance = _ledgerLines.isEmpty
-        ? 0.0
-        : ((_ledgerLines.last['running_balance'] as num?)?.toDouble() ?? 0.0);
+    final balance = _ledgerLines.isEmpty ? 0.0 : _ledgerLines.last.balance;
 
     if (role == null) return Center(child: Text('no_party_ledger_role'.tr()));
 
@@ -643,26 +655,24 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
             Padding(padding: const EdgeInsets.all(12), child: Text(_ledgerError!, style: const TextStyle(color: Colors.red))),
           if (!_ledgerLoading && _ledgerLines.isEmpty && _ledgerError == null)
             Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('no_transactions'.tr()))),
-          ..._ledgerLines.reversed.map((row) {
-            final journal = row['journal'] as Map<String, dynamic>;
-            final date = journal['date']?.toString() ?? '';
-            final number = journal['entry_number']?.toString() ?? '';
-            final debit = (row['display_debit'] as num?)?.toDouble() ?? 0;
-            final credit = (row['display_credit'] as num?)?.toDouble() ?? 0;
-            final running = (row['running_balance'] as num?)?.toDouble() ?? 0;
-            final description = (row['description'] ?? journal['description'] ?? journal['reference'] ?? '').toString();
+          ..._ledgerLines.reversed.map((entry) {
+            final date = entry.formattedDate;
+            final reference = entry.reference ?? entry.entryType ?? 'journal_entry'.tr();
+            final debit = entry.debit;
+            final credit = entry.credit;
+            final running = entry.balance;
             return Card(
               color: isDark ? ThemeHelper.darkCard : Colors.white,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: const Icon(Icons.receipt_long),
-                title: Text('${'journal_entry'.tr()} #$number'),
-                subtitle: Text('$date\n$description'),
+                leading: Icon(entry.isOpening ? Icons.flag_outlined : Icons.receipt_long),
+                title: Text(reference),
+                subtitle: Text('$date\n${entry.description}', maxLines: 3, overflow: TextOverflow.ellipsis),
                 isThreeLine: true,
                 trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('مدين ${debit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontSize: 12)),
-                  Text('دائن ${credit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontSize: 12)),
-                  Text('الرصيد ${running.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  Text('${'debit'.tr()} ${debit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  Text('${'credit'.tr()} ${credit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontSize: 12)),
+                  Text('${'balance'.tr()} ${running.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                 ]),
               ),
             );
