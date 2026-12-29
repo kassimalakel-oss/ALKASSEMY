@@ -30,11 +30,9 @@ BEGIN
     ORDER BY coa.created_at NULLS FIRST, coa.id
     LIMIT 1;
 
-    IF v_account_id IS NULL THEN
-      RAISE EXCEPTION USING ERRCODE = '23514',
-        MESSAGE = 'Customer receivable control account 1300 is missing or not postable for this company';
+    IF v_account_id IS NOT NULL THEN
+      NEW.customer_account_id := v_account_id;
     END IF;
-    NEW.customer_account_id := v_account_id;
   END IF;
 
   IF (NEW.party_type = 'supplier' OR 'supplier' = ANY(v_roles))
@@ -49,11 +47,9 @@ BEGIN
     ORDER BY coa.created_at NULLS FIRST, coa.id
     LIMIT 1;
 
-    IF v_account_id IS NULL THEN
-      RAISE EXCEPTION USING ERRCODE = '23514',
-        MESSAGE = 'Supplier payable control account 2100 is missing or not postable for this company';
+    IF v_account_id IS NOT NULL THEN
+      NEW.supplier_account_id := v_account_id;
     END IF;
-    NEW.supplier_account_id := v_account_id;
   END IF;
 
   -- Employee role intentionally does not create a customer/vendor account.
