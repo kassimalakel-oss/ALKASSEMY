@@ -352,32 +352,31 @@ class PartyService extends ChangeNotifier {
         partyJson['full_name'] = partyJson['first_name'];
       }
 
-      Map<String, dynamic>? existing = await _supabase
-          .from('parties')
-          .select()
-          .eq('company_id', party.companyId)
-          .eq('code', partyJson['code'])
-          .maybeSingle();
-
-      // Prefer legal identifiers for matching an existing contact across
-      // the Customers and Suppliers entry points. Phone/email are deliberately
-      // not used because they can be shared by multiple people.
-      if (existing == null && (party.nationalId ?? '').trim().isNotEmpty) {
-        existing = await _supabase
-            .from('parties')
-            .select()
+      // Match an existing identity only by a stable legal identifier.
+      // Generated party codes, names, phone numbers and emails are not
+      // identity keys and must never merge two unrelated contacts.
+      Map<String, dynamic>? existingByNationalId;
+      Map<String, dynamic>? existingByTaxNumber;
+      if ((party.nationalId ?? '').trim().isNotEmpty) {
+        existingByNationalId = await _supabase
+            .from('parties').select()
             .eq('company_id', party.companyId)
             .eq('national_id', party.nationalId!.trim())
             .maybeSingle();
       }
-      if (existing == null && (party.taxNumber ?? '').trim().isNotEmpty) {
-        existing = await _supabase
-            .from('parties')
-            .select()
+      if ((party.taxNumber ?? '').trim().isNotEmpty) {
+        existingByTaxNumber = await _supabase
+            .from('parties').select()
             .eq('company_id', party.companyId)
             .eq('tax_number', party.taxNumber!.trim())
             .maybeSingle();
       }
+      if (existingByNationalId != null &&
+          existingByTaxNumber != null &&
+          existingByNationalId['id'] != existingByTaxNumber['id']) {
+        throw StateError('رقم الهوية والرقم الضريبي يشيران إلى جهتين مختلفتين؛ راجع البيانات قبل الحفظ.');
+      }
+      final existing = existingByNationalId ?? existingByTaxNumber;
 
       if (existing != null) {
         debugPrint(
@@ -412,6 +411,15 @@ class PartyService extends ChangeNotifier {
           throw StateError('تعذر استكمال حسابات الذمم للجهة الموجودة.');
         }
         return ensuredExisting;
+      }
+
+      final codeCollision = await _supabase
+          .from('parties').select('id')
+          .eq('company_id', party.companyId)
+          .eq('code', partyJson['code'])
+          .maybeSingle();
+      if (codeCollision != null) {
+        partyJson['code'] = 'PRT-${DateTime.now().microsecondsSinceEpoch}';
       }
 
       final response =
