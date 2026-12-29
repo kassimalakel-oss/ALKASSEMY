@@ -463,6 +463,12 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
         child: Row(children: [
           Expanded(child: Text('purchases'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
           IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          if (_searchQuery.isNotEmpty)
+            IconButton(
+              tooltip: 'clear'.tr(),
+              onPressed: () => setState(() => _searchQuery = ''),
+              icon: const Icon(Icons.filter_alt_off_outlined),
+            ),
           IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
           if (canCreate && _canCreatePurchase) IconButton(tooltip: 'add_purchase'.tr(), onPressed: _navigateToAddPurchase, icon: Icon(Icons.add, color: color)),
         ]),
