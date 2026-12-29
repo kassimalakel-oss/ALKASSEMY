@@ -181,11 +181,20 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       final companyId = await authService.getCurrentCompanyId();
 
       if (companyId != null) {
-        _parties = await _partyService.getPartiesForPurchases(companyId);
-        _branches = await _branchService.getBranches(companyId);
-        _cashBoxes = await _cashBoxService.getActiveCashBoxes(companyId);
-        _costCenters = await _costCenterService.getActiveCostCenters(companyId);
-        _periods = await _periodService.getOpenPeriods(companyId);
+        // Reference data is independent; load in parallel so offline
+        // fallback is bounded by one timeout window rather than five.
+        final referenceData = await Future.wait<dynamic>([
+          _partyService.getPartiesForPurchases(companyId),
+          _branchService.getBranches(companyId),
+          _cashBoxService.getActiveCashBoxes(companyId),
+          _costCenterService.getActiveCostCenters(companyId),
+          _periodService.getOpenPeriods(companyId),
+        ]);
+        _parties = referenceData[0] as List<PartyModel>;
+        _branches = referenceData[1] as List<BranchModel>;
+        _cashBoxes = referenceData[2] as List<CashBoxModel>;
+        _costCenters = referenceData[3] as List<CostCenterModel>;
+        _periods = referenceData[4] as List<FiscalPeriodModel>;
 
         if (_cashBoxes.isNotEmpty && _selectedCashBoxId == null) {
           final defBox = _cashBoxes.firstWhere(
@@ -231,7 +240,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
         partyType: partyTypeStr,
-      );
+      ).timeout(const Duration(seconds: 2), onTimeout: () => 0.0);
 
       if (!mounted) return;
 
