@@ -388,7 +388,8 @@ class PeriodService {
           .eq('is_active', true)
           .eq('is_closed', false)
           .order('year', ascending: false)
-          .order('period_number', ascending: false);
+          .order('period_number', ascending: false)
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
       if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
