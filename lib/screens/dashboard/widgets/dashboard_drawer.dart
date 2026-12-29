@@ -76,6 +76,7 @@ class DashboardDrawer extends StatelessWidget {
   final Function(int) onItemSelected;
   final bool isCompact;
   final double drawerWidth;
+  final void Function(Widget screen, String title)? onOpenWorkspace;
 
   const DashboardDrawer({
     super.key,
@@ -83,10 +84,26 @@ class DashboardDrawer extends StatelessWidget {
     required this.onItemSelected,
     required this.drawerWidth,
     this.isCompact = false,
+    this.onOpenWorkspace,
   });
+
+  String _workspaceTitle(Widget screen) {
+    final className = screen.runtimeType.toString().replaceFirst('Screen', '');
+    final key = className
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (match) => '${match[1]}_${match[2]}',
+        )
+        .toLowerCase();
+    return key.tr();
+  }
 
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.pop(context);
+    if (onOpenWorkspace != null) {
+      onOpenWorkspace!(screen, _workspaceTitle(screen));
+      return;
+    }
     Navigator.of(context, rootNavigator: true)
         .push(MaterialPageRoute(builder: (_) => screen));
   }
@@ -1507,6 +1524,10 @@ class DashboardDrawer extends StatelessWidget {
   }
 
   void _navigatePermanent(BuildContext context, Widget screen) {
+    if (onOpenWorkspace != null) {
+      onOpenWorkspace!(screen, _workspaceTitle(screen));
+      return;
+    }
     Navigator.of(context, rootNavigator: true)
         .push(MaterialPageRoute(builder: (_) => screen));
   }
