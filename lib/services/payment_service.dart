@@ -116,21 +116,31 @@ class PaymentService {
   // ============================================================
   // 💰 جلب رصيد الجهة المحاسبي (من دفتر الأستاذ المساعد للقيود)
   // ============================================================
-  Future<double> getPartyBalanceFromAccounting(String partyId) async {
+  Future<double> getPartyBalanceFromAccounting(
+    String partyId, {
+    String? partyType,
+  }) async {
     try {
       final party = await _partyService.getPartyById(partyId);
       if (party == null) return 0;
 
-      // تحديد نوع الجهة
-      final partyTypeStr = party.isSupplier ? 'supplier' : 'customer';
+      final resolvedPartyType = partyType ??
+          (party.isCustomer && !party.isSupplier
+              ? 'customer'
+              : party.isSupplier && !party.isCustomer
+                  ? 'supplier'
+                  : null);
+      if (resolvedPartyType != 'customer' &&
+          resolvedPartyType != 'supplier') {
+        throw StateError(
+          'الجهة متعددة الأدوار؛ يجب تحديد حساب العميل أو المورد صراحةً.',
+        );
+      }
 
-      // ✅ جلب الرصيد مباشرة من القيود المحاسبية بدقة متناهية
-      final balance = await _accountingService.getPartyBalance(
+      return await _accountingService.getPartyBalance(
         partyId: partyId,
-        partyType: partyTypeStr,
+        partyType: resolvedPartyType!,
       );
-
-      return balance;
     } catch (e) {
       debugPrint('❌ Error getting party balance from accounting: $e');
       return 0;
@@ -138,11 +148,17 @@ class PaymentService {
   }
 
   // ============================================================
-  // 💰 جلب رصيد الجهة المستحق (تم التحديث ليعتمد على الـ ERP)
+  // 💰 جلب رصيد الجهة المستحق حسب دور المعاملة
   // ============================================================
-  Future<double> getPartyOutstandingBalance(String partyId) async {
+  Future<double> getPartyOutstandingBalance(
+    String partyId, {
+    String? partyType,
+  }) async {
     try {
-      final rawBalance = await getPartyBalanceFromAccounting(partyId);
+      final rawBalance = await getPartyBalanceFromAccounting(
+        partyId,
+        partyType: partyType,
+      );
       return rawBalance.abs();
     } catch (e) {
       debugPrint('❌ Error getting party outstanding balance: $e');
