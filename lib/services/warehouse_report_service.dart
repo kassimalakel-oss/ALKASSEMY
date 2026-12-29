@@ -118,19 +118,50 @@ class WarehouseReportService {
 
       // One database valuation snapshot returns each product/warehouse
       // position with the same moving-average cost engine used by POS COGS.
-      final rawValuation = await _supabase.rpc('get_inventory_valuation', params: {
-        'p_company_id': companyId,
-        'p_product_id': null,
-        'p_warehouse_id': warehouseId,
-      });
-      final valuation = rawValuation is Map
-          ? Map<String, dynamic>.from(rawValuation)
-          : <String, dynamic>{};
-      final rawPositions = valuation['positions'] as List? ?? const [];
-      final balances = rawPositions
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
+      List<Map<String, dynamic>> balances = [];
+      try {
+        final rawValuation =
+            await _supabase.rpc('get_inventory_valuation', params: {
+          'p_company_id': companyId,
+          'p_product_id': null,
+          'p_warehouse_id': warehouseId,
+        });
+        final valuation = rawValuation is Map
+            ? Map<String, dynamic>.from(rawValuation)
+            : <String, dynamic>{};
+        final rawPositions = valuation['positions'] as List? ?? const [];
+        balances = rawPositions
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+      } catch (rpcError) {
+        if (kDebugMode) {
+          print('⚠️ Inventory valuation RPC unavailable; using stock projection: $rpcError');
+        }
+      }
+
+      // Quantity reporting must remain available even if the valuation RPC is
+      // unavailable to the current role. product_stock is the company-scoped
+      // canonical warehouse projection maintained by the same DB trigger.
+      if (balances.isEmpty) {
+        var stockQuery = _supabase
+            .from('product_stock')
+            .select('product_id, warehouse_id, quantity')
+            .eq('company_id', companyId);
+        if (warehouseId != null && warehouseId.isNotEmpty) {
+          stockQuery = stockQuery.eq('warehouse_id', warehouseId);
+        }
+        final stockRows = await stockQuery;
+        balances = stockRows
+            .where((row) => _asDouble(row['quantity']) != 0)
+            .map((row) => <String, dynamic>{
+                  'product_id': row['product_id'],
+                  'warehouse_id': row['warehouse_id'],
+                  'quantity': row['quantity'],
+                  'average_cost': null,
+                })
+            .toList();
+      }
       if (balances.isEmpty) return [];
 
       // 3) بيانات الأصناف المعنية (استعلام واحد)
