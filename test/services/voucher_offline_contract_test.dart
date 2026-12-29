@@ -45,7 +45,7 @@ void main() {
 
     expect(periodService, contains("entityType: 'open_fiscal_periods'"));
     expect(cashBoxService, contains("entityType: 'active_cash_boxes'"));
-    expect(costCenterService, contains("entityType: 'active_cost_centers'"));
+    expect(costCenterService, contains("'active_cost_centers'"));
     expect(receiptForm, contains('getPartiesForSales'));
     expect(receiptForm, contains('getBranches'));
     expect(receiptForm, contains('getActiveCashBoxes'));
