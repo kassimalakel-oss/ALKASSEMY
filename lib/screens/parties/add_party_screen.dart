@@ -272,6 +272,17 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       _taxNumberController.text = selected.taxNumber ?? '';
       _vatNumberController.text = selected.vatNumber ?? '';
       _commercialRegisterController.text = selected.commercialRegister ?? '';
+      _mobileController.text = selected.mobile ?? '';
+      _cityController.text = selected.city ?? '';
+      _countryController.text = selected.country ?? '';
+      _postalCodeController.text = selected.postalCode ?? '';
+      _websiteController.text = selected.website ?? '';
+      _creditDaysController.text = selected.creditDays.toString();
+      _currencyController.text = selected.preferredCurrencyCode ?? '';
+      _creditLimitController.text = selected.creditLimit?.toString() ?? '';
+      _entityKind = selected.entityKind;
+      _contactType = selected.contactType;
+      _parentPartyId = selected.parentPartyId;
       _selectedRoles = <String>{...selected.roles, ..._selectedRoles}.toList();
     });
   }
@@ -389,6 +400,26 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
           {
             'roles': mergedRoles,
             'party_type': mergedRoles.length > 1 ? 'all' : mergedRoles.first,
+            'first_name': _nameController.text.trim(),
+            'full_name': _nameController.text.trim(),
+            'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+            'email': _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+            'address': _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
+            'tax_number': _taxNumberController.text.trim().isEmpty ? null : _taxNumberController.text.trim(),
+            'company_name': _companyNameController.text.trim().isEmpty ? null : _companyNameController.text.trim(),
+            'vat_number': _vatNumberController.text.trim().isEmpty ? null : _vatNumberController.text.trim(),
+            'commercial_register': _commercialRegisterController.text.trim().isEmpty ? null : _commercialRegisterController.text.trim(),
+            'mobile': _mobileController.text.trim().isEmpty ? null : _mobileController.text.trim(),
+            'city': _cityController.text.trim().isEmpty ? null : _cityController.text.trim(),
+            'country': _countryController.text.trim().isEmpty ? null : _countryController.text.trim(),
+            'postal_code': _postalCodeController.text.trim().isEmpty ? null : _postalCodeController.text.trim(),
+            'website': _websiteController.text.trim().isEmpty ? null : _websiteController.text.trim(),
+            'entity_kind': _entityKind,
+            'parent_party_id': _parentPartyId,
+            'contact_type': _contactType,
+            'credit_days': int.tryParse(_creditDaysController.text) ?? 30,
+            'preferred_currency_code': _currencyController.text.trim().isEmpty ? null : _currencyController.text.trim().toUpperCase(),
+            'credit_limit': double.tryParse(_creditLimitController.text) ?? 0,
           },
         );
       } else {
