@@ -85,14 +85,14 @@ Map<String, dynamic> _payloadWithOutboxActor(
   payload['operation_id'] = operationId;
   payload.putIfAbsent('changed_by', () => actorId);
   payload.putIfAbsent('created_by', () => actorId);
-  payload.putIfAbsent('updated_by', () => actorId);
-  payload.putIfAbsent('changed_by', () => actorId);
+  payload['updated_by'] = actorId;
+  payload['changed_by'] = actorId;
   final headerValue = payload['header'];
   if (headerValue is Map) {
     final header = Map<String, dynamic>.from(headerValue);
     header.putIfAbsent('created_by', () => actorId);
-    header.putIfAbsent('updated_by', () => actorId);
-    header.putIfAbsent('changed_by', () => actorId);
+    header['updated_by'] = actorId;
+    header['changed_by'] = actorId;
     header['_audit_context'] = auditContext;
     payload['header'] = header;
   }
