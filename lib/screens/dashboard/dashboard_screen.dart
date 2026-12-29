@@ -65,6 +65,8 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
+  final List<int> _openedWorkspaceIndexes = [0];
+  String _workspaceSearchQuery = '';
   late NotificationService _notificationService;
   late PermissionProvider _permissionProvider;
   late CurrencyProvider _currencyProvider;
@@ -363,7 +365,188 @@ class _DashboardScreenState extends State<DashboardScreen> {
       .map((item) => item.activeIcon)
       .toList();
 
-  void _onItemSelected(int index) => setState(() => _selectedIndex = index);
+  void _onItemSelected(int index) {
+    if (index < 0 || index >= _navigationItems.length) return;
+    if (!_permissionProvider.hasPermission(
+        '${_navigationItems[index].module}.${_navigationItems[index].action}')) {
+      return;
+    }
+    setState(() {
+      _selectedIndex = index;
+      if (!_openedWorkspaceIndexes.contains(index)) {
+        _openedWorkspaceIndexes.add(index);
+      }
+    });
+  }
+
+  void _closeWorkspaceTab(int index) {
+    if (index == 0) return;
+    setState(() {
+      _openedWorkspaceIndexes.remove(index);
+      if (_selectedIndex == index) {
+        _selectedIndex = _openedWorkspaceIndexes.isNotEmpty
+            ? _openedWorkspaceIndexes.last
+            : 0;
+        if (!_openedWorkspaceIndexes.contains(_selectedIndex)) {
+          _openedWorkspaceIndexes.add(_selectedIndex);
+        }
+      }
+    });
+  }
+
+  List<int> get _visibleNavigationIndexes => List<int>.generate(
+        _navigationItems.length,
+        (index) => index,
+      ).where((index) => _permissionProvider.hasPermission(
+        '${_navigationItems[index].module}.${_navigationItems[index].action}',
+      )).toList();
+
+  Widget _buildWorkspaceTabBar(bool isDark) {
+    final visible = _visibleNavigationIndexes;
+    final tabs = _openedWorkspaceIndexes
+        .where((index) => visible.contains(index))
+        .toList();
+    if (tabs.isEmpty) return const SizedBox.shrink();
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(
+        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? Colors.white12 : const Color(0xFFE7E7E7),
+          ),
+        ),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: tabs.map((index) {
+          final item = _navigationItems[index];
+          final selected = index == _selectedIndex;
+          return Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6, top: 6, bottom: 6),
+            child: Material(
+              color: selected
+                  ? ThemeHelper.primaryColor.withValues(alpha: 0.10)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(5),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(5),
+                onTap: () => _onItemSelected(index),
+                child: Container(
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: selected
+                            ? ThemeHelper.primaryColor
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(item.icon,
+                        size: 16,
+                        color: selected
+                            ? ThemeHelper.primaryColor
+                            : (isDark ? Colors.white70 : Colors.black54)),
+                    const SizedBox(width: 7),
+                    Text(item.title,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              selected ? FontWeight.w600 : FontWeight.w400,
+                          color: selected
+                              ? ThemeHelper.primaryColor
+                              : (isDark ? Colors.white70 : Colors.black87),
+                        )),
+                    if (index != 0) ...[
+                      const SizedBox(width: 5),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _closeWorkspaceTab(index),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: Icon(Icons.close,
+                              size: 13,
+                              color: isDark ? Colors.white54 : Colors.black45),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildWorkspaceContent(
+      List<Widget> screens, bool isDark, bool isMobile) {
+    final visibleIndexes = _visibleNavigationIndexes;
+    final safeSelected = visibleIndexes.contains(_selectedIndex)
+        ? _selectedIndex
+        : (visibleIndexes.isNotEmpty ? visibleIndexes.first : -1);
+    if (safeSelected == -1 || screens.isEmpty) {
+      return Center(child: Text('no_permission_access'.tr()));
+    }
+    final opened = _openedWorkspaceIndexes
+        .where((index) => visibleIndexes.contains(index))
+        .toList();
+    if (!opened.contains(safeSelected)) opened.add(safeSelected);
+    final activeTabIndex = opened.indexOf(safeSelected);
+    final children = opened.map((originalIndex) {
+      final screenIndex = visibleIndexes.indexOf(originalIndex);
+      return screenIndex >= 0 && screenIndex < screens.length
+          ? screens[screenIndex]
+          : const SizedBox.shrink();
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildWorkspaceTabBar(isDark),
+        if (!isMobile)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+            child: Row(children: [
+              Icon(Icons.apps_rounded,
+                  size: 17,
+                  color: isDark ? Colors.white54 : Colors.black45),
+              const SizedBox(width: 8),
+              Text('applications'.tr(),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: isDark ? Colors.white54 : Colors.black45,
+                      )),
+              const SizedBox(width: 7),
+              Icon(Icons.chevron_right,
+                  size: 16,
+                  color: isDark ? Colors.white38 : Colors.black38),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  _navigationItems[safeSelected].title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+            ]),
+          ),
+        Expanded(
+          child: IndexedStack(
+            index: activeTabIndex,
+            children: children,
+          ),
+        ),
+      ],
+    );
+  }
 
   void _toggleDrawer() {
     setState(() {
@@ -634,63 +817,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool isDark,
     Widget? homeScreen,
   ) {
-    final currentScreen = _selectedIndex < screens.length
-        ? screens[_selectedIndex]
-        : screens.first;
-    final bodyScreen = homeScreen == null || identical(currentScreen, homeScreen)
-        ? currentScreen
-        : Stack(
-            fit: StackFit.expand,
-            children: [
-              Offstage(
-                offstage: true,
-                child: TickerMode(enabled: false, child: homeScreen),
-              ),
-              currentScreen,
-            ],
-          );
-
-    if (isDesktop) {
+    final content = _buildWorkspaceContent(screens, isDark, isMobile);
+    if (isDesktop || isTablet) {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildDesktopNavigationRail(),
           Container(
             width: 1,
-            color: Colors.grey.withValues(alpha: 0.1),
+            color: isDark ? Colors.white10 : const Color(0xFFE8E8E8),
           ),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               color: Theme.of(context).scaffoldBackgroundColor,
-              child: bodyScreen,
+              child: content,
             ),
           ),
         ],
       );
     }
-
-    if (isTablet) {
-      return Row(
-        children: [
-          _buildTabletNavigationRail(),
-          Container(
-            width: 1,
-            color: Colors.grey.withValues(alpha: 0.1),
-          ),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: bodyScreen,
-            ),
-          ),
-        ],
-      );
-    }
-
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-      child: bodyScreen,
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: content,
     );
   }
 
