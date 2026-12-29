@@ -701,12 +701,61 @@ class SalesService {
       if (costCenterId != null && costCenterId.isNotEmpty) {
         query = query.eq('cost_center_id', costCenterId);
       }
-      final response = await query.maybeSingle();
-      if (response == null) return null;
-      return SalesInvoiceModel.fromJson(response);
+      final response = await query.maybeSingle().timeout(
+            const Duration(seconds: 4),
+          );
+      if (response != null) {
+        final row = Map<String, dynamic>.from(response);
+        final companyId = row['company_id']?.toString();
+        if (companyId != null && companyId.isNotEmpty) {
+          await _offlineCache.put(OfflineCacheRecord(
+            companyId: companyId,
+            branchId: row['branch_id']?.toString() ?? '',
+            entityType: 'sales_invoices',
+            entityId: invoiceId,
+            payload: row,
+            serverVersion: row['document_version']?.toString(),
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        return SalesInvoiceModel.fromJson(row);
+      }
     } catch (e) {
-      return null;
+      if (kDebugMode) print('Offline sales invoice detail fallback: $e');
     }
+
+    // First use the last server snapshot, then the durable local document.
+    try {
+      final cached = await _offlineCache.getByEntityId(
+        entityType: 'sales_invoices',
+        entityId: invoiceId,
+      );
+      if (cached != null) {
+        final invoice = SalesInvoiceModel.fromJson(cached.payload);
+        if ((periodId == null || invoice.periodId == periodId) &&
+            (cashBoxId == null || invoice.cashBoxId == cashBoxId) &&
+            (branchId == null || invoice.branchId == branchId) &&
+            (costCenterId == null || invoice.costCenterId == costCenterId)) {
+          return invoice;
+        }
+      }
+      final companyId = await _getAuthService().getCurrentCompanyId();
+      if (companyId != null) {
+        final local = await _offlineDocuments.getById(
+          companyId: companyId,
+          documentId: invoiceId,
+        );
+        final rawHeader = local?.payload['header'];
+        if (rawHeader is Map) {
+          return SalesInvoiceModel.fromJson(
+            Map<String, dynamic>.from(rawHeader),
+          );
+        }
+      }
+    } catch (cacheError) {
+      if (kDebugMode) print('Unable to read cached sales invoice detail: $cacheError');
+    }
+    return null;
   }
 
   // ============================================================
@@ -1743,11 +1792,59 @@ class SalesService {
       final response = await _supabase
           .from(SupabaseConfig.tableSalesInvoiceItems)
           .select('*, product:product_id(*)')
-          .eq('invoice_id', invoiceId);
-      return response
-          .map((json) => SalesInvoiceItemModel.fromJson(json))
-          .toList();
+          .eq('invoice_id', invoiceId)
+          .timeout(const Duration(seconds: 4));
+      final rows = List<Map<String, dynamic>>.from(response);
+      try {
+        final companyId = await _getAuthService().getCurrentCompanyId();
+        if (companyId != null) {
+          await _offlineCache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'sales_invoice_items',
+            entityId: invoiceId,
+            payload: {'items': rows},
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+      } catch (cacheError) {
+        if (kDebugMode) print('Unable to cache sales invoice items: $cacheError');
+      }
+      return rows.map(SalesInvoiceItemModel.fromJson).toList();
     } catch (e) {
+      if (kDebugMode) print('Offline sales invoice items fallback: $e');
+      try {
+        final cached = await _offlineCache.getByEntityId(
+          entityType: 'sales_invoice_items',
+          entityId: invoiceId,
+        );
+        final rawItems = cached?.payload['items'];
+        if (rawItems is List) {
+          return rawItems
+              .whereType<Map>()
+              .map((row) => SalesInvoiceItemModel.fromJson(
+                    Map<String, dynamic>.from(row),
+                  ))
+              .toList();
+        }
+        final companyId = await _getAuthService().getCurrentCompanyId();
+        if (companyId != null) {
+          final local = await _offlineDocuments.getById(
+            companyId: companyId,
+            documentId: invoiceId,
+          );
+          final localItems = local?.payload['items'];
+          if (localItems is List) {
+            return localItems
+                .whereType<Map>()
+                .map((row) => SalesInvoiceItemModel.fromJson(
+                      Map<String, dynamic>.from(row),
+                    ))
+                .toList();
+          }
+        }
+      } catch (cacheError) {
+        if (kDebugMode) print('Unable to read cached sales invoice items: $cacheError');
+      }
       return [];
     }
   }
