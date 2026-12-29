@@ -249,7 +249,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   AppBar _buildAppBar(Color pc, bool isDark) {
     return AppBar(
       title: Text(_invoice?.invoiceNumber ?? 'invoice_details'.tr()),
-      centerTitle: true,
+      centerTitle: false,
       backgroundColor: pc,
       foregroundColor: Colors.white,
       elevation: 0,
@@ -292,7 +292,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
                 ],
               ),
             ),
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).cardColor,
             onSelected: _switchDisplayCurrency,
             itemBuilder: (context) {
               final currencies = [
@@ -597,9 +597,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // ============================================================
   Widget _buildInfoCard(SettingsProvider settings, bool isDark, Color pc) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: Theme.of(context).cardColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -703,9 +703,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // ============================================================
   Widget _buildItemsCard(SettingsProvider settings, bool isDark) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: Theme.of(context).cardColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -865,9 +865,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
     final symbol = _displaySymbol;
 
     return Card(
-      elevation: isDark ? 0 : 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: Theme.of(context).cardColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1033,9 +1033,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // ============================================================
   Widget _buildNotesCard(bool isDark) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: Theme.of(context).cardColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
