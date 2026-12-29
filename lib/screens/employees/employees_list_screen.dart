@@ -994,10 +994,10 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   void _showFilterSheet() {
     // Keep edits local until Apply; dismissing the sheet must not silently
     // change the active employee filters.
-    String? draftDepartment = draftDepartment;
-    String? draftEmploymentType = draftEmploymentType;
-    String? draftBranch = draftBranch;
-    bool? draftActive = draftActive;
+    String? draftDepartment = _filterDepartment;
+    String? draftEmploymentType = _filterEmploymentType;
+    String? draftBranch = _filterBranch;
+    bool? draftActive = _filterActive;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
