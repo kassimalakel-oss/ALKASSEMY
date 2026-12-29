@@ -2827,19 +2827,40 @@ class AccountingService extends ChangeNotifier {
     }
   }
 
-  Future<CompleteJournalEntry?> getCompleteJournalEntry(String entryId) async {
+  Future<CompleteJournalEntry?> getCompleteJournalEntry(
+    String entryId, {String? companyId}
+  ) async {
     try {
-      final e =
-          await _supabase.from(SupabaseConfig.tableJournalEntries).select('''
-            *, period:fiscal_periods!journal_entries_period_id_fkey(*), cash_box:cash_boxes!journal_entries_cash_box_id_fkey(*)
-          ''').eq('id', entryId).maybeSingle();
+      if (companyId != null && companyId.isNotEmpty) {
+        final local = await OfflineDocumentRepository().getById(
+          companyId: companyId, documentId: entryId);
+        if (local != null && local.documentType == 'journal_entry') {
+          final entries = await getJournalEntries(companyId);
+          final entry = entries.where((item) => item.id == entryId).firstOrNull;
+          if (entry == null) return null;
+          final details = await getJournalDetails(entryId, companyId: companyId);
+          return CompleteJournalEntry(entry: entry, details: details);
+        }
+        // This path hydrates previously fetched journal headers from SQLite
+        // before attempting a new server request.
+        final cachedEntries = await getJournalEntries(companyId);
+        for (final entry in cachedEntries) {
+          if (entry.id == entryId) {
+            final details = await getJournalDetails(entryId, companyId: companyId);
+            return CompleteJournalEntry(entry: entry, details: details);
+          }
+        }
+      }
 
+      final e = await _supabase.from(SupabaseConfig.tableJournalEntries).select('''
+        *, period:fiscal_periods!journal_entries_period_id_fkey(*),
+        cash_box:cash_boxes!journal_entries_cash_box_id_fkey(*)
+      ''').eq('id', entryId).maybeSingle().timeout(const Duration(seconds: 5));
       if (e == null) return null;
-      final d = await getJournalDetails(entryId);
-      return CompleteJournalEntry(
-          entry: JournalEntryModel.fromJson(e), details: d);
-    } catch (e) {
-      _setError(e.toString());
+      final d = await getJournalDetails(entryId, companyId: companyId);
+      return CompleteJournalEntry(entry: JournalEntryModel.fromJson(e), details: d);
+    } catch (error) {
+      _setError(error.toString());
       return null;
     }
   }
