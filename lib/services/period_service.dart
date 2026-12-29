@@ -88,7 +88,8 @@ class PeriodService {
           .eq('company_id', companyId)
           .eq('is_active', true)
           .order('year', ascending: false)
-          .order('period_number', ascending: false);
+          .order('period_number', ascending: false)
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
       await cache.replaceScope(
         companyId: companyId,
@@ -389,7 +390,7 @@ class PeriodService {
           .order('year', ascending: false)
           .order('period_number', ascending: false);
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
+      if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
         entityType: 'open_fiscal_periods',
         records: rows.map((row) => OfflineCacheRecord(
