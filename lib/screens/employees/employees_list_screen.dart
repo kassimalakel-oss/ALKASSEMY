@@ -226,6 +226,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
     final isDesktop = MediaQuery.of(context).size.width >= 900;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
     final permissionProvider = context.watch<PermissionProvider>();
 
     final canView = permissionProvider.hasPermission('employees.view') ||
@@ -280,7 +281,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
+      appBar: !inWorkspace ? AppBar(
         title: Text('employees'.tr()),
         centerTitle: true,
         backgroundColor: pc,
@@ -368,7 +369,23 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
           const SizedBox(width: 8),
         ],
       ) : null,
-      body: _isLoading
+      body: Column(children: [
+        if (inWorkspace)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
+            child: Row(children: [
+              Expanded(child: Text('employees'.tr(),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
+              IconButton(tooltip: 'filter'.tr(), onPressed: _showFilterSheet,
+                  icon: const Icon(Icons.filter_list)),
+              IconButton(tooltip: 'refresh'.tr(), onPressed: _loadEmployees,
+                  icon: const Icon(Icons.refresh)),
+              if (canCreate)
+                IconButton(tooltip: 'add_employee'.tr(), onPressed: _navigateToAddEmployee,
+                    icon: Icon(Icons.add, color: pc)),
+            ]),
+          ),
+        Expanded(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : Column(
               children: [
@@ -380,8 +397,9 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                       : _buildEmployeesList(isDesktop, canView, isDark),
                 ),
               ],
-            ),
-      floatingActionButton: canCreate
+            )),
+      ]),
+      floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton.extended(
               onPressed: _navigateToAddEmployee,
               backgroundColor: pc,
