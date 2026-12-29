@@ -752,28 +752,62 @@ class AccountingService extends ChangeNotifier {
     }
   }
 
+  static const String _accountsCacheType = 'active_chart_of_accounts';
+
+  Future<List<AccountModel>> _getCachedAccounts(String companyId) async {
+    final cached = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: _accountsCacheType,
+    );
+    return cached
+        .map((record) => AccountModel.fromJson(record.payload))
+        .where((account) => account.isActive)
+        .toList()
+      ..sort((a, b) => a.code.compareTo(b.code));
+  }
+
+  Future<void> _storeAccountsCache(
+    String companyId,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    if (rows.isEmpty) return;
+    await _offlineCache.replaceScope(
+      companyId: companyId,
+      entityType: _accountsCacheType,
+      records: rows
+          .where((row) => row['id'] != null)
+          .map((row) => OfflineCacheRecord(
+                companyId: companyId,
+                entityType: _accountsCacheType,
+                entityId: row['id'].toString(),
+                payload: row,
+                fetchedAt: DateTime.now().toUtc(),
+              )),
+    );
+  }
+
   Future<List<AccountModel>> getAccounts(String companyId) async {
-    const cacheType = 'active_chart_of_accounts';
-    final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+    final cached = await _getCachedAccounts(companyId);
     if (cached.isNotEmpty) {
       unawaited(_refreshAccountsCache(companyId));
-      return cached.map((record) => AccountModel.fromJson(record.payload)).toList();
+      return cached;
     }
     try {
-      final response = await _supabase.from(SupabaseConfig.tableChartOfAccounts)
-          .select().eq('company_id', companyId).eq('is_active', true)
-          .order('code').timeout(const Duration(seconds: 5));
+      final response = await _supabase
+          .from(SupabaseConfig.tableChartOfAccounts)
+          .select()
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('code')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      if (rows.isNotEmpty) {
-        await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
-          records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
-            entityType: cacheType, entityId: row['id'].toString(), payload: row,
-            fetchedAt: DateTime.now().toUtc())));
-      }
-      return rows.map((row) => AccountModel.fromJson(row)).toList();
+      await _storeAccountsCache(companyId, rows);
+      return rows.map(AccountModel.fromJson).toList();
     } catch (error) {
       _setError(error.toString());
-      return [];
+      // A timeout or transport error must never erase a previously valid
+      // chart. Re-read SQLite in case it was populated during the request.
+      return _getCachedAccounts(companyId);
     }
   }
 
@@ -784,11 +818,9 @@ class AccountingService extends ChangeNotifier {
           .select().eq('company_id', companyId).eq('is_active', true)
           .order('code').timeout(const Duration(seconds: 5));
       final rows = List<Map<String, dynamic>>.from(response);
+      // Never replace a valid offline chart with an empty/partial response.
       if (rows.isEmpty) return;
-      await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
-        records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
-          entityType: cacheType, entityId: row['id'].toString(), payload: row,
-          fetchedAt: DateTime.now().toUtc())));
+      await _storeAccountsCache(companyId, rows);
     } catch (error) {
       debugPrint('Offline chart refresh deferred: $error');
     }
@@ -832,13 +864,18 @@ class AccountingService extends ChangeNotifier {
   }
 
   Future<AccountModel?> getAccountByCode(String companyId, String code) async {
+    final cached = await _getCachedAccounts(companyId);
+    for (final account in cached) {
+      if (account.code == code) return account;
+    }
     try {
       final r = await _supabase
           .from(SupabaseConfig.tableChartOfAccounts)
           .select()
           .eq('company_id', companyId)
           .eq('code', code)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
       return r == null ? null : AccountModel.fromJson(r);
     } catch (e) {
       _setError(e.toString());
@@ -848,11 +885,21 @@ class AccountingService extends ChangeNotifier {
 
   Future<AccountModel?> getAccountById(String id) async {
     try {
+      final cached = await _offlineCache.getByEntityId(
+        entityType: _accountsCacheType,
+        entityId: id,
+      );
+      if (cached != null) return AccountModel.fromJson(cached.payload);
+    } catch (error) {
+      debugPrint('Offline account-id lookup deferred: $error');
+    }
+    try {
       final r = await _supabase
           .from(SupabaseConfig.tableChartOfAccounts)
           .select()
           .eq('id', id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
       return r == null ? null : AccountModel.fromJson(r);
     } catch (e) {
       _setError(e.toString());
@@ -861,36 +908,16 @@ class AccountingService extends ChangeNotifier {
   }
 
   Future<List<AccountModel>> getParentAccounts(String companyId) async {
-    try {
-      final r = await _supabase
-          .from(SupabaseConfig.tableChartOfAccounts)
-          .select()
-          .eq('company_id', companyId)
-          .filter('parent_id', 'is', null)
-          .eq('is_active', true)
-          .order('code');
-      return r.map((j) => AccountModel.fromJson(j)).toList();
-    } catch (e) {
-      _setError(e.toString());
-      return [];
-    }
+    final accounts = await getAccounts(companyId);
+    return accounts.where((account) => account.parentId == null).toList()
+      ..sort((a, b) => a.code.compareTo(b.code));
   }
 
   Future<List<AccountModel>> getSubAccounts(
       String companyId, String parentId) async {
-    try {
-      final r = await _supabase
-          .from(SupabaseConfig.tableChartOfAccounts)
-          .select()
-          .eq('company_id', companyId)
-          .eq('parent_id', parentId)
-          .eq('is_active', true)
-          .order('code');
-      return r.map((j) => AccountModel.fromJson(j)).toList();
-    } catch (e) {
-      _setError(e.toString());
-      return [];
-    }
+    final accounts = await getAccounts(companyId);
+    return accounts.where((account) => account.parentId == parentId).toList()
+      ..sort((a, b) => a.code.compareTo(b.code));
   }
 
   Future<AccountModel?> createAccount(AccountModel account) async {
@@ -1205,6 +1232,8 @@ class AccountingService extends ChangeNotifier {
 
       final journalCurrency =
           (currency ?? await getCompanyBaseCurrency(companyId)).trim().toUpperCase();
+      // Bound the online attempt so a disconnected or captive network
+      // transitions promptly to the caller's durable SQLite outbox path.
       final rawResult = await _supabase.rpc(
         'post_journal_entry_v3',
         params: {
@@ -1226,7 +1255,7 @@ class AccountingService extends ChangeNotifier {
           'p_party_id': partyId,
           'p_idempotency_key': finalIdempotencyKey,
         },
-      );
+      ).timeout(const Duration(seconds: 4));
 
       final result = Map<String, dynamic>.from(rawResult as Map);
       _setLoading(false);
