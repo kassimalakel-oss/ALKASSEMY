@@ -87,6 +87,10 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
     });
   }
 
+  void _refreshList() {
+    setState(() => _listRefreshCount++);
+  }
+
   void _closeTab(int index) {
     if (index <= 0 || index >= _tabs.length) return;
     final tab = _tabs[index];
@@ -168,7 +172,7 @@ class _WorkspaceListPage extends StatelessWidget {
             WorkspaceNavigationScope.maybeOf(context)!.openPage(
               const _WorkspaceDetailPage(),
               'Details',
-              onClosed: () => state.setState(() => state._listRefreshCount++),
+              onClosed: state._refreshList,
             );
           },
           child: const Text('Open details'),
