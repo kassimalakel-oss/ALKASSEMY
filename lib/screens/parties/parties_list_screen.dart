@@ -368,7 +368,8 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
                       child: _buildList(settings, canView, canEdit, isDark, pc),
                     ),
       ),
-      floatingActionButton: canCreate
+      floatingActionButton: canCreate &&
+          WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: _navigateToAddParty,
               backgroundColor: pc,
