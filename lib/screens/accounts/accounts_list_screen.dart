@@ -275,6 +275,12 @@ class _AccountsListScreenState extends State<AccountsListScreen>
     _filterAccounts();
   }
 
+  void _clearAccountSearch() {
+    _searchController.clear();
+    _searchQuery = '';
+    _filterAccounts();
+  }
+
   void _clearAccountFilters() {
     _searchController.clear();
     _searchQuery = '';
@@ -870,7 +876,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                     ? IconButton(
                         icon: Icon(Icons.clear,
                             size: 18, color: isDark ? Colors.grey[400] : null),
-                        onPressed: _clearAccountFilters)
+                        onPressed: _clearAccountSearch)
                     : null,
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
