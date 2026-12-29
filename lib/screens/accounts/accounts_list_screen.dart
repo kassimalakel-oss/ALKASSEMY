@@ -33,6 +33,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
   bool _isLoadingBalances = false;
   String? _error;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
   String _selectedType = 'all';
 
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
@@ -64,6 +65,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -270,6 +272,13 @@ class _AccountsListScreenState extends State<AccountsListScreen>
 
   void _onSearchChanged(String value) {
     _searchQuery = value;
+    _filterAccounts();
+  }
+
+  void _clearAccountFilters() {
+    _searchController.clear();
+    _searchQuery = '';
+    _selectedType = 'all';
     _filterAccounts();
   }
 
@@ -846,6 +855,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
         children: [
           Expanded(
             child: TextField(
+              controller: _searchController,
               style: TextStyle(
                   color: isDark ? Colors.white : Colors.black87,
                   fontSize: isDesktop ? 15 : 14),
@@ -860,7 +870,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                     ? IconButton(
                         icon: Icon(Icons.clear,
                             size: 18, color: isDark ? Colors.grey[400] : null),
-                        onPressed: () => _onSearchChanged(''))
+                        onPressed: _clearAccountFilters)
                     : null,
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -962,9 +972,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () {
-              _searchQuery = '';
-              _selectedType = 'all';
-              _filterAccounts();
+              _clearAccountFilters();
             },
             icon: const Icon(Icons.clear_all),
             label: Text('clear_filters'.tr()),
