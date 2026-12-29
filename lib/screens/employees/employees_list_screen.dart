@@ -9,6 +9,7 @@ import '../../services/employee_service.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/employee_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_employee_screen.dart';
 import 'employee_details_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -93,6 +94,34 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  void _navigateToAddEmployee() {
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddEmployeeScreen(), 'employees'.tr(),
+          onClosed: () {
+        if (mounted) _loadEmployees();
+      });
+      return;
+    }
+    Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const AddEmployeeScreen()))
+        .then((_) => _loadEmployees());
+  }
+
+  void _navigateToEmployeeDetails(EmployeeModel employee) {
+    final screen = EmployeeDetailsScreen(employee: employee);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'employees'.tr(),
+          onClosed: () {
+        if (mounted) _loadEmployees();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadEmployees());
   }
 
   void _extractFilterLists() {
@@ -251,7 +280,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('employees'.tr()),
         centerTitle: true,
         backgroundColor: pc,
@@ -338,7 +367,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
           ),
           const SizedBox(width: 8),
         ],
-      ),
+      ) : null,
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : Column(
@@ -354,10 +383,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
             ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AddEmployeeScreen()),
-              ).then((_) => _loadEmployees()),
+              onPressed: _navigateToAddEmployee,
               backgroundColor: pc,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
@@ -619,12 +645,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: canView
-            ? () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => EmployeeDetailsScreen(employee: employee),
-                  ),
-                ).then((_) => _loadEmployees())
+            ? () => _navigateToEmployeeDetails(employee)
             : null,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
