@@ -1412,16 +1412,15 @@ class _VouchersListScreenState extends State<VouchersListScreen>
                   isReceipt,
                 );
               },
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           decoration: BoxDecoration(
             color: _surfaceColor,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _borderColor,
               width: 0.8,
             ),
-            boxShadow: _isDark ? null : ThemeHelper.defaultShadow,
           ),
           clipBehavior: Clip.antiAlias,
           child: IntrinsicHeight(
