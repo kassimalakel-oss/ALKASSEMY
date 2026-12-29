@@ -111,12 +111,18 @@ class DashboardDrawer extends StatelessWidget {
   void _navigateToSubscriptionPlans(BuildContext context) {
     final authService = Provider.of<AuthService>(context, listen: false);
     Navigator.pop(context);
-    Navigator.push(
+    final screen = SubscriptionPlansScreen(
+      companyId: authService.companyId ?? '',
+      userId: authService.currentUser?.id ?? '',
+    );
+    if (onOpenWorkspace != null) {
+      onOpenWorkspace!(screen, _workspaceTitle(screen));
+    } else {
+      Navigator.push(
         context,
-        MaterialPageRoute(
-            builder: (_) => SubscriptionPlansScreen(
-                companyId: authService.companyId ?? '',
-                userId: authService.currentUser?.id ?? '')));
+        MaterialPageRoute(builder: (_) => screen),
+      );
+    }
   }
 
   Color _getPlanColor(String code) {
@@ -925,14 +931,18 @@ class DashboardDrawer extends StatelessWidget {
                                   onPressed: () {
                                     final a = Provider.of<AuthService>(context,
                                         listen: false);
-                                    Navigator.of(context, rootNavigator: true)
-                                        .push(MaterialPageRoute(
-                                            builder: (_) =>
-                                                SubscriptionPlansScreen(
-                                                    companyId:
-                                                        a.companyId ?? '',
-                                                    userId: a.currentUser?.id ??
-                                                        '')));
+                                    final screen = SubscriptionPlansScreen(
+                                      companyId: a.companyId ?? '',
+                                      userId: a.currentUser?.id ?? '',
+                                    );
+                                    if (onOpenWorkspace != null) {
+                                      onOpenWorkspace!(
+                                          screen, _workspaceTitle(screen));
+                                    } else {
+                                      Navigator.of(context, rootNavigator: true)
+                                          .push(MaterialPageRoute(
+                                              builder: (_) => screen));
+                                    }
                                   },
                                   icon: const Icon(Icons.upgrade, size: 14),
                                   label: isCompact
