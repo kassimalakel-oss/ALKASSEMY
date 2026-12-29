@@ -182,7 +182,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     try {
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
-        partyType: party.isSupplier ? 'supplier' : 'customer',
+        partyType: _paymentType == PaymentModel.typeReceipt ? 'customer' : 'supplier',
         periodId: _selectedPeriodId,
         cashBoxId: _paymentMethod == PaymentModel.methodCash ? _selectedCashBoxId : null,
         branchId: _selectedBranchId,
@@ -201,7 +201,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     final amount = double.tryParse(_amountController.text) ?? 0;
     if (amount <= 0) return null;
 
-    final isSupplier = _selectedParty!.isSupplier;
+    final isSupplier = _paymentType == PaymentModel.typePayment;
     final absBalance = _partyBalance.abs();
 
     if (_paymentType == PaymentModel.typeReceipt) {
@@ -728,7 +728,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                     const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                   else
                     Text(
-                      '${NumberFormat('#,##0.00').format(_partyBalance.abs())} ${_partyBalance > 0 ? (_selectedParty!.isSupplier ? '_pdf_fragment_0127'.tr() : '_pdf_dynamic_label_0319'.tr()) : (_selectedParty!.isSupplier ? '_pdf_dynamic_label_0319'.tr() : '_pdf_fragment_0127'.tr())}',
+                      '${NumberFormat('#,##0.00').format(_partyBalance.abs())} ${_partyBalance > 0 ? (_paymentType == PaymentModel.typePayment ? '_pdf_fragment_0127'.tr() : '_pdf_dynamic_label_0319'.tr()) : (_paymentType == PaymentModel.typePayment ? '_pdf_dynamic_label_0319'.tr() : '_pdf_fragment_0127'.tr())}',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
