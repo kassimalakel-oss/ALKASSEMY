@@ -532,12 +532,18 @@ class VoucherService {
       final response = await query.order('date', ascending: false)
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await _cacheVoucherRows(companyId: companyId, entityType: 'receipt_vouchers', rows: rows);
-      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+      if (cashBoxId == null && periodId == null) {
+        await _cacheVoucherRows(companyId: companyId, entityType: 'receipt_vouchers', rows: rows);
+      }
+      server = rows.map(ReceiptVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     } catch (e) {
       debugPrint('Receipt voucher register: using local snapshot: $e');
       final rows = await _readCachedVoucherRows(companyId: companyId, entityType: 'receipt_vouchers');
-      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+      server = rows.map(ReceiptVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     }
     return _mergeReceiptVouchers(companyId: companyId, server: server,
       cashBoxId: cashBoxId, periodId: periodId);
@@ -555,12 +561,18 @@ class VoucherService {
       final response = await query.order('date', ascending: false)
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await _cacheVoucherRows(companyId: companyId, entityType: 'payment_vouchers', rows: rows);
-      server = rows.map(PaymentVoucherModel.fromJson).toList();
+      if (cashBoxId == null && periodId == null) {
+        await _cacheVoucherRows(companyId: companyId, entityType: 'payment_vouchers', rows: rows);
+      }
+      server = rows.map(PaymentVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     } catch (e) {
       debugPrint('Payment voucher register: using local snapshot: $e');
       final rows = await _readCachedVoucherRows(companyId: companyId, entityType: 'payment_vouchers');
-      server = rows.map(PaymentVoucherModel.fromJson).toList();
+      server = rows.map(PaymentVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     }
     return _mergePaymentVouchers(companyId: companyId, server: server,
       cashBoxId: cashBoxId, periodId: periodId);
@@ -579,14 +591,20 @@ class VoucherService {
       final response = await query.order('date', ascending: false)
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await _cacheVoucherRows(companyId: companyId, branchId: branchId,
-        entityType: 'receipt_vouchers', rows: rows);
-      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+      if (cashBoxId == null && periodId == null) {
+        await _cacheVoucherRows(companyId: companyId, branchId: branchId,
+          entityType: 'receipt_vouchers', rows: rows);
+      }
+      server = rows.map(ReceiptVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     } catch (e) {
       debugPrint('Branch receipt vouchers: using local snapshot: $e');
       final rows = await _readCachedVoucherRows(companyId: companyId,
         branchId: branchId, entityType: 'receipt_vouchers');
-      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+      server = rows.map(ReceiptVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     }
     return _mergeReceiptVouchers(companyId: companyId, branchId: branchId,
       server: server, cashBoxId: cashBoxId, periodId: periodId);
@@ -605,14 +623,20 @@ class VoucherService {
       final response = await query.order('date', ascending: false)
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await _cacheVoucherRows(companyId: companyId, branchId: branchId,
-        entityType: 'payment_vouchers', rows: rows);
-      server = rows.map(PaymentVoucherModel.fromJson).toList();
+      if (cashBoxId == null && periodId == null) {
+        await _cacheVoucherRows(companyId: companyId, branchId: branchId,
+          entityType: 'payment_vouchers', rows: rows);
+      }
+      server = rows.map(PaymentVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     } catch (e) {
       debugPrint('Branch payment vouchers: using local snapshot: $e');
       final rows = await _readCachedVoucherRows(companyId: companyId,
         branchId: branchId, entityType: 'payment_vouchers');
-      server = rows.map(PaymentVoucherModel.fromJson).toList();
+      server = rows.map(PaymentVoucherModel.fromJson).where((voucher) =>
+        (cashBoxId == null || voucher.cashBoxId == cashBoxId) &&
+        (periodId == null || voucher.periodId == periodId)).toList();
     }
     return _mergePaymentVouchers(companyId: companyId, branchId: branchId,
       server: server, cashBoxId: cashBoxId, periodId: periodId);
