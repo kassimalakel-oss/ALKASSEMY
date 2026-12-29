@@ -2013,7 +2013,7 @@
   "cash_supplier": "Cash Supplier",
   "cashier": "Cashier",
   "changed_at": "Changed At",
-  "changed_by": "Changed By",
+  "changed_by": "Employee ID",
   "check_inbox": "Check Inbox",
   "clear_filters": "Clear Filters",
   "clear_search": "Clear Search",
@@ -2157,7 +2157,7 @@
   "invalid_value": "Invalid Value",
   "inventory_report": "Inventory Report",
   "invoice": "Invoice",
-  "ip_address": "Ip Address",
+  "ip_address": "IP address",
   "last_advances": "Last Advances",
   "last_four_digits": "Last Four Digits",
   "last_payrolls": "Last Payrolls",
@@ -5641,11 +5641,9 @@
   "offline_op_payment_voucher_create": "Payment voucher",
   "offline_op_invoice_payment_create": "Invoice payment",
   "offline_op_stock_transfer_apply": "Stock transfer",
-  "offline_sync_cache_last_updated": "Last successful cache refresh"
-,
+  "offline_sync_cache_last_updated": "Last successful cache refresh",
   "offline_sync_session_active": "Server session active. Queued operations can sync when connectivity is available.",
-  "offline_sync_cache_datasets": "Cached dataset freshness"
-,
+  "offline_sync_cache_datasets": "Cached dataset freshness",
   "entity_kind": "Entity type",
   "person": "Person",
   "contact_type": "Contact type",
@@ -5661,18 +5659,16 @@
   "statement_type": "Statement type",
   "customer_balance": "Customer balance",
   "supplier_balance": "Supplier balance",
-  "no_party_ledger_role": "This contact has no customer or supplier role."
-,
-  "role_required_for_balance": "Select the customer or supplier role to determine the balance direction."
-,
+  "no_party_ledger_role": "This contact has no customer or supplier role.",
+  "role_required_for_balance": "Select the customer or supplier role to determine the balance direction.",
   "select_existing_party": "Select an existing contact",
   "existing_party_selected": "Selected contact",
   "clear_existing_party": "Clear selected contact",
-  "search_parties": "Search contacts"
-,
-  "employee_balance": "Employee balance"
-,
-  "contact": "Contact"
-,
-  "open_full_statement": "Open full statement"
+  "search_parties": "Search contacts",
+  "employee_balance": "Employee balance",
+  "contact": "Contact",
+  "open_full_statement": "Open full statement",
+  "device_id": "Device ID",
+  "operation_id": "Operation ID",
+  "user_agent": "App and device details"
 }
