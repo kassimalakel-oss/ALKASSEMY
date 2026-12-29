@@ -1,7 +1,6 @@
 import 'dart:async';
 // lib/screens/auth/login_screen.dart
 import 'package:material_ui/material_ui.dart';
-import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -374,7 +373,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const odooPurple = Color(0xFF714B67);
     final primaryColor = ThemeHelper.primaryColor;
-    final accent = primaryColor == Colors.deepPurple ? odooPurple : primaryColor;
 
     Widget loginForm() {
       return Form(
@@ -462,7 +460,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 labelText: 'password'.tr(),
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? 'show_password'.tr() : 'hide_password'.tr(),
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                 ),
