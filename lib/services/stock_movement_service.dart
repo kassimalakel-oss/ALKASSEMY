@@ -989,6 +989,62 @@ class StockMovementService {
   // ============================================================
   // 💰 الأرصدة — حساب الرصيد الحقيقي من الحركات (المصدر الموثوق)
   // ============================================================
+  /// Preloads canonical per-warehouse quantities for offline invoice forms.
+  /// The cache is populated only from the authoritative item_warehouse_stock
+  /// projection; no legacy products.quantity or branch aggregate is used.
+  Future<void> warmWarehouseStockBalances({
+    required String companyId,
+    String? branchId,
+  }) async {
+    try {
+      const pageSize = 500;
+      for (var offset = 0;; offset += pageSize) {
+        var query = _supabase
+            .from('item_warehouse_stock')
+            .select('product_id, warehouse_id, quantity, warehouses:warehouse_id!inner(company_id, branch_id)')
+            .eq('warehouses.company_id', companyId);
+        if (branchId != null && branchId.isNotEmpty) {
+          query = query.eq('warehouses.branch_id', branchId);
+        }
+        final response = await query
+            .range(offset, offset + pageSize - 1)
+            .timeout(const Duration(seconds: 6));
+        final rows = List<Map<String, dynamic>>.from(response);
+        for (final row in rows) {
+          final productId = row['product_id']?.toString();
+          final warehouseId = row['warehouse_id']?.toString();
+          if (productId == null || productId.isEmpty ||
+              warehouseId == null || warehouseId.isEmpty) {
+            continue;
+          }
+          final quantity = row['quantity'];
+          if (quantity is! num || !quantity.isFinite || quantity < 0) {
+            continue;
+          }
+          await _cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            branchId: row['warehouses'] is Map
+                ? (row['warehouses']['branch_id']?.toString() ?? '')
+                : '',
+            entityType: 'warehouse_stock_balance',
+            entityId: '$warehouseId:$productId',
+            payload: {
+              'product_id': productId,
+              'warehouse_id': warehouseId,
+              'quantity': quantity.toDouble(),
+            },
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        if (rows.length < pageSize) break;
+      }
+    } catch (error) {
+      if (kDebugMode) {
+        print('Offline warehouse stock warm-up deferred: $error');
+      }
+    }
+  }
+
   Future<double> getWarehouseBalance({
     required String productId,
     required String warehouseId,
