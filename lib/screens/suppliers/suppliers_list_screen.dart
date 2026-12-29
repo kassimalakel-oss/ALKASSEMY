@@ -167,7 +167,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
               title: Text('suppliers'.tr()),
-              centerTitle: true,
+              centerTitle: false,
               backgroundColor: pc,
               foregroundColor: Colors.white,
               elevation: 0),
@@ -192,7 +192,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
           title: Text('suppliers'.tr()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: pc,
           foregroundColor: Colors.white,
           elevation: 0,
