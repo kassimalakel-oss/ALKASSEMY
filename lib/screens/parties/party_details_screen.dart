@@ -114,7 +114,19 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          title: Text(_party.displayName),
+        leading: IconButton(
+          tooltip: 'back'.tr(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            final workspace = WorkspaceNavigationScope.maybeOf(context);
+            if (workspace != null) {
+              workspace.closeCurrentPage();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
+        title: Text(_party.displayName),
           centerTitle: true,
           backgroundColor: pc,
           foregroundColor: Colors.white,
