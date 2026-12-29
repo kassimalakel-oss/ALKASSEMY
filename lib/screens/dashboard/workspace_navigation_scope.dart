@@ -15,7 +15,7 @@ class WorkspaceNavigationScope extends InheritedWidget {
   }) openPage;
 
   static WorkspaceNavigationScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<WorkspaceNavigationScope>();
+      context.getInheritedWidgetOfExactType<WorkspaceNavigationScope>();
 
   @override
   bool updateShouldNotify(WorkspaceNavigationScope oldWidget) =>
