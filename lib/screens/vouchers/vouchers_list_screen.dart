@@ -16,6 +16,7 @@ import '../../models/receipt_voucher_model.dart';
 import '../../models/payment_voucher_model.dart';
 
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../../widgets/filters/filter_bar_widget.dart';
 
 import 'add_receipt_voucher_screen.dart';
@@ -448,14 +449,10 @@ class _VouchersListScreenState extends State<VouchersListScreen>
 
   void _navigateToAddVoucher() {
     final permissionProvider = context.read<PermissionProvider>();
-
     final permissionKey = _selectedTab == 0
         ? 'receipt_vouchers.create'
         : 'payment_vouchers.create';
-
-    if (!permissionProvider.hasPermission(
-          permissionKey,
-        ) &&
+    if (!permissionProvider.hasPermission(permissionKey) &&
         !permissionProvider.isAdmin) {
       _showSnackBar(
         'tr_local_b7d4f0'.tr() + 'tr_local_9c58ca'.tr(),
@@ -464,23 +461,25 @@ class _VouchersListScreenState extends State<VouchersListScreen>
       return;
     }
 
+    final screen = _selectedTab == 0
+        ? const AddReceiptVoucherScreen()
+        : const AddPaymentVoucherScreen();
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(
+        screen,
+        _selectedTab == 0 ? 'receipt_vouchers'.tr() : 'payment_vouchers'.tr(),
+        onClosed: () {
+          if (mounted) _loadData();
+        },
+      );
+      return;
+    }
     Navigator.of(context)
-        .push(
-      MaterialPageRoute(
-        builder: (_) => _selectedTab == 0
-            ? const AddReceiptVoucherScreen()
-            : const AddPaymentVoucherScreen(),
-      ),
-    )
-        .then(
-      (result) {
-        if (!mounted) return;
-
-        if (result == true) {
-          _loadData();
-        }
-      },
-    );
+        .push(MaterialPageRoute(builder: (_) => screen))
+        .then((result) {
+      if (mounted && result == true) _loadData();
+    });
   }
 
   void _navigateToVoucherDetails(
@@ -488,40 +487,34 @@ class _VouchersListScreenState extends State<VouchersListScreen>
     bool isReceipt,
   ) {
     final permissionProvider = context.read<PermissionProvider>();
-
     final permissionKey =
         isReceipt ? 'receipt_vouchers.view' : 'payment_vouchers.view';
-
-    if (!permissionProvider.hasPermission(
-          permissionKey,
-        ) &&
+    if (!permissionProvider.hasPermission(permissionKey) &&
         !permissionProvider.isAdmin) {
-      _showSnackBar(
-        'tr_local_bc3164'.tr(),
-        ThemeHelper.errorColor,
-      );
+      _showSnackBar('tr_local_bc3164'.tr(), ThemeHelper.errorColor);
       return;
     }
 
+    final screen = VoucherDetailsScreen(voucherId: id, isReceipt: isReceipt);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(
+        screen,
+        isReceipt ? 'receipt_vouchers'.tr() : 'payment_vouchers'.tr(),
+        onClosed: () {
+          if (mounted) _loadData();
+        },
+      );
+      return;
+    }
     Navigator.of(context)
-        .push(
-      MaterialPageRoute(
-        builder: (_) => VoucherDetailsScreen(
-          voucherId: id,
-          isReceipt: isReceipt,
-        ),
-      ),
-    )
-        .then(
-      (_) {
-        if (mounted) {
-          _loadData();
-        }
-      },
-    );
+        .push(MaterialPageRoute(builder: (_) => screen))
+        .then((_) {
+      if (mounted) _loadData();
+    });
   }
 
-  // ============================================================
+  // =
   // Search
   // ============================================================
 
