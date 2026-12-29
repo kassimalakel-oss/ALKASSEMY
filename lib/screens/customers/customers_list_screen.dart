@@ -276,8 +276,10 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildError(pc)
-              : _customers.isEmpty
-                  ? _buildEmpty(canCreate, pc, isDark)
+              : _filteredCustomers.isEmpty
+                  ? (_customers.isEmpty
+                      ? _buildEmpty(canCreate, pc, isDark)
+                      : _buildNoSearchResults(isDark))
                   : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: pc,
@@ -306,6 +308,26 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: pc),
             child: Text('retry'.tr()))
       ]));
+
+  Widget _buildNoSearchResults(bool dark) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.search_off,
+                size: 52, color: dark ? Colors.grey[500] : Colors.grey[400]),
+            const SizedBox(height: 12),
+            Text('no_results_found'.tr(),
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: dark ? Colors.white70 : Colors.black54)),
+            const SizedBox(height: 6),
+            Text('try_different_search'.tr(),
+                style: TextStyle(
+                    color: dark ? Colors.grey[500] : Colors.grey[600])),
+          ],
+        ),
+      );
 
   Widget _buildEmpty(bool canCreate, Color pc, bool dark) => Center(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
