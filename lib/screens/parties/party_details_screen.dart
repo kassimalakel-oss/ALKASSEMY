@@ -8,6 +8,7 @@ import '../../services/party_service.dart';
 import '../../services/reports_service.dart';
 import '../../models/party_model.dart';
 import '../../models/ledger_entry.dart';
+import '../reports/party_statement_screen.dart';
 import '../../utils/theme_helper.dart';
 import 'edit_party_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
@@ -662,6 +663,26 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
             ),
           ),
           const SizedBox(height: 12),
+          if (role != 'employee')
+            OutlinedButton.icon(
+              onPressed: () {
+                final type = role == 'customer'
+                    ? StatementType.customer
+                    : StatementType.supplier;
+                final screen = PartyStatementScreen(
+                  initialType: type,
+                  initialPartyId: _party.id,
+                );
+                final workspace = WorkspaceNavigationScope.maybeOf(context);
+                if (workspace != null) {
+                  workspace.openPage(screen, 'open_full_statement'.tr());
+                } else {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+                }
+              },
+              icon: const Icon(Icons.open_in_new),
+              label: Text('open_full_statement'.tr()),
+            ),
           if (_ledgerLoading) const Center(child: Padding(
             padding: EdgeInsets.all(24), child: CircularProgressIndicator(),
           )),
