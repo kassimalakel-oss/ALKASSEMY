@@ -182,21 +182,22 @@ class PartyTransactionService {
     String? companyId,
     DateTime? asOfDate,
     bool includeUnposted = false,
+    String? partyType,
   }) async {
     try {
-      // ✅ التعديل الجوهري: جلب الرصيد من journal_details (القيود المحاسبية الحقيقية)
-      // بدلاً من party_transactions لضمان عدم وجود أرصدة وهمية.
       var query = _supabase
           .from('journal_details')
           .select(
-              'debit, credit, base_currency_debit, base_currency_credit, journal_entries!inner(is_posted, date, is_deleted, company_id)')
+              'debit, credit, base_currency_debit, base_currency_credit, party_type, journal_entries!inner(is_posted, date, is_deleted, company_id)')
           .eq('party_id', partyId)
           .eq('journal_entries.is_deleted', false);
 
       if (companyId != null && companyId.isNotEmpty) {
         query = query.eq('journal_entries.company_id', companyId);
       }
-
+      if (partyType != null && partyType.isNotEmpty) {
+        query = query.eq('party_type', partyType);
+      }
       if (!includeUnposted) {
         query = query.eq('journal_entries.is_posted', true);
       }
@@ -205,47 +206,48 @@ class PartyTransactionService {
       double totalDebit = 0;
       double totalCredit = 0;
 
-      for (var d in details) {
-        final entry = d['journal_entries'] as Map<String, dynamic>?;
-        if (entry != null) {
-          bool includeEntry = true;
-          if (asOfDate != null) {
-            final ed = DateTime.tryParse(entry['date'] ?? '');
-            if (ed != null) {
-              final dateOnly = DateTime(ed.year, ed.month, ed.day);
-              final asOf =
-                  DateTime(asOfDate.year, asOfDate.month, asOfDate.day);
-              includeEntry = dateOnly.isBefore(asOf) || dateOnly == asOf;
-            }
+      for (final detail in details) {
+        final entry = detail['journal_entries'] as Map<String, dynamic>?;
+        if (entry == null) continue;
+        var includeEntry = true;
+        if (asOfDate != null) {
+          final entryDate = DateTime.tryParse(entry['date'] ?? '');
+          if (entryDate != null) {
+            final dateOnly =
+                DateTime(entryDate.year, entryDate.month, entryDate.day);
+            final asOf =
+                DateTime(asOfDate.year, asOfDate.month, asOfDate.day);
+            includeEntry = !dateOnly.isAfter(asOf);
           }
-          if (includeEntry) {
-            totalDebit += (d['base_currency_debit'] ?? d['debit'] ?? 0).toDouble();
-            totalCredit += (d['base_currency_credit'] ?? d['credit'] ?? 0).toDouble();
-          }
+        }
+        if (includeEntry) {
+          totalDebit +=
+              (detail['base_currency_debit'] ?? detail['debit'] ?? 0).toDouble();
+          totalCredit +=
+              (detail['base_currency_credit'] ?? detail['credit'] ?? 0).toDouble();
         }
       }
 
-      // لمعرفة طبيعة الحساب (مورد أم عميل) نحتاج إما لتمرير النوع أو التحقق منه
-      // إذا كان المورد فدائن (له) ناقص مدين، وإذا عميل مدين ناقص دائن.
-      // للتبسيط وللحفاظ على سلوك الدالة السابقة التي ترجع رقماً صافياً،
-      // يمكننا إرجاع الفرق المباشر أو التحقق من نوع الجهة.
-      // هنا سنحاول استنتاج طبيعة الرصيد من جدول parties
+      if (partyType == 'customer') {
+        return double.parse((totalDebit - totalCredit).toStringAsFixed(2));
+      }
+      if (partyType == 'supplier') {
+        return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
+      }
 
       final partyResponse = await _supabase
           .from('parties')
-          .select('is_supplier, is_customer')
+          .select('roles, party_type')
           .eq('id', partyId)
           .maybeSingle();
-
-      if (partyResponse != null) {
-        if (partyResponse['is_customer'] == true) {
-          return double.parse((totalDebit - totalCredit).toStringAsFixed(2));
-        } else if (partyResponse['is_supplier'] == true) {
-          return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
-        }
+      final roles = (partyResponse?['roles'] as List? ?? const [])
+          .map((value) => value.toString().trim().toLowerCase())
+          .toSet();
+      // Without an explicit role this returns the combined raw ledger net;
+      // role-specific customer/supplier statements must pass partyType.
+      if (roles.contains('customer') && !roles.contains('supplier')) {
+        return double.parse((totalDebit - totalCredit).toStringAsFixed(2));
       }
-
-      // افتراضي لو لم يحدد
       return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
     } catch (e) {
       if (kDebugMode) print('❌ Error getting party balance: $e');
@@ -253,9 +255,6 @@ class PartyTransactionService {
     }
   }
 
-  // ============================================================
-  // 📊 حساب إجمالي مشتريات جهة معينة
-  // ============================================================
   Future<double> getTotalPurchases({
     required String partyId,
     String? companyId,
