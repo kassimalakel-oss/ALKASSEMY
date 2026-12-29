@@ -259,7 +259,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
             title: Text('products'.tr()),
-            centerTitle: true,
+            centerTitle: false,
             backgroundColor: primaryColor,
             foregroundColor: Colors.white,
             elevation: 0),
@@ -284,7 +284,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('products'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
