@@ -311,6 +311,7 @@ class OfflineSyncService with WidgetsBindingObserver {
             'stock_adjustment',
             'sync_stock_adjustment_v1'
           ),
+          'journal_entry.create': ('journal_entry', 'post_journal_entry_v3'),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
         };
         final operationContract = supportedOperations[operation.operationType];
@@ -360,6 +361,23 @@ class OfflineSyncService with WidgetsBindingObserver {
           }
 
           final params = switch (operation.operationType) {
+            'journal_entry.create' => <String, dynamic>{
+                'p_company_id': document.payload['company_id'],
+                'p_period_id': document.payload['period_id'],
+                'p_date': document.payload['date'],
+                'p_description': document.payload['description'],
+                'p_reference': document.payload['reference'],
+                'p_created_by': document.payload['created_by'],
+                'p_entry_type': document.payload['entry_type'] ?? 'MANUAL',
+                'p_details': document.payload['details'],
+                'p_currency_code': document.payload['currency_code'] ?? 'YER',
+                'p_exchange_rate': document.payload['exchange_rate'] ?? 1,
+                'p_cash_box_id': document.payload['cash_box_id'],
+                'p_cost_center_id': document.payload['cost_center_id'],
+                'p_branch_id': document.payload['branch_id'],
+                'p_party_id': null,
+                'p_idempotency_key': document.payload['idempotency_key'],
+              },
             'purchase_invoice.cancel' => <String, dynamic>{
                 'p_purchase_id': document.payload['purchase_id'],
                 'p_reason': document.payload['reason'],
@@ -386,6 +404,7 @@ class OfflineSyncService with WidgetsBindingObserver {
             throw StateError('استجابة خادم المزامنة ليست كائناً صالحاً');
           }
           final result = Map<String, dynamic>.from(response);
+          final isJournalEntry = operation.operationType == 'journal_entry.create';
           final isPurchase =
               operation.operationType.startsWith('purchase_invoice.');
           final isReturn =
@@ -396,20 +415,12 @@ class OfflineSyncService with WidgetsBindingObserver {
           final isVoucher =
               operation.operationType.endsWith('_voucher.create') ||
                   isInvoicePayment;
-          final serverId = isVoucher
-              ? result['voucher_id']
-              : isReturn
-                  ? result['return_id']
-                  : isPurchase
-                      ? result['purchase_id']
-                      : result['invoice_id'];
-          final serverNumber = isVoucher
-              ? result['voucher_number']
-              : isReturn
-                  ? result['return_number']
-                  : isPurchase
-                      ? result['purchase_number']
-                      : result['invoice_number'];
+          final serverId = isJournalEntry ? result['entry_id'] : isVoucher
+              ? result['voucher_id'] : isReturn ? result['return_id']
+              : isPurchase ? result['purchase_id'] : result['invoice_id'];
+          final serverNumber = isJournalEntry ? result['entry_number'] : isVoucher
+              ? result['voucher_number'] : isReturn ? result['return_number']
+              : isPurchase ? result['purchase_number'] : result['invoice_number'];
           final isStockAdjustment =
               operation.operationType == 'stock_adjustment.apply';
           final isStockTransfer =
@@ -438,7 +449,9 @@ class OfflineSyncService with WidgetsBindingObserver {
                               ? 'لم يؤكد الخادم اعتماد المرتجع'
                               : isPurchase
                                   ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
-                                  : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+                                  : isJournalEntry
+                                      ? 'لم يؤكد الخادم ترحيل القيد اليومي'
+                                      : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
             );
           }
 
