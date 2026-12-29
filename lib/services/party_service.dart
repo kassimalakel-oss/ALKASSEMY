@@ -352,18 +352,32 @@ class PartyService extends ChangeNotifier {
         partyJson['full_name'] = partyJson['first_name'];
       }
 
-      final existing = await _supabase
+      Map<String, dynamic>? existing = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            party.companyId,
-          )
-          .eq(
-            'code',
-            partyJson['code'],
-          )
+          .eq('company_id', party.companyId)
+          .eq('code', partyJson['code'])
           .maybeSingle();
+
+      // Prefer legal identifiers for matching an existing contact across
+      // the Customers and Suppliers entry points. Phone/email are deliberately
+      // not used because they can be shared by multiple people.
+      if (existing == null && (party.nationalId ?? '').trim().isNotEmpty) {
+        existing = await _supabase
+            .from('parties')
+            .select()
+            .eq('company_id', party.companyId)
+            .eq('national_id', party.nationalId!.trim())
+            .maybeSingle();
+      }
+      if (existing == null && (party.taxNumber ?? '').trim().isNotEmpty) {
+        existing = await _supabase
+            .from('parties')
+            .select()
+            .eq('company_id', party.companyId)
+            .eq('tax_number', party.taxNumber!.trim())
+            .maybeSingle();
+      }
 
       if (existing != null) {
         debugPrint(
