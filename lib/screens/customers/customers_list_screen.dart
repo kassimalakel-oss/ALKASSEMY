@@ -150,7 +150,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
               ],
             ));
     if (confirm == true) {
-      final ok = await _partyService.deleteParty(c.id!);
+      final ok = await _partyService.removePartyRole(c.id!, 'customer');
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('${'customer_deleted'.tr()}: "${c.displayName}"'),
