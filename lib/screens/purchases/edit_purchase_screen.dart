@@ -1865,12 +1865,14 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        if (mounted) final workspace = WorkspaceNavigationScope.maybeOf(context);
-        if (mounted) if (workspace != null) {
-        if (mounted)   workspace.closeCurrentPage();
-        if (mounted) } else {
-        if (mounted)   Navigator.pop(context, true);
-        if (mounted) }
+        if (mounted) {
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context, true);
+          }
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
