@@ -1796,7 +1796,7 @@
   "cash_supplier": "Efectivo Proveedor",
   "cashier": "Cajero",
   "changed_at": "Changed At",
-  "changed_by": "Changed By",
+  "changed_by": "ID del empleado",
   "check_inbox": "Check Inbox",
   "clear_filters": "Clear Filters",
   "clear_search": "Clear Buscar",
@@ -1940,7 +1940,7 @@
   "invalid_value": "no válido Valor",
   "inventory_report": "Inventory Informe",
   "invoice": "Factura",
-  "ip_address": "Ip Address",
+  "ip_address": "Dirección IP",
   "last_advances": "Last Advances",
   "last_four_digits": "Last Four Digits",
   "last_payrolls": "Last Payrolls",
@@ -5641,11 +5641,9 @@
   "offline_op_payment_voucher_create": "Comprobante de egreso",
   "offline_op_invoice_payment_create": "Pago de factura",
   "offline_op_stock_transfer_apply": "Traslado de inventario",
-  "offline_sync_cache_last_updated": "Última actualización correcta de la caché"
-,
+  "offline_sync_cache_last_updated": "Última actualización correcta de la caché",
   "offline_sync_session_active": "La sesión del servidor está activa. Las operaciones pendientes se sincronizarán cuando haya conexión.",
-  "offline_sync_cache_datasets": "Actualización de conjuntos de datos en caché"
-,
+  "offline_sync_cache_datasets": "Actualización de conjuntos de datos en caché",
   "entity_kind": "Tipo de entidad",
   "person": "Persona",
   "contact_type": "Tipo de contacto",
@@ -5661,18 +5659,16 @@
   "statement_type": "Tipo de extracto",
   "customer_balance": "Saldo del cliente",
   "supplier_balance": "Saldo del proveedor",
-  "no_party_ledger_role": "Este contacto no tiene función de cliente ni proveedor."
-,
-  "role_required_for_balance": "Seleccione el rol de cliente o proveedor para determinar el sentido del saldo."
-,
+  "no_party_ledger_role": "Este contacto no tiene función de cliente ni proveedor.",
+  "role_required_for_balance": "Seleccione el rol de cliente o proveedor para determinar el sentido del saldo.",
   "select_existing_party": "Seleccionar un contacto existente",
   "existing_party_selected": "Contacto seleccionado",
   "clear_existing_party": "Quitar contacto seleccionado",
-  "search_parties": "Buscar contactos"
-,
-  "employee_balance": "Saldo del empleado"
-,
-  "contact": "Contacto"
-,
-  "open_full_statement": "Abrir extracto completo"
+  "search_parties": "Buscar contactos",
+  "employee_balance": "Saldo del empleado",
+  "contact": "Contacto",
+  "open_full_statement": "Abrir extracto completo",
+  "device_id": "ID del dispositivo",
+  "operation_id": "ID de la operación",
+  "user_agent": "Información de la aplicación y del dispositivo"
 }
