@@ -177,6 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showEmailNotConfirmedDialog() {
     final email = _emailController.text.trim();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = ThemeHelper.primaryColor;
 
     showDialog(
       context: context,
@@ -371,7 +372,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const odooPurple = Color(0xFF714B67);
-    final primaryColor = ThemeHelper.primaryColor;
 
     Widget loginForm() {
       return Form(
