@@ -372,492 +372,290 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    const odooPurple = Color(0xFF714B67);
     final primaryColor = ThemeHelper.primaryColor;
+    final accent = primaryColor == Colors.deepPurple ? odooPurple : primaryColor;
+
+    Widget loginForm() {
+      return Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('login'.tr(),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF252525),
+                    )),
+            const SizedBox(height: 8),
+            Text('ERP MANAGEMENT'.tr(),
+                style: TextStyle(color: isDark ? Colors.white60 : Colors.black54)),
+            const SizedBox(height: 28),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                TextFormField(
+                  controller: _emailController,
+                  focusNode: _emailFocusNode,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'email'.tr(),
+                    prefixIcon: const Icon(Icons.alternate_email),
+                    filled: true,
+                    fillColor: isDark ? ThemeHelper.darkCard : const Color(0xFFF7F7F7),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE5E5E5)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: const BorderSide(color: odooPurple, width: 1.5),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) return 'field_required'.tr();
+                    if (!value.contains('@') || !value.contains('.')) return 'invalid_email'.tr();
+                    return null;
+                  },
+                ),
+                if (_showEmailSuggestions && _filteredEmails.isNotEmpty)
+                  Positioned(
+                    top: 58,
+                    left: 0,
+                    right: 0,
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(6),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 180),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: _filteredEmails.length,
+                          itemBuilder: (context, index) {
+                            final email = _filteredEmails[index];
+                            return ListTile(
+                              dense: true,
+                              leading: const Icon(Icons.email_outlined, size: 18),
+                              title: Text(email),
+                              onTap: () => _selectEmail(email),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _handleLogin(),
+              decoration: InputDecoration(
+                labelText: 'password'.tr(),
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'show_password'.tr() : 'hide_password'.tr(),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                ),
+                filled: true,
+                fillColor: isDark ? ThemeHelper.darkCard : const Color(0xFFF7F7F7),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE5E5E5)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: const BorderSide(color: odooPurple, width: 1.5),
+                ),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'field_required'.tr();
+                if (value.length < 6) return 'password_min_error'.tr();
+                return null;
+              },
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Checkbox(
+                  value: _rememberMe,
+                  activeColor: odooPurple,
+                  onChanged: (value) => setState(() => _rememberMe = value ?? false),
+                ),
+                Expanded(child: Text('remember_me'.tr(), style: Theme.of(context).textTheme.bodySmall)),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                  child: Text('forgot_password'.tr(), style: const TextStyle(color: odooPurple)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Consumer<AuthProvider>(
+              builder: (context, authProvider, _) => SizedBox(
+                height: 48,
+                child: FilledButton(
+                  onPressed: authProvider.isLoading ? null : _handleLogin,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: odooPurple,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                  ),
+                  child: authProvider.isLoading
+                      ? const SizedBox(width: 21, height: 21, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text('login'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text('or'.tr(), style: Theme.of(context).textTheme.bodySmall),
+              ),
+              const Expanded(child: Divider()),
+            ]),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: context.watch<AuthProvider>().isLoading ? null : _handleGoogleSignIn,
+              icon: const Icon(Icons.account_circle_outlined),
+              label: Text('login_with_google'.tr()),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: isDark ? Colors.white : const Color(0xFF333333),
+                minimumSize: const Size.fromHeight(46),
+                side: BorderSide(color: isDark ? Colors.white24 : const Color(0xFFD8D8D8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('no_account'.tr(), style: Theme.of(context).textTheme.bodySmall),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                  child: Text('create_account'.tr(), style: const TextStyle(color: odooPurple, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : null,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? [ThemeHelper.darkBackground, ThemeHelper.darkBackground]
-                : [ThemeHelper.lightBackground, ThemeHelper.lightBackground],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: ResponsivePageContent(
-              maxWidth: 520,
-              child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // الشعار
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: primaryColor,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primaryColor.withValues(
-                              alpha: isDark ? 0.4 : 0.2),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.account_balance,
-                      size: 38,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // عنوان التطبيق
-                  Text(
-                    'ALQASEMY SOFT'.tr(),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : primaryColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'ERP MANAGEMENT'.tr(),
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: isDark ? Colors.grey[400] : Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-
-                  // بطاقة تسجيل الدخول
-                  Card(
-                    elevation: 0,
+      backgroundColor: isDark ? ThemeHelper.darkBackground : const Color(0xFFF4F4F4),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final desktop = constraints.maxWidth >= 900;
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: desktop ? 1120 : 520),
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: desktop ? 28 : 16, vertical: desktop ? 36 : 20),
+                  decoration: BoxDecoration(
                     color: isDark ? ThemeHelper.darkCard : Colors.white,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            // حقل البريد الإلكتروني مع الاقتراحات
-                            Stack(
-                              children: [
-                                TextFormField(
-                                  controller: _emailController,
-                                  focusNode: _emailFocusNode,
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  style: TextStyle(
-                                    color:
-                                        isDark ? Colors.white : Colors.black87,
-                                  ),
-                                  decoration: InputDecoration(
-                                    labelText: 'email'.tr(),
-                                    labelStyle: TextStyle(
-                                      color: isDark ? Colors.grey[400] : null,
-                                    ),
-                                    prefixIcon: Icon(
-                                      Icons.email,
-                                      color: isDark ? Colors.grey[400] : null,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: isDark
-                                            ? Colors.grey[700]!
-                                            : Colors.grey[300]!,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: primaryColor,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    filled: true,
-                                    fillColor: isDark
-                                        ? const Color(0xFF2C2C2C)
-                                        : Colors.white,
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'field_required'.tr();
-                                    }
-                                    if (!value.contains('@') ||
-                                        !value.contains('.')) {
-                                      return 'invalid_email'.tr();
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                // قائمة اقتراحات الإيميلات
-                                if (_showEmailSuggestions &&
-                                    _filteredEmails.isNotEmpty)
-                                  Positioned(
-                                    top: 60,
-                                    left: 0,
-                                    right: 0,
-                                    child: Material(
-                                      elevation: 4,
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          maxHeight: 200,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isDark
-                                              ? ThemeHelper.darkCard
-                                              : Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: isDark
-                                                ? Colors.grey[700]!
-                                                : Colors.grey[300]!,
-                                          ),
-                                        ),
-                                        child: ListView.builder(
-                                          shrinkWrap: true,
-                                          padding: EdgeInsets.zero,
-                                          itemCount: _filteredEmails.length,
-                                          itemBuilder: (context, index) {
-                                            final email =
-                                                _filteredEmails[index];
-                                            return ListTile(
-                                              dense: true,
-                                              leading: Icon(
-                                                Icons.email_outlined,
-                                                size: 20,
-                                                color: primaryColor,
-                                              ),
-                                              title: Text(
-                                                email,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: isDark
-                                                      ? Colors.white
-                                                      : Colors.black87,
-                                                ),
-                                              ),
-                                              onTap: () => _selectEmail(email),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-
-                            // حقل كلمة المرور
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _handleLogin(),
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'password'.tr(),
-                                labelStyle: TextStyle(
-                                  color: isDark ? Colors.grey[400] : null,
-                                ),
-                                prefixIcon: Icon(
-                                  Icons.lock,
-                                  color: isDark ? Colors.grey[400] : null,
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    color: isDark ? Colors.grey[400] : null,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: isDark
-                                        ? Colors.grey[700]!
-                                        : Colors.grey[300]!,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: primaryColor,
-                                    width: 2,
-                                  ),
-                                ),
-                                filled: true,
-                                fillColor: isDark
-                                    ? const Color(0xFF2C2C2C)
-                                    : Colors.white,
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'field_required'.tr();
-                                }
-                                if (value.length < 6) {
-                                  return 'password_min_error'.tr();
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 8),
-
-                            // تذكرني ونسيت كلمة المرور
-                            Row(
-                              children: [
-                                Checkbox(
-                                  value: _rememberMe,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _rememberMe = value ?? false;
-                                    });
-                                  },
-                                  activeColor: primaryColor,
-                                  checkColor: Colors.white,
-                                  fillColor: WidgetStateProperty.resolveWith(
-                                    (states) {
-                                      if (states
-                                          .contains(WidgetState.selected)) {
-                                        return primaryColor;
-                                      }
-                                      return isDark
-                                          ? Colors.grey[600]
-                                          : Colors.grey[300];
-                                    },
-                                  ),
-                                ),
-                                Text(
-                                  'remember_me'.tr(),
-                                  style: TextStyle(
-                                    color: isDark
-                                        ? Colors.white70
-                                        : Colors.black87,
-                                  ),
-                                ),
-                                const Spacer(),
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const ForgotPasswordScreen(),
-                                      ),
-                                    );
-                                  },
-                                  child: Text(
-                                    'forgot_password'.tr(),
-                                    style: TextStyle(
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-
-                            // ✅ زر تسجيل الدخول - باستخدام AuthProvider
-                            Consumer<AuthProvider>(
-                              builder: (context, authProvider, child) {
-                                return SizedBox(
-                                  width: double.infinity,
-                                  height: 50,
-                                  child: ElevatedButton(
-                                    onPressed: authProvider.isLoading
-                                        ? null
-                                        : _handleLogin,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: primaryColor,
-                                      foregroundColor: Colors.white,
-                                      disabledBackgroundColor:
-                                          primaryColor.withValues(alpha: 0.6),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      elevation: isDark ? 2 : 4,
-                                    ),
-                                    child: authProvider.isLoading
-                                        ? const SizedBox(
-                                            width: 24,
-                                            height: 24,
-                                            child: CircularProgressIndicator(
-                                              color: Colors.white,
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : Text(
-                                            'login'.tr(),
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 16),
-
-                            // فاصل "أو"
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(
-                                    color: isDark
-                                        ? Colors.grey[700]
-                                        : Colors.grey[300],
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Text(
-                                    'or'.tr(),
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? Colors.grey[400]
-                                          : Colors.grey[600],
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Divider(
-                                    color: isDark
-                                        ? Colors.grey[700]
-                                        : Colors.grey[300],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-
-                            // ✅ زر تسجيل الدخول عبر Google
-                            Consumer<AuthProvider>(
-                              builder: (context, authProvider, child) {
-                                return SizedBox(
-                                  width: double.infinity,
-                                  height: 50,
-                                  child: OutlinedButton.icon(
-                                    onPressed: authProvider.isLoading
-                                        ? null
-                                        : _handleGoogleSignIn,
-                                    icon: Image.asset(
-                                      'assets/icons/google_logo.png',
-                                      width: 24,
-                                      height: 24,
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              const Icon(
-                                        Icons.g_mobiledata,
-                                        size: 30,
-                                        color: Colors.red,
-                                      ),
-                                    ),
-                                    label: Text(
-                                      'login_with_google'.tr(),
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      side: BorderSide(
-                                        color: isDark
-                                            ? Colors.grey[600]!
-                                            : Colors.grey,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      backgroundColor: isDark
-                                          ? Colors.transparent
-                                          : Colors.white,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // رابط إنشاء حساب جديد
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'no_account'.tr(),
-                        style: TextStyle(
-                          color: isDark ? Colors.grey[400] : Colors.black54,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const RegisterScreen(),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          'create_account'.tr(),
-                          style: TextStyle(
-                            color: primaryColor,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                    borderRadius: BorderRadius.circular(desktop ? 8 : 6),
+                    border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE7E7E7)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.06),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
-                ],
+                  clipBehavior: Clip.antiAlias,
+                  child: desktop
+                      ? Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: 650),
+                                color: odooPurple,
+                                padding: const EdgeInsets.symmetric(horizontal: 54, vertical: 48),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(children: [
+                                      Container(
+                                        width: 46,
+                                        height: 46,
+                                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
+                                        child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 27),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      const Text('ALQASEMY SOFT', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                                    ]),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('ERP MANAGEMENT'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600)),
+                                        const SizedBox(height: 18),
+                                        Text('ALQASEMY SOFT'.tr(), style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700)),
+                                        const SizedBox(height: 16),
+                                        Container(width: 54, height: 3, color: Colors.white70),
+                                        const SizedBox(height: 18),
+                                        Text(
+                                          'login'.tr(),
+                                          style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.6),
+                                        ),
+                                      ],
+                                    ),
+                                    const Text('ALQASEMY • BUSINESS MANAGEMENT', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 4,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 54, vertical: 48),
+                                child: SingleChildScrollView(child: loginForm()),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 30, 24, 22),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 58,
+                                  height: 58,
+                                  decoration: BoxDecoration(color: odooPurple, borderRadius: BorderRadius.circular(8)),
+                                  child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 30),
+                                ),
+                                const SizedBox(height: 14),
+                                const Text('ALQASEMY SOFT', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+                                const SizedBox(height: 28),
+                                loginForm(),
+                              ],
+                            ),
+                          ),
+                        ),
+                ),
               ),
-            ),
-              ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
+}
 }
