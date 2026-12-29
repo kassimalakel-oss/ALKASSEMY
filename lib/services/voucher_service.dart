@@ -1,4 +1,6 @@
 // lib/services/voucher_service.dart
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
@@ -20,6 +22,42 @@ class VoucherService {
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final PeriodService _periodService = PeriodService();
   final OfflineDocumentRepository _offlineDocuments = OfflineDocumentRepository();
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+
+  Future<void> _cacheVoucherRows({
+    required String companyId,
+    required String entityType,
+    required List<Map<String, dynamic>> rows,
+    String? branchId,
+  }) async {
+    final scope = branchId ?? '';
+    await _offlineCache.replaceScope(
+      companyId: companyId,
+      branchId: scope,
+      entityType: entityType,
+      records: rows.map((row) => OfflineCacheRecord(
+        companyId: companyId,
+        branchId: scope,
+        entityType: entityType,
+        entityId: row['id'].toString(),
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      )),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _readCachedVoucherRows({
+    required String companyId,
+    required String entityType,
+    String? branchId,
+  }) async {
+    final cached = await _offlineCache.getAll(
+      companyId: companyId,
+      branchId: branchId ?? '',
+      entityType: entityType,
+    );
+    return cached.map((record) => record.payload).toList();
+  }
 
   AuthService? _authService;
 
@@ -192,31 +230,15 @@ class VoucherService {
   }
 
   Future<ReceiptVoucherModel> _finishQueuedReceipt(OfflineDocumentRecord queued) async {
-    await OfflineSyncService.instance.syncPendingNow();
-    final current = await _offlineDocuments.getById(
-      companyId: queued.companyId, documentId: queued.documentId);
-    if (current?.status == OfflineDocumentStatus.synced && current?.serverId != null) {
-      try {
-        final row = await _supabase.from('receipt_vouchers').select()
-          .eq('id', current!.serverId!).maybeSingle();
-        if (row != null) return ReceiptVoucherModel.fromJson(row);
-      } catch (_) {}
-    }
-    return _receiptFromOffline(current ?? queued);
+    // The local document + Outbox event are already committed atomically.
+    // Return immediately so offline users can continue; sync retries in the background.
+    unawaited(OfflineSyncService.instance.syncPendingNow());
+    return _receiptFromOffline(queued);
   }
 
   Future<PaymentVoucherModel> _finishQueuedPayment(OfflineDocumentRecord queued) async {
-    await OfflineSyncService.instance.syncPendingNow();
-    final current = await _offlineDocuments.getById(
-      companyId: queued.companyId, documentId: queued.documentId);
-    if (current?.status == OfflineDocumentStatus.synced && current?.serverId != null) {
-      try {
-        final row = await _supabase.from('payment_vouchers').select()
-          .eq('id', current!.serverId!).maybeSingle();
-        if (row != null) return PaymentVoucherModel.fromJson(row);
-      } catch (_) {}
-    }
-    return _paymentFromOffline(current ?? queued);
+    unawaited(OfflineSyncService.instance.syncPendingNow());
+    return _paymentFromOffline(queued);
   }
 
   Future<double> getCashBoxBalance(String cashBoxId) async {
@@ -507,9 +529,16 @@ class VoucherService {
           .eq('company_id', companyId);
       if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       if (periodId != null) query = query.eq('period_id', periodId);
-      final response = await query.order('date', ascending: false);
-      server = response.map((json) => ReceiptVoucherModel.fromJson(json)).toList();
-    } catch (_) {}
+      final response = await query.order('date', ascending: false)
+          .timeout(const Duration(seconds: 4));
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheVoucherRows(companyId: companyId, entityType: 'receipt_vouchers', rows: rows);
+      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Receipt voucher register: using local snapshot: $e');
+      final rows = await _readCachedVoucherRows(companyId: companyId, entityType: 'receipt_vouchers');
+      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+    }
     return _mergeReceiptVouchers(companyId: companyId, server: server,
       cashBoxId: cashBoxId, periodId: periodId);
   }
@@ -523,9 +552,16 @@ class VoucherService {
           .eq('company_id', companyId);
       if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       if (periodId != null) query = query.eq('period_id', periodId);
-      final response = await query.order('date', ascending: false);
-      server = response.map((json) => PaymentVoucherModel.fromJson(json)).toList();
-    } catch (_) {}
+      final response = await query.order('date', ascending: false)
+          .timeout(const Duration(seconds: 4));
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheVoucherRows(companyId: companyId, entityType: 'payment_vouchers', rows: rows);
+      server = rows.map(PaymentVoucherModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Payment voucher register: using local snapshot: $e');
+      final rows = await _readCachedVoucherRows(companyId: companyId, entityType: 'payment_vouchers');
+      server = rows.map(PaymentVoucherModel.fromJson).toList();
+    }
     return _mergePaymentVouchers(companyId: companyId, server: server,
       cashBoxId: cashBoxId, periodId: periodId);
   }
@@ -540,9 +576,18 @@ class VoucherService {
           .eq('company_id', companyId).eq('branch_id', branchId);
       if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       if (periodId != null) query = query.eq('period_id', periodId);
-      final response = await query.order('date', ascending: false);
-      server = response.map((json) => ReceiptVoucherModel.fromJson(json)).toList();
-    } catch (_) {}
+      final response = await query.order('date', ascending: false)
+          .timeout(const Duration(seconds: 4));
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheVoucherRows(companyId: companyId, branchId: branchId,
+        entityType: 'receipt_vouchers', rows: rows);
+      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Branch receipt vouchers: using local snapshot: $e');
+      final rows = await _readCachedVoucherRows(companyId: companyId,
+        branchId: branchId, entityType: 'receipt_vouchers');
+      server = rows.map(ReceiptVoucherModel.fromJson).toList();
+    }
     return _mergeReceiptVouchers(companyId: companyId, branchId: branchId,
       server: server, cashBoxId: cashBoxId, periodId: periodId);
   }
@@ -557,9 +602,18 @@ class VoucherService {
           .eq('company_id', companyId).eq('branch_id', branchId);
       if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
       if (periodId != null) query = query.eq('period_id', periodId);
-      final response = await query.order('date', ascending: false);
-      server = response.map((json) => PaymentVoucherModel.fromJson(json)).toList();
-    } catch (_) {}
+      final response = await query.order('date', ascending: false)
+          .timeout(const Duration(seconds: 4));
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _cacheVoucherRows(companyId: companyId, branchId: branchId,
+        entityType: 'payment_vouchers', rows: rows);
+      server = rows.map(PaymentVoucherModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Branch payment vouchers: using local snapshot: $e');
+      final rows = await _readCachedVoucherRows(companyId: companyId,
+        branchId: branchId, entityType: 'payment_vouchers');
+      server = rows.map(PaymentVoucherModel.fromJson).toList();
+    }
     return _mergePaymentVouchers(companyId: companyId, branchId: branchId,
       server: server, cashBoxId: cashBoxId, periodId: periodId);
   }
@@ -1078,38 +1132,102 @@ class VoucherService {
     };
   }
 
+  Future<Map<String, dynamic>?> _offlineVoucherDetails(
+    String voucherId, {
+    required bool isReceipt,
+  }) async {
+    final entityType = isReceipt ? 'receipt_vouchers' : 'payment_vouchers';
+    final cached = await _offlineCache.getByEntityId(
+      entityType: entityType,
+      entityId: voucherId,
+    );
+    if (cached != null) {
+      final voucher = isReceipt
+          ? ReceiptVoucherModel.fromJson(cached.payload)
+          : PaymentVoucherModel.fromJson(cached.payload);
+      return {
+        'exists': true,
+        'voucher': voucher,
+        'partyBalance': {'exists': false, 'offline': true},
+        'cashBalances': {'cashBalance': 0.0, 'bankBalance': 0.0, 'totalBalance': 0.0},
+        'cashBoxId': isReceipt
+            ? (voucher as ReceiptVoucherModel).cashBoxId
+            : (voucher as PaymentVoucherModel).cashBoxId,
+        'cashBoxName': cached.payload['cash_box']?['name_ar'],
+        'offline': true,
+      };
+    }
+
+    final record = await _offlineDocuments.getByIdOrServerId(voucherId);
+    if (record == null) return null;
+    final headerValue = record.payload['header'];
+    if (headerValue is! Map) return null;
+    final header = Map<String, dynamic>.from(headerValue);
+    final isInvoiceReceipt = record.documentType == 'invoice_payment' &&
+        header['source_document_type'] == 'sales_invoice';
+    final isInvoicePayment = record.documentType == 'invoice_payment' &&
+        header['source_document_type'] == 'purchase_invoice';
+    final matches = isReceipt
+        ? record.documentType == 'receipt_voucher' || isInvoiceReceipt
+        : record.documentType == 'payment_voucher' || isInvoicePayment;
+    if (!matches) return null;
+
+    final voucher = isReceipt
+        ? _receiptFromOffline(record)
+        : _paymentFromOffline(record);
+    final cashBoxId = header['cash_box_id']?.toString();
+    final cashBox = cashBoxId == null
+        ? null
+        : await _offlineCache.getByEntityId(
+            entityType: 'active_cash_boxes',
+            entityId: cashBoxId,
+          );
+    return {
+      'exists': true,
+      'voucher': voucher,
+      'partyBalance': {'exists': false, 'offline': true},
+      'cashBalances': {'cashBalance': 0.0, 'bankBalance': 0.0, 'totalBalance': 0.0},
+      'cashBoxId': cashBoxId,
+      'cashBoxName': cashBox?.payload['name_ar'],
+      'offline': true,
+      'syncStatus': record.status.name,
+    };
+  }
+
   Future<Map<String, dynamic>> getReceiptVoucherWithBalance(
       String voucherId) async {
     try {
       final response = await _supabase.from('receipt_vouchers').select('''
-                            *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar), period:fiscal_periods(id, period_name)
-                                      ''').eq('id', voucherId).maybeSingle();
+          *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar),
+          period:fiscal_periods(id, period_name)
+        ''').eq('id', voucherId).maybeSingle()
+          .timeout(const Duration(seconds: 4));
 
       if (response == null) {
-        return {'exists': false, 'error': 'tr_local_5f6791'.tr()};
+        final local = await _offlineVoucherDetails(voucherId, isReceipt: true);
+        return local ?? {'exists': false, 'error': 'tr_local_5f6791'.tr()};
       }
-
+      await _cacheVoucherRows(
+        companyId: response['company_id'].toString(),
+        entityType: 'receipt_vouchers',
+        rows: [Map<String, dynamic>.from(response)],
+        branchId: response['branch_id']?.toString(),
+      );
       final voucher = ReceiptVoucherModel.fromJson(response);
-      Map<String, dynamic> partyBalance = {};
-
-      if (voucher.partyId != null && voucher.partyId!.isNotEmpty) {
-        partyBalance = await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'customer');
-      }
-
-      final cashBalances = await getCashAccountsBalances(voucher.companyId!,
-          cashBoxId: voucher.cashBoxId);
-
+      final partyBalance = voucher.partyId == null || voucher.partyId!.isEmpty
+          ? <String, dynamic>{}
+          : await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'customer');
+      final cashBalances = await getCashAccountsBalances(
+        voucher.companyId!, cashBoxId: voucher.cashBoxId);
       return {
-        'exists': true,
-        'voucher': voucher,
-        'partyBalance': partyBalance,
-        'cashBalances': cashBalances,
-        'cashBoxId': voucher.cashBoxId,
+        'exists': true, 'voucher': voucher, 'partyBalance': partyBalance,
+        'cashBalances': cashBalances, 'cashBoxId': voucher.cashBoxId,
         'cashBoxName': response['cash_box']?['name_ar'],
       };
     } catch (e) {
       if (kDebugMode) print('Error in getReceiptVoucherWithBalance: $e');
-      return {'exists': false, 'error': e.toString()};
+      final local = await _offlineVoucherDetails(voucherId, isReceipt: true);
+      return local ?? {'exists': false, 'error': e.toString()};
     }
   }
 
@@ -1117,34 +1235,36 @@ class VoucherService {
       String voucherId) async {
     try {
       final response = await _supabase.from('payment_vouchers').select('''
-                            *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar), period:fiscal_periods(id, period_name)
-                                      ''').eq('id', voucherId).maybeSingle();
+          *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar),
+          period:fiscal_periods(id, period_name)
+        ''').eq('id', voucherId).maybeSingle()
+          .timeout(const Duration(seconds: 4));
 
       if (response == null) {
-        return {'exists': false, 'error': 'tr_local_638c64'.tr()};
+        final local = await _offlineVoucherDetails(voucherId, isReceipt: false);
+        return local ?? {'exists': false, 'error': 'tr_local_638c64'.tr()};
       }
-
+      await _cacheVoucherRows(
+        companyId: response['company_id'].toString(),
+        entityType: 'payment_vouchers',
+        rows: [Map<String, dynamic>.from(response)],
+        branchId: response['branch_id']?.toString(),
+      );
       final voucher = PaymentVoucherModel.fromJson(response);
-      Map<String, dynamic> partyBalance = {};
-
-      if (voucher.partyId != null && voucher.partyId!.isNotEmpty) {
-        partyBalance = await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'supplier');
-      }
-
-      final cashBalances = await getCashAccountsBalances(voucher.companyId!,
-          cashBoxId: voucher.cashBoxId);
-
+      final partyBalance = voucher.partyId == null || voucher.partyId!.isEmpty
+          ? <String, dynamic>{}
+          : await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'supplier');
+      final cashBalances = await getCashAccountsBalances(
+        voucher.companyId!, cashBoxId: voucher.cashBoxId);
       return {
-        'exists': true,
-        'voucher': voucher,
-        'partyBalance': partyBalance,
-        'cashBalances': cashBalances,
-        'cashBoxId': voucher.cashBoxId,
+        'exists': true, 'voucher': voucher, 'partyBalance': partyBalance,
+        'cashBalances': cashBalances, 'cashBoxId': voucher.cashBoxId,
         'cashBoxName': response['cash_box']?['name_ar'],
       };
     } catch (e) {
       if (kDebugMode) print('Error in getPaymentVoucherWithBalance: $e');
-      return {'exists': false, 'error': e.toString()};
+      final local = await _offlineVoucherDetails(voucherId, isReceipt: false);
+      return local ?? {'exists': false, 'error': e.toString()};
     }
   }
 }
