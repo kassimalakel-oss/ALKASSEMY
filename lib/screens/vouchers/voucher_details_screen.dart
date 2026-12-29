@@ -4,6 +4,7 @@ import '../../widgets/common/responsive_page_content.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../providers/voucher_provider.dart';
@@ -322,7 +323,14 @@ ${'generated_by_system'.tr()}
           foregroundColor: Colors.white,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              final workspace = WorkspaceNavigationScope.maybeOf(context);
+              if (workspace != null) {
+                workspace.closeCurrentPage();
+              } else {
+                Navigator.pop(context);
+              }
+            },
           ),
         ),
         body: Center(
