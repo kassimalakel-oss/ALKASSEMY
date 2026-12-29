@@ -21,6 +21,7 @@ import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/tax_setting_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditSalesInvoiceScreen extends StatefulWidget {
   final String invoiceId;
@@ -728,7 +729,12 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
                 ? 'sales_invoice_update_queued'.tr()
                 : 'invoice_updated'.tr(args: [result.invoiceNumber])),
             backgroundColor: Colors.green));
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else {
         setState(() => _error = 'invoice_update_failed'.tr());
       }
