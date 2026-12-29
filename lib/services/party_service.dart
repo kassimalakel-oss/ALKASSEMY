@@ -1560,6 +1560,24 @@ class PartyService extends ChangeNotifier {
     }
   }
 
+  /// Resolves parent and child contacts from the same company-scoped
+  /// offline-aware party snapshot used by the master list.
+  Future<Map<String, dynamic>> getPartyHierarchy({
+    required String companyId,
+    required String partyId,
+  }) async {
+    final parties = await getAllParties(companyId);
+    final current = parties.where((party) => party.id == partyId).firstOrNull;
+    if (current == null) return {'parent': null, 'children': <PartyModel>[]};
+    final parent = current.parentPartyId == null
+        ? null
+        : parties.where((party) => party.id == current.parentPartyId).firstOrNull;
+    final children = parties
+        .where((party) => party.parentPartyId == partyId)
+        .toList();
+    return {'parent': parent, 'children': children};
+  }
+
   /// Returns the children/contact records attached to a company partner.
   /// This is a read-only relationship lookup and never creates HR employee rows.
   Future<List<PartyModel>> getPartyChildren(String parentPartyId) async {
