@@ -570,7 +570,14 @@ ${'generated_by_system'.tr()}
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
               ),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                final workspace = WorkspaceNavigationScope.maybeOf(context);
+                if (workspace != null) {
+                  workspace.closeCurrentPage();
+                } else {
+                  Navigator.pop(context);
+                }
+              },
             ),
             const SizedBox(width: 10),
             Expanded(
