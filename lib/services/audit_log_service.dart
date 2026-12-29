@@ -49,9 +49,50 @@ class AuditLogService {
           .from('audit_logs')
           .select()
           .eq('company_id', companyId)
-          .order('changed_at', ascending: false);
+          .order('changed_at', ascending: false)
+          .limit(500);
 
-      return response.map((json) => AuditLogModel.fromJson(json)).toList();
+      final logs = response.map((json) => AuditLogModel.fromJson(json)).toList();
+      final actorIds = logs
+          .map((log) => log.changedBy)
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+      if (actorIds.isEmpty) return logs;
+
+      final profiles = await _supabase
+          .from('user_profiles')
+          .select('id, full_name, email, job_title')
+          .eq('company_id', companyId)
+          .inFilter('id', actorIds);
+      final names = <String, String>{};
+      for (final profile in profiles) {
+        final id = profile['id']?.toString();
+        if (id == null) continue;
+        final name = (profile['full_name'] ?? '').toString().trim();
+        final job = (profile['job_title'] ?? '').toString().trim();
+        final email = (profile['email'] ?? '').toString().trim();
+        names[id] = [
+          if (name.isNotEmpty) name,
+          if (job.isNotEmpty) job,
+          if (name.isEmpty && email.isNotEmpty) email,
+        ].join(' — ');
+      }
+      return logs.map((log) => AuditLogModel(
+        id: log.id,
+        companyId: log.companyId,
+        tableName: log.tableName,
+        recordId: log.recordId,
+        action: log.action,
+        oldData: log.oldData,
+        newData: log.newData,
+        changedBy: log.changedBy,
+        actorName: log.changedBy == null ? null : names[log.changedBy],
+        changedAt: log.changedAt,
+        ipAddress: log.ipAddress,
+        userAgent: log.userAgent,
+      )).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching audit logs: $e');
       return [];
