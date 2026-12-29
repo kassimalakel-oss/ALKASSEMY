@@ -155,6 +155,9 @@ void main() {
           'quantity': 2.5,
           'period_id': 'period-2026',
           'notes': 'memo',
+          'created_by': 'user-1',
+          'updated_by': 'user-1',
+          'changed_by': 'user-1',
         },
       );
 
