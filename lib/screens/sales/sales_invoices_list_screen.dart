@@ -407,7 +407,9 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
               ? _buildError(pc)
               : _invoices.isEmpty
                   ? _buildEmpty(canCreate, pc, isDark)
-                  : RefreshIndicator(
+                  : _filteredInvoices.isEmpty
+                      ? _buildNoResults(isDark, pc)
+                      : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: pc,
                       backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
@@ -434,6 +436,29 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
           : null,
     );
   }
+
+  Widget _buildNoResults(bool isDark, Color color) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.search_off, size: 56,
+              color: isDark ? Colors.grey[500] : Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text('no_results_found'.tr(),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white70 : Colors.black54)),
+          const SizedBox(height: 6),
+          Text('try_different_search'.tr(),
+              style: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[600])),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => setState(() {
+              _searchQuery = '';
+              _filterStatus = 'all';
+            }),
+            icon: const Icon(Icons.clear_all),
+            label: Text('clear_filters'.tr()),
+          ),
+        ]),
+      );
 
   Widget _workspaceActions(Color color, bool canCreate, bool isDark) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
