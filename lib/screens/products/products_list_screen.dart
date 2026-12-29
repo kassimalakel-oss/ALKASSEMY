@@ -565,9 +565,22 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
             : _filteredProducts;
     if (filtered.isEmpty) {
       return Center(
-          child: Text('no_products_match'.tr(),
-              style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)));
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'no_products_match'.tr(),
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _searchQuery = ''),
+              icon: const Icon(Icons.clear),
+              label: Text('clear'.tr()),
+            ),
+          ],
+        ),
+      );
     }
 
     return ResponsivePageContent(
