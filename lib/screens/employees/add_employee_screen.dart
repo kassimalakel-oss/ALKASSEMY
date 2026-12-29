@@ -10,6 +10,7 @@ import '../../providers/permission_provider.dart';
 import '../../models/employee_model.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../../config/supabase_config.dart';
 
 class AddEmployeeScreen extends StatefulWidget {
@@ -381,7 +382,12 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
               content: Text('employee_saved'.tr()),
               backgroundColor: Colors.green,
               behavior: SnackBarBehavior.floating));
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
           Navigator.pop(context, true);
+        }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(service.error ?? 'save_failed'.tr()),
