@@ -1,6 +1,6 @@
 name: alqasemysoft
 description: نظام محاسبي متكامل لإدارة المنشآت والمتاجر
-version: 1.1.0-dev.1+20261229
+version: 1.1.0-dev.2+2026122902
 
 environment:
   sdk: ">=3.11.0 <4.0.0"
