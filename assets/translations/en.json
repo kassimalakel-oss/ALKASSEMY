@@ -5664,4 +5664,9 @@
   "no_party_ledger_role": "This contact has no customer or supplier role."
 ,
   "role_required_for_balance": "Select the customer or supplier role to determine the balance direction."
+,
+  "select_existing_party": "Select an existing contact",
+  "existing_party_selected": "Selected contact",
+  "clear_existing_party": "Clear selected contact",
+  "search_parties": "Search contacts"
 }
