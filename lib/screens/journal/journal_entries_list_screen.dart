@@ -308,7 +308,9 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
                   : error != null && accountingProvider.completeEntries.isEmpty
                       ? _buildErrorWidget(primaryColor, error)
                       : entries.isEmpty
-                          ? _buildEmptyWidget(canCreateJournal, isDark, primaryColor)
+                          ? (accountingProvider.completeEntries.isEmpty
+                              ? _buildEmptyWidget(canCreateJournal, isDark, primaryColor)
+                              : _buildNoResultsWidget(isDark))
                           : RefreshIndicator(
                               onRefresh: _refreshData,
                               color: primaryColor,
@@ -346,6 +348,26 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
         child: Text('retry'.tr(), style: const TextStyle(color: Colors.white)),
       ),
     ]));
+  }
+
+  Widget _buildNoResultsWidget(bool isDark) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'no_results_found'.tr(),
+            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _searchQuery = ''),
+            icon: const Icon(Icons.clear),
+            label: Text('clear'.tr()),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildEmptyWidget(
