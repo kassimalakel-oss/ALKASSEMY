@@ -346,10 +346,22 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           : accountCode.startsWith('2100')
               ? 'supplier'
               : null;
+      final selectedParty = requiredPartyType == 'customer'
+          ? _customers.where((party) => party.id == detail.partyId).firstOrNull
+          : requiredPartyType == 'supplier'
+              ? _suppliers.where((party) => party.id == detail.partyId).firstOrNull
+              : null;
+      final partyMatchesSubaccount = requiredPartyType == null ||
+          accountCode == (requiredPartyType == 'customer' ? '1300' : '2100') ||
+          (requiredPartyType == 'customer'
+              ? selectedParty?.customerAccountId == detail.accountId
+              : selectedParty?.supplierAccountId == detail.accountId);
       if (requiredPartyType != null &&
           (detail.partyId == null ||
               detail.partyId!.isEmpty ||
-              detail.partyType != requiredPartyType)) {
+              detail.partyType != requiredPartyType ||
+              selectedParty == null ||
+              !partyMatchesSubaccount)) {
         setState(() => _error = requiredPartyType == 'customer'
             ? 'حدد العميل لسطر حسابات العملاء قبل ترحيل القيد.'
             : 'حدد المورد لسطر حسابات الموردين قبل ترحيل القيد.');
