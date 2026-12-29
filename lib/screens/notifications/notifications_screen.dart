@@ -7,6 +7,12 @@ import '../../services/notification_service.dart';
 import '../../models/notification_model.dart';
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
+import '../../screens/sales/sales_invoice_details_screen.dart';
+import '../../screens/purchases/purchase_details_screen.dart';
+import '../../screens/vouchers/voucher_details_screen.dart';
+import '../../screens/journal/journal_entry_details_screen.dart';
+import '../../screens/products/product_details_screen.dart';
+import '../../services/product_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -208,12 +214,93 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     }
   }
 
-  void _handleNotificationTap(AppNotification notification) {
-    _markAsRead(notification);
-    if (notification.data != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(notification.message)));
+  String? _notificationId(AppNotification notification, List<String> keys) {
+    final data = notification.data;
+    if (data == null) return null;
+    for (final key in keys) {
+      final value = data[key];
+      if (value != null && value.toString().trim().isNotEmpty) {
+        return value.toString();
+      }
     }
+    return null;
+  }
+
+  Future<void> _openNotificationTarget(AppNotification notification) async {
+    final data = notification.data ?? <String, dynamic>{};
+    final type = notification.type;
+    Widget? target;
+    String? title;
+
+    // Prefer explicit foreign keys in the payload; notification text is never
+    // parsed to guess a document identifier.
+    final invoiceId = _notificationId(notification, ['invoice_id', 'sales_invoice_id']);
+    final purchaseId = _notificationId(notification, ['purchase_id', 'purchase_invoice_id']);
+    final entryId = _notificationId(notification, ['entry_id', 'journal_entry_id']);
+    final voucherId = _notificationId(notification, ['voucher_id', 'payment_voucher_id', 'receipt_voucher_id']);
+    final productId = _notificationId(notification, ['product_id']);
+
+    if (invoiceId != null &&
+        (type.startsWith('invoice_') || data.containsKey('invoice_id') || data.containsKey('sales_invoice_id'))) {
+      target = SalesInvoiceDetailsScreen(invoiceId: invoiceId);
+      title = 'invoice_details'.tr();
+    } else if (purchaseId != null &&
+        (type.startsWith('purchase_') || data.containsKey('purchase_id') || data.containsKey('purchase_invoice_id'))) {
+      target = PurchaseDetailsScreen(purchaseId: purchaseId);
+      title = 'purchase_details'.tr();
+    } else if (entryId != null &&
+        (type == 'journal_posted' || data.containsKey('entry_id') || data.containsKey('journal_entry_id'))) {
+      target = JournalEntryDetailsScreen(entryId: entryId);
+      title = 'journal_entry'.tr();
+    } else if (voucherId != null) {
+      final isReceipt = type == 'voucher_receipt' ||
+          type == 'receipt_voucher' ||
+          data['voucher_kind'] == 'receipt' ||
+          data['is_receipt'] == true ||
+          data.containsKey('receipt_voucher_id');
+      target = VoucherDetailsScreen(voucherId: voucherId, isReceipt: isReceipt);
+      title = isReceipt ? 'voucher_receipt'.tr() : 'voucher_payment'.tr();
+    } else if (productId != null &&
+        (type == 'expiry_alert' ||
+            type == 'low_stock' ||
+            type == 'stock_alert' ||
+            data.containsKey('product_id'))) {
+      try {
+        final product = await ProductService().getProductById(productId);
+        if (!mounted) return;
+        if (product != null) {
+          target = ProductDetailsScreen(product: product);
+          title = 'product_details'.tr();
+        }
+      } catch (error) {
+        debugPrint('Unable to load notification product $productId: $error');
+      }
+    }
+
+    if (!mounted) return;
+    if (target == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('notification_target_unavailable'.tr())),
+      );
+      return;
+    }
+
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(target, title ?? notification.title);
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => target!),
+      );
+    }
+  }
+
+  Future<void> _handleNotificationTap(AppNotification notification) async {
+    if (notification.id != null) {
+      await _markAsRead(notification);
+    }
+    if (!mounted) return;
+    await _openNotificationTarget(notification);
   }
 
   @override
