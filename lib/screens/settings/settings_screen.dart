@@ -493,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   const SizedBox(height: 30),
                   Center(
                     child: Text(
-                      'version'.tr(args: ['1.0.0']),
+                      'version'.tr(args: ['1.1.0-dev.1']),
                       style: TextStyle(
                         color: isDark ? Colors.grey[500] : Colors.grey.shade600,
                         fontSize: 12,
