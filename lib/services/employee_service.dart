@@ -363,10 +363,8 @@ class EmployeeService extends ChangeNotifier {
           throw StateError('هذه الجهة مرتبطة بسجل موظف بالفعل.');
         }
 
-        final mergedRoles = <String>{
-          ...existingParty.roles.map((role) => role.trim().toLowerCase()),
-          'employee',
-        }.toList();
+        final partyWithEmployeeRole = existingParty.withRole('employee');
+        final mergedRoles = partyWithEmployeeRole.roles;
         final partyUpdate = <String, dynamic>{
           'roles': mergedRoles,
           'party_type': mergedRoles.length > 1 ? 'all' : 'employee',
