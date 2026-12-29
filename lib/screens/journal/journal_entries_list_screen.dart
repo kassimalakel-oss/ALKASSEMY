@@ -103,13 +103,6 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       });
       return;
     }
-    final workspace = WorkspaceNavigationScope.maybeOf(context);
-    if (workspace != null) {
-      workspace.openPage(const AddJournalEntryScreen(), 'journal_entries'.tr(), onClosed: () {
-        if (mounted) _refreshData();
-      });
-      return;
-    }
     Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddJournalEntryScreen()))
         .then((_) => _refreshData()); // تحديث القائمة بعد العودة
