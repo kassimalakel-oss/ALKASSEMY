@@ -1363,7 +1363,8 @@ class PartyService extends ChangeNotifier {
       final row = await _supabase.from(table).select('id').eq(column, value).limit(1).maybeSingle();
       return row != null;
     }
-    if (await exists('party_transactions', 'party_id', partyId)) return true;
+    if (await exists('party_transactions', 'party_id', partyId) ||
+        await exists('payments', 'party_id', partyId)) return true;
     if (role == 'customer') {
       if (await exists('sales_invoices', 'party_id', partyId) ||
           await exists('sales_returns', 'party_id', partyId) ||
