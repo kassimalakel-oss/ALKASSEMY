@@ -21,6 +21,7 @@ import 'opening_balances/opening_balances_screen.dart';
 import 'appearance_screen.dart';
 import 'offline_sync_status_screen.dart';
 import '../zakat/zakat_settings_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class SettingsPermissions {
   static const String view = 'settings.view';
@@ -162,14 +163,15 @@ class _SettingsScreenState extends State<SettingsScreen>
         ? const CreateCompanyScreen()
         : const CompanySettingsScreen();
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
-
-    if (mounted) {
-      await _loadData();
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'company_settings'.tr(), onClosed: () {
+        if (mounted) _loadData();
+      });
+      return;
     }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) await _loadData();
   }
 
   String _getRoleName() {
@@ -688,14 +690,15 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _navigateTo(BuildContext context, Widget screen) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
-
-    if (mounted) {
-      await _loadData();
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'settings'.tr(), onClosed: () {
+        if (mounted) _loadData();
+      });
+      return;
     }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) await _loadData();
   }
 
   Future<void> _logout(BuildContext context) async {
