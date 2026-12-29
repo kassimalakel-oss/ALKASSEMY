@@ -206,9 +206,11 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       );
     }
 
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
+      appBar: !inWorkspace ? AppBar(
         title: Text('journal_entries'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -265,27 +267,69 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
               tooltip: 'refresh'.tr()),
         ],
       ) : null,
-      body: ResponsivePageContent(child: isLoading && accountingProvider.completeEntries.isEmpty
-          ? Center(child: CircularProgressIndicator(color: primaryColor))
-          : error != null && accountingProvider.completeEntries.isEmpty
-              ? _buildErrorWidget(primaryColor, error)
-              : entries.isEmpty
-                  ? _buildEmptyWidget(canCreateJournal, isDark, primaryColor)
-                  : RefreshIndicator(
-                      onRefresh: _refreshData,
-                      color: primaryColor,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: _buildEntriesList(settings, entries,
-                          canViewJournals, isDark, primaryColor))),
-      floatingActionButton: canCreateJournal
-          ? FloatingActionButton(
+      body: ResponsivePageContent(
+        child: Column(
+          children: [
+            if (inWorkspace)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'journal_entries'.tr(),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _showSearchDialog(isDark),
+                      tooltip: 'search'.tr(),
+                      icon: const Icon(Icons.search),
+                    ),
+                    IconButton(
+                      onPressed: _refreshData,
+                      tooltip: 'refresh'.tr(),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                    if (canCreateJournal)
+                      FilledButton.icon(
+                        onPressed: _navigateToAddEntry,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text('add_journal_entry'.tr()),
+                      ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: isLoading && accountingProvider.completeEntries.isEmpty
+                  ? Center(child: CircularProgressIndicator(color: primaryColor))
+                  : error != null && accountingProvider.completeEntries.isEmpty
+                      ? _buildErrorWidget(primaryColor, error)
+                      : entries.isEmpty
+                          ? _buildEmptyWidget(canCreateJournal, isDark, primaryColor)
+                          : RefreshIndicator(
+                              onRefresh: _refreshData,
+                              color: primaryColor,
+                              backgroundColor:
+                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              child: _buildEntriesList(
+                                settings, entries, canViewJournals, isDark, primaryColor,
+                              ),
+                            ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: inWorkspace || !canCreateJournal
+          ? null
+          : FloatingActionButton(
               onPressed: _navigateToAddEntry,
               backgroundColor: primaryColor,
               tooltip: 'add_journal_entry'.tr(),
               child: const Icon(Icons.add, color: Colors.white),
-            )
-          : null,
+            ),
     );
   }
 
