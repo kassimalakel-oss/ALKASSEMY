@@ -46,7 +46,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   void initState() {
     super.initState();
     _party = widget.party;
-    _ledgerRole = _party.isCustomer ? 'customer' : (_party.isSupplier ? 'supplier' : (_party.isEmployee ? 'employee' : null));
+    _ledgerRole = _party.roles.length == 1 ? _party.roles.first : null;
     _tabController = TabController(
       length: 3,
       initialIndex: widget.initialTab.clamp(0, 2),
@@ -624,7 +624,44 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       if (_party.isEmployee) 'employee',
     ];
 
-    if (role == null) return Center(child: Text('no_party_ledger_role'.tr()));
+    if (role == null) {
+      if (ledgerRoles.isEmpty) {
+        return Center(child: Text('no_party_ledger_role'.tr()));
+      }
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.account_balance_outlined,
+                  size: 42, color: ThemeHelper.primaryColor),
+              const SizedBox(height: 12),
+              Text(
+                'statement_type'.tr(),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              DropdownButton<String>(
+                hint: Text('select_role'.tr()),
+                value: null,
+                items: ledgerRoles.map((value) => DropdownMenuItem(
+                  value: value,
+                  child: Text(switch (value) {
+                    'customer' => 'customer_statement'.tr(),
+                    'supplier' => 'supplier_statement'.tr(),
+                    _ => 'employee_statement'.tr(),
+                  }),
+                )).toList(),
+                onChanged: (value) {
+                  if (value != null) _loadLedger(value);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: () => _loadLedger(role),
