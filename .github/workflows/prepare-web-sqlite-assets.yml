@@ -31,7 +31,7 @@ jobs:
         run: flutter pub get
 
       - name: Generate SQLite WebAssembly and worker
-        run: dart run sqflite_common_ffi_web:setup --force
+        run: dart run sqflite_common_ffi_web:setup
 
       - name: Verify generated files
         shell: bash
