@@ -56,6 +56,10 @@ void main() {
         'lib/screens/sales/edit_sales_invoice_screen.dart',
         'lib/screens/accounts/edit_account_screen.dart',
         'lib/screens/employees/edit_employee_screen.dart',
+        'lib/screens/purchases/edit_purchase_screen.dart',
+        'lib/screens/journal/edit_journal_entry_screen.dart',
+        'lib/screens/payments/edit_payment_screen.dart',
+        'lib/screens/vouchers/edit_voucher_screen.dart',
       ]) {
         final form = source(path);
         expect(form, contains('WorkspaceNavigationScope.maybeOf(context)'), reason: path);
@@ -104,6 +108,39 @@ void main() {
       expect(purchases, contains('_purchases.isEmpty'));
       expect(purchases, contains('_filteredPurchases.isEmpty'));
       expect(purchases, contains('no_results_found'));
+    });
+
+    test('products and warehouses expose a clear action when search has no matches', () {
+      final products = source('lib/screens/products/products_list_screen.dart');
+      final warehouses = source('lib/screens/warehouses/warehouses_list_screen.dart');
+
+      expect(products, contains('no_products_match'));
+      expect(products, contains("setState(() => _searchQuery = '')"));
+      expect(warehouses, contains('_filteredWarehouses.isEmpty'));
+      expect(warehouses, contains('_buildNoResultsWidget'));
+      expect(warehouses, contains("setState(() => _searchQuery = '')"));
+      expect(warehouses, contains('setState(() => _searchQuery = value)'));
+    });
+
+    test('journal and payment no-match states can restore the full list', () {
+      final journal = source('lib/screens/journal/journal_entries_list_screen.dart');
+      final payments = source('lib/screens/payments/payments_list_screen.dart');
+
+      expect(journal, contains('_buildNoResultsWidget'));
+      expect(journal, contains("setState(() => _searchQuery = '')"));
+      expect(payments, contains('_clearPaymentFilters'));
+      expect(payments, contains('_selectedType = \'all\''));
+      expect(payments, contains('_selectedBranchId = null'));
+    });
+
+    test('voucher filters show a no-match state and reset search and status', () {
+      final vouchers = source('lib/screens/vouchers/vouchers_list_screen.dart');
+
+      expect(vouchers, contains('_buildNoResultsState'));
+      expect(vouchers, contains('_searchQuery = \'\''));
+      expect(vouchers, contains("_statusFilter = 'all'"));
+      expect(vouchers, contains('_searchController.clear()'));
+      expect(vouchers, contains('inWorkspace ? null : _buildAppBar()'));
     });
 
     test('customers and suppliers provide a separate no-match state', () {
