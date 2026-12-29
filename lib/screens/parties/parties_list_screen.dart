@@ -9,6 +9,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_party_screen.dart';
 import 'edit_party_screen.dart';
 import 'party_details_screen.dart';
@@ -116,12 +117,16 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
+    final screen = AddPartyScreen(initialRole: widget.filterRole);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, _getAddTitle(), onClosed: () {
+        if (mounted) _loadParties();
+      });
+      return;
+    }
     Navigator.of(context)
-        .push(MaterialPageRoute(
-          builder: (_) => AddPartyScreen(
-            initialRole: widget.filterRole,
-          ),
-        ))
+        .push(MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadParties());
   }
 
@@ -131,10 +136,16 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
+    final screen = EditPartyScreen(party: party);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'edit'.tr(), onClosed: () {
+        if (mounted) _loadParties();
+      });
+      return;
+    }
     Navigator.of(context)
-        .push(MaterialPageRoute(
-          builder: (_) => EditPartyScreen(party: party),
-        ))
+        .push(MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadParties());
   }
 
@@ -144,14 +155,20 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PartyDetailsScreen(
-          party: party,
-          initialTab: widget.filterRole != null ? 1 : 0,
-        ),
-      ),
+    final screen = PartyDetailsScreen(
+      party: party,
+      initialTab: widget.filterRole != null ? 1 : 0,
     );
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, party.displayName, onClosed: () {
+        if (mounted) _loadParties();
+      });
+      return;
+    }
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadParties());
   }
 
   Future<void> _deleteParty(PartyModel party) async {
