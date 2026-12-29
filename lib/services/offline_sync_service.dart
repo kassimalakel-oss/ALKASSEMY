@@ -362,19 +362,19 @@ class OfflineSyncService with WidgetsBindingObserver {
 
           final params = switch (operation.operationType) {
             'journal_entry.create' => <String, dynamic>{
-                'p_company_id': document.payload['company_id'],
+                'p_company_id': operation.companyId,
                 'p_period_id': document.payload['period_id'],
                 'p_date': document.payload['date'],
                 'p_description': document.payload['description'],
                 'p_reference': document.payload['reference'],
-                'p_created_by': document.payload['created_by'],
+                'p_created_by': operation.userId,
                 'p_entry_type': document.payload['entry_type'] ?? 'MANUAL',
                 'p_details': document.payload['details'],
                 'p_currency_code': document.payload['currency_code'] ?? 'YER',
                 'p_exchange_rate': document.payload['exchange_rate'] ?? 1,
                 'p_cash_box_id': document.payload['cash_box_id'],
                 'p_cost_center_id': document.payload['cost_center_id'],
-                'p_branch_id': document.payload['branch_id'],
+                'p_branch_id': operation.branchId,
                 'p_party_id': null,
                 'p_idempotency_key': document.payload['idempotency_key'],
               },
