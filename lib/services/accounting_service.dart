@@ -2634,69 +2634,49 @@ class AccountingService extends ChangeNotifier {
     required String partyType,
     DateTime? asOfDate,
     String? periodId,
-    String?
-        cashBoxId, // يمكن إبقاؤه في التوقيع كمعامل اختياري لعدم كسر استدعاءات أخرى، ولكن لا يتم استخدامه في فلترة سطر العميل/المورد
+    String? cashBoxId,
     String? branchId,
     String? costCenterId,
   }) async {
     try {
-      var query = _supabase
-          .from(SupabaseConfig.tableJournalDetails)
-          .select('''
-          debit, credit, cash_box_id, journal_entries!inner(date, period_id, branch_id, cost_center_id, is_posted, is_deleted)
-        ''')
-          .eq('party_id', partyId)
-          .eq('party_type', partyType)
-          .eq('journal_entries.is_posted', true)
-          .eq('journal_entries.is_deleted', false);
-
-      if (_isValidFilter(periodId)) {
-        query = query.eq('journal_entries.period_id', periodId!);
+      if (partyType != 'customer' && partyType != 'supplier') {
+        throw ArgumentError.value(partyType, 'partyType');
       }
 
-      // 🟢 تم حذف شرط `cashBoxId` هنا تماماً لأن رصيد الجهة إجمالي ولا يتقيد بالصندوق
-
-      if (_isValidFilter(branchId)) {
-        query = query.eq('journal_entries.branch_id', branchId!);
-      }
-      if (_isValidFilter(costCenterId)) {
-        query = query.eq('journal_entries.cost_center_id', costCenterId!);
-      }
-
-      final details = await query;
-      double totalDebit = 0;
-      double totalCredit = 0;
-
-      for (var d in details) {
-        final entry = d['journal_entries'] as Map<String, dynamic>?;
-        if (entry != null) {
-          bool includeEntry = true;
-          if (asOfDate != null) {
-            final ed = DateTime.tryParse(entry['date'] ?? '');
-            if (ed != null) {
-              final dateOnly = DateTime(ed.year, ed.month, ed.day);
-              final asOf =
-                  DateTime(asOfDate.year, asOfDate.month, asOfDate.day);
-              includeEntry = dateOnly.isBefore(asOf) || dateOnly == asOf;
-            }
-          }
-          if (includeEntry) {
-            totalDebit += (d['debit'] ?? 0).toDouble();
-            totalCredit += (d['credit'] ?? 0).toDouble();
-          }
-        }
+      final party = await _supabase
+          .from('parties')
+          .select('company_id, roles')
+          .eq('id', partyId)
+          .maybeSingle();
+      if (party == null) {
+        throw StateError('Party was not found.');
       }
 
-      if (partyType == 'customer') {
-        return _round2(totalDebit - totalCredit);
-      } else if (partyType == 'supplier') {
-        return _round2(totalCredit - totalDebit);
-      } else {
-        return 0;
+      final roles = (party['roles'] as List? ?? const [])
+          .map((value) => value.toString().trim().toLowerCase())
+          .toSet();
+      if (!roles.contains(partyType)) {
+        throw StateError('Party does not have the $partyType role.');
       }
+
+      final result = await _supabase.rpc('rpc_get_party_balance', params: {
+        'p_company_id': party['company_id'],
+        'p_party_id': partyId,
+        'p_party_type': partyType,
+        'p_as_of_date': (asOfDate ?? DateTime.now()).toIso8601String().split('T').first,
+        'p_period_id': _isValidFilter(periodId) ? periodId : null,
+        'p_cash_box_id': _isValidFilter(cashBoxId) ? cashBoxId : null,
+        'p_branch_id': _isValidFilter(branchId) ? branchId : null,
+        'p_cost_center_id': _isValidFilter(costCenterId) ? costCenterId : null,
+      });
+
+      final balance = result is num
+          ? result.toDouble()
+          : double.tryParse(result?.toString() ?? '') ?? 0;
+      return _round2(balance);
     } catch (e) {
       debugPrint('❌ خطأ في getPartyBalance: $e');
-      return 0;
+      rethrow;
     }
   }
 
