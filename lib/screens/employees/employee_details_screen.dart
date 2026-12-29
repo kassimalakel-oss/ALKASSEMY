@@ -516,7 +516,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     final screen = EmployeeAdvancesScreen(employee: widget.employee);
     final workspace = WorkspaceNavigationScope.maybeOf(context);
     if (workspace != null) {
-      workspace.openPage(screen, 'employee_advances'.tr(), onClosed: () {
+      workspace.openPage(screen, 'employees'.tr(), onClosed: () {
         if (mounted) _loadAdvances();
       });
       return;
