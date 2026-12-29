@@ -5664,4 +5664,9 @@
   "no_party_ledger_role": "هذه الجهة لا تحمل دور عميل أو مورد."
 ,
   "role_required_for_balance": "اختر دور العميل أو المورد لعرض اتجاه الرصيد بشكل صحيح."
+,
+  "select_existing_party": "اختيار جهة موجودة",
+  "existing_party_selected": "الجهة المختارة",
+  "clear_existing_party": "إلغاء اختيار الجهة",
+  "search_parties": "ابحث عن جهة"
 }
