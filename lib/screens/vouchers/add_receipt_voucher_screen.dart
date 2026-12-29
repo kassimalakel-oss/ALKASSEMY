@@ -797,7 +797,16 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
             // ✅ زر إلغاء
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _isSaving ? null : () => Navigator.pop(context),
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        final workspace = WorkspaceNavigationScope.maybeOf(context);
+                        if (workspace != null) {
+                          workspace.closeCurrentPage();
+                        } else {
+                          Navigator.pop(context);
+                        }
+                      },
                 icon: const Icon(Icons.close_rounded, size: 18),
                 label: Text('unlink'.tr()),
                 style: OutlinedButton.styleFrom(
