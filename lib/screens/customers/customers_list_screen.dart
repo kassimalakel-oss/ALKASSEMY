@@ -172,6 +172,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
     final pp = context.watch<PermissionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
     final canView = pp.hasPermission('customers.view') || pp.isAdmin;
     final canCreate = pp.hasPermission('customers.create') || pp.isAdmin;
     final canEdit = pp.hasPermission('customers.edit') || pp.isAdmin;
@@ -257,7 +258,21 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                 onPressed: _refreshData,
                 tooltip: 'refresh'.tr()),
           ]) : null,
-      body: _isLoading
+      body: Column(children: [
+        if (inWorkspace)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
+            child: Row(children: [
+              Expanded(child: Text('customers'.tr(),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
+              IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+              IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
+              if (canCreate)
+                IconButton(tooltip: 'add_customer'.tr(), onPressed: _navigateToAddCustomer,
+                    icon: Icon(Icons.add, color: pc)),
+            ]),
+          ),
+        Expanded(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildError(pc)
@@ -268,7 +283,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                       color: pc,
                       backgroundColor:
                           isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: _buildList(s, canView, canEdit, isDark, pc)),
+                      child: _buildList(s, canView, canEdit, isDark, pc))),
+      ]),
       floatingActionButton: canCreate
           ? FloatingActionButton(
               onPressed: _navigateToAddCustomer,
