@@ -21,7 +21,7 @@ String? offlineServerIdFromResult(Map<String, dynamic> result) {
     'id',
   ]) {
     final value = result[key];
-    if (value is String && value.isNotEmpty) return value;
+    if (value != null && value.toString().isNotEmpty) return value.toString();
   }
   return null;
 }
