@@ -142,6 +142,10 @@ void main() {
       expect(localAfterSync.single.status, OfflineDocumentStatus.synced);
       expect(localAfterSync.single.serverId, 'server-entry-42');
       expect(localAfterSync.single.serverNumber, '42');
+      expect(
+        (await documents.getByIdOrServerId('server-entry-42'))?.documentId,
+        saved.documentId,
+      );
     } finally {
       OfflinePayloadCipher.instanceForTesting = previousCipher;
       await database.close();
