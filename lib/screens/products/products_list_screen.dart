@@ -25,7 +25,8 @@ class ProductsListScreen extends StatefulWidget {
 
 class _ProductsListScreenState extends State<ProductsListScreen> {
   List<ProductModel> _products = [];
-  bool _isLoading = true;  String? _error;
+  bool _isLoading = true;
+  String? _error;
   String _searchQuery = '';
 
   final ProductService _productService = ProductService();
@@ -58,7 +59,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;        });
+          _isLoading = false;
+        });
       }
     }
   }
@@ -119,7 +121,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
   }
 
   Future<void> _refreshData() async {
-    setState(() {      _notificationsSent = false;
+    setState(() {
+      _notificationsSent = false;
     });
     await _loadProducts();
     if (mounted) {
@@ -307,9 +310,11 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       );
     }
 
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
+      appBar: !inWorkspace ? AppBar(
         title: Text('products'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -365,30 +370,72 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
               tooltip: 'refresh'.tr()),
         ],
       ) : null,
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: primaryColor))
-          : _error != null
-              ? _buildErrorWidget(primaryColor)
-              : _products.isEmpty
-                  ? _buildEmptyWidget(canCreate, primaryColor, isDark)
-                  : RefreshIndicator(
-                      onRefresh: _refreshData,
-                      color: primaryColor,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: Column(children: [
-                        _buildStatsCards(stats, settings, isDark),
-                        Expanded(
-                            child: _buildProductsList(settings, canEdit,
-                                canDelete, isDark, primaryColor)),
-                      ])),
-      floatingActionButton: canCreate
-          ? FloatingActionButton(
+      body: Column(
+        children: [
+          if (inWorkspace)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'products'.tr(),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _showSearchDialog(isDark),
+                    tooltip: 'search'.tr(),
+                    icon: const Icon(Icons.search),
+                  ),
+                  IconButton(
+                    onPressed: _refreshData,
+                    tooltip: 'refresh'.tr(),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  if (canCreate)
+                    FilledButton.icon(
+                      onPressed: _navigateToAddProduct,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('add_product'.tr()),
+                    ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: _isLoading
+                ? Center(child: CircularProgressIndicator(color: primaryColor))
+                : _error != null
+                    ? _buildErrorWidget(primaryColor)
+                    : _products.isEmpty
+                        ? _buildEmptyWidget(canCreate, primaryColor, isDark)
+                        : RefreshIndicator(
+                            onRefresh: _refreshData,
+                            color: primaryColor,
+                            backgroundColor:
+                                isDark ? ThemeHelper.darkCard : Colors.white,
+                            child: Column(children: [
+                              _buildStatsCards(stats, settings, isDark),
+                              Expanded(
+                                child: _buildProductsList(
+                                  settings, canEdit, canDelete, isDark, primaryColor,
+                                ),
+                              ),
+                            ]),
+                          ),
+          ),
+        ],
+      ),
+      floatingActionButton: inWorkspace || !canCreate
+          ? null
+          : FloatingActionButton(
               onPressed: _navigateToAddProduct,
               backgroundColor: primaryColor,
               tooltip: 'add_product'.tr(),
-              child: const Icon(Icons.add, color: Colors.white))
-          : null,
+              child: const Icon(Icons.add, color: Colors.white),
+            ),
     );
   }
 
