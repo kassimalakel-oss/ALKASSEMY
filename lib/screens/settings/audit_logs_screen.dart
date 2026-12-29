@@ -495,9 +495,37 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               ),
               const SizedBox(height: 12),
               _buildDetailRow(
+                icon: Icons.badge_outlined,
+                label: 'changed_by'.tr(),
+                value: log.changedBy ?? 'unknown'.tr(),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 12),
+              _buildDetailRow(
+                icon: Icons.devices_outlined,
+                label: 'device_id'.tr(),
+                value: log.deviceId ?? 'unknown'.tr(),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 12),
+              _buildDetailRow(
                 icon: Icons.language,
                 label: 'ip_address'.tr(),
                 value: log.ipAddress ?? 'unknown'.tr(),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 12),
+              _buildDetailRow(
+                icon: Icons.phone_android_outlined,
+                label: 'user_agent'.tr(),
+                value: log.userAgent ?? 'unknown'.tr(),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 12),
+              _buildDetailRow(
+                icon: Icons.sync_alt,
+                label: 'operation_id'.tr(),
+                value: log.operationId ?? 'unknown'.tr(),
                 isDark: isDark,
               ),
               if (log.oldData != null && log.oldData!.isNotEmpty) ...[
@@ -834,7 +862,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                log.actorName ?? 'unknown'.tr(),
+                                log.actorName ?? log.changedBy ?? 'unknown'.tr(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 11,
