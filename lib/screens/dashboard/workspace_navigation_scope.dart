@@ -5,6 +5,7 @@ class WorkspaceNavigationScope extends InheritedWidget {
   const WorkspaceNavigationScope({
     super.key,
     required this.openPage,
+    required this.closeCurrentPage,
     required super.child,
   });
 
@@ -14,10 +15,13 @@ class WorkspaceNavigationScope extends InheritedWidget {
     VoidCallback? onClosed,
   }) openPage;
 
+  final VoidCallback closeCurrentPage;
+
   static WorkspaceNavigationScope? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<WorkspaceNavigationScope>();
 
   @override
   bool updateShouldNotify(WorkspaceNavigationScope oldWidget) =>
-      openPage != oldWidget.openPage;
+      openPage != oldWidget.openPage ||
+      closeCurrentPage != oldWidget.closeCurrentPage;
 }
