@@ -254,126 +254,104 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
 
     if (!canView) {
       return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
-        title: Text(_getTitle()),
-          centerTitle: false,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.lock_outline,
-                  size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
-              const SizedBox(height: 16),
-              Text('permission_denied_page'.tr(),
-                  style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54)),
-              const SizedBox(height: 8),
-              Text('permission_denied_message'.tr(),
-                  style: TextStyle(
-                      color: isDark ? Colors.grey[500] : Colors.grey[600])),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(_getTitle()),
-        centerTitle: false,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          Consumer<NotificationService>(
-            builder: (_, ns, __) => Stack(
-              children: [
-                IconButton(
-                  icon: Icon(
-                    ns.unreadCount > 0
-                        ? Icons.notifications_active
-                        : Icons.notifications_outlined,
-                    color: Colors.white,
-                  ),
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(
-                          builder: (_) => const NotificationsScreen()))
-                      .then((_) => ns.getUnreadCount()),
-                ),
-                if (ns.unreadCount > 0)
-                  Positioned(
-                    right: 6,
-                    top: 6,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 18,
-                        minHeight: 18,
-                      ),
-                      child: Text(
-                        ns.unreadCount > 99 ? '99+' : ns.unreadCount.toString(),
-                        style: const TextStyle(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null
+          ? AppBar(
+              title: Text(_getTitle()),
+              centerTitle: false,
+              backgroundColor: pc,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              actions: [
+                Consumer<NotificationService>(
+                  builder: (_, ns, __) => Stack(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          ns.unreadCount > 0
+                              ? Icons.notifications_active
+                              : Icons.notifications_outlined,
                           color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
                         ),
-                        textAlign: TextAlign.center,
+                        onPressed: () => Navigator.of(context)
+                            .push(MaterialPageRoute(
+                                builder: (_) => const NotificationsScreen()))
+                            .then((_) => ns.getUnreadCount()),
                       ),
-                    ),
+                      if (ns.unreadCount > 0)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 18,
+                              minHeight: 18,
+                            ),
+                            child: Text(
+                              ns.unreadCount > 99 ? '99+' : ns.unreadCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+                if (canCreate)
+                  IconButton(
+                    icon: const Icon(Icons.add, color: Colors.white),
+                    onPressed: _navigateToAddParty,
+                    tooltip: _getAddTitle(),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.search, color: Colors.white),
+                  onPressed: () => _showSearchDialog(isDark),
+                  tooltip: 'search'.tr(),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  onPressed: _refreshData,
+                  tooltip: 'refresh'.tr(),
+                ),
               ],
-            ),
-          ),
-          if (canCreate)
-            IconButton(
-              icon: const Icon(Icons.add, color: Colors.white),
-              onPressed: _navigateToAddParty,
-              tooltip: _getAddTitle(),
-            ),
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
-            onPressed: () => _showSearchDialog(isDark),
-            tooltip: 'search'.tr(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: _refreshData,
-            tooltip: 'refresh'.tr(),
-          ),
-        ],
-      ),
-      ) : null,
+            )
+          : null,
       body: ResponsivePageContent(
         maxWidth: 1200,
-        child: Column(children: [
-          if (WorkspaceNavigationScope.maybeOf(context) != null)
-            _workspaceActions(pc, canCreate, isDark),
-          Expanded(child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: pc))
-          : _error != null
-              ? _buildError(pc)
-              : _parties.isEmpty
-                  ? _buildEmpty(canCreate, pc, isDark)
-                  : RefreshIndicator(
-                      onRefresh: _refreshData,
-                      color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: _buildList(settings, canView, canEdit, isDark, pc),
-                    ),
+        child: Column(
+          children: [
+            if (WorkspaceNavigationScope.maybeOf(context) != null)
+              _workspaceActions(pc, canCreate, isDark),
+            Expanded(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: pc))
+                  : _error != null
+                      ? _buildError(pc)
+                      : _parties.isEmpty
+                          ? _buildEmpty(canCreate, pc, isDark)
+                          : RefreshIndicator(
+                              onRefresh: _refreshData,
+                              color: pc,
+                              backgroundColor:
+                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              child: _buildList(
+                                  settings, canView, canEdit, isDark, pc),
+                            ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: canCreate &&
-          WorkspaceNavigationScope.maybeOf(context) == null
+              WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: _navigateToAddParty,
               backgroundColor: pc,
