@@ -235,7 +235,7 @@ class ReportsHubScreen extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('reports_hub'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: pc,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -451,16 +451,16 @@ class ReportsHubScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Card(
-      elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
