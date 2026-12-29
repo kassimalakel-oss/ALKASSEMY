@@ -906,19 +906,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.currency_exchange,
+                Icon(Icons.currency_exchange,
                     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF333333), size: 18),
                 const SizedBox(width: 5),
                 Text(
                   selectedCode,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : const Color(0xFF333333),
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const Icon(Icons.arrow_drop_down,
-                    color: Colors.white, size: 18),
+                Icon(Icons.arrow_drop_down,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : const Color(0xFF333333), size: 18),
               ],
             ),
           ),
