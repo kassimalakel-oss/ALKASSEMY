@@ -2564,11 +2564,12 @@ class AccountingService extends ChangeNotifier {
         if (_isValidFilter(costCenterId) && payload['cost_center_id']?.toString() != costCenterId) continue;
         final entry = JournalEntryModel(
           id: document.documentId,
+          entryNumber: int.tryParse(document.serverNumber ?? ''),
           date: DateTime.tryParse(payload['date']?.toString() ?? '') ?? document.createdAt,
           description: payload['description']?.toString() ?? '',
           reference: payload['reference']?.toString(), companyId: companyId,
           createdBy: payload['created_by']?.toString(), createdAt: document.createdAt,
-          isPosted: false, periodId: payload['period_id']?.toString(),
+          isPosted: document.status == OfflineDocumentStatus.synced, periodId: payload['period_id']?.toString(),
           entryType: payload['entry_type']?.toString(),
           currency: payload['currency_code']?.toString() ?? 'YER',
           exchangeRate: (payload['exchange_rate'] as num?)?.toDouble() ?? 1,
