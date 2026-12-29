@@ -40,9 +40,10 @@ class CostCenterService {
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
-      final response = await query.order('code');
+      final response = await query.order('code')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
+      if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
         branchId: scope,
         entityType: entityType,
