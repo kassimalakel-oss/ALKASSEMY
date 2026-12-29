@@ -329,10 +329,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
 
       // Preserve every existing party role while editing HR fields.
       // An employee may simultaneously be a customer and/or supplier.
-      final partyRoles = <String>{
-        ...?widget.employee.party?.roles,
-        'employee',
-      }.toList();
+      final partyRoles =
+          widget.employee.party?.withRole('employee').roles ?? ['employee'];
       final partyData = PartyModel(
         companyId: companyId,
         partyType: partyRoles.length > 1 ? 'all' : 'employee',
