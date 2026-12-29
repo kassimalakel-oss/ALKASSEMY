@@ -13,6 +13,7 @@ import 'add_party_screen.dart';
 import 'edit_party_screen.dart';
 import 'party_details_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../../widgets/common/responsive_page_content.dart';
 
 class PartiesListScreen extends StatefulWidget {
   final String? filterRole; // customer, supplier, employee
@@ -239,7 +240,7 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(_getTitle()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: pc,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -268,7 +269,7 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(_getTitle()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: pc,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -334,7 +335,9 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: ResponsivePageContent(
+        maxWidth: 1200,
+        child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildError(pc)
@@ -347,6 +350,7 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
                           isDark ? ThemeHelper.darkCard : Colors.white,
                       child: _buildList(settings, canView, canEdit, isDark, pc),
                     ),
+      ),
       floatingActionButton: canCreate
           ? FloatingActionButton(
               onPressed: _navigateToAddParty,
