@@ -5645,4 +5645,21 @@
 ,
   "offline_sync_session_active": "جلسة الخادم نشطة؛ يمكن مزامنة العمليات المحفوظة عند توفر الاتصال.",
   "offline_sync_cache_datasets": "حداثة مجموعات البيانات المخزنة"
+,
+  "entity_kind": "نوع الجهة",
+  "person": "شخص",
+  "contact_type": "نوع جهة الاتصال",
+  "invoice_address": "عنوان الفواتير",
+  "delivery_address": "عنوان التسليم",
+  "parent_company": "الشركة أو الجهة الرئيسية",
+  "no_parent_company": "بدون جهة رئيسية",
+  "relationships": "العلاقات والجهات التابعة",
+  "related_contacts": "جهات الاتصال التابعة",
+  "commercial_register": "السجل التجاري",
+  "preferred_currency": "العملة المفضلة",
+  "credit_days": "أيام الائتمان",
+  "statement_type": "نوع كشف الحساب",
+  "customer_balance": "رصيد العميل",
+  "supplier_balance": "رصيد المورد",
+  "no_party_ledger_role": "هذه الجهة لا تحمل دور عميل أو مورد."
 }
