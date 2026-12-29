@@ -78,6 +78,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   String _contactType = 'contact';
   String? _parentPartyId;
   List<PartyModel> _parentCandidates = [];
+  PartyModel? _existingPartyToExtend;
   final PartyService _partyService = PartyService();
 
   @override
@@ -208,6 +209,68 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
     });
   }
 
+  Future<void> _chooseExistingParty() async {
+    if (_companyId == null) return;
+    final parties = await _partyService.getAllParties(_companyId!);
+    if (!mounted) return;
+    String filter = '';
+    final selected = await showDialog<PartyModel>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('select_existing_party'.tr()),
+          content: SizedBox(
+            width: 520,
+            height: 420,
+            child: Column(children: [
+              TextField(
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'search_parties'.tr(),
+                ),
+                onChanged: (value) => setDialogState(() => filter = value.trim().toLowerCase()),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: parties.where((party) {
+                    final q = filter;
+                    return q.isEmpty ||
+                        party.displayName.toLowerCase().contains(q) ||
+                        party.code.toLowerCase().contains(q) ||
+                        (party.phone ?? '').toLowerCase().contains(q) ||
+                        (party.taxNumber ?? '').toLowerCase().contains(q);
+                  }).map((party) => ListTile(
+                    leading: Icon(party.typeIcon, color: party.typeColor),
+                    title: Text(party.displayName),
+                    subtitle: Text('${party.code} • ${party.rolesDisplayAr}'),
+                    onTap: () => Navigator.of(dialogContext).pop(party),
+                  )).toList(),
+                ),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text('cancel'.tr())),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _existingPartyToExtend = selected;
+      _nameController.text = selected.displayName;
+      _phoneController.text = selected.phone ?? '';
+      _emailController.text = selected.email ?? '';
+      _addressController.text = selected.address ?? '';
+      _companyNameController.text = selected.companyName ?? '';
+      _taxNumberController.text = selected.taxNumber ?? '';
+      _vatNumberController.text = selected.vatNumber ?? '';
+      _commercialRegisterController.text = selected.commercialRegister ?? '';
+      _selectedRoles = <String>{...selected.roles, ..._selectedRoles}.toList();
+    });
+  }
+
   // ============================================================
   // 💾 حفظ الجهة + ضمان ربط حسابات الذمم الافتراضية
   // ============================================================
@@ -233,6 +296,14 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
 
     final openingBalance =
         double.tryParse(_openingBalanceController.text) ?? 0;
+    if (_existingPartyToExtend != null && openingBalance != 0) {
+      setState(() => _error = 'لا يمكن ترحيل رصيد افتتاحي أثناء إضافة دور إلى جهة موجودة. استخدم إجراء الرصيد الافتتاحي الخاص بالدور بعد الحفظ.');
+      return;
+    }
+    if (_existingPartyToExtend != null && !pp.isAdmin && !pp.hasPermission('parties.update')) {
+      _showPermissionDeniedMessage();
+      return;
+    }
     if (openingBalance != 0 &&
         _selectedRoles.contains('customer') &&
         _selectedRoles.contains('supplier')) {
@@ -299,8 +370,24 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         updatedAt: DateTime.now(),
       );
 
-      // 1) أنشئ الجهة
-      final created = await _partyService.createParty(party);
+      // Create a new identity, or add the selected role(s) to the
+      // existing unified contact without creating a duplicate record.
+      final PartyModel? created;
+      if (_existingPartyToExtend != null) {
+        final mergedRoles = <String>{
+          ..._existingPartyToExtend!.roles,
+          ..._selectedRoles,
+        }.toList();
+        created = await _partyService.updateParty(
+          _existingPartyToExtend!.id!,
+          {
+            'roles': mergedRoles,
+            'party_type': mergedRoles.length > 1 ? 'all' : mergedRoles.first,
+          },
+        );
+      } else {
+        created = await _partyService.createParty(party);
+      }
 
       if (created == null || !mounted) {
         if (mounted) setState(() => _error = 'party_create_failed'.tr());
@@ -604,6 +691,24 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                     ),
                     const SizedBox(height: 16),
 
+                    if (pp.isAdmin || pp.hasPermission('parties.update'))
+                      OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _chooseExistingParty,
+                        icon: const Icon(Icons.person_search_outlined),
+                        label: Text(_existingPartyToExtend == null
+                            ? 'select_existing_party'.tr()
+                            : '${'existing_party_selected'.tr()}: ${_existingPartyToExtend!.displayName}'),
+                      ),
+                    if (_existingPartyToExtend != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() => _existingPartyToExtend = null),
+                          icon: const Icon(Icons.close),
+                          label: Text('clear_existing_party'.tr()),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
                     // اختيار الأدوار
                     Container(
                       padding: const EdgeInsets.all(12),
