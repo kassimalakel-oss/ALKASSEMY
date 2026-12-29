@@ -11,6 +11,7 @@ import 'package:alqasemysoft/models/account_model.dart';
 import 'package:alqasemysoft/models/company_model.dart';
 import 'package:alqasemysoft/services/company_service.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'package:alqasemysoft/widgets/permission_widget.dart';
 import 'package:alqasemysoft/widgets/permission_guard.dart';
 
@@ -190,7 +191,12 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else if (mounted) {
         setState(() => _error = 'account_exists_error'.tr());
       }
