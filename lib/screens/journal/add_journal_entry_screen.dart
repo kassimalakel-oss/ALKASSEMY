@@ -249,10 +249,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       var nextPartyType = accountId != null
           ? inferredPartyType
           : detail.partyType;
-      var nextPartyId = accountId != null &&
-              inferredPartyType != detail.partyType
-          ? null
-          : detail.partyId;
+      // Changing the account requires selecting its matching party again.
+      var nextPartyId = accountId != null ? null : detail.partyId;
       if (partyId != null || clearParty) {
         nextPartyId = clearParty ? null : partyId;
         nextPartyType = clearParty ? inferredPartyType : partyType;
@@ -278,6 +276,22 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         createdAt: detail.createdAt,
       );
     });
+  }
+
+  List<PartyModel> _partiesForAccount(AccountModel account) {
+    if (account.code == '1300') return _customers;
+    if (account.code.startsWith('1300')) {
+      return _customers
+          .where((party) => party.customerAccountId == account.id)
+          .toList();
+    }
+    if (account.code == '2100') return _suppliers;
+    if (account.code.startsWith('2100')) {
+      return _suppliers
+          .where((party) => party.supplierAccountId == account.id)
+          .toList();
+    }
+    return const [];
   }
 
   void _copyPreviousLine(int index) {
@@ -844,10 +858,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                                         selectedAccount.code.startsWith('2100'))) ...[
                                   const SizedBox(height: 10),
                                   DropdownButtonFormField<String>(
-                                    value: (selectedAccount.code.startsWith('1300')
-                                            ? _customers
-                                            : _suppliers)
-                                        .any((party) => party.id == detail.partyId)
+                                    initialValue: _partiesForAccount(selectedAccount)
+                                            .any((party) => party.id == detail.partyId)
                                         ? detail.partyId
                                         : null,
                                     isExpanded: true,
@@ -862,9 +874,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                                         value: null,
                                         child: Text('select_party'.tr()),
                                       ),
-                                      ...(selectedAccount.code.startsWith('1300')
-                                              ? _customers
-                                              : _suppliers)
+                                      ..._partiesForAccount(selectedAccount)
                                           .map((party) => DropdownMenuItem<String>(
                                                 value: party.id,
                                                 child: Text(
