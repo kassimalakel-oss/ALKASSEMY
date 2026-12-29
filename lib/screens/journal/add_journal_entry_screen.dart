@@ -68,27 +68,19 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   final PartyService _partyService = PartyService();
 
   List<Map<String, dynamic>> get _entryTypes => [
-        {
-          'value': 'normal',
-          'label': 'normal_entry'.tr(),
-          'icon': Icons.receipt
-        },
-        {
-          'value': 'reversal',
-          'label': 'reversal_entry'.tr(),
-          'icon': Icons.swap_horiz
-        },
-        {
-          'value': 'opening',
-          'label': 'opening_entry'.tr(),
-          'icon': Icons.start
-        },
-        {
-          'value': 'closing',
-          'label': 'closing_entry'.tr(),
-          'icon': Icons.stop_circle
-        },
-      ];
+    {'value': 'normal', 'label': 'normal_entry'.tr(), 'icon': Icons.receipt},
+    {
+      'value': 'reversal',
+      'label': 'reversal_entry'.tr(),
+      'icon': Icons.swap_horiz,
+    },
+    {'value': 'opening', 'label': 'opening_entry'.tr(), 'icon': Icons.start},
+    {
+      'value': 'closing',
+      'label': 'closing_entry'.tr(),
+      'icon': Icons.stop_circle,
+    },
+  ];
 
   @override
   void initState() {
@@ -119,8 +111,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
 
   Future<void> _loadBaseCurrency() async {
     try {
-      final currencyProvider =
-          Provider.of<CurrencyProvider>(context, listen: false);
+      final currencyProvider = Provider.of<CurrencyProvider>(
+        context,
+        listen: false,
+      );
       if (_companyId != null) {
         await currencyProvider.initialize(companyId: _companyId);
         final baseCurrency = currencyProvider.baseCurrency;
@@ -138,8 +132,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
 
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final filterProvider =
-          Provider.of<FilterProvider>(context, listen: false);
+      final filterProvider = Provider.of<FilterProvider>(
+        context,
+        listen: false,
+      );
       _companyId = await authService.getCurrentCompanyId();
       _currentUserId = authService.currentUser?.id;
 
@@ -165,20 +161,24 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             _accounts = results[0] as List<AccountModel>;
             _cashBoxes = results[1] as List<CashBoxModel>;
             _periods = results[2] as List<FiscalPeriodModel>;
-            _customers = partyResults[0] as List<PartyModel>;
-            _suppliers = partyResults[1] as List<PartyModel>;
+            _customers = partyResults[0];
+            _suppliers = partyResults[1];
             final entries = results[3] as List<dynamic>;
             _nextEntryNumber = entries.length + 1;
 
             // تحديد الافتراضيات
-            _selectedCashBoxId = filterProvider.selectedCashBox?.id ??
+            _selectedCashBoxId =
+                filterProvider.selectedCashBox?.id ??
                 (_cashBoxes.isNotEmpty
                     ? _cashBoxes
-                        .firstWhere((b) => b.isDefault,
-                            orElse: () => _cashBoxes.first)
-                        .id
+                          .firstWhere(
+                            (b) => b.isDefault,
+                            orElse: () => _cashBoxes.first,
+                          )
+                          .id
                     : null);
-            _selectedPeriodId = filterProvider.selectedPeriod?.id ??
+            _selectedPeriodId =
+                filterProvider.selectedPeriod?.id ??
                 (_periods.isNotEmpty ? _periods.first.id : null);
             _selectedCostCenterId = filterProvider.selectedCostCenter?.id;
           });
@@ -195,13 +195,16 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
 
   void _addDetail() {
     setState(() {
-      _details.add(JournalDetailModel(
-        entryId: '',
-        accountId: '',
-        debit: 0,
-        credit: 0,
-        cashBoxId: null, // لا تربط الصندوق افتراضياً إلا إذا كان الحساب نقدياً
-      ));
+      _details.add(
+        JournalDetailModel(
+          entryId: '',
+          accountId: '',
+          debit: 0,
+          credit: 0,
+          cashBoxId:
+              null, // لا تربط الصندوق افتراضياً إلا إذا كان الحساب نقدياً
+        ),
+      );
     });
   }
 
@@ -257,7 +260,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       }
 
       // Cash-box routing is restricted to cash/bank account lines.
-      final isCashAccount = newAccount != null &&
+      final isCashAccount =
+          newAccount != null &&
           (newAccount.code.startsWith('1100') ||
               newAccount.code.startsWith('1110'));
       final lineCashBoxId = isCashAccount ? _selectedCashBoxId : null;
@@ -322,8 +326,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   Future<void> _saveEntry() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final permissionProvider =
-        Provider.of<PermissionProvider>(context, listen: false);
+    final permissionProvider = Provider.of<PermissionProvider>(
+      context,
+      listen: false,
+    );
     if (!permissionProvider.hasPermission('journals.create')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -344,18 +350,21 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       final requiredPartyType = accountCode.startsWith('1300')
           ? 'customer'
           : accountCode.startsWith('2100')
-              ? 'supplier'
-              : null;
-      final customerMatches =
-          _customers.where((party) => party.id == detail.partyId);
-      final supplierMatches =
-          _suppliers.where((party) => party.id == detail.partyId);
+          ? 'supplier'
+          : null;
+      final customerMatches = _customers.where(
+        (party) => party.id == detail.partyId,
+      );
+      final supplierMatches = _suppliers.where(
+        (party) => party.id == detail.partyId,
+      );
       final selectedParty = requiredPartyType == 'customer'
           ? (customerMatches.isEmpty ? null : customerMatches.first)
           : requiredPartyType == 'supplier'
-              ? (supplierMatches.isEmpty ? null : supplierMatches.first)
-              : null;
-      final partyMatchesSubaccount = requiredPartyType == null ||
+          ? (supplierMatches.isEmpty ? null : supplierMatches.first)
+          : null;
+      final partyMatchesSubaccount =
+          requiredPartyType == null ||
           accountCode == (requiredPartyType == 'customer' ? '1300' : '2100') ||
           (requiredPartyType == 'customer'
               ? selectedParty?.customerAccountId == detail.accountId
@@ -366,9 +375,11 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
               detail.partyType != requiredPartyType ||
               selectedParty == null ||
               !partyMatchesSubaccount)) {
-        setState(() => _error = requiredPartyType == 'customer'
-            ? 'حدد العميل لسطر حسابات العملاء قبل ترحيل القيد.'
-            : 'حدد المورد لسطر حسابات الموردين قبل ترحيل القيد.');
+        setState(
+          () => _error = requiredPartyType == 'customer'
+              ? 'حدد العميل لسطر حسابات العملاء قبل ترحيل القيد.'
+              : 'حدد المورد لسطر حسابات الموردين قبل ترحيل القيد.',
+        );
         return;
       }
       if (detail.accountId.isEmpty) {
@@ -382,8 +393,11 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
     }
 
     if (!_isBalanced) {
-      setState(() => _error = 'entry_unbalanced'
-          .tr(args: [_totalDebit.toString(), _totalCredit.toString()]));
+      setState(
+        () => _error = 'entry_unbalanced'.tr(
+          args: [_totalDebit.toString(), _totalCredit.toString()],
+        ),
+      );
       return;
     }
 
@@ -403,7 +417,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       // تجهيز التفاصيل للتأكد من ربط الحسابات النقدية حصراً بالصندوق
       final processedDetails = _details.map((d) {
         final acc = d.account;
-        final isCashAccount = acc != null &&
+        final isCashAccount =
+            acc != null &&
             (acc.code.startsWith('1100') || acc.code.startsWith('1110'));
         return JournalDetailModel(
           id: d.id,
@@ -438,8 +453,11 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('entry_created_success'
-                  .tr(args: [result['entry_number']?.toString() ?? ''])),
+              content: Text(
+                'entry_created_success'.tr(
+                  args: [result['entry_number']?.toString() ?? ''],
+                ),
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -451,7 +469,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           }
         } else {
           setState(
-              () => _error = result['error'] ?? 'entry_create_failed'.tr());
+            () => _error = result['error'] ?? 'entry_create_failed'.tr(),
+          );
         }
       }
     } catch (e) {
@@ -507,7 +526,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             return Dialog(
               backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Container(
                 height: MediaQuery.of(context).size.height * 0.8,
                 width: MediaQuery.of(context).size.width * 0.9,
@@ -518,15 +538,20 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                       children: [
                         Icon(Icons.account_tree, color: primaryColor),
                         const SizedBox(width: 8),
-                        Text('select_account_title'.tr(),
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black87)),
+                        Text(
+                          'select_account_title'.tr(),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
                         const Spacer(),
                         IconButton(
-                          icon: Icon(Icons.close,
-                              color: isDark ? Colors.white70 : null),
+                          icon: Icon(
+                            Icons.close,
+                            color: isDark ? Colors.white70 : null,
+                          ),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -535,28 +560,36 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                     TextField(
                       controller: searchController,
                       style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87),
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'search_account_hint'.tr(),
                         hintStyle: TextStyle(
-                            color: isDark ? Colors.grey[500] : Colors.grey),
-                        prefixIcon: Icon(Icons.search,
-                            color: isDark ? Colors.grey[400] : null),
+                          color: isDark ? Colors.grey[500] : Colors.grey,
+                        ),
+                        prefixIcon: Icon(
+                          Icons.search,
+                          color: isDark ? Colors.grey[400] : null,
+                        ),
                         suffixIcon: searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: Icon(Icons.clear,
-                                    color: isDark ? Colors.grey[400] : null),
+                                icon: Icon(
+                                  Icons.clear,
+                                  color: isDark ? Colors.grey[400] : null,
+                                ),
                                 onPressed: () {
                                   searchController.clear();
                                   setDialogState(() {
-                                    dialogFilteredAccounts =
-                                        List.from(_accounts);
+                                    dialogFilteredAccounts = List.from(
+                                      _accounts,
+                                    );
                                   });
                                 },
                               )
                             : null,
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         filled: true,
                         fillColor: isDark
                             ? const Color(0xFF2C2C2C)
@@ -568,15 +601,15 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                             dialogFilteredAccounts = List.from(_accounts);
                           } else {
                             dialogFilteredAccounts = _accounts.where((account) {
-                              return account.code
-                                      .toLowerCase()
-                                      .contains(value.toLowerCase()) ||
-                                  account.nameAr
-                                      .toLowerCase()
-                                      .contains(value.toLowerCase()) ||
-                                  account.name
-                                      .toLowerCase()
-                                      .contains(value.toLowerCase());
+                              return account.code.toLowerCase().contains(
+                                    value.toLowerCase(),
+                                  ) ||
+                                  account.nameAr.toLowerCase().contains(
+                                    value.toLowerCase(),
+                                  ) ||
+                                  account.name.toLowerCase().contains(
+                                    value.toLowerCase(),
+                                  );
                             }).toList();
                           }
                         });
@@ -594,20 +627,25 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                             margin: const EdgeInsets.only(bottom: 4),
                             padding: EdgeInsets.only(right: indent),
                             child: ListTile(
-                              leading: Icon(account.typeIcon,
-                                  color: account.typeColor, size: 18),
+                              leading: Icon(
+                                account.typeIcon,
+                                color: account.typeColor,
+                                size: 18,
+                              ),
                               title: Text(
-                                  '${account.code} - ${account.getDisplayName(context)}',
-                                  style: TextStyle(
-                                      fontWeight: account.isParent
-                                          ? FontWeight.bold
-                                          : FontWeight.w500,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87)),
+                                '${account.code} - ${account.getDisplayName(context)}',
+                                style: TextStyle(
+                                  fontWeight: account.isParent
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
                               onTap: () {
-                                _updateDetail(detailIndex,
-                                    accountId: account.id);
+                                _updateDetail(
+                                  detailIndex,
+                                  accountId: account.id,
+                                );
                                 Navigator.pop(context);
                               },
                             ),
@@ -634,7 +672,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
 
     final canCreateJournal =
         permissionProvider.hasPermission('journals.create') ||
-            permissionProvider.isAdmin;
+        permissionProvider.isAdmin;
 
     if (!canCreateJournal) {
       return Scaffold(
@@ -645,8 +683,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           foregroundColor: Colors.white,
         ),
         body: Center(
-          child: Text('no_permission_journal'.tr(),
-              style: const TextStyle(color: Colors.red, fontSize: 18)),
+          child: Text(
+            'no_permission_journal'.tr(),
+            style: const TextStyle(color: Colors.red, fontSize: 18),
+          ),
         ),
       );
     }
@@ -661,358 +701,439 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: const [
-          CurrencySelector(),
-          CurrencyDisplayBadge(),
-        ],
+        actions: const [CurrencySelector(), CurrencyDisplayBadge()],
       ),
-      body: ResponsivePageContent(child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: primaryColor))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildRoutingSection(isDark, primaryColor),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 15),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF2C2C2C)
-                                  : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.numbers,
-                                    color: primaryColor, size: 20),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '# ${_nextEntryNumber?.toString() ?? '...'}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+      body: ResponsivePageContent(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: primaryColor))
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildRoutingSection(isDark, primaryColor),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 15,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF2C2C2C)
+                                    : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.numbers,
                                     color: primaryColor,
+                                    size: 20,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _entryType,
-                            decoration: _inputDecoration(
-                                isDark,
-                                'entry_type'.tr(),
-                                Icons.category,
-                                primaryColor),
-                            dropdownColor:
-                                isDark ? ThemeHelper.darkCard : Colors.white,
-                            items: _entryTypes.map((type) {
-                              return DropdownMenuItem<String>(
-                                value: type['value'] as String,
-                                child: Text(type['label'] as String),
-                              );
-                            }).toList(),
-                            onChanged: (value) =>
-                                setState(() => _entryType = value!),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _dateController,
-                            readOnly: true,
-                            decoration: _inputDecoration(isDark, 'date'.tr(),
-                                Icons.calendar_today, primaryColor),
-                            onTap: _selectDate,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _referenceController,
-                            decoration: _inputDecoration(isDark,
-                                'reference'.tr(), Icons.receipt, primaryColor),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _descriptionController,
-                      maxLines: 2,
-                      decoration: _inputDecoration(
-                          isDark,
-                          'entry_description'.tr(),
-                          Icons.description,
-                          primaryColor),
-                      validator: (v) => v == null || v.isEmpty
-                          ? 'description_required'.tr()
-                          : null,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Text(
-                          'entry_details'.tr(),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const Spacer(),
-                        ElevatedButton.icon(
-                          onPressed: _addDetail,
-                          icon: const Icon(Icons.add, size: 16),
-                          label: Text('add_line'.tr()),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (_details.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: isDark ? ThemeHelper.darkCard : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: isDark
-                                  ? Colors.grey[800]!
-                                  : Colors.grey[200]!),
-                        ),
-                        child: Center(child: Text('press_plus_to_add'.tr())),
-                      )
-                    else
-                      ...List.generate(_details.length, (index) {
-                        final detail = _details[index];
-                        final selectedAccount = detail.account;
-
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          color: isDark ? ThemeHelper.darkCard : Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 12,
-                                      backgroundColor:
-                                          primaryColor.withValues(alpha: 0.1),
-                                      child: Text('${index + 1}',
-                                          style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                              color: primaryColor)),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () =>
-                                            _showAccountSelectionDialog(index),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 10, vertical: 12),
-                                          decoration: BoxDecoration(
-                                            border: Border.all(
-                                                color: isDark
-                                                    ? Colors.grey[700]!
-                                                    : Colors.grey[300]!),
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            selectedAccount != null
-                                                ? '${selectedAccount.code} - ${selectedAccount.getDisplayName(context)}'
-                                                : 'select_account'.tr(),
-                                            style: TextStyle(
-                                                color: selectedAccount != null
-                                                    ? (isDark
-                                                        ? Colors.white
-                                                        : Colors.black87)
-                                                    : Colors.grey),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.copy,
-                                          size: 18, color: Colors.blue),
-                                      onPressed: () => _copyPreviousLine(index),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete,
-                                          size: 18, color: Colors.red),
-                                      onPressed: () => _removeDetail(index),
-                                    ),
-                                  ],
-                                ),
-                                if (selectedAccount != null &&
-                                    (selectedAccount.code.startsWith('1300') ||
-                                        selectedAccount.code.startsWith('2100'))) ...[
-                                  const SizedBox(height: 10),
-                                  DropdownButtonFormField<String>(
-                                    initialValue: _partiesForAccount(selectedAccount)
-                                            .any((party) => party.id == detail.partyId)
-                                        ? detail.partyId
-                                        : null,
-                                    isExpanded: true,
-                                    decoration: _inputDecoration(
-                                      isDark,
-                                      'select_party'.tr(),
-                                      Icons.people_alt_outlined,
-                                      primaryColor,
-                                    ),
-                                    items: [
-                                      DropdownMenuItem<String>(
-                                        value: null,
-                                        child: Text('select_party'.tr()),
-                                      ),
-                                      ..._partiesForAccount(selectedAccount)
-                                          .map((party) => DropdownMenuItem<String>(
-                                                value: party.id,
-                                                child: Text(
-                                                  '${party.displayName} — ${party.code}',
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              )),
-                                    ],
-                                    onChanged: (value) => _updateDetail(
-                                      index,
-                                      partyId: value,
-                                      partyType: selectedAccount.code.startsWith('1300')
-                                          ? 'customer'
-                                          : 'supplier',
-                                      clearParty: value == null,
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '# ${_nextEntryNumber?.toString() ?? '...'}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: primaryColor,
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        initialValue: detail.debit > 0
-                                            ? detail.debit.toString()
-                                            : '',
-                                        keyboardType: TextInputType.number,
-                                        decoration: _inputDecoration(isDark,
-                                            'debit'.tr(), null, primaryColor),
-                                        onChanged: (v) => _updateDetail(index,
-                                            debit: double.tryParse(v) ?? 0),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _entryType,
+                              decoration: _inputDecoration(
+                                isDark,
+                                'entry_type'.tr(),
+                                Icons.category,
+                                primaryColor,
+                              ),
+                              dropdownColor: isDark
+                                  ? ThemeHelper.darkCard
+                                  : Colors.white,
+                              items: _entryTypes.map((type) {
+                                return DropdownMenuItem<String>(
+                                  value: type['value'] as String,
+                                  child: Text(type['label'] as String),
+                                );
+                              }).toList(),
+                              onChanged: (value) =>
+                                  setState(() => _entryType = value!),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _dateController,
+                              readOnly: true,
+                              decoration: _inputDecoration(
+                                isDark,
+                                'date'.tr(),
+                                Icons.calendar_today,
+                                primaryColor,
+                              ),
+                              onTap: _selectDate,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _referenceController,
+                              decoration: _inputDecoration(
+                                isDark,
+                                'reference'.tr(),
+                                Icons.receipt,
+                                primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _descriptionController,
+                        maxLines: 2,
+                        decoration: _inputDecoration(
+                          isDark,
+                          'entry_description'.tr(),
+                          Icons.description,
+                          primaryColor,
+                        ),
+                        validator: (v) => v == null || v.isEmpty
+                            ? 'description_required'.tr()
+                            : null,
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Text(
+                            'entry_details'.tr(),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                          const Spacer(),
+                          ElevatedButton.icon(
+                            onPressed: _addDetail,
+                            icon: const Icon(Icons.add, size: 16),
+                            label: Text('add_line'.tr()),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      if (_details.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: isDark ? ThemeHelper.darkCard : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.grey[800]!
+                                  : Colors.grey[200]!,
+                            ),
+                          ),
+                          child: Center(child: Text('press_plus_to_add'.tr())),
+                        )
+                      else
+                        ...List.generate(_details.length, (index) {
+                          final detail = _details[index];
+                          final selectedAccount = detail.account;
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            color: isDark ? ThemeHelper.darkCard : Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 12,
+                                        backgroundColor: primaryColor
+                                            .withValues(alpha: 0.1),
+                                        child: Text(
+                                          '${index + 1}',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: primaryColor,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextFormField(
-                                        initialValue: detail.credit > 0
-                                            ? detail.credit.toString()
-                                            : '',
-                                        keyboardType: TextInputType.number,
-                                        decoration: _inputDecoration(isDark,
-                                            'credit'.tr(), null, primaryColor),
-                                        onChanged: (v) => _updateDetail(index,
-                                            credit: double.tryParse(v) ?? 0),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: InkWell(
+                                          onTap: () =>
+                                              _showAccountSelectionDialog(
+                                                index,
+                                              ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 12,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? Colors.grey[700]!
+                                                    : Colors.grey[300]!,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              selectedAccount != null
+                                                  ? '${selectedAccount.code} - ${selectedAccount.getDisplayName(context)}'
+                                                  : 'select_account'.tr(),
+                                              style: TextStyle(
+                                                color: selectedAccount != null
+                                                    ? (isDark
+                                                          ? Colors.white
+                                                          : Colors.black87)
+                                                    : Colors.grey,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.copy,
+                                          size: 18,
+                                          color: Colors.blue,
+                                        ),
+                                        onPressed: () =>
+                                            _copyPreviousLine(index),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.delete,
+                                          size: 18,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () => _removeDetail(index),
+                                      ),
+                                    ],
+                                  ),
+                                  if (selectedAccount != null &&
+                                      (selectedAccount.code.startsWith(
+                                            '1300',
+                                          ) ||
+                                          selectedAccount.code.startsWith(
+                                            '2100',
+                                          ))) ...[
+                                    const SizedBox(height: 10),
+                                    DropdownButtonFormField<String>(
+                                      initialValue:
+                                          _partiesForAccount(
+                                            selectedAccount,
+                                          ).any(
+                                            (party) =>
+                                                party.id == detail.partyId,
+                                          )
+                                          ? detail.partyId
+                                          : null,
+                                      isExpanded: true,
+                                      decoration: _inputDecoration(
+                                        isDark,
+                                        'select_party'.tr(),
+                                        Icons.people_alt_outlined,
+                                        primaryColor,
+                                      ),
+                                      items: [
+                                        DropdownMenuItem<String>(
+                                          value: null,
+                                          child: Text('select_party'.tr()),
+                                        ),
+                                        ..._partiesForAccount(
+                                          selectedAccount,
+                                        ).map(
+                                          (party) => DropdownMenuItem<String>(
+                                            value: party.id,
+                                            child: Text(
+                                              '${party.displayName} — ${party.code}',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (value) => _updateDetail(
+                                        index,
+                                        partyId: value,
+                                        partyType:
+                                            selectedAccount.code.startsWith(
+                                              '1300',
+                                            )
+                                            ? 'customer'
+                                            : 'supplier',
+                                        clearParty: value == null,
                                       ),
                                     ),
                                   ],
-                                ),
-                              ],
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextFormField(
+                                          initialValue: detail.debit > 0
+                                              ? detail.debit.toString()
+                                              : '',
+                                          keyboardType: TextInputType.number,
+                                          decoration: _inputDecoration(
+                                            isDark,
+                                            'debit'.tr(),
+                                            null,
+                                            primaryColor,
+                                          ),
+                                          onChanged: (v) => _updateDetail(
+                                            index,
+                                            debit: double.tryParse(v) ?? 0,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: TextFormField(
+                                          initialValue: detail.credit > 0
+                                              ? detail.credit.toString()
+                                              : '',
+                                          keyboardType: TextInputType.number,
+                                          decoration: _inputDecoration(
+                                            isDark,
+                                            'credit'.tr(),
+                                            null,
+                                            primaryColor,
+                                          ),
+                                          onChanged: (v) => _updateDetail(
+                                            index,
+                                            credit: double.tryParse(v) ?? 0,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
+                          );
+                        }),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _isBalanced
+                              ? Colors.green.withValues(
+                                  alpha: isDark ? 0.2 : 0.08,
+                                )
+                              : Colors.red.withValues(
+                                  alpha: isDark ? 0.2 : 0.08,
+                                ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _isBalanced ? Colors.green : Colors.red,
                           ),
-                        );
-                      }),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: _isBalanced
-                            ? Colors.green
-                                .withValues(alpha: isDark ? 0.2 : 0.08)
-                            : Colors.red.withValues(alpha: isDark ? 0.2 : 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: _isBalanced ? Colors.green : Colors.red),
-                      ),
-                      child: Column(
-                        children: [
-                          _buildSummaryRow(
+                        ),
+                        child: Column(
+                          children: [
+                            _buildSummaryRow(
                               'total_debit'.tr(),
-                              settings
-                                  .formatMoneyWithDisplayCurrency(_totalDebit),
-                              isDark),
-                          const SizedBox(height: 6),
-                          _buildSummaryRow(
+                              settings.formatMoneyWithDisplayCurrency(
+                                _totalDebit,
+                              ),
+                              isDark,
+                            ),
+                            const SizedBox(height: 6),
+                            _buildSummaryRow(
                               'total_credit'.tr(),
-                              settings
-                                  .formatMoneyWithDisplayCurrency(_totalCredit),
-                              isDark),
-                          const Divider(),
-                          _buildSummaryRow(
+                              settings.formatMoneyWithDisplayCurrency(
+                                _totalCredit,
+                              ),
+                              isDark,
+                            ),
+                            const Divider(),
+                            _buildSummaryRow(
                               'difference'.tr(),
                               settings.formatMoneyWithDisplayCurrency(
-                                  displayDifference),
+                                displayDifference,
+                              ),
                               isDark,
-                              valueColor:
-                                  _isBalanced ? Colors.green : Colors.red),
-                        ],
+                              valueColor: _isBalanced
+                                  ? Colors.green
+                                  : Colors.red,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(_error!,
+                      const SizedBox(height: 24),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(
+                            _error!,
                             style: const TextStyle(color: Colors.red),
-                            textAlign: TextAlign.center),
-                      ),
-                    ElevatedButton.icon(
-                      onPressed: _isSaving ? null : _saveEntry,
-                      icon: _isSaving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2))
-                          : const Icon(Icons.save),
-                      label: Text('save_entry'.tr(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ElevatedButton.icon(
+                        onPressed: _isSaving ? null : _saveEntry,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.save),
+                        label: Text(
+                          'save_entry'.tr(),
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
               ),
-            )),
+      ),
     );
   }
 
@@ -1022,8 +1143,9 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       decoration: BoxDecoration(
         color: isDark ? ThemeHelper.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
+        border: Border.all(
+          color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1035,9 +1157,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
               Text(
                 'tr_local_bc8010'.tr(),
                 style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: primaryColor),
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: primaryColor,
+                ),
               ),
             ],
           ),
@@ -1048,12 +1171,22 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedCashBoxId,
                   decoration: _inputDecoration(
-                      isDark, 'lbl_الصندوق_المالي'.tr(), Icons.wallet, primaryColor),
+                    isDark,
+                    'lbl_الصندوق_المالي'.tr(),
+                    Icons.wallet,
+                    primaryColor,
+                  ),
                   items: [
                     DropdownMenuItem(
-                        value: null, child: Text('without_cashbox'.tr())),
-                    ..._cashBoxes.map((b) => DropdownMenuItem(
-                        value: b.id, child: Text(b.displayName))),
+                      value: null,
+                      child: Text('without_cashbox'.tr()),
+                    ),
+                    ..._cashBoxes.map(
+                      (b) => DropdownMenuItem(
+                        value: b.id,
+                        child: Text(b.displayName),
+                      ),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _selectedCashBoxId = v),
                 ),
@@ -1062,13 +1195,23 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedPeriodId,
-                  decoration: _inputDecoration(isDark, 'filter_report_period'.tr(),
-                      Icons.calendar_month, primaryColor),
+                  decoration: _inputDecoration(
+                    isDark,
+                    'filter_report_period'.tr(),
+                    Icons.calendar_month,
+                    primaryColor,
+                  ),
                   items: [
                     DropdownMenuItem(
-                        value: null, child: Text('current_period'.tr())),
-                    ..._periods.map((p) => DropdownMenuItem(
-                        value: p.id, child: Text(p.periodName))),
+                      value: null,
+                      child: Text('current_period'.tr()),
+                    ),
+                    ..._periods.map(
+                      (p) => DropdownMenuItem(
+                        value: p.id,
+                        child: Text(p.periodName),
+                      ),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _selectedPeriodId = v),
                 ),
@@ -1081,19 +1224,26 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   }
 
   InputDecoration _inputDecoration(
-      bool isDark, String label, IconData? icon, Color primaryColor) {
+    bool isDark,
+    String label,
+    IconData? icon,
+    Color primaryColor,
+  ) {
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600], fontSize: 13),
+        color: isDark ? Colors.grey[400] : Colors.grey[600],
+        fontSize: 13,
+      ),
       prefixIcon: icon != null
           ? Icon(icon, color: isDark ? Colors.grey[400] : null, size: 18)
           : null,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide:
-            BorderSide(color: isDark ? Colors.grey[700]! : Colors.grey[300]!),
+        borderSide: BorderSide(
+          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -1105,17 +1255,26 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, bool isDark,
-      {Color? valueColor}) {
+  Widget _buildSummaryRow(
+    String label,
+    String value,
+    bool isDark, {
+    Color? valueColor,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black87)),
-        Text(value,
-            style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: valueColor ?? (isDark ? Colors.white : Colors.black87))),
+        Text(
+          label,
+          style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: valueColor ?? (isDark ? Colors.white : Colors.black87),
+          ),
+        ),
       ],
     );
   }

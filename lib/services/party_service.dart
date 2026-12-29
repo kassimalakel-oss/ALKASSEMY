@@ -1364,17 +1364,25 @@ class PartyService extends ChangeNotifier {
       return row != null;
     }
     if (await exists('party_transactions', 'party_id', partyId) ||
-        await exists('payments', 'party_id', partyId)) return true;
+        await exists('payments', 'party_id', partyId)) {
+      return true;
+    }
     if (role == 'customer') {
       if (await exists('sales_invoices', 'party_id', partyId) ||
           await exists('sales_returns', 'party_id', partyId) ||
-          await exists('receipt_vouchers', 'party_id', partyId)) return true;
+          await exists('receipt_vouchers', 'party_id', partyId)) {
+        return true;
+      }
       if (party.customerId != null && party.customerId!.isNotEmpty &&
-          await exists('pos_transactions', 'customer_id', party.customerId!)) return true;
+          await exists('pos_transactions', 'customer_id', party.customerId!)) {
+        return true;
+      }
     } else if (role == 'supplier') {
       if (await exists('purchases', 'party_id', partyId) ||
           await exists('purchase_returns', 'party_id', partyId) ||
-          await exists('payment_vouchers', 'party_id', partyId)) return true;
+          await exists('payment_vouchers', 'party_id', partyId)) {
+        return true;
+      }
     } else if (role == 'employee') {
       if (await exists('employees', 'party_id', partyId)) return true;
     }

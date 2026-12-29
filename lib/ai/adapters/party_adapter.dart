@@ -6,14 +6,13 @@ import '../../services/currency_service.dart';
 import '../../models/party_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// ربط الذكاء الاصطناعي بخدمة الجهات
 class PartyAdapter {
   final PartyService _partyService;
 
-  PartyAdapter({
-    PartyService? partyService,
-    CurrencyService? currencyService,
-  })  : _partyService = partyService ?? PartyService();
+  PartyAdapter({PartyService? partyService, CurrencyService? currencyService})
+    : _partyService = partyService ?? PartyService();
 
   // ============================================================
   // 🔍 جلب الجهات
@@ -68,35 +67,34 @@ class PartyAdapter {
         'data': {
           'count': parties.length,
           'parties': parties
-              .map((p) => {
-                    'id': p.id,
-                    'code': p.code,
-                    'name': p.displayName,
-                    'fullName': p.fullName,
-                    'roles': p.roles,
-                    'type': p.typeDisplayAr,
-                    'isCustomer': p.isCustomer,
-                    'isSupplier': p.isSupplier,
-                    'isEmployee': p.isEmployee,
-                    'email': p.email,
-                    'phone': p.phone ?? p.mobile,
-                    'companyName': p.companyName,
-                    'taxNumber': p.taxNumber,
-                    'preferredCurrency': p.preferredCurrency,
-                    'creditLimit': p.creditLimit,
-                    'creditDays': p.creditDays,
-                    'isActive': p.isActive,
-                    'address': p.fullAddress,
-                  })
+              .map(
+                (p) => {
+                  'id': p.id,
+                  'code': p.code,
+                  'name': p.displayName,
+                  'fullName': p.fullName,
+                  'roles': p.roles,
+                  'type': p.typeDisplayAr,
+                  'isCustomer': p.isCustomer,
+                  'isSupplier': p.isSupplier,
+                  'isEmployee': p.isEmployee,
+                  'email': p.email,
+                  'phone': p.phone ?? p.mobile,
+                  'companyName': p.companyName,
+                  'taxNumber': p.taxNumber,
+                  'preferredCurrency': p.preferredCurrency,
+                  'creditLimit': p.creditLimit,
+                  'creditDays': p.creditDays,
+                  'isActive': p.isActive,
+                  'address': p.fullAddress,
+                },
+              )
               .toList(),
         },
         'command': 'get_parties',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في جلب الجهات: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في جلب الجهات: $e'};
     }
   }
 
@@ -156,10 +154,7 @@ class PartyAdapter {
       final created = await _partyService.createParty(party);
 
       if (created == null) {
-        return {
-          'success': false,
-          'message': 'tr_local_c97f43'.tr(),
-        };
+        return {'success': false, 'message': 'tr_local_c97f43'.tr()};
       }
 
       // Provision both subledger accounts when the same party has both roles.
@@ -189,10 +184,7 @@ class PartyAdapter {
         'command': 'create_party',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في إنشاء الجهة: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في إنشاء الجهة: $e'};
     }
   }
 
@@ -213,8 +205,8 @@ class PartyAdapter {
         entityLabel: role == 'supplier'
             ? 'المورد'
             : role == 'customer'
-                ? 'العميل'
-                : 'الجهة',
+            ? 'العميل'
+            : 'الجهة',
         role: role,
       );
 
@@ -231,12 +223,13 @@ class PartyAdapter {
       // Resolve the balance by the requested transaction role, not by
       // whichever role happens to be checked first on a multi-role party.
       Map<String, dynamic>? balanceData;
-      final resolvedRole = role ??
+      final resolvedRole =
+          role ??
           (party.isCustomer && !party.isSupplier
               ? 'customer'
               : party.isSupplier && !party.isCustomer
-                  ? 'supplier'
-                  : null);
+              ? 'supplier'
+              : null);
       if (resolvedRole == 'customer' && party.isCustomer) {
         balanceData = await _partyService.getCustomerBalanceWithCurrency(
           party.id!,
@@ -247,12 +240,11 @@ class PartyAdapter {
           party.id!,
           targetCurrencyCode: targetCurrency,
         );
-      } else if (resolvedRole == null &&
-          party.isCustomer &&
-          party.isSupplier) {
+      } else if (resolvedRole == null && party.isCustomer && party.isSupplier) {
         return {
           'success': false,
-          'message': 'الجهة تحمل دور العميل والمورد؛ حدد الدور المطلوب لعرض رصيده.',
+          'message':
+              'الجهة تحمل دور العميل والمورد؛ حدد الدور المطلوب لعرض رصيده.',
           'data': {'id': party.id, 'roles': party.roles},
         };
       }
@@ -282,10 +274,7 @@ class PartyAdapter {
         'command': 'find_party',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في البحث: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في البحث: $e'};
     }
   }
 
@@ -293,7 +282,8 @@ class PartyAdapter {
   // 💰 أرصدة الجهات
   // ============================================================
   Future<Map<String, dynamic>> getPartyBalances(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
     try {
       final companyId = params['companyId'] as String;
       final role = params['role'] as String?;
@@ -306,19 +296,17 @@ class PartyAdapter {
       if (partyId != null && partyId.isNotEmpty) {
         final party = await _partyService.getPartyById(partyId);
         if (party == null) {
-          return {
-            'success': false,
-            'message': 'tr_local_000ce2'.tr(),
-          };
+          return {'success': false, 'message': 'tr_local_000ce2'.tr()};
         }
 
         Map<String, dynamic>? balanceData;
-        final resolvedRole = role ??
+        final resolvedRole =
+            role ??
             (party.isCustomer && !party.isSupplier
                 ? 'customer'
                 : party.isSupplier && !party.isCustomer
-                    ? 'supplier'
-                    : null);
+                ? 'supplier'
+                : null);
         if (resolvedRole == 'customer' && party.isCustomer) {
           balanceData = await _partyService.getCustomerBalanceWithCurrency(
             partyId,
@@ -334,7 +322,8 @@ class PartyAdapter {
             party.isSupplier) {
           return {
             'success': false,
-            'message': 'الجهة متعددة الأدوار؛ حدد role = customer أو supplier لقراءة الرصيد الصحيح.',
+            'message':
+                'الجهة متعددة الأدوار؛ حدد role = customer أو supplier لقراءة الرصيد الصحيح.',
             'data': {'id': party.id, 'roles': party.roles},
           };
         } else {
@@ -344,9 +333,7 @@ class PartyAdapter {
           };
         }
 
-        if (balanceData != null) {
-          balances = [balanceData];
-        }
+        balances = [balanceData];
       } else {
         // جلب جميع الأرصدة
         if (role == 'customer' || role == null) {
@@ -389,25 +376,24 @@ class PartyAdapter {
           'netPosition': totalDebt - totalCredit,
           'currency': targetCurrency ?? 'YER',
           'balances': balances
-              .map((b) => {
-                    'partyId': b['partyId'],
-                    'name': b['partyName'],
-                    'code': b['partyCode'] ?? '',
-                    'role': b['partyType'] ?? '',
-                    'balance': b['balance'],
-                    'formattedBalance': b['formattedBalance'],
-                    'currency': b['currencyCode'],
-                    'type': (b['balance'] ?? 0) > 0 ? 'مدين' : 'دائن',
-                  })
+              .map(
+                (b) => {
+                  'partyId': b['partyId'],
+                  'name': b['partyName'],
+                  'code': b['partyCode'] ?? '',
+                  'role': b['partyType'] ?? '',
+                  'balance': b['balance'],
+                  'formattedBalance': b['formattedBalance'],
+                  'currency': b['currencyCode'],
+                  'type': (b['balance'] ?? 0) > 0 ? 'مدين' : 'دائن',
+                },
+              )
               .toList(),
         },
         'command': 'get_party_balances',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في جلب الأرصدة: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في جلب الأرصدة: $e'};
     }
   }
 
@@ -415,7 +401,8 @@ class PartyAdapter {
   // 📊 إحصائيات الجهات
   // ============================================================
   Future<Map<String, dynamic>> getPartyStats(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
     try {
       final companyId = params['companyId'] as String;
       final stats = await _partyService.getPartyStats(companyId);
@@ -427,10 +414,7 @@ class PartyAdapter {
         'command': 'get_party_stats',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في جلب الإحصائيات: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في جلب الإحصائيات: $e'};
     }
   }
 
@@ -438,7 +422,8 @@ class PartyAdapter {
   // 📊 إحصائيات العملاء والموردين مع الأرصدة
   // ============================================================
   Future<Map<String, dynamic>> getCustomerSupplierStats(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
     try {
       final companyId = params['companyId'] as String;
       final targetCurrency = params['currency'] as String?;
@@ -455,10 +440,7 @@ class PartyAdapter {
         'command': 'get_customer_supplier_stats',
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في جلب الإحصائيات: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في جلب الإحصائيات: $e'};
     }
   }
 
@@ -466,7 +448,8 @@ class PartyAdapter {
   // 💰 تحديث العملة المفضلة
   // ============================================================
   Future<Map<String, dynamic>> updatePreferredCurrency(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
     try {
       final partyId = params['partyId'] as String;
       final currencyCode = params['currencyCode'] as String;
@@ -483,16 +466,10 @@ class PartyAdapter {
           'command': 'update_preferred_currency',
         };
       } else {
-        return {
-          'success': false,
-          'message': 'tr_local_e92660'.tr(),
-        };
+        return {'success': false, 'message': 'tr_local_e92660'.tr()};
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في تحديث العملة: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في تحديث العملة: $e'};
     }
   }
 
@@ -500,7 +477,8 @@ class PartyAdapter {
   // 🔄 تغيير حالة الجهة
   // ============================================================
   Future<Map<String, dynamic>> togglePartyStatus(
-      Map<String, dynamic> params) async {
+    Map<String, dynamic> params,
+  ) async {
     try {
       final partyId = params['partyId'] as String;
       final isActive = params['isActive'] as bool;
@@ -521,16 +499,10 @@ class PartyAdapter {
           'command': 'toggle_party_status',
         };
       } else {
-        return {
-          'success': false,
-          'message': 'tr_local_cb6e50'.tr(),
-        };
+        return {'success': false, 'message': 'tr_local_cb6e50'.tr()};
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في تحديث الحالة: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في تحديث الحالة: $e'};
     }
   }
 
@@ -554,10 +526,7 @@ class PartyAdapter {
       }
 
       if (data.isEmpty) {
-        return {
-          'success': false,
-          'message': 'tr_local_7e9956'.tr(),
-        };
+        return {'success': false, 'message': 'tr_local_7e9956'.tr()};
       }
 
       final updated = await _partyService.updateParty(partyId, data);
@@ -566,23 +535,14 @@ class PartyAdapter {
         return {
           'success': true,
           'message': 'tr_local_288106'.tr(),
-          'data': {
-            'id': updated.id,
-            'name': updated.displayName,
-          },
+          'data': {'id': updated.id, 'name': updated.displayName},
           'command': 'update_party',
         };
       } else {
-        return {
-          'success': false,
-          'message': 'tr_local_8aed45'.tr(),
-        };
+        return {'success': false, 'message': 'tr_local_8aed45'.tr()};
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': '❌ خطأ في تحديث الجهة: $e',
-      };
+      return {'success': false, 'message': '❌ خطأ في تحديث الجهة: $e'};
     }
   }
 
@@ -593,8 +553,8 @@ class PartyAdapter {
     final prefix = role == 'customer'
         ? 'CUST'
         : role == 'supplier'
-            ? 'SUPP'
-            : 'EMPL';
+        ? 'SUPP'
+        : 'EMPL';
 
     // جلب آخر رقم مستخدم
     final parties = await _partyService.searchParties(
