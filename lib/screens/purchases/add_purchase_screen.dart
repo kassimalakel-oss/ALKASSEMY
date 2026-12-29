@@ -29,6 +29,7 @@ import '../../models/cash_box_model.dart';
 import '../../models/cost_center_model.dart';
 import '../../models/fiscal_period_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../products/barcode_scanner_screen.dart';
 
 class AddPurchaseScreen extends StatefulWidget {
@@ -700,7 +701,12 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             behavior: SnackBarBehavior.floating,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else {
         setState(() => _error = 'purchase_create_failed'.tr());
       }
