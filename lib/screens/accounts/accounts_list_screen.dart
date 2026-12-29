@@ -301,13 +301,6 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       });
       return;
     }
-    final workspace = WorkspaceNavigationScope.maybeOf(context);
-    if (workspace != null) {
-      workspace.openPage(const AddAccountScreen(), 'accounts'.tr(), onClosed: () {
-        if (mounted) _loadData(forceRefresh: true);
-      });
-      return;
-    }
     Navigator.push(context,
             MaterialPageRoute(builder: (context) => const AddAccountScreen()))
         .then((_) => _loadData(forceRefresh: true));
