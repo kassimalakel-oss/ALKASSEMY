@@ -349,6 +349,9 @@ void main() {
       final journal = source('lib/screens/journal/journal_entry_details_screen.dart');
       final payment = source('lib/screens/payments/payment_details_screen.dart');
       final voucher = source('lib/screens/vouchers/voucher_details_screen.dart');
+      final product = source('lib/screens/products/product_details_screen.dart');
+      final warehouse = source('lib/screens/warehouses/warehouse_details_screen.dart');
+      final party = source('lib/screens/parties/party_details_screen.dart');
 
       expect(sales, contains('onClosed: ()'));
       expect(sales, contains('_loadData()'));
@@ -363,6 +366,11 @@ void main() {
       expect(payment, contains('_loadData()'));
       expect(voucher, contains('onClosed: ()'));
       expect(voucher, contains('_loadVoucher()'));
+      expect(product, contains('onClosed: ()'));
+      expect(product, contains('_loadProductStock()'));
+      expect(warehouse, contains('onClosed: ()'));
+      expect(warehouse, contains('_loadStockData()'));
+      expect(party, contains('onClosed: _refreshData'));
     });
   });
 
