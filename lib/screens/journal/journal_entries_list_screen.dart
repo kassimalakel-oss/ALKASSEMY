@@ -161,7 +161,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('journal_entries'.tr()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -194,7 +194,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('journal_entries'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
