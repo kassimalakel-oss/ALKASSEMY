@@ -291,7 +291,7 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
     });
 
     try {
-      final partyTypeStr = 'customer';
+      const partyTypeStr = 'customer';
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
         partyType: partyTypeStr,

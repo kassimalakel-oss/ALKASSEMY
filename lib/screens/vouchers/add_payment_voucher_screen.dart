@@ -33,6 +33,7 @@ import '../../utils/theme_helper.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import '../dashboard/workspace_navigation_scope.dart';
+
 class AddPaymentVoucherScreen extends StatefulWidget {
   const AddPaymentVoucherScreen({super.key});
 
@@ -163,10 +164,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     }
 
     try {
-      final authService = Provider.of<AuthService>(
-        context,
-        listen: false,
-      );
+      final authService = Provider.of<AuthService>(context, listen: false);
 
       final filterProvider = Provider.of<FilterProvider>(
         context,
@@ -229,7 +227,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     });
 
     try {
-      final partyTypeStr = 'supplier';
+      const partyTypeStr = 'supplier';
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
         partyType: partyTypeStr,
@@ -261,20 +259,14 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     }
 
     if (_selectedParty == null) {
-      _showSnackBar(
-        'tr_local_4ab8dc'.tr(),
-        ThemeHelper.errorColor,
-      );
+      _showSnackBar('tr_local_4ab8dc'.tr(), ThemeHelper.errorColor);
       return null;
     }
 
     if (_selectedBranchId == null ||
         _selectedPeriodId == null ||
         _selectedCashBoxId == null) {
-      _showSnackBar(
-        'tr_local_92355a'.tr(),
-        ThemeHelper.errorColor,
-      );
+      _showSnackBar('tr_local_92355a'.tr(), ThemeHelper.errorColor);
       return null;
     }
 
@@ -284,7 +276,9 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
         _partyBalance > 0 &&
         amount > _partyBalance) {
       _showSnackBar(
-        'payment_exceeds_supplier_due'.tr(args: [amount.toStringAsFixed(2), _partyBalance.toStringAsFixed(2)]),
+        'payment_exceeds_supplier_due'.tr(
+          args: [amount.toStringAsFixed(2), _partyBalance.toStringAsFixed(2)],
+        ),
         ThemeHelper.errorColor,
       );
       return null;
@@ -346,10 +340,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
   Future<void> _saveVoucher() async {
     final voucher = await _saveVoucherInternal();
     if (voucher != null && mounted) {
-      _showSnackBar(
-        'tr_local_7b463e'.tr(),
-        ThemeHelper.successColor,
-      );
+      _showSnackBar('tr_local_7b463e'.tr(), ThemeHelper.successColor);
       final workspace = WorkspaceNavigationScope.maybeOf(context);
       if (workspace != null) {
         workspace.closeCurrentPage();
@@ -364,10 +355,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
   // ============================================================
   Future<void> _printVoucher({PaymentVoucherModel? savedVoucher}) async {
     if (_selectedParty == null || _amountController.text.isEmpty) {
-      _showSnackBar(
-        'tr_local_2e1fb1'.tr(),
-        ThemeHelper.warningColor,
-      );
+      _showSnackBar('tr_local_2e1fb1'.tr(), ThemeHelper.warningColor);
       return;
     }
 
@@ -379,8 +367,10 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
 
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final settingsProvider =
-          Provider.of<SettingsProvider>(context, listen: false);
+      final settingsProvider = Provider.of<SettingsProvider>(
+        context,
+        listen: false,
+      );
       final companyId = await authService.getCurrentCompanyId();
 
       final pdfGenerator = VoucherPdfGenerator();
@@ -390,7 +380,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       );
 
       // استخدام السند المحفوظ أو بناء كائن مؤقت للطباعة الفورية
-      final voucherToPrint = savedVoucher ??
+      final voucherToPrint =
+          savedVoucher ??
           PaymentVoucherModel(
             id: 'temp',
             voucherNumber:
@@ -432,7 +423,10 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       );
     } catch (e) {
       debugPrint('Error printing voucher: $e');
-      _showSnackBar('print_setup_error'.tr(args: [e.toString()]), ThemeHelper.errorColor);
+      _showSnackBar(
+        'print_setup_error'.tr(args: [e.toString()]),
+        ThemeHelper.errorColor,
+      );
     }
   }
 
@@ -442,10 +436,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
 
   void _shareVoucher() {
     if (_selectedParty == null || _amountController.text.isEmpty) {
-      _showSnackBar(
-        'tr_local_1476b9'.tr(),
-        ThemeHelper.warningColor,
-      );
+      _showSnackBar('tr_local_1476b9'.tr(), ThemeHelper.warningColor);
       return;
     }
 
@@ -459,9 +450,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           decoration: BoxDecoration(
             color: isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
             top: false,
@@ -543,9 +532,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final permissionProvider = context.watch<PermissionProvider>();
 
-    final canCreate = permissionProvider.hasPermission(
-          'payment_vouchers.create',
-        ) ||
+    final canCreate =
+        permissionProvider.hasPermission('payment_vouchers.create') ||
         permissionProvider.isAdmin;
 
     if (!canCreate) {
@@ -562,37 +550,36 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(),
-      body: ResponsivePageContent(child: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                color: _themeColor,
-              ),
-            )
-          : Column(
-              children: [
-                _buildTopBanner(isDark),
-                Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1200),
-                      child: Form(
-                        key: _formKey,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            if (constraints.maxWidth > 850) {
-                              return _buildWideScreenLayout(isDark);
-                            }
-                            return _buildMobileScreenLayout(isDark);
-                          },
+      body: ResponsivePageContent(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: _themeColor))
+            : Column(
+                children: [
+                  _buildTopBanner(isDark),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: Form(
+                          key: _formKey,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth > 850) {
+                                return _buildWideScreenLayout(isDark);
+                              }
+                              return _buildMobileScreenLayout(isDark);
+                            },
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            )),
-      bottomNavigationBar:
-          canCreate && !_isLoading ? _buildBottomActions(isDark) : null,
+                ],
+              ),
+      ),
+      bottomNavigationBar: canCreate && !_isLoading
+          ? _buildBottomActions(isDark)
+          : null,
     );
   }
 
@@ -701,8 +688,11 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
               color: _themeColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child:
-                Icon(Icons.arrow_upward_rounded, color: _themeColor, size: 23),
+            child: Icon(
+              Icons.arrow_upward_rounded,
+              color: _themeColor,
+              size: 23,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -820,7 +810,9 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                         ),
                       )
                     : const Icon(Icons.save_rounded, size: 20),
-                label: Text(_isSaving ? 'tr_local_c41cc0'.tr() : 'tr_local_047fd4'.tr()),
+                label: Text(
+                  _isSaving ? 'tr_local_c41cc0'.tr() : 'tr_local_047fd4'.tr(),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _themeColor,
                   foregroundColor: Colors.white,
@@ -836,11 +828,14 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                         final voucher = await _saveVoucherInternal();
                         if (voucher != null && mounted) {
                           _showSnackBar(
-                              'tr_local_604984'.tr(),
-                              ThemeHelper.successColor);
+                            'tr_local_604984'.tr(),
+                            ThemeHelper.successColor,
+                          );
                           await _printVoucher(savedVoucher: voucher);
                           if (mounted) {
-                            final workspace = WorkspaceNavigationScope.maybeOf(context);
+                            final workspace = WorkspaceNavigationScope.maybeOf(
+                              context,
+                            );
                             if (workspace != null) {
                               workspace.closeCurrentPage();
                             } else {
@@ -883,7 +878,9 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                   isExpanded: true,
                   decoration: _inputDecoration(
                     isDark,
-                    _paymentMethod == 'cash' ? 'cash_box_account'.tr() : 'bank_account'.tr(),
+                    _paymentMethod == 'cash'
+                        ? 'cash_box_account'.tr()
+                        : 'bank_account'.tr(),
                     Icons.account_balance_wallet_rounded,
                   ),
                   items: [
@@ -901,7 +898,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                       ),
                     ),
                   ],
-                  validator: (value) => value == null ? 'required_field'.tr() : null,
+                  validator: (value) =>
+                      value == null ? 'required_field'.tr() : null,
                   onChanged: (value) {
                     setState(() {
                       _selectedCashBoxId = value;
@@ -934,7 +932,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                       ),
                     ),
                   ],
-                  validator: (value) => value == null ? 'required_field'.tr() : null,
+                  validator: (value) =>
+                      value == null ? 'required_field'.tr() : null,
                   onChanged: (value) {
                     setState(() {
                       _selectedPeriodId = value;
@@ -972,7 +971,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                       ),
                     ),
                   ],
-                  validator: (value) => value == null ? 'required_field'.tr() : null,
+                  validator: (value) =>
+                      value == null ? 'required_field'.tr() : null,
                   onChanged: (value) {
                     setState(() {
                       _selectedBranchId = value;
@@ -1046,61 +1046,60 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
               _partySearchController.text = party.displayName;
               _loadPartyBalance(party);
             },
-            fieldViewBuilder: (
-              context,
-              controller,
-              focusNode,
-              onEditingComplete,
-            ) {
-              if (controller.text.isEmpty &&
-                  _partySearchController.text.isNotEmpty) {
-                controller.text = _partySearchController.text;
-              }
-
-              return TextFormField(
-                controller: controller,
-                focusNode: focusNode,
-                style: TextStyle(
-                  color: _primaryTextColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-                decoration: _inputDecoration(
-                  isDark,
-                  'tr_local_017779'.tr(),
-                  Icons.search_rounded,
-                ).copyWith(
-                  suffixIcon: controller.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          onPressed: () {
-                            controller.clear();
-                            _partySearchController.clear();
-                            setState(() {
-                              _selectedParty = null;
-                              _partyBalance = 0;
-                            });
-                          },
-                        )
-                      : null,
-                ),
-                validator: (_) => _selectedParty == null
-                    ? 'tr_local_d32c3e'.tr()
-                    : null,
-                onChanged: (value) {
-                  _partySearchController.text = value;
-                  if (_selectedParty != null &&
-                      value != _selectedParty!.displayName) {
-                    setState(() {
-                      _selectedParty = null;
-                      _partyBalance = 0;
-                    });
-                  } else {
-                    setState(() {});
+            fieldViewBuilder:
+                (context, controller, focusNode, onEditingComplete) {
+                  if (controller.text.isEmpty &&
+                      _partySearchController.text.isNotEmpty) {
+                    controller.text = _partySearchController.text;
                   }
+
+                  return TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    style: TextStyle(
+                      color: _primaryTextColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                    decoration:
+                        _inputDecoration(
+                          isDark,
+                          'tr_local_017779'.tr(),
+                          Icons.search_rounded,
+                        ).copyWith(
+                          suffixIcon: controller.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                  onPressed: () {
+                                    controller.clear();
+                                    _partySearchController.clear();
+                                    setState(() {
+                                      _selectedParty = null;
+                                      _partyBalance = 0;
+                                    });
+                                  },
+                                )
+                              : null,
+                        ),
+                    validator: (_) =>
+                        _selectedParty == null ? 'tr_local_d32c3e'.tr() : null,
+                    onChanged: (value) {
+                      _partySearchController.text = value;
+                      if (_selectedParty != null &&
+                          value != _selectedParty!.displayName) {
+                        setState(() {
+                          _selectedParty = null;
+                          _partyBalance = 0;
+                        });
+                      } else {
+                        setState(() {});
+                      }
+                    },
+                  );
                 },
-              );
-            },
           ),
           if (_selectedParty != null) ...[
             const SizedBox(height: 12),
@@ -1153,8 +1152,8 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                         color: _partyBalance > 0
                             ? ThemeHelper.successColor
                             : _partyBalance < 0
-                                ? ThemeHelper.errorColor
-                                : _secondaryTextColor,
+                            ? ThemeHelper.errorColor
+                            : _secondaryTextColor,
                       ),
                     ),
                 ],
@@ -1191,9 +1190,14 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
           ),
           const SizedBox(width: 6),
           Text(
-            _selectedParty!.isSupplier ? 'supplier'.tr() : 'tr_local_96e74f'.tr(),
+            _selectedParty!.isSupplier
+                ? 'supplier'.tr()
+                : 'tr_local_96e74f'.tr(),
             style: TextStyle(
-                color: color, fontWeight: FontWeight.w600, fontSize: 11),
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
+            ),
           ),
         ],
       ),
@@ -1218,15 +1222,19 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                 flex: 2,
                 child: TextFormField(
                   controller: _amountController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     color: _themeColor,
                   ),
-                  decoration: _inputDecoration(isDark, 'tr_local_3c81f1'.tr(), null)
-                      .copyWith(suffixText: _selectedCurrency),
+                  decoration: _inputDecoration(
+                    isDark,
+                    'tr_local_3c81f1'.tr(),
+                    null,
+                  ).copyWith(suffixText: _selectedCurrency),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
                     final amount = double.tryParse(value ?? '') ?? 0;
@@ -1261,9 +1269,9 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                   onChanged: (value) {
                     if (value == null) return;
                     setState(() {
-                      context
-                          .read<SettingsProvider>()
-                          .changeDisplayCurrency(value);
+                      context.read<SettingsProvider>().changeDisplayCurrency(
+                        value,
+                      );
                     });
                   },
                 ),
@@ -1300,9 +1308,13 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                   ),
                   items: [
                     DropdownMenuItem<String>(
-                        value: 'cash', child: Text('cash_cashbox'.tr())),
+                      value: 'cash',
+                      child: Text('cash_cashbox'.tr()),
+                    ),
                     DropdownMenuItem<String>(
-                        value: 'bank', child: Text('bank_cheque'.tr())),
+                      value: 'bank',
+                      child: Text('bank_cheque'.tr()),
+                    ),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -1375,11 +1387,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
         controller: _notesController,
         minLines: 2,
         maxLines: 4,
-        decoration: _inputDecoration(
-          isDark,
-          'tr_local_cbb561'.tr(),
-          null,
-        ),
+        decoration: _inputDecoration(isDark, 'tr_local_cbb561'.tr(), null),
       ),
     );
   }
@@ -1395,7 +1403,9 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     }
 
     final partyAccount = _selectedParty!.displayName;
-    final paymentAccount = _paymentMethod == 'cash' ? 'cashAccount'.tr() : 'bankAccount'.tr();
+    final paymentAccount = _paymentMethod == 'cash'
+        ? 'cashAccount'.tr()
+        : 'bankAccount'.tr();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1409,8 +1419,11 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                 color: _themeColor.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(Icons.receipt_long_rounded,
-                  color: _themeColor, size: 17),
+              child: Icon(
+                Icons.receipt_long_rounded,
+                color: _themeColor,
+                size: 17,
+              ),
             ),
             const SizedBox(width: 9),
             Text(
@@ -1594,11 +1607,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
   // Input Decoration
   // ============================================================
 
-  InputDecoration _inputDecoration(
-    bool isDark,
-    String label,
-    IconData? icon,
-  ) {
+  InputDecoration _inputDecoration(bool isDark, String label, IconData? icon) {
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(
@@ -1626,17 +1635,11 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: ThemeHelper.errorColor,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: ThemeHelper.errorColor, width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: ThemeHelper.errorColor,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: ThemeHelper.errorColor, width: 2),
       ),
     );
   }
