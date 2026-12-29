@@ -193,6 +193,9 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   // permission for every selected role. Company admins are also authorized;
   // the database RLS policy independently validates the company-admin role.
   bool _canCreateParty(PermissionProvider permissions) {
+    if (_existingPartyToExtend != null) {
+      return permissions.isAdmin || permissions.hasPermission('parties.update');
+    }
     if (permissions.isAdmin || permissions.hasPermission('parties.create')) {
       return true;
     }
@@ -703,7 +706,12 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: TextButton.icon(
-                          onPressed: () => setState(() => _existingPartyToExtend = null),
+                          onPressed: () => setState(() {
+                            _existingPartyToExtend = null;
+                            _selectedRoles = widget.initialRole != null
+                                ? [widget.initialRole!]
+                                : ['customer'];
+                          }),
                           icon: const Icon(Icons.close),
                           label: Text('clear_existing_party'.tr()),
                         ),
