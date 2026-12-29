@@ -283,7 +283,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
                           isDark ? ThemeHelper.darkCard : Colors.white,
                       child: _buildList(s, canView, canEdit, isDark, pc))),
       ]),
-      floatingActionButton: canCreate
+      floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton(
               onPressed: _navigateToAddSupplier,
               backgroundColor: pc,
