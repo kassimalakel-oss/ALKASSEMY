@@ -900,14 +900,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 4),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFF2F2F2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.currency_exchange,
-                    color: Colors.white, size: 18),
+                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF333333), size: 18),
                 const SizedBox(width: 5),
                 Text(
                   selectedCode,
@@ -935,215 +935,148 @@ class _DashboardScreenState extends State<DashboardScreen> {
       List<String> titles,
       bool isDark,
       bool isTablet) {
-    if (_selectedIndex == 0 && isMobile) {
-      return AppBar(
-        automaticallyImplyLeading: false,
-        leading: Builder(
-          builder: (drawerContext) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+    final foreground = isDark ? Colors.white : const Color(0xFF292929);
+    final companyName = companyProvider.companyName.isNotEmpty
+        ? companyProvider.companyName
+        : 'ALQASEMYSOFT';
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 62,
+      backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      foregroundColor: foreground,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      titleSpacing: 8,
+      leadingWidth: isMobile ? 52 : 58,
+      leading: isMobile
+          ? Builder(
+              builder: (drawerContext) => IconButton(
+                tooltip: 'menu'.tr(),
+                icon: const Icon(Icons.menu_rounded),
+                onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+              ),
+            )
+          : PopupMenuButton<int>(
+              tooltip: 'applications'.tr(),
+              icon: const Icon(Icons.apps_rounded, size: 25),
+              onSelected: _onItemSelected,
+              itemBuilder: (context) => _visibleNavigationIndexes
+                  .where((index) => _workspaceSearchQuery.isEmpty ||
+                      _navigationItems[index]
+                          .title
+                          .toLowerCase()
+                          .contains(_workspaceSearchQuery.toLowerCase()))
+                  .map((index) => PopupMenuItem<int>(
+                        value: index,
+                        child: Row(children: [
+                          Icon(_navigationItems[index].icon, size: 19),
+                          const SizedBox(width: 10),
+                          Text(_navigationItems[index].title),
+                        ]),
+                      ))
+                  .toList(),
+            ),
+      title: Row(
+        children: [
+          Expanded(
+            flex: isDesktop ? 2 : 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(companyName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700)),
+                if (_currentBranchName != null &&
+                    _currentBranchName!.isNotEmpty)
+                  Text(_currentBranchName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 10,
+                          color: isDark ? Colors.white54 : Colors.black54)),
+              ],
+            ),
           ),
+          if (isDesktop)
+            Expanded(
+              flex: 3,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 24, end: 18),
+                child: SizedBox(
+                  height: 38,
+                  child: TextField(
+                    onChanged: (value) =>
+                        setState(() => _workspaceSearchQuery = value),
+                    decoration: InputDecoration(
+                      hintText: 'search'.tr(),
+                      prefixIcon: const Icon(Icons.search, size: 19),
+                      filled: true,
+                      fillColor:
+                          isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF5F5F5),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(5),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        if (isDesktop)
+          IconButton(
+            tooltip: 'filters'.tr(),
+            onPressed: _openFilterDialog,
+            icon: const Icon(Icons.filter_alt_outlined),
+          ),
+        if (isDesktop)
+          IconButton(
+            tooltip: 'pos'.tr(),
+            onPressed: () => _navigateToPos(context),
+            icon: const Icon(Icons.point_of_sale_outlined),
+          ),
+        _buildDisplayCurrencySwitcher(),
+        _buildNotificationIcon(),
+        _buildLanguageSwitcher(isDark),
+        IconButton(
+          tooltip: 'appearance'.tr(),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+          ),
+          icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
         ),
-        title: Text(
-          companyProvider.companyName.isNotEmpty
-              ? companyProvider.companyName
-              : 'ALQASEMYSOFT',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          _buildNotificationIcon(),
+        if (isDesktop) _buildUserAvatar(isDark),
+        if (isMobile)
           PopupMenuButton<String>(
+            tooltip: 'more'.tr(),
             onSelected: (value) {
-              switch (value) {
-                case 'filters':
-                  _openFilterDialog();
-                  break;
-                case 'assistant':
-                  final aiIndex =
-                      _navigationItems.indexWhere((item) => item.module == 'ai');
-                  if (aiIndex != -1) {
-                    setState(() => _selectedIndex = aiIndex);
-                  } else {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AIChatScreen()),
-                    );
-                  }
-                  break;
-                case 'appearance':
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const AppearanceScreen()),
-                  );
-                  break;
-                case 'logout':
-                  _showLogoutDialog(context);
-                  break;
+              if (value == 'filters') _openFilterDialog();
+              if (value == 'assistant') {
+                final index = _navigationItems.indexWhere((item) => item.module == 'ai');
+                if (index >= 0) _onItemSelected(index);
               }
+              if (value == 'logout') _showLogoutDialog(context);
             },
             itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'filters',
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.filter_alt_outlined),
-                  title: Text('filters'.tr()),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'assistant',
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: Text('smart_assistant'.tr()),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'appearance',
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.palette_outlined),
-                  title: Text('appearance'.tr()),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'logout',
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.logout),
-                  title: Text('logout'.tr()),
-                ),
-              ),
+              PopupMenuItem(value: 'filters', child: Text('filters'.tr())),
+              PopupMenuItem(value: 'assistant', child: Text('smart_assistant'.tr())),
+              PopupMenuItem(value: 'logout', child: Text('logout'.tr())),
             ],
           ),
-        ],
-      );
-    }
-
-    final currentTitle =
-        _selectedIndex < titles.length ? titles[_selectedIndex] : '';
-
-    List<Widget> actions = [];
-
-    if (!isMobile) {
-      final isCollapsed = _drawerWidth <= _collapsedWidth + 5;
-      actions.add(
-        IconButton(
-          icon: Icon(
-            isCollapsed ? Icons.chevron_right : Icons.chevron_left,
-            color: Colors.white,
-          ),
-          onPressed: _toggleDrawer,
-          tooltip: isCollapsed ? 'expand'.tr() : 'tr_local_cf4453'.tr(),
-        ),
-      );
-    }
-
-    // ✅ إضافة أيقونة الفلتر (تظهر في جميع الشاشات)
-    actions.add(
-      IconButton(
-        icon: const Icon(Icons.filter_alt, color: Colors.white),
-        onPressed: _openFilterDialog,
-        tooltip: 'filters'.tr(),
-      ),
-    );
-
-    // 🤖 إضافة زر الذكاء الاصطناعي في AppBar (للوصول السريع)
-    actions.add(
-      IconButton(
-        icon: const Icon(Icons.auto_awesome, color: Colors.white),
-        onPressed: () {
-          final aiIndex =
-              _navigationItems.indexWhere((item) => item.module == 'ai');
-          if (aiIndex != -1) {
-            setState(() => _selectedIndex = aiIndex);
-          } else {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AIChatScreen()),
-            );
-          }
-        },
-        tooltip: 'smart_assistant'.tr(),
-      ),
-    );
-
-    actions.addAll([
-      _buildLanguageSwitcher(isDark),
-      IconButton(
-          icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode,
-              color: Colors.white),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const AppearanceScreen())),
-          tooltip: isDark ? 'light_mode'.tr() : 'dark_mode'.tr()),
-      if (isDesktop)
-        IconButton(
-            icon: const Icon(Icons.point_of_sale, color: Colors.white),
-            onPressed: () => _navigateToPos(context),
-            tooltip: 'pos'.tr()),
-      if (isDesktop)
-        IconButton(
-            icon: const Icon(Icons.login_outlined, color: Colors.white),
-            onPressed: _navigateToOpenSession,
-            tooltip: 'open_session'.tr()),
-      _buildDisplayCurrencySwitcher(),
-      _buildNotificationIcon(),
-      IconButton(
-          icon: const Icon(Icons.search, color: Colors.white),
-          onPressed: () {}),
-      IconButton(
-          icon: const Icon(Icons.logout, color: Colors.white),
-          onPressed: () => _showLogoutDialog(context),
-          tooltip: 'logout'.tr()),
-      if (isDesktop) ...[
-        const SizedBox(width: 16),
-        _buildUserAvatar(isDark),
-        const SizedBox(width: 24)
+        const SizedBox(width: 6),
       ],
-    ]);
-
-    return AppBar(
-      title: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(currentTitle, style: const TextStyle(color: Colors.white)),
-        if (companyProvider.companyName.isNotEmpty && _selectedIndex == 0) ...[
-          const SizedBox(width: 8),
-          Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12)),
-              child: Text(companyProvider.companyName,
-                  style: const TextStyle(fontSize: 12, color: Colors.white70)))
-        ],
-        if (_currentBranchName != null &&
-            _currentBranchName!.isNotEmpty &&
-            _selectedIndex == 0) ...[
-          const SizedBox(width: 8),
-          Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.store, size: 14, color: Colors.white70),
-                const SizedBox(width: 4),
-                Text(_currentBranchName!,
-                    style: const TextStyle(fontSize: 11, color: Colors.white70))
-              ]))
-        ],
-      ]),
-      centerTitle: !isDesktop,
-      backgroundColor: ThemeHelper.primaryColor,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      actions: actions,
     );
   }
 
   Widget _buildLanguageSwitcher(bool isDark) => PopupMenuButton<String>(
-        icon: const Icon(Icons.language, color: Colors.white),
+        icon: Icon(Icons.language, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF333333)),
         offset: const Offset(0, 45),
         color: isDark ? ThemeHelper.darkCard : Colors.white,
         tooltip: 'change_language'.tr(),
@@ -1335,42 +1268,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     List<IconData> activeIcons,
     bool isDark,
   ) {
-    if (isDesktop || isTablet) {
-      return null;
-    }
-
-    List<int> visibleIndices = List.generate(titles.length, (i) => i)
-        .where((i) => [0, 1, 2, 9, 11, 12]
-            .contains(i)) // ✅ إضافة فهرس الذكاء الاصطناعي (11)
-        .where((i) => i < titles.length)
-        .toList();
-
-    if (visibleIndices.isEmpty) return null;
-
-    return BottomNavigationBar(
-      currentIndex: _getVisibleIndex(visibleIndices),
-      type: BottomNavigationBarType.fixed,
-      // Keep six navigation destinations compact on narrow phones and
-      // prevent multi-line localized labels from increasing bar height.
-      iconSize: 22,
-      selectedFontSize: 10,
-      unselectedFontSize: 9,
-      selectedLabelStyle: const TextStyle(height: 1.0),
-      unselectedLabelStyle: const TextStyle(height: 1.0),
-      selectedItemColor: ThemeHelper.primaryColor,
-      unselectedItemColor: isDark ? Colors.grey[500] : Colors.grey.shade600,
-      elevation: 8,
-      backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
-      onTap: (visibleIndex) =>
-          setState(() => _selectedIndex = visibleIndices[visibleIndex]),
-      items: visibleIndices
-          .map((index) => BottomNavigationBarItem(
-              icon: Icon(icons[index]),
-              activeIcon:
-                  Icon(activeIcons[index], color: ThemeHelper.primaryColor),
-              label: titles[index]))
-          .toList(),
-    );
+    // Navigation now lives in the Odoo-style workspace and mobile drawer.
+    return null;
   }
 
   int _getVisibleIndex(List<int> visibleIndices) {
