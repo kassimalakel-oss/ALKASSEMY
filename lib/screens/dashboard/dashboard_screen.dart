@@ -19,6 +19,7 @@ import 'tabs/profile_tab.dart';
 import '../../screens/reports/reports_hub_screen.dart';
 import 'widgets/dashboard_drawer.dart';
 import 'workspace_navigation_scope.dart';
+import 'workspace_tab_indexes.dart';
 import '../accounts/accounts_list_screen.dart';
 import '../journal/journal_entries_list_screen.dart';
 import '../customers/customers_list_screen.dart';
@@ -418,21 +419,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _closeWorkspaceTab(int index) {
     if (index <= 0 || index >= _navigationItems.length) return;
     final onClosed = _navigationItems[index].onClosed;
+    final nextState = WorkspaceTabIndexes.close(
+      openedIndexes: _openedWorkspaceIndexes,
+      selectedIndex: _selectedIndex,
+      closedIndex: index,
+    );
     setState(() {
-      _openedWorkspaceIndexes.remove(index);
+      _openedWorkspaceIndexes
+        ..clear()
+        ..addAll(nextState.openedIndexes);
       _navigationItems.removeAt(index);
-      for (var i = 0; i < _openedWorkspaceIndexes.length; i++) {
-        if (_openedWorkspaceIndexes[i] > index) {
-          _openedWorkspaceIndexes[i]--;
-        }
-      }
-      if (_selectedIndex == index) {
-        _selectedIndex = _openedWorkspaceIndexes.isNotEmpty
-            ? _openedWorkspaceIndexes.last
-            : 0;
-      } else if (_selectedIndex > index) {
-        _selectedIndex--;
-      }
+      _selectedIndex = nextState.selectedIndex;
     });
     onClosed?.call();
   }
