@@ -5,6 +5,9 @@ PartyModel _party(List<String> roles) => PartyModel(
       companyId: 'company-1',
       partyType: 'all',
       roles: roles,
+      customerAccountId: 'customer-account-1',
+      supplierAccountId: 'supplier-account-1',
+      employeeAccountId: 'employee-account-1',
       code: 'P-1',
       firstName: 'Test',
       fullName: 'Test Party',
@@ -62,6 +65,9 @@ void main() {
       expect(updated.isSupplier, isTrue);
       expect(updated.isEmployee, isTrue);
       expect(updated.partyType, 'all');
+      expect(updated.customerAccountId, 'customer-account-1');
+      expect(updated.supplierAccountId, 'supplier-account-1');
+      expect(updated.employeeAccountId, 'employee-account-1');
       expect(updated.roles.toSet(), {'customer', 'supplier', 'employee'});
     });
 
