@@ -330,16 +330,15 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
     final authService = Provider.of<AuthService>(context, listen: false);
     final companyId = authService.companyId ?? '';
     final userId = authService.currentUser?.id ?? '';
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SubscriptionPlansScreen(
-          companyId: companyId,
-          userId: userId,
-        ),
-      ),
-    ).then((_) => _checkSubscriptionLimits());
+    final screen = SubscriptionPlansScreen(companyId: companyId, userId: userId);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'subscription_plans'.tr(),
+          onClosed: () { if (mounted) _checkSubscriptionLimits(); });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _checkSubscriptionLimits());
   }
 
   void _navigateToDetails(SalesInvoiceModel inv) {
