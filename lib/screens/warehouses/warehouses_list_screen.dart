@@ -136,7 +136,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('warehouses'.tr()),
         centerTitle: false,
         backgroundColor: pc,
@@ -204,7 +204,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
-      ),
+      ) : null,
       body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
