@@ -1,11 +1,268 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/screens/dashboard/workspace_tab_indexes.dart';
+import 'package:alqasemysoft/screens/dashboard/workspace_navigation_scope.dart';
 
 String source(String path) => File(path).readAsStringSync();
 
+
+class _WorkspaceTab {
+  final String id;
+  final String title;
+  final Widget screen;
+  final VoidCallback? onClosed;
+
+  const _WorkspaceTab({
+    required this.id,
+    required this.title,
+    required this.screen,
+    this.onClosed,
+  });
+}
+
+class _WorkspaceHarness extends StatefulWidget {
+  final bool withSampleTabs;
+
+  const _WorkspaceHarness({this.withSampleTabs = false});
+
+  @override
+  State<_WorkspaceHarness> createState() => _WorkspaceHarnessState();
+}
+
+class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
+  late final List<_WorkspaceTab> _tabs;
+  int _selectedIndex = 0;
+  int _nextId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = widget.withSampleTabs
+        ? [
+            const _WorkspaceTab(
+              id: 'home',
+              title: 'Home',
+              screen: Text('home content'),
+            ),
+            const _WorkspaceTab(
+              id: 'sales',
+              title: 'Sales',
+              screen: Text('sales content'),
+            ),
+            const _WorkspaceTab(
+              id: 'purchases',
+              title: 'Purchases',
+              screen: Text('purchases content'),
+            ),
+            const _WorkspaceTab(
+              id: 'accounts',
+              title: 'Accounts',
+              screen: Text('accounts content'),
+            ),
+          ]
+        : [
+            const _WorkspaceTab(
+              id: 'list',
+              title: 'List',
+              screen: _WorkspaceListPage(),
+            ),
+          ];
+    if (widget.withSampleTabs) _selectedIndex = _tabs.length - 1;
+  }
+
+  void _openPage(Widget screen, String title, {VoidCallback? onClosed}) {
+    setState(() {
+      _tabs.add(
+        _WorkspaceTab(
+          id: 'tab-${_nextId++}',
+          title: title,
+          screen: screen,
+          onClosed: onClosed,
+        ),
+      );
+      _selectedIndex = _tabs.length - 1;
+    });
+  }
+
+  void _closeTab(int index) {
+    if (index <= 0 || index >= _tabs.length) return;
+    final tab = _tabs[index];
+    final next = WorkspaceTabIndexes.close(
+      openedIndexes: List<int>.generate(_tabs.length, (i) => i),
+      selectedIndex: _selectedIndex,
+      closedIndex: index,
+    );
+    setState(() {
+      _tabs.removeAt(index);
+      _selectedIndex = next.selectedIndex;
+    });
+    tab.onClosed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          Wrap(
+            children: [
+              for (var i = 0; i < _tabs.length; i++)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      key: ValueKey('select-${_tabs[i].id}'),
+                      onPressed: () => setState(() => _selectedIndex = i),
+                      child: Text('${_tabs[i].title} tab'),
+                    ),
+                    if (i > 0)
+                      IconButton(
+                        key: ValueKey('close-${_tabs[i].id}'),
+                        onPressed: () => _closeTab(i),
+                        icon: const Icon(Icons.close),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  KeyedSubtree(
+                    key: ValueKey(_tabs[i].id),
+                    child: WorkspaceNavigationScope(
+                      openPage: _openPage,
+                      closeCurrentPage: () => _closeTab(i),
+                      child: _tabs[i].screen,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkspaceListPage extends StatelessWidget {
+  const _WorkspaceListPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.findAncestorStateOfType<_WorkspaceHarnessState>()!;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('list refresh ${state._tabs.first.onClosed == null ? 0 : 1}'),
+        ElevatedButton(
+          key: const ValueKey('open-details'),
+          onPressed: () {
+            WorkspaceNavigationScope.maybeOf(context)!.openPage(
+              const _WorkspaceDetailPage(),
+              'Details',
+              onClosed: () => state.setState(() {}),
+            );
+          },
+          child: const Text('Open details'),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkspaceDetailPage extends StatefulWidget {
+  const _WorkspaceDetailPage();
+
+  @override
+  State<_WorkspaceDetailPage> createState() => _WorkspaceDetailPageState();
+}
+
+class _WorkspaceDetailPageState extends State<_WorkspaceDetailPage> {
+  bool _refreshed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(_refreshed ? 'detail refreshed' : 'detail loaded'),
+        ElevatedButton(
+          key: const ValueKey('open-edit'),
+          onPressed: () {
+            WorkspaceNavigationScope.maybeOf(context)!.openPage(
+              const _WorkspaceEditPage(),
+              'Edit',
+              onClosed: () => setState(() => _refreshed = true),
+            );
+          },
+          child: const Text('Edit'),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkspaceEditPage extends StatelessWidget {
+  const _WorkspaceEditPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ElevatedButton(
+        key: const ValueKey('save-edit'),
+        onPressed: () =>
+            WorkspaceNavigationScope.maybeOf(context)!.closeCurrentPage(),
+        child: const Text('Save'),
+      ),
+    );
+  }
+}
+
 void main() {
+  testWidgets('list to detail to edit and save returns to refreshed detail and list',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: _WorkspaceHarness()),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('open-details')));
+    await tester.pumpAndSettle();
+    expect(find.text('detail loaded'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('open-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-edit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('detail refreshed'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('close-tab-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('list refresh 1'), findsOneWidget);
+  });
+
+  testWidgets('closing a middle workspace tab preserves neighboring tabs',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: _WorkspaceHarness(withSampleTabs: true)),
+    );
+
+    expect(find.text('accounts content'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('close-purchases')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('home tab'), findsOneWidget);
+    expect(find.text('sales tab'), findsOneWidget);
+    expect(find.text('purchases tab'), findsNothing);
+    expect(find.text('accounts tab'), findsOneWidget);
+    expect(find.text('accounts content'), findsOneWidget);
+  });
+
   group('workspace tab index transitions', () {
     test('closing a middle inactive tab preserves the selected tab identity', () {
       final result = WorkspaceTabIndexes.close(
