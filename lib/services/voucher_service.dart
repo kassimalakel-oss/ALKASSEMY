@@ -277,7 +277,8 @@ class VoucherService {
     return rate;
   }
 
-  Future<Map<String, dynamic>> getPartyBalanceInfo(\n    String partyId, {required String partyTypeStr}) async {
+  Future<Map<String, dynamic>> getPartyBalanceInfo(
+    String partyId, {required String partyTypeStr}) async {
     try {
       final party = await _partyService.getPartyById(partyId);
       if (party == null) {
