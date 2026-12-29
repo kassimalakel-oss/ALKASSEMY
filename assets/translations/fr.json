@@ -5664,4 +5664,9 @@
   "no_party_ledger_role": "Ce contact n'a pas de rôle client ou fournisseur."
 ,
   "role_required_for_balance": "Sélectionnez le rôle client ou fournisseur pour déterminer le sens du solde."
+,
+  "select_existing_party": "Sélectionner un contact existant",
+  "existing_party_selected": "Contact sélectionné",
+  "clear_existing_party": "Effacer le contact sélectionné",
+  "search_parties": "Rechercher des contacts"
 }
