@@ -176,6 +176,25 @@ class PartyModel {
   /// هل الجهة متعددة الأدوار؟
   bool get isMultiRole => roles.length > 1;
 
+  /// Removes a role while preserving the party and its other roles.
+  /// A party with no remaining business roles is retained but deactivated.
+  PartyModel withoutRole(String role) {
+    final normalizedRole = role.trim().toLowerCase();
+    final remainingRoles = roles
+        .map((value) => value.trim().toLowerCase())
+        .where((value) => value.isNotEmpty && value != normalizedRole)
+        .toSet()
+        .toList();
+    if (remainingRoles.isEmpty) {
+      return copyWith(isActive: false, updatedAt: DateTime.now());
+    }
+    return copyWith(
+      roles: remainingRoles,
+      partyType: remainingRoles.length > 1 ? 'all' : remainingRoles.first,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   /// Adds a business role without changing the party identity or removing
   /// any role already assigned to it.
   PartyModel withRole(String role) {
