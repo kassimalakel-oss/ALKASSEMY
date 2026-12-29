@@ -115,9 +115,6 @@ class ChartService extends ChangeNotifier {
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
       }
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -129,28 +126,44 @@ class ChartService extends ChangeNotifier {
 
       if (entriesResponse.isEmpty) return [];
 
-      final entryIds = entriesResponse.map((e) => e['id'] as String).toList();
+      var entryIds = entriesResponse.map((e) => e['id'] as String).toList();
 
-      // 2️⃣ جلب كل التفاصيل دفعة واحدة مع معلومات القيد
+      // A cash-box filter scopes the journal entry by the presence of at least
+      // one matching cash-box line, then keeps every line in that entry so
+      // revenue/expense accounts are not accidentally discarded.
+      if (cashBoxId != null && cashBoxId.isNotEmpty) {
+        final cashBoxLines = await _supabase
+            .from(SupabaseConfig.tableJournalDetails)
+            .select('entry_id')
+            .eq('cash_box_id', cashBoxId)
+            .inFilter('entry_id', entryIds);
+        final matchingEntryIds =
+            cashBoxLines.map((row) => row['entry_id'] as String).toSet();
+        entryIds =
+            entryIds.where((entryId) => matchingEntryIds.contains(entryId)).toList();
+        if (entryIds.isEmpty) return [];
+      }
+
+      // 2️⃣ جلب جميع تفاصيل القيود المطابقة دفعة واحدة.
       final details =
           await _supabase.from(SupabaseConfig.tableJournalDetails).select('''
-            debit, 
-            credit, 
-            account_id, 
+            debit,
+            credit,
+            account_id,
+            cash_box_id,
             journal_entries!inner(
               id,
               date,
               period_id,
-              cash_box_id,
               branch_id,
-              cost_center_id
+              cost_center_id,
+              is_posted
             )
           ''').inFilter('entry_id', entryIds);
-
       return List<Map<String, dynamic>>.from(details);
     } catch (e) {
       debugPrint('❌ _fetchJournalDetailsForPeriod: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -201,7 +214,8 @@ class ChartService extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('❌ Error loading inventory data: $e');
-      // في حالة الخطأ، نحتفظ بالقيم الافتراضية (0)
+      // Inventory KPIs have their own persisted read model. A failure here
+      // must not suppress otherwise successful sales/expense chart data.
     }
   }
 

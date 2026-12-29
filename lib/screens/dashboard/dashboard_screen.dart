@@ -72,6 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late List<NavigationItem> _navigationItems;
 
   String? _currentBranchName;
+  bool _dashboardFiltersApplied = false;
 
   // ✅ مفتاح للوصول إلى HomeTab
   final GlobalKey<HomeTabState> _homeTabKey = GlobalKey<HomeTabState>();
@@ -157,10 +158,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         activeIcon: Icons.dashboard,
         screen: HomeTab(
           key: _homeTabKey, // ✅ تمرير المفتاح
-          period: filterProvider.selectedPeriod,
-          cashBox: filterProvider.selectedCashBox,
-          branch: filterProvider.selectedBranch,
-          costCenter: filterProvider.selectedCostCenter,
+          period: _dashboardFiltersApplied ? filterProvider.selectedPeriod : null,
+          cashBox: _dashboardFiltersApplied ? filterProvider.selectedCashBox : null,
+          branch: _dashboardFiltersApplied ? filterProvider.selectedBranch : null,
+          costCenter: _dashboardFiltersApplied ? filterProvider.selectedCostCenter : null,
         ),
         module: 'dashboard',
         action: 'view',
@@ -174,10 +175,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (_) => FilterDialog(
         onApply: () {
-          // ✅ تحديث HomeTab بعد تطبيق الفلاتر
-          _homeTabKey.currentState?.refreshData();
-          // ✅ تحديث الـ NavigationItem ليعكس الفلاتر الجديدة
-          _updateHomeTabWithFilters();
+          setState(() {
+            _dashboardFiltersApplied = true;
+            // Update HomeTab with the explicitly applied filter selection.
+            _updateHomeTabWithFilters();
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _homeTabKey.currentState?.refreshData();
+          });
         },
       ),
     );
@@ -220,10 +225,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           activeIcon: Icons.dashboard,
           screen: HomeTab(
             key: _homeTabKey, // ✅ تمرير المفتاح
-            period: filterProvider.selectedPeriod,
-            cashBox: filterProvider.selectedCashBox,
-            branch: filterProvider.selectedBranch,
-            costCenter: filterProvider.selectedCostCenter,
+            period: _dashboardFiltersApplied ? filterProvider.selectedPeriod : null,
+            cashBox: _dashboardFiltersApplied ? filterProvider.selectedCashBox : null,
+            branch: _dashboardFiltersApplied ? filterProvider.selectedBranch : null,
+            costCenter: _dashboardFiltersApplied ? filterProvider.selectedCostCenter : null,
           ),
           module: 'dashboard',
           action: 'view'),
@@ -495,10 +500,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   activeIcon: Icons.dashboard,
                   screen: HomeTab(
                     key: _homeTabKey,
-                    period: filterProvider.selectedPeriod,
-                    cashBox: filterProvider.selectedCashBox,
-                    branch: filterProvider.selectedBranch,
-                    costCenter: filterProvider.selectedCostCenter,
+                    period: _dashboardFiltersApplied ? filterProvider.selectedPeriod : null,
+                    cashBox: _dashboardFiltersApplied ? filterProvider.selectedCashBox : null,
+                    branch: _dashboardFiltersApplied ? filterProvider.selectedBranch : null,
+                    costCenter: _dashboardFiltersApplied ? filterProvider.selectedCostCenter : null,
                   ),
                   module: 'dashboard',
                   action: 'view',
@@ -523,6 +528,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   isTablet,
                   _filteredScreens,
                   isDark,
+                  _permissionProvider.hasPermission('dashboard.view')
+                      ? _navigationItems
+                          .firstWhere((item) => item.module == 'dashboard')
+                          .screen
+                      : null,
                 ),
                 floatingActionButton: (!isDesktop && _selectedIndex == 0)
                     ? FloatingActionButton.extended(
@@ -622,10 +632,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool isTablet,
     List<Widget> screens,
     bool isDark,
+    Widget? homeScreen,
   ) {
     final currentScreen = _selectedIndex < screens.length
         ? screens[_selectedIndex]
         : screens.first;
+    final bodyScreen = homeScreen == null || identical(currentScreen, homeScreen)
+        ? currentScreen
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              Offstage(
+                offstage: true,
+                child: TickerMode(enabled: false, child: homeScreen),
+              ),
+              currentScreen,
+            ],
+          );
 
     if (isDesktop) {
       return Row(
@@ -639,7 +662,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               color: Theme.of(context).scaffoldBackgroundColor,
-              child: currentScreen,
+              child: bodyScreen,
             ),
           ),
         ],
@@ -658,7 +681,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               color: Theme.of(context).scaffoldBackgroundColor,
-              child: currentScreen,
+              child: bodyScreen,
             ),
           ),
         ],
@@ -667,7 +690,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-      child: currentScreen,
+      child: bodyScreen,
     );
   }
 

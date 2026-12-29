@@ -4,13 +4,15 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../providers/company_provider.dart';
 import '../../../providers/settings_provider.dart';
-import '../../../providers/filter_provider.dart';
+import '../../../data/offline/dashboard_snapshot_cache.dart';
 import '../../../services/sales_service.dart';
 import '../../../services/purchase_service.dart';
 import '../../../services/accounting_service.dart';
+import '../../../services/auth_service.dart';
 import '../../../utils/theme_helper.dart';
 
 class StatsSummaryCard extends StatefulWidget {
+  final String? companyId;
   final String? periodId;
   final String? cashBoxId;
   final String? branchId;
@@ -18,6 +20,7 @@ class StatsSummaryCard extends StatefulWidget {
 
   const StatsSummaryCard({
     super.key,
+    this.companyId,
     this.periodId,
     this.cashBoxId,
     this.branchId,
@@ -25,10 +28,10 @@ class StatsSummaryCard extends StatefulWidget {
   });
 
   @override
-  State<StatsSummaryCard> createState() => _StatsSummaryCardState();
+  State<StatsSummaryCard> createState() => StatsSummaryCardState();
 }
 
-class _StatsSummaryCardState extends State<StatsSummaryCard> {
+class StatsSummaryCardState extends State<StatsSummaryCard> {
   double _totalSales = 0;
   double _totalPurchases = 0;
   double _cashBalance = 0;
@@ -38,6 +41,8 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
 
   final SalesService _salesService = SalesService();
   final PurchaseService _purchaseService = PurchaseService();
+  final DashboardSnapshotCache _snapshotCache = DashboardSnapshotCache();
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -50,7 +55,8 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
   @override
   void didUpdateWidget(StatsSummaryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.periodId != widget.periodId ||
+    if (oldWidget.companyId != widget.companyId ||
+        oldWidget.periodId != widget.periodId ||
         oldWidget.cashBoxId != widget.cashBoxId ||
         oldWidget.branchId != widget.branchId ||
         oldWidget.costCenterId != widget.costCenterId) {
@@ -58,101 +64,145 @@ class _StatsSummaryCardState extends State<StatsSummaryCard> {
     }
   }
 
+  Future<void> refresh() => _loadStats();
+
   Future<void> _loadStats() async {
     if (!mounted) return;
+    final generation = ++_loadGeneration;
+    final cp = Provider.of<CompanyProvider>(context, listen: false);
+    var companyId = widget.companyId ?? cp.currentCompanyId;
+    if (companyId == null || companyId.isEmpty) {
+      companyId = await Provider.of<AuthService>(context, listen: false)
+          .getCurrentCompanyId()
+          .timeout(const Duration(seconds: 4), onTimeout: () => null);
+    }
 
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    if (companyId == null || companyId.isEmpty) {
+      setState(() {
+        _isLoading = false;
+        _error = 'company_logo_no_company'.tr();
+      });
+      return;
+    }
+
+    // Dashboard defaults are company-wide. Only explicitly supplied filters
+    // may narrow these figures; FilterProvider's auto-selected defaults must
+    // never hide opening balances.
+    final periodId = widget.periodId;
+    final cashBoxId = widget.cashBoxId;
+    final branchId = widget.branchId;
+    final costCenterId = widget.costCenterId;
+
+    Map<String, dynamic>? cached;
+    try {
+      cached = await _snapshotCache.read(
+        entityType: 'dashboard_summary_v1',
+        companyId: companyId,
+        periodId: periodId,
+        cashBoxId: cashBoxId,
+        branchId: branchId,
+        costCenterId: costCenterId,
+      );
+    } catch (e) {
+      debugPrint('Dashboard local snapshot unavailable: $e');
+    }
+    if (!mounted || generation != _loadGeneration) return;
+
+    if (cached != null) {
+      final localSnapshot = cached;
+      setState(() {
+        _totalSales = (localSnapshot['total_sales'] as num?)?.toDouble() ?? 0;
+        _totalPurchases =
+            (localSnapshot['total_purchases'] as num?)?.toDouble() ?? 0;
+        _cashBalance = (localSnapshot['cash_balance'] as num?)?.toDouble() ?? 0;
+        _netProfit = (localSnapshot['net_profit'] as num?)?.toDouble() ?? 0;
+        _isLoading = false;
+        _error = null;
+      });
+    } else {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     try {
-      final cp = Provider.of<CompanyProvider>(context, listen: false);
-      final companyId = cp.currentCompanyId;
-
-      if (companyId == null || companyId.isEmpty) {
-        setState(() {
-          _isLoading = false;
-          _error = 'company_logo_no_company'.tr();
-        });
-        return;
-      }
-
-      final filterProvider =
-          Provider.of<FilterProvider>(context, listen: false);
-
-      final periodId = widget.periodId ?? filterProvider.selectedPeriod?.id;
-      final cashBoxId = widget.cashBoxId ?? filterProvider.selectedCashBox?.id;
-      final branchId = widget.branchId ?? filterProvider.selectedBranch?.id;
-      final costCenterId =
-          widget.costCenterId ?? filterProvider.selectedCostCenter?.id;
-
       final accounting = Provider.of<AccountingService>(context, listen: false);
+      final results = await Future.wait([
+        _salesService.getSalesStats(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+        ).timeout(const Duration(seconds: 12)),
+        _purchaseService.getPurchasesStats(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+        ).timeout(const Duration(seconds: 12)),
+        accounting.getDashboardSummary(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+          throwOnError: true,
+        ).timeout(const Duration(seconds: 12)),
+      ]);
 
-      // 1. جلب المبيعات والمشتريات
-      final salesStats = await _salesService.getSalesStats(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      final purchaseStats = await _purchaseService.getPurchasesStats(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      final totalSalesBase =
-          salesStats['totalBaseSales'] ?? salesStats['totalSales'] ?? 0.0;
-      final totalPurchasesBase = purchaseStats['totalBasePurchases'] ??
-          purchaseStats['totalPurchases'] ??
-          0.0;
-
-      // 2. جلب ملخص الحسابات (الصندوق والربح الفعلي)
-      final summary = await accounting.getDashboardSummary(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
-      );
-
-      // ✅ إصلاح مفاتيح رصيد الصندوق (دعم snake_case و camelCase)
-      final cashBalance = (summary['cash_balance'] ??
-              summary['cashBalance'] ??
-              summary['total_cash'] ??
-              0)
+      final salesStats = results[0];
+      final purchaseStats = results[1];
+      final summary = results[2];
+      final totalSales = ((salesStats['totalBaseSales'] ??
+              salesStats['totalSales'] ?? 0) as num).toDouble();
+      final totalPurchases = ((purchaseStats['totalBasePurchases'] ??
+              purchaseStats['totalPurchases'] ?? 0) as num).toDouble();
+      final cashBalance = ((summary['cashBalance'] ??
+              summary['cash_balance'] ?? summary['total_cash'] ?? 0) as num)
+          .toDouble();
+      final netProfit = ((summary['netProfit'] ??
+              summary['net_profit'] ?? summary['profit'] ?? 0) as num)
           .toDouble();
 
-      // ✅ جلب صافي الربح الحقيقي من قاعدة البيانات بدلاً من طرح المشتريات
-      final netProfit = (summary['net_profit'] ??
-              summary['netProfit'] ??
-              summary['profit'] ??
-              0)
-          .toDouble();
-
-      if (mounted) {
-        setState(() {
-          _totalSales = (totalSalesBase as num).toDouble();
-          _totalPurchases = (totalPurchasesBase as num).toDouble();
-          _cashBalance = cashBalance;
-          _netProfit = netProfit; // تم التصحيح هنا
-          _isLoading = false;
-          _error = null;
-        });
+      final snapshot = <String, dynamic>{
+        'total_sales': totalSales,
+        'total_purchases': totalPurchases,
+        'cash_balance': cashBalance,
+        'net_profit': netProfit,
+      };
+      try {
+        await _snapshotCache.write(
+          entityType: 'dashboard_summary_v1',
+          companyId: companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+          branchId: branchId,
+          costCenterId: costCenterId,
+          payload: snapshot,
+        );
+      } catch (e) {
+        debugPrint('Dashboard local snapshot write failed: $e');
       }
+
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _totalSales = totalSales;
+        _totalPurchases = totalPurchases;
+        _cashBalance = cashBalance;
+        _netProfit = netProfit;
+        _isLoading = false;
+        _error = null;
+      });
     } catch (e) {
-      debugPrint('❌ StatsSummaryCard error: $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _error = 'tr_local_9bb660'.tr();
-        });
-      }
+      debugPrint('Dashboard stats refresh failed; keeping local snapshot: $e');
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _isLoading = false;
+        _error = cached == null ? 'tr_local_9bb660'.tr() : null;
+      });
     }
   }
 
