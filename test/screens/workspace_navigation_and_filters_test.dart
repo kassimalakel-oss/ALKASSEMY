@@ -35,6 +35,7 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
   late final List<_WorkspaceTab> _tabs;
   int _selectedIndex = 0;
   int _nextId = 0;
+  int _listRefreshCount = 0;
 
   @override
   void initState() {
@@ -158,14 +159,14 @@ class _WorkspaceListPage extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text('list refresh ${state._tabs.first.onClosed == null ? 0 : 1}'),
+        Text('list refresh ${state._listRefreshCount}'),
         ElevatedButton(
           key: const ValueKey('open-details'),
           onPressed: () {
             WorkspaceNavigationScope.maybeOf(context)!.openPage(
               const _WorkspaceDetailPage(),
               'Details',
-              onClosed: () => state.setState(() {}),
+              onClosed: () => state.setState(() => state._listRefreshCount++),
             );
           },
           child: const Text('Open details'),
