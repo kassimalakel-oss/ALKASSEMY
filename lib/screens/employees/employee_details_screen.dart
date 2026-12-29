@@ -694,7 +694,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
               final workspace = WorkspaceNavigationScope.maybeOf(context);
               if (workspace != null) {
                 workspace.openPage(screen, 'employees'.tr(), onClosed: () {
-                  if (mounted) _loadAdvances();
+                  if (mounted) _refreshEmployeeAfterEdit();
                 });
                 return;
               }
