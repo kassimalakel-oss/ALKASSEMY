@@ -175,9 +175,19 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
       final companyId = await authService.getCurrentCompanyId();
       if (companyId == null) return;
       final parties = await _partyService.getAllParties(companyId);
+      final employeeRows = await SupabaseConfig.client
+          .from('employees')
+          .select('party_id')
+          .eq('company_id', companyId);
+      final alreadyLinkedPartyIds = employeeRows
+          .map((row) => row['party_id'] as String?)
+          .whereType<String>()
+          .toSet();
       if (!mounted) return;
       setState(() {
-        _existingParties = parties.where((party) => !party.isEmployee).toList();
+        _existingParties = parties
+            .where((party) => party.id != null && !alreadyLinkedPartyIds.contains(party.id))
+            .toList();
       });
     } catch (e) {
       debugPrint('Error loading existing parties for employee linking: $e');
