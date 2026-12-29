@@ -231,15 +231,18 @@ class _VoucherDetailsScreenState extends State<VoucherDetailsScreen> {
   }
 
   void _navigateToEditScreen() {
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute(
-            builder: (_) => EditVoucherScreen(
-              voucherId: widget.voucherId,
-              isReceipt: widget.isReceipt,
-            ),
-          ),
-        )
+    final screen = EditVoucherScreen(
+      voucherId: widget.voucherId,
+      isReceipt: widget.isReceipt,
+    );
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, _voucherTypeName, onClosed: () {
+        if (mounted) _loadVoucher();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadVoucher());
   }
 
@@ -381,7 +384,14 @@ ${'generated_by_system'.tr()}
     return AppBar(
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.white),
-        onPressed: () => Navigator.pop(context),
+        onPressed: () {
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context);
+          }
+        },
         tooltip: 'back'.tr(),
       ),
       title: Text(_voucherTypeName,
