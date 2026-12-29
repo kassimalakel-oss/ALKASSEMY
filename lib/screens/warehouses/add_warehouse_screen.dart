@@ -9,6 +9,7 @@ import '../../services/branch_service.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/branch_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class AddWarehouseScreen extends StatefulWidget {
   const AddWarehouseScreen({super.key});
@@ -144,7 +145,12 @@ class _AddWarehouseScreenState extends State<AddWarehouseScreen>
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else if (mounted) {
         setState(() => _error = 'warehouse_code_exists'.tr());
       }
