@@ -453,6 +453,33 @@ class _AccountsListScreenState extends State<AccountsListScreen>
             SliverToBoxAdapter(
               child: Column(
                 children: [
+                  if (WorkspaceNavigationScope.maybeOf(context) != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'accounts'.tr(),
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'refresh'.tr(),
+                            onPressed: _refreshAccounts,
+                            icon: const Icon(Icons.refresh),
+                          ),
+                          if (canCreate)
+                            IconButton(
+                              tooltip: 'add_account'.tr(),
+                              onPressed: _navigateToAddAccount,
+                              icon: Icon(Icons.add, color: primaryColor),
+                            ),
+                        ],
+                      ),
+                    ),
                   _buildCompactHeader(settings, currencySymbol, isDark,
                       primaryColor, secondaryColor, isDesktop),
                   _buildQuickStatsCards(
