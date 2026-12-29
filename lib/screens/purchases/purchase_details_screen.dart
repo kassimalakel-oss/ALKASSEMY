@@ -13,6 +13,7 @@ import '../../models/branch_model.dart';
 import '../../utils/theme_helper.dart';
 import '../../screens/purchases/purchase_print_screen.dart';
 import '../../screens/purchases/edit_purchase_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class PurchaseDetailsScreen extends StatefulWidget {
   final String purchaseId;
@@ -201,12 +202,16 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
       return;
     }
     if (_purchase == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EditPurchaseScreen(purchase: _purchase!),
-      ),
-    ).then((_) => _loadData());
+    final screen = EditPurchaseScreen(purchase: _purchase!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'purchases'.tr(), onClosed: () {
+        if (mounted) _loadData();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadData());
   }
 
   void _navigateToPrintScreen() {
