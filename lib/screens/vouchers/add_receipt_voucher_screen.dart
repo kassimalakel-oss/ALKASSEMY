@@ -28,6 +28,7 @@ import '../../models/receipt_voucher_model.dart';
 import '../../utils/theme_helper.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 class AddReceiptVoucherScreen extends StatefulWidget {
   const AddReceiptVoucherScreen({super.key});
 
@@ -423,7 +424,12 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
         'tr_local_8dcbc9'.tr(),
         ThemeHelper.successColor,
       );
-      Navigator.pop(context, true);
+      final workspace = WorkspaceNavigationScope.maybeOf(context);
+      if (workspace != null) {
+        workspace.closeCurrentPage();
+      } else {
+        Navigator.pop(context, true);
+      }
     }
   }
 
