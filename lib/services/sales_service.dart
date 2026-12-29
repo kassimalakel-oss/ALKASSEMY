@@ -491,6 +491,52 @@ class SalesService {
 // ============================================================
   // 📋 جلب جميع فواتير البيع لشركة معينة (مع دعم الصندوق)
   // ============================================================
+  /// Preloads invoice lines with the invoice headers so a previously
+  /// synchronized invoice can be opened completely while offline, even if
+  /// the user did not open its details screen before disconnecting.
+  Future<void> _cacheSalesInvoiceItemsForOffline(
+    String companyId,
+    List<Map<String, dynamic>> invoiceRows,
+  ) async {
+    final invoiceIds = invoiceRows
+        .map((row) => row['id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+    for (var offset = 0; offset < invoiceIds.length; offset += 100) {
+      final end = (offset + 100 < invoiceIds.length)
+          ? offset + 100
+          : invoiceIds.length;
+      final ids = invoiceIds.sublist(offset, end);
+      try {
+        final response = await _supabase
+            .from(SupabaseConfig.tableSalesInvoiceItems)
+            .select('*, product:product_id(*)')
+            .inFilter('invoice_id', ids);
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final row in response) {
+          final item = Map<String, dynamic>.from(row);
+          final invoiceId = item['invoice_id']?.toString();
+          if (invoiceId == null || invoiceId.isEmpty) continue;
+          grouped.putIfAbsent(invoiceId, () => <Map<String, dynamic>>[]).add(item);
+        }
+        for (final invoiceId in ids) {
+          await _offlineCache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'sales_invoice_items',
+            entityId: invoiceId,
+            payload: {'items': grouped[invoiceId] ?? <Map<String, dynamic>>[]},
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+      } catch (error) {
+        if (kDebugMode) {
+          print('Unable to preload offline sales invoice items: $error');
+        }
+      }
+    }
+  }
+
   Future<List<SalesInvoiceModel>> getSalesInvoices(
     String companyId, {
     String? periodId,
@@ -523,10 +569,21 @@ class SalesService {
         query = query.eq('cost_center_id', costCenterId);
       }
 
-      final response = await query.order('date', ascending: false);
-      final rows = List<Map<String, dynamic>>.from(response);
+      // Page through the full company invoice history. Supabase's default
+      // response cap must not silently truncate the offline invoice snapshot.
+      final rows = <Map<String, dynamic>>[];
+      const pageSize = 500;
+      for (var offset = 0;; offset += pageSize) {
+        final response = await query
+            .order('date', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        final page = List<Map<String, dynamic>>.from(response);
+        rows.addAll(page);
+        if (page.length < pageSize) break;
+      }
       serverInvoices = rows.map(SalesInvoiceModel.fromJson).toList();
       serverReadSucceeded = true;
+      await _cacheSalesInvoiceItemsForOffline(companyId, rows);
 
       // Cache only an unfiltered dataset. A filtered report/list response must
       // never replace the broader offline read model with a partial result.
