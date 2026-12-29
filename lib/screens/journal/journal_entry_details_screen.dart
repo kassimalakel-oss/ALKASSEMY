@@ -13,6 +13,7 @@ import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'journal_entry_print_screen.dart';
 import 'edit_journal_entry_screen.dart';
 import 'package:alqasemysoft/config/supabase_config.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class JournalEntryDetailsScreen extends StatefulWidget {
   final String entryId;
