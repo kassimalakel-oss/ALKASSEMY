@@ -8,6 +8,7 @@ import '../../services/notification_service.dart';
 import '../../services/warehouse_service.dart';
 import '../../models/warehouse_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_warehouse_screen.dart';
 import 'edit_warehouse_screen.dart';
 import 'warehouse_details_screen.dart';
