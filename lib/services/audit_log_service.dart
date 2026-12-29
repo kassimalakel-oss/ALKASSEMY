@@ -98,6 +98,8 @@ class AuditLogService {
         changedAt: log.changedAt,
         ipAddress: log.ipAddress,
         userAgent: log.userAgent,
+        deviceId: log.deviceId,
+        operationId: log.operationId,
       )).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching audit logs: $e');
