@@ -1085,10 +1085,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _buildLanguageSwitcher(isDark),
         IconButton(
           tooltip: 'appearance'.tr(),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AppearanceScreen()),
-          ),
+          onPressed: () =>
+              _openWorkspacePage(const AppearanceScreen(), 'appearance'.tr()),
           icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
         ),
         if (isDesktop) _buildUserAvatar(isDark),
@@ -1176,17 +1174,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (value == 'logout') {
           _showLogoutDialog(context);
         } else if (value == 'notifications') {
-          Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+          _openWorkspacePage(
+              const NotificationsScreen(), 'notifications'.tr());
         } else if (value == 'profile') {
-          setState(() => _selectedIndex =
-              _navigationItems.indexWhere((item) => item.module == 'profile'));
+          final index =
+              _navigationItems.indexWhere((item) => item.module == 'profile');
+          if (index >= 0) _onItemSelected(index);
         } else if (value == 'settings') {
-          setState(() => _selectedIndex =
-              _navigationItems.indexWhere((item) => item.module == 'settings'));
+          final index =
+              _navigationItems.indexWhere((item) => item.module == 'settings');
+          if (index >= 0) _onItemSelected(index);
         } else if (value == 'appearance') {
-          Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const AppearanceScreen()));
+          _openWorkspacePage(
+              const AppearanceScreen(), 'appearance'.tr());
         }
       },
       itemBuilder: (context) => [
@@ -1234,11 +1234,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ? Colors.yellow
                   : (isDark ? Colors.white70 : Colors.white)),
           onPressed: () {
-            Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen()))
-                .then((_) => ns.getUnreadCount());
+            _openWorkspacePage(
+                const NotificationsScreen(), 'notifications'.tr());
+            ns.getUnreadCount();
           },
           tooltip: unreadCount > 0
               ? 'unread_notifications'.tr(args: [unreadCount.toString()])
