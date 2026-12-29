@@ -428,7 +428,9 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               ? _buildError(primaryColor)
               : _purchases.isEmpty
                   ? _buildEmpty(canCreate, primaryColor, isDark)
-                  : RefreshIndicator(
+                  : _filteredPurchases.isEmpty
+                      ? _buildNoResults(isDark, primaryColor)
+                      : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: primaryColor,
                       backgroundColor:
@@ -570,6 +572,26 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
             style: ElevatedButton.styleFrom(backgroundColor: pc),
             child: Text('retry'.tr())),
       ]));
+
+  Widget _buildNoResults(bool isDark, Color color) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.search_off, size: 56,
+              color: isDark ? Colors.grey[500] : Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text('no_results_found'.tr(),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white70 : Colors.black54)),
+          const SizedBox(height: 6),
+          Text('try_different_search'.tr(),
+              style: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[600])),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _searchQuery = ''),
+            icon: const Icon(Icons.clear),
+            label: Text('clear'.tr()),
+          ),
+        ]),
+      );
 
   Widget _buildEmpty(bool canCreate, Color pc, bool isDark) => Center(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
