@@ -9,6 +9,7 @@ import 'package:alqasemysoft/services/accounting_service.dart';
 import 'package:alqasemysoft/models/account_model.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
 import 'package:alqasemysoft/config/supabase_config.dart'; // ✅ تم الاستيراد للوصول المباشر لقاعدة البيانات
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditAccountScreen extends StatefulWidget {
   final AccountModel account;
@@ -134,7 +135,12 @@ class _EditAccountScreenState extends State<EditAccountScreen>
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       setState(() => _error = e.toString());
