@@ -85,7 +85,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // 🔥 نظام الشريط الجانبي الاحترافي
   double _drawerWidth = 280;
-  double _lastExpandedWidth = 280;
 
   static const double _collapsedWidth = 60;
   static const double _minDrawerWidth = 60;
@@ -623,8 +622,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       if (_drawerWidth < 120) {
         _drawerWidth = _collapsedWidth;
-      } else {
-        _lastExpandedWidth = _drawerWidth;
       }
     });
   }
