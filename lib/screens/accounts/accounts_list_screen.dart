@@ -351,7 +351,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('accounts'.tr()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -380,7 +380,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('accounts'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -490,10 +490,10 @@ class _AccountsListScreenState extends State<AccountsListScreen>
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
-                      elevation: isDark ? 2 : 1,
-                      color: isDark ? ThemeHelper.darkCard : Colors.white,
+                      elevation: 0,
+                      color: Theme.of(context).cardColor,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         contentPadding: EdgeInsets.symmetric(
                             horizontal: isDesktop ? 20 : 16, vertical: 4),
