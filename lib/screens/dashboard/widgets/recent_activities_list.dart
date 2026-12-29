@@ -8,6 +8,8 @@ import '../../../services/auth_service.dart';
 import '../../../services/accounting_service.dart';
 import '../../../models/journal_entry_model.dart';
 import '../../../utils/theme_helper.dart';
+import 'package:alqasemysoft/screens/journal/journal_entry_details_screen.dart';
+import 'package:alqasemysoft/screens/dashboard/workspace_navigation_scope.dart';
 
 class RecentActivitiesList extends StatefulWidget {
   final String? periodId;
@@ -34,6 +36,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
   bool _isLoading = true;
   String? _error;
   int _retryCount = 0;
+  String? _companyId;
 
   @override
   void initState() {
@@ -78,6 +81,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
           Provider.of<FilterProvider>(context, listen: false);
 
       final companyId = await authService.getCurrentCompanyId();
+      _companyId = companyId;
 
       debugPrint('  companyId (from AuthService): $companyId');
 
@@ -338,6 +342,18 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
                             return ListTile(
                               dense: true, // ✅ جعلها مدمجة لتوفير مساحة
                               visualDensity: VisualDensity.compact,
+                              onTap: entry.id == null ? null : () {
+                                final details = JournalEntryDetailsScreen(
+                                  entryId: entry.id!,
+                                  companyId: _companyId,
+                                );
+                                final workspace = WorkspaceNavigationScope.maybeOf(context);
+                                if (workspace != null) {
+                                  workspace.openPage(details, 'journal_entries'.tr());
+                                } else {
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => details));
+                                }
+                              },
                               leading: Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
@@ -350,7 +366,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
                                   entry.description.isNotEmpty
                                       ? entry.description
                                       : 'entry_number'.tr(args: [
-                                          (entry.entryNumber ?? 0).toString()
+                                          entry.displayNumber
                                         ]),
                                   style: TextStyle(
                                       fontWeight: FontWeight.w500,
@@ -363,7 +379,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
                               subtitle: Row(
                                 children: [
                                   Text(
-                                      '${entry.entryNumber} • ${_formatDate(entry.date)}',
+                                      '${entry.displayNumber} • ${_formatDate(entry.date)}',
                                       style: TextStyle(
                                           fontSize: 10,
                                           color: isDark
