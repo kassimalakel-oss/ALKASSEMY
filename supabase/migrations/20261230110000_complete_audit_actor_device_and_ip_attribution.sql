@@ -109,12 +109,12 @@ $$;
 -- transaction-local audit context. This avoids trusting or persisting client
 -- metadata as business columns and makes every trigger in the RPC transaction
 -- see the same device and operation identifiers.
-DO $
+DO $audit_context$
 DECLARE
   r record;
   v_definition text;
-  v_injection text := E'\\nBEGIN\\n'
-    || E'  PERFORM set_config(''app.device_id'', COALESCE(NULLIF(p_payload->>''device_id'', ''''), NULLIF(p_payload#>>''{_audit_context,device_id}'', ''''), ''''), true);\\n'
+  v_injection text := E'\nBEGIN\n'
+    || E'  PERFORM set_config(''app.device_id'', COALESCE(NULLIF(p_payload->>''device_id'', ''''), NULLIF(p_payload#>>''{_audit_context,device_id}'', ''''), ''''), true);\n'
     || E'  PERFORM set_config(''app.operation_id'', COALESCE(NULLIF(p_operation_id::text, ''''), NULLIF(p_payload->>''operation_id'', ''''), ''''), true);';
 BEGIN
   FOR r IN
@@ -126,14 +126,14 @@ BEGIN
       AND pg_get_functiondef(p.oid) LIKE '%p_payload%'
   LOOP
     v_definition := pg_get_functiondef(r.oid);
-    IF position(E'\\nBEGIN\\n' IN v_definition) > 0
+    IF position(E'\nBEGIN\n' IN v_definition) > 0
        AND position('app.device_id' IN v_definition) = 0 THEN
-      v_definition := replace(v_definition, E'\\nBEGIN\\n', v_injection);
+      v_definition := replace(v_definition, E'\nBEGIN\n', v_injection);
       EXECUTE v_definition;
     END IF;
   END LOOP;
 END;
-$;
+$audit_context$;
 
 COMMENT ON FUNCTION public.audit_log_trigger() IS
 'Captures row changes, authenticated actor, device/operation context, and request IP/user-agent when exposed by PostgREST headers.';
