@@ -12,6 +12,7 @@ import '../../providers/permission_provider.dart';
 import '../../models/payment_model.dart';
 import '../../models/branch_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_payment_screen.dart';
 import 'payment_details_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -150,29 +151,32 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
   }
 
   void _navigateToAddPayment() {
-    final permissionProvider =
-        Provider.of<PermissionProvider>(context, listen: false);
+    final permissionProvider = Provider.of<PermissionProvider>(context, listen: false);
     if (!permissionProvider.hasPermission('payments.create')) {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AddPaymentScreen()))
-        .then((_) => _loadData());
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddPaymentScreen(), 'payments'.tr(), onClosed: () { if (mounted) _loadData(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddPaymentScreen())).then((_) => _loadData());
   }
 
   void _navigateToDetails(PaymentModel p) {
-    final permissionProvider =
-        Provider.of<PermissionProvider>(context, listen: false);
+    final permissionProvider = Provider.of<PermissionProvider>(context, listen: false);
     if (!permissionProvider.hasPermission('payments.view')) {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentDetailsScreen(paymentId: p.id!),
-      ),
-    );
+    final screen = PaymentDetailsScreen(paymentId: p.id!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'payments'.tr(), onClosed: () { if (mounted) _loadData(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   void _showPermissionDeniedMessage() {
