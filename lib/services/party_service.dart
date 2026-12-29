@@ -1340,12 +1340,84 @@ class PartyService extends ChangeNotifier {
   // ✏️ تحديث جهة
   // ============================================================
 
+  Future<bool> _hasPartyRoleHistory(PartyModel party, String role) async {
+    final partyId = party.id!;
+    final journal = await _supabase
+        .from('journal_details')
+        .select('id')
+        .eq('party_id', partyId)
+        .eq('party_type', role)
+        .limit(1)
+        .maybeSingle();
+    if (journal != null) return true;
+
+    Future<bool> exists(String table, String column, String value) async {
+      final row = await _supabase
+          .from(table)
+          .select('id')
+          .eq(column, value)
+          .limit(1)
+          .maybeSingle();
+      return row != null;
+    }
+
+    if (await exists('party_transactions', 'party_id', partyId)) return true;
+    if (role == 'customer') {
+      if (await exists('sales_invoices', 'party_id', partyId) ||
+          await exists('sales_returns', 'party_id', partyId) ||
+          await exists('receipt_vouchers', 'party_id', partyId)) {
+        return true;
+      }
+      if (party.customerId != null && party.customerId!.isNotEmpty &&
+          await exists('pos_transactions', 'customer_id', party.customerId!)) {
+        return true;
+      }
+    } else if (role == 'supplier') {
+      if (await exists('purchases', 'party_id', partyId) ||
+          await exists('purchase_returns', 'party_id', partyId) ||
+          await exists('payment_vouchers', 'party_id', partyId)) {
+        return true;
+      }
+    } else if (role == 'employee') {
+      if (await exists('employees', 'party_id', partyId)) return true;
+    }
+    return false;
+  }
+
   Future<PartyModel?> updateParty(
     String id,
     Map<String, dynamic> data,
   ) async {
     try {
       final updateData = Map<String, dynamic>.from(data);
+
+      if (updateData['roles'] is List) {
+        final existingRow = await _supabase
+            .from('parties')
+            .select()
+            .eq('id', id)
+            .maybeSingle();
+        if (existingRow == null) {
+          throw StateError('الجهة غير موجودة.');
+        }
+        final existingParty =
+            PartyModel.fromJson(Map<String, dynamic>.from(existingRow));
+        final nextRoles = (updateData['roles'] as List)
+            .map((value) => value.toString().trim().toLowerCase())
+            .where((value) => value.isNotEmpty)
+            .toSet();
+        final removedRoles = existingParty.roles
+            .map((value) => value.trim().toLowerCase())
+            .where((value) => value.isNotEmpty && !nextRoles.contains(value))
+            .toSet();
+        for (final role in removedRoles) {
+          if (await _hasPartyRoleHistory(existingParty, role)) {
+            throw StateError(
+              'لا يمكن إزالة دور $role لوجود معاملات أو قيود تاريخية مرتبطة به.',
+            );
+          }
+        }
+      }
 
       updateData['updated_at'] = DateTime.now().toIso8601String();
 
