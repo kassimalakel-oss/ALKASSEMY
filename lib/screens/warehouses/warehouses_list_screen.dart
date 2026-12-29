@@ -252,7 +252,9 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
                       ? _buildErrorWidget(pc)
                       : _warehouses.isEmpty
                           ? _buildEmptyWidget(pc, isDark)
-                          : RefreshIndicator(
+                          : _filteredWarehouses.isEmpty
+                              ? _buildNoResultsWidget(isDark)
+                              : RefreshIndicator(
                               onRefresh: _refreshData,
                               color: pc,
                               backgroundColor:
@@ -333,6 +335,26 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildNoResultsWidget(bool isDark) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'no_results_found'.tr(),
+            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _searchQuery = ''),
+            icon: const Icon(Icons.clear),
+            label: Text('clear'.tr()),
+          ),
+        ],
       ),
     );
   }
