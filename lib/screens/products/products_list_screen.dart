@@ -284,12 +284,12 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     if (!canView) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
             title: Text('products'.tr()),
             centerTitle: false,
             backgroundColor: primaryColor,
             foregroundColor: Colors.white,
-            elevation: 0),
+            elevation: 0) : null,
         body: Center(
             child:
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -309,7 +309,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('products'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -364,7 +364,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
-      ),
+      ) : null,
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _error != null
