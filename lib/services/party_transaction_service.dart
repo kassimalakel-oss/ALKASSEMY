@@ -210,6 +210,19 @@ class PartyTransactionService {
         throw StateError('Party does not have the selected $partyType role.');
       }
 
+      if (!includeUnposted) {
+        final result = await _supabase.rpc('rpc_get_party_balance', params: {
+          'p_company_id': companyId ?? partyResponse['company_id'],
+          'p_party_id': partyId,
+          'p_party_type': partyType,
+          'p_as_of_date': (asOfDate ?? DateTime.now()).toIso8601String().split('T').first,
+        });
+        final value = result is num
+            ? result.toDouble()
+            : double.tryParse(result?.toString() ?? '') ?? 0;
+        return double.parse(value.toStringAsFixed(2));
+      }
+
       var query = _supabase
           .from('journal_details')
           .select('''
@@ -220,10 +233,6 @@ class PartyTransactionService {
           .eq('party_type', partyType)
           .eq('journal_entries.company_id', companyId ?? partyResponse['company_id'])
           .eq('journal_entries.is_deleted', false);
-
-      if (!includeUnposted) {
-        query = query.eq('journal_entries.is_posted', true);
-      }
 
       final details = await query;
       double totalDebit = 0;
