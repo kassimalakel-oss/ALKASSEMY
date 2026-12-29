@@ -13,6 +13,7 @@ import '../../services/accounting_service.dart';
 import '../../models/payment_model.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'edit_payment_screen.dart';
 import 'print_payment_screen.dart';
 
@@ -85,24 +86,29 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
 
   void _navigateToEdit() {
     if (_payment == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EditPaymentScreen(paymentId: _payment!.id!),
-      ),
-    ).then((updated) {
+    final screen = EditPaymentScreen(paymentId: _payment!.id!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'payments'.tr(), onClosed: () {
+        if (mounted) _loadData();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((updated) {
       if (updated == true) _loadData();
     });
   }
 
   void _navigateToPrint() {
     if (_payment == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PrintPaymentScreen(paymentId: _payment!.id!),
-      ),
-    );
+    final screen = PrintPaymentScreen(paymentId: _payment!.id!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'payments'.tr());
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _sharePayment() {
