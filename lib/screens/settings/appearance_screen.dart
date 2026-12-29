@@ -40,10 +40,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
 
     setState(() {
       _isDarkMode = ThemeHelper.currentBrightness == Brightness.dark;
-      // إذا كان مسجلاً "default" نعتبره "ocean" لأنه الافتراضي الجديد
-      _selectedThemeColor = ThemeHelper.currentThemeColorName == 'default'
-          ? 'ocean'
-          : ThemeHelper.currentThemeColorName;
+      _selectedThemeColor = ThemeHelper.currentThemeColorName;
     });
   }
 
@@ -56,14 +53,19 @@ class _AppearanceScreenState extends State<AppearanceScreen>
     }
 
     return {
+      'default': {
+        'name': getName('theme_default', 'Default (Odoo Purple)'),
+        'color': const Color(0xFF714B67),
+        'icon': Icons.auto_awesome_rounded,
+      },
       'ocean': {
         'name': getName('theme_ocean', 'theme_ocean'.tr()),
-        'color': const Color(0xFF2563EB),
+        'color': const Color(0xFF3B82F6),
         'icon': Icons.water_drop_rounded,
       },
       'emerald': {
         'name': getName('theme_emerald', 'theme_emerald'.tr()),
-        'color': const Color(0xFF10B981),
+        'color': const Color(0xFF0F9D78),
         'icon': Icons.diamond_rounded,
       },
       'amethyst': {
@@ -73,7 +75,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
       },
       'sunset': {
         'name': getName('theme_sunset', 'theme_sunset'.tr()),
-        'color': const Color(0xFFF43F5E),
+        'color': const Color(0xFFDA6B55),
         'icon': Icons.wb_twilight_rounded,
       },
     };
@@ -106,16 +108,21 @@ class _AppearanceScreenState extends State<AppearanceScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('appearance'.tr()),
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SingleChildScrollView(
+        padding: EdgeInsets.all(
+          MediaQuery.of(context).size.width < 600 ? 16 : 28,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -130,19 +137,24 @@ class _AppearanceScreenState extends State<AppearanceScreen>
             const SizedBox(height: 40),
           ],
         ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildDarkModeCard(bool isDark, Color pc) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: isDark
-            ? const BorderSide(color: Color(0xFF334155), width: 0.5)
-            : BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: isDark
+              ? const Color(0xFF3B3540)
+              : const Color(0xFFE7E3E8),
+          width: 0.8,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -235,13 +247,16 @@ class _AppearanceScreenState extends State<AppearanceScreen>
   Widget _buildThemeColorsCard(
       bool isDark, Color pc, Map<String, Map<String, dynamic>> themeOptions) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: isDark
-            ? const BorderSide(color: Color(0xFF334155), width: 0.5)
-            : BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: isDark
+              ? const Color(0xFF3B3540)
+              : const Color(0xFFE7E3E8),
+          width: 0.8,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -363,13 +378,16 @@ class _AppearanceScreenState extends State<AppearanceScreen>
 
   Widget _buildInfoCard(bool isDark, Color pc) {
     return Card(
-      elevation: isDark ? 0 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: isDark
-            ? const BorderSide(color: Color(0xFF334155), width: 0.5)
-            : BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: isDark
+              ? const Color(0xFF3B3540)
+              : const Color(0xFFE7E3E8),
+          width: 0.8,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
