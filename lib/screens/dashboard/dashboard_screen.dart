@@ -66,6 +66,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
   final List<int> _openedWorkspaceIndexes = [0];
+  int _workspaceInstanceCounter = 0;
   String _workspaceSearchQuery = '';
   late NotificationService _notificationService;
   late PermissionProvider _permissionProvider;
@@ -391,38 +392,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openWorkspacePage(Widget screen, String title) {
-    final key = 'workspace.extra.${screen.runtimeType}';
-    var index = _navigationItems.indexWhere((item) => item.module == key);
+    // Each invocation gets its own workspace identity. Detail/edit screens may
+    // carry different record IDs even when their runtimeType is identical.
+    final key =
+        'workspace.extra.${screen.runtimeType}.${_workspaceInstanceCounter++}';
     setState(() {
-      if (index < 0) {
-        _navigationItems.add(NavigationItem(
-          title: title,
-          icon: Icons.dashboard_customize_outlined,
-          activeIcon: Icons.dashboard_customize,
-          screen: screen,
-          module: key,
-          action: 'view',
-        ));
-        index = _navigationItems.length - 1;
-      }
+      _navigationItems.add(NavigationItem(
+        title: title,
+        icon: Icons.dashboard_customize_outlined,
+        activeIcon: Icons.dashboard_customize,
+        screen: screen,
+        module: key,
+        action: 'view',
+      ));
+      final index = _navigationItems.length - 1;
       _selectedIndex = index;
-      if (!_openedWorkspaceIndexes.contains(index)) {
-        _openedWorkspaceIndexes.add(index);
-      }
+      _openedWorkspaceIndexes.add(index);
     });
   }
 
   void _closeWorkspaceTab(int index) {
-    if (index == 0) return;
+    if (index <= 0 || index >= _navigationItems.length) return;
     setState(() {
       _openedWorkspaceIndexes.remove(index);
+      _navigationItems.removeAt(index);
+      for (var i = 0; i < _openedWorkspaceIndexes.length; i++) {
+        if (_openedWorkspaceIndexes[i] > index) {
+          _openedWorkspaceIndexes[i]--;
+        }
+      }
       if (_selectedIndex == index) {
         _selectedIndex = _openedWorkspaceIndexes.isNotEmpty
             ? _openedWorkspaceIndexes.last
             : 0;
-        if (!_openedWorkspaceIndexes.contains(_selectedIndex)) {
-          _openedWorkspaceIndexes.add(_selectedIndex);
-        }
+      } else if (_selectedIndex > index) {
+        _selectedIndex--;
       }
     });
   }
