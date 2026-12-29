@@ -14,6 +14,7 @@ import '../../utils/theme_helper.dart';
 import 'sales_print_screen.dart';
 import 'edit_sales_invoice_screen.dart';
 import '../../models/party_model.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class SalesInvoiceDetailsScreen extends StatefulWidget {
   final String invoiceId;
@@ -186,11 +187,15 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
 
   void _navigateToEditScreen() {
     if (_invoice == null) return;
-    Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) =>
-                    EditSalesInvoiceScreen(invoiceId: _invoice!.id!)))
+    final screen = EditSalesInvoiceScreen(invoiceId: _invoice!.id!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'sales'.tr(), onClosed: () {
+        if (mounted) _loadData();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadData());
   }
 
