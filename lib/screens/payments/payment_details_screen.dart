@@ -235,6 +235,18 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     final title =
         _payment?.isReceipt == true ? 'restricted_receipt_voucher'.tr() : 'tr_local_14e707'.tr();
     return AppBar(
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        tooltip: 'back'.tr(),
+        onPressed: () {
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context);
+          }
+        },
+      ),
       title: Text(
           _payment != null
               ? '$title #${_payment!.paymentNumber}'
