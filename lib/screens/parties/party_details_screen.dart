@@ -452,7 +452,27 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('relationships'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
                 const SizedBox(height: 10),
-                _buildInfoTile(Icons.apartment, 'parent_company'.tr(), _parentParty?.displayName ?? 'no_parent_company'.tr(), isDark),
+                if (_parentParty == null)
+                  _buildInfoTile(Icons.apartment, 'parent_company'.tr(),
+                      'no_parent_company'.tr(), isDark)
+                else
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.apartment),
+                    title: Text('parent_company'.tr()),
+                    subtitle: Text(_parentParty!.displayName),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: () {
+                      final screen = PartyDetailsScreen(party: _parentParty!);
+                      final workspace = WorkspaceNavigationScope.maybeOf(context);
+                      if (workspace != null) {
+                        workspace.openPage(screen, _parentParty!.displayName);
+                      } else {
+                        Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => screen));
+                      }
+                    },
+                  ),
                 if (_childParties.isNotEmpty) ...[
                   const Divider(),
                   Text('related_contacts'.tr(), style: TextStyle(fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
