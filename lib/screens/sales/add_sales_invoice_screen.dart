@@ -889,7 +889,11 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       _showError('select_party'.tr());
       return;
     }
-    if (_selectedWarehouseId == null) {
+    if (_selectedBranchId == null || _selectedBranchId!.isEmpty) {
+      _showError('select_branch'.tr());
+      return;
+    }
+    if (_selectedWarehouseId == null || _selectedWarehouseId!.isEmpty) {
       _showError('select_warehouse'.tr());
       return;
     }
