@@ -829,6 +829,23 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                         const SizedBox(height: 4),
                         Row(
                           children: [
+                            Icon(Icons.person_outline, size: 12,
+                                color: dark ? Colors.grey[500] : Colors.grey),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                log.actorName ?? 'unknown'.tr(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11,
+                                    color: dark ? Colors.grey[400] : Colors.grey),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
                             Icon(
                               Icons.access_time,
                               size: 12,
