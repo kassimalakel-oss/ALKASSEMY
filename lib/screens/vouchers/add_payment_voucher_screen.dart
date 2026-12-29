@@ -839,7 +839,14 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
                               'tr_local_604984'.tr(),
                               ThemeHelper.successColor);
                           await _printVoucher(savedVoucher: voucher);
-                          if (mounted) Navigator.pop(context, true);
+                          if (mounted) {
+                            final workspace = WorkspaceNavigationScope.maybeOf(context);
+                            if (workspace != null) {
+                              workspace.closeCurrentPage();
+                            } else {
+                              Navigator.pop(context, true);
+                            }
+                          }
                         }
                       },
                 icon: const Icon(Icons.print_rounded, size: 18),
