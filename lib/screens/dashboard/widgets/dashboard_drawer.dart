@@ -872,7 +872,6 @@ class DashboardDrawer extends StatelessWidget {
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
 
     return Container(
       decoration: const BoxDecoration(
@@ -1503,7 +1502,7 @@ class DashboardDrawer extends StatelessWidget {
       {bool isLogout = false}) {
     final authService = Provider.of<AuthService>(context, listen: false);
     final isSelected = onTap is int && selectedIndex == onTap;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final isRtl = Directionality.of(context).toString().toLowerCase().contains('rtl');
     return ListTile(
       selected: isSelected,
       selectedTileColor: Colors.white.withValues(alpha: 0.16),
