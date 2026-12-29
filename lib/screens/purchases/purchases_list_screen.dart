@@ -12,6 +12,7 @@ import '../../services/branch_service.dart';
 import '../../models/purchase_model.dart';
 import '../../models/branch_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../subscriptions/subscription_plans_screen.dart';
 import 'add_purchase_screen.dart';
 import 'purchase_details_screen.dart';
@@ -232,6 +233,16 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
       return;
     }
 
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddPurchaseScreen(), 'purchases'.tr(),
+          onClosed: () {
+        if (!mounted) return;
+        _loadPurchases();
+        _checkSubscriptionLimits();
+      });
+      return;
+    }
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const AddPurchaseScreen())).then((_) {
       _loadPurchases();
@@ -283,10 +294,15 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!)));
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = PurchaseDetailsScreen(purchaseId: p.id!);
+    if (workspace != null) {
+      workspace.openPage(screen, 'purchases'.tr(), onClosed: () {
+        if (mounted) _loadPurchases();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   // ✅ الحصول على SettingsProvider بسهولة
