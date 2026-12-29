@@ -148,7 +148,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
               ],
             ));
     if (confirm == true) {
-      final ok = await _partyService.deleteParty(s.id!);
+      final ok = await _partyService.removePartyRole(s.id!, 'supplier');
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('${'supplier_deleted'.tr()}: "${s.displayName}"'),
