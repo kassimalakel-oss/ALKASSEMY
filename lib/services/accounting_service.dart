@@ -790,7 +790,7 @@ class AccountingService extends ChangeNotifier {
           entityType: cacheType, entityId: row['id'].toString(), payload: row,
           fetchedAt: DateTime.now().toUtc())));
     } catch (error) {
-      debugPrint('Offline chart refresh deferred: ' + error.toString());
+      debugPrint('Offline chart refresh deferred: $error');
     }
   }
 
@@ -1145,7 +1145,7 @@ class AccountingService extends ChangeNotifier {
       documentType: 'journal_entry', operationType: 'journal_entry.create',
       companyId: companyId, userId: userId, deviceId: deviceId,
       branchId: branchId, documentId: documentId,
-      localNumber: 'LOCAL-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      localNumber: 'LOCAL-${DateTime.now().microsecondsSinceEpoch}',
       payload: payload);
     return {'success': true, 'queued': true, 'entry_id': saved.documentId,
       'entry_number': saved.localNumber, 'operation_id': saved.operationId};
@@ -2580,7 +2580,7 @@ class AccountingService extends ChangeNotifier {
         byId[entry.id!] = entry;
       }
     } catch (error) {
-      debugPrint('Could not merge local journal queue: ' + error.toString());
+      debugPrint('Could not merge local journal queue: $error');
     }
     final result = byId.values.toList()..sort((a,b) => b.date.compareTo(a.date));
     return limit != null && limit > 0 ? result.take(limit).toList() : result;
@@ -2600,7 +2600,7 @@ class AccountingService extends ChangeNotifier {
           entityType: cacheType, entityId: row['id'].toString(), payload: row,
           fetchedAt: DateTime.now().toUtc())));
     } catch (error) {
-      debugPrint('Offline journal refresh deferred: ' + error.toString());
+      debugPrint('Offline journal refresh deferred: $error');
     }
   }
 
@@ -2613,7 +2613,7 @@ class AccountingService extends ChangeNotifier {
           return raw.whereType<Map>().map((row) =>
             JournalDetailModel.fromJson(Map<String, dynamic>.from(row))).toList();
         }
-        final cacheType = 'journal_details_' + entryId;
+        final cacheType = 'journal_details_$entryId';
         final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
         if (cached.isNotEmpty) {
           unawaited(_refreshJournalDetailsCache(entryId, companyId));
@@ -2625,7 +2625,7 @@ class AccountingService extends ChangeNotifier {
         .order('debit', ascending: false).timeout(const Duration(seconds: 5));
       final rows = List<Map<String, dynamic>>.from(response);
       if (companyId != null && rows.isNotEmpty) {
-        final cacheType = 'journal_details_' + entryId;
+        final cacheType = 'journal_details_$entryId';
         await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
           records: rows.asMap().entries.map((item) => OfflineCacheRecord(
             companyId: companyId, entityType: cacheType,
@@ -2637,7 +2637,7 @@ class AccountingService extends ChangeNotifier {
       _setError(error.toString());
       if (companyId != null) {
         final cached = await _offlineCache.getAll(companyId: companyId,
-          entityType: 'journal_details_' + entryId);
+          entityType: 'journal_details_$entryId');
         return cached.map((record) => JournalDetailModel.fromJson(record.payload)).toList();
       }
       return [];
@@ -2651,14 +2651,14 @@ class AccountingService extends ChangeNotifier {
         .order('debit', ascending: false).timeout(const Duration(seconds: 5));
       final rows = List<Map<String, dynamic>>.from(response);
       if (rows.isEmpty) return;
-      final cacheType = 'journal_details_' + entryId;
+      final cacheType = 'journal_details_$entryId';
       await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
         records: rows.asMap().entries.map((item) => OfflineCacheRecord(
           companyId: companyId, entityType: cacheType,
           entityId: item.value['id']?.toString() ?? item.key.toString(),
           payload: item.value, fetchedAt: DateTime.now().toUtc())));
     } catch (error) {
-      debugPrint('Offline journal detail refresh deferred: ' + error.toString());
+      debugPrint('Offline journal detail refresh deferred: $error');
     }
   }
 

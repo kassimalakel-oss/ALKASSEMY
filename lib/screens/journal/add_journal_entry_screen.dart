@@ -117,7 +117,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         listen: false,
       );
       if (_companyId != null) {
-        await currencyProvider.initialize(companyId: _companyId)
+        await currencyProvider
+            .initialize(companyId: _companyId)
             .timeout(const Duration(seconds: 3));
         final baseCurrency = currencyProvider.baseCurrency;
         if (baseCurrency != null) {
@@ -134,7 +135,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
     if (mounted) setState(() => _isLoading = true);
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final filterProvider = Provider.of<FilterProvider>(context, listen: false);
+      final filterProvider = Provider.of<FilterProvider>(
+        context,
+        listen: false,
+      );
       _companyId = await authService.getCurrentCompanyId();
       _currentUserId = authService.currentUser?.id;
       if (_companyId == null || _companyId!.isEmpty) {
@@ -142,7 +146,9 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       }
 
       await _loadBaseCurrency().timeout(
-        const Duration(seconds: 3), onTimeout: () {});
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
       // The chart is hydrated from SQLite first by AccountingService. Do not
       // block it behind unrelated online-only selectors or a journal COUNT.
       final accounts = await _accountingService.getAccountTree(_companyId!);
@@ -157,18 +163,22 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       }
 
       final results = await Future.wait([
-        _cashBoxService.getActiveCashBoxes(_companyId!)
+        _cashBoxService
+            .getActiveCashBoxes(_companyId!)
             .timeout(const Duration(seconds: 4))
             .catchError((_) => <CashBoxModel>[]),
-        _periodService.getOpenPeriods(_companyId!)
+        _periodService
+            .getOpenPeriods(_companyId!)
             .timeout(const Duration(seconds: 4))
             .catchError((_) => <FiscalPeriodModel>[]),
       ]);
       final partyResults = await Future.wait([
-        _partyService.getCustomers(_companyId!)
+        _partyService
+            .getCustomers(_companyId!)
             .timeout(const Duration(seconds: 4))
             .catchError((_) => <PartyModel>[]),
-        _partyService.getSuppliers(_companyId!)
+        _partyService
+            .getSuppliers(_companyId!)
             .timeout(const Duration(seconds: 4))
             .catchError((_) => <PartyModel>[]),
       ]);
@@ -177,21 +187,26 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         setState(() {
           _cashBoxes = results[0] as List<CashBoxModel>;
           _periods = results[1] as List<FiscalPeriodModel>;
-          _customers = partyResults[0] as List<PartyModel>;
-          _suppliers = partyResults[1] as List<PartyModel>;
+          _customers = partyResults[0];
+          _suppliers = partyResults[1];
           // The server, not a local COUNT, assigns the official journal number.
           _nextEntryNumber = null;
           _selectedCashBoxId ??= _cashBoxes.isNotEmpty
-              ? _cashBoxes.firstWhere((box) => box.isDefault,
-                  orElse: () => _cashBoxes.first).id
+              ? _cashBoxes
+                    .firstWhere(
+                      (box) => box.isDefault,
+                      orElse: () => _cashBoxes.first,
+                    )
+                    .id
               : null;
-          _selectedPeriodId ??=
-              _periods.isNotEmpty ? _periods.first.id : null;
+          _selectedPeriodId ??= _periods.isNotEmpty ? _periods.first.id : null;
         });
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _error = 'data_load_failed'.tr(args: [error.toString()]));
+        setState(
+          () => _error = 'data_load_failed'.tr(args: [error.toString()]),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -488,12 +503,14 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         if (!_baseCurrencyResolved) {
           result = {
             'success': false,
-            'error': 'لا يمكن حفظ القيد دون اتصال قبل تحميل العملة الأساسية للشركة.',
+            'error':
+                'لا يمكن حفظ القيد دون اتصال قبل تحميل العملة الأساسية للشركة.',
           };
         } else if (_selectedPeriodId == null || _selectedPeriodId!.isEmpty) {
           result = {
             'success': false,
-            'error': 'لا يمكن حفظ القيد دون فترة مالية محفوظة محلياً. اتصل بالشبكة لتحميل الفترة أولاً.',
+            'error':
+                'لا يمكن حفظ القيد دون فترة مالية محفوظة محلياً. اتصل بالشبكة لتحميل الفترة أولاً.',
           };
         } else if (_currentUserId == null || _currentUserId!.isEmpty) {
           result = {
@@ -525,11 +542,13 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['queued'] == true
-                  ? 'تم حفظ القيد محلياً برقم ' + result['entry_number'].toString() + '، وسيتم ترحيله تلقائياً عند عودة الاتصال.'
-                  : 'entry_created_success'.tr(
-                      args: [result['entry_number']?.toString() ?? ''],
-                    )),
+              content: Text(
+                result['queued'] == true
+                    ? 'تم حفظ القيد محلياً برقم ${result['entry_number']}، وسيتم ترحيله تلقائياً عند عودة الاتصال.'
+                    : 'entry_created_success'.tr(
+                        args: [result['entry_number']?.toString() ?? ''],
+                      ),
+              ),
               backgroundColor: Colors.green,
             ),
           );

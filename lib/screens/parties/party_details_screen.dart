@@ -96,11 +96,12 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       }).toList();
       if (mounted) setState(() => _ledgerLines = lines);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _ledgerLines = [];
           _ledgerError = e.toString();
         });
+      }
     } finally {
       if (mounted) setState(() => _ledgerLoading = false);
     }
