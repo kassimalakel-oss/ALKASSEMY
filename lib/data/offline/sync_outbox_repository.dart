@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'offline_database.dart';
+import 'offline_device_identity.dart';
 import 'offline_operation_id.dart';
 import 'offline_payload_cipher.dart';
 import 'offline_user_scope.dart';
@@ -136,13 +137,16 @@ class SyncOutboxRepository {
     OfflineDatabase? database,
     Future<String?> Function()? userIdResolver,
     OfflinePayloadCipher? cipher,
+    Future<String> Function()? deviceIdResolver,
   })  : _offlineDatabase = database ?? OfflineDatabase.instance,
         _userIdResolver = userIdResolver,
-        _cipher = cipher ?? OfflinePayloadCipher.instance;
+        _cipher = cipher ?? OfflinePayloadCipher.instance,
+        _deviceIdResolver = deviceIdResolver ?? (() => OfflineDeviceIdentity.id);
 
   final OfflineDatabase _offlineDatabase;
   final Future<String?> Function()? _userIdResolver;
   final OfflinePayloadCipher _cipher;
+  final Future<String> Function() _deviceIdResolver;
 
   Future<String?> _currentUserId() =>
       _userIdResolver?.call() ?? OfflineUserScope.currentUserId();
@@ -156,9 +160,16 @@ class SyncOutboxRepository {
       throw StateError('Cannot enqueue an operation outside the authenticated user scope.');
     }
     final executor = transaction ?? await _offlineDatabase.database;
+    final deviceId = await _deviceIdResolver();
+    if (deviceId.trim().isEmpty) {
+      throw StateError('Cannot enqueue an operation without a stable device identity.');
+    }
     final encryptedPayload =
         await _cipher.encryptMap(operation.payload);
     final row = operation.toRow(encryptedPayload: encryptedPayload);
+    // The installation identity is stable across all operations and survives
+    // offline restarts; caller-provided per-operation IDs must not replace it.
+    row['device_id'] = deviceId;
     await executor.insert(
       'sync_outbox',
       row,
