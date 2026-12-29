@@ -18,6 +18,10 @@ class PartyModel {
   final String companyId;
   final String partyType; // customer, supplier, employee, all
   final List<String> roles; // ['customer', 'supplier', 'employee']
+  final String entityKind; // person or company
+  final String? parentPartyId;
+  final String contactType; // contact, invoice, delivery, other
+  final String? website;
 
   // ============================================================
   // 👤 معلومات أساسية
@@ -117,6 +121,10 @@ class PartyModel {
     required this.companyId,
     required this.partyType,
     this.roles = const ['customer'],
+    this.entityKind = 'person',
+    this.parentPartyId,
+    this.contactType = 'contact',
+    this.website,
     required this.code,
     required this.firstName,
     this.lastName,
@@ -395,6 +403,10 @@ class PartyModel {
       companyId: json['company_id'] ?? '',
       partyType: json['party_type'] ?? 'customer',
       roles: _parseRoles(json['roles'], json['party_type']),
+      entityKind: json['entity_kind']?.toString() ?? 'person',
+      parentPartyId: json['parent_party_id']?.toString(),
+      contactType: json['contact_type']?.toString() ?? 'contact',
+      website: json['website']?.toString(),
       code: json['code'] ?? '',
       firstName: json['first_name'] ?? '',
       lastName: json['last_name'],
@@ -519,6 +531,10 @@ class PartyModel {
       'company_id': companyId,
       'party_type': partyType,
       'roles': roles,
+      'entity_kind': entityKind,
+      'parent_party_id': parentPartyId,
+      'contact_type': contactType,
+      'website': website,
       'code': code,
       'first_name': firstName,
       'last_name': lastName,
@@ -572,6 +588,10 @@ class PartyModel {
     String? companyId,
     String? partyType,
     List<String>? roles,
+    String? entityKind,
+    String? parentPartyId,
+    String? contactType,
+    String? website,
     String? code,
     String? firstName,
     String? lastName,
@@ -619,6 +639,10 @@ class PartyModel {
       companyId: companyId ?? this.companyId,
       partyType: partyType ?? this.partyType,
       roles: roles ?? this.roles,
+      entityKind: entityKind ?? this.entityKind,
+      parentPartyId: parentPartyId ?? this.parentPartyId,
+      contactType: contactType ?? this.contactType,
+      website: website ?? this.website,
       code: code ?? this.code,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
@@ -674,6 +698,10 @@ class PartyModel {
       'displayName': displayName,
       'fullName': fullName,
       'companyName': companyName,
+      'entityKind': entityKind,
+      'parentPartyId': parentPartyId,
+      'contactType': contactType,
+      'website': website,
       'type': typeDisplayAr,
       'typeIcon': typeIcon.codePoint,
       'typeColor': typeColor.toARGB32(),
