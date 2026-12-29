@@ -27,7 +27,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
   bool _isLoading = true;  String? _error;
   String _searchQuery = '';
 
-  final WarehouseService _warehouseService = WarehouseService();
+  final WarehouseService _warehouseService = WarehouseService();
   @override
   void initState() {
     super.initState();
@@ -91,24 +91,41 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
   }
 
   void _navigateToAddWarehouse() {
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddWarehouseScreen(), 'warehouses'.tr(), onClosed: () {
+        if (mounted) _loadWarehouses();
+      });
+      return;
+    }
     Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddWarehouseScreen()))
         .then((_) => _loadWarehouses());
   }
 
   void _navigateToEditWarehouse(WarehouseModel warehouse) {
-    Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => EditWarehouseScreen(warehouse: warehouse)))
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = EditWarehouseScreen(warehouse: warehouse);
+    if (workspace != null) {
+      workspace.openPage(screen, 'warehouses'.tr(), onClosed: () {
+        if (mounted) _loadWarehouses();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadWarehouses());
   }
 
   void _navigateToWarehouseDetails(WarehouseModel warehouse) {
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => WarehouseDetailsScreen(warehouse: warehouse)));
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = WarehouseDetailsScreen(warehouse: warehouse);
+    if (workspace != null) {
+      workspace.openPage(screen, 'warehouses'.tr(), onClosed: () {
+        if (mounted) _loadWarehouses();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
