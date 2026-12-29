@@ -285,7 +285,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                           isDark ? ThemeHelper.darkCard : Colors.white,
                       child: _buildList(s, canView, canEdit, isDark, pc))),
       ]),
-      floatingActionButton: canCreate
+      floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton(
               onPressed: _navigateToAddCustomer,
               backgroundColor: pc,
