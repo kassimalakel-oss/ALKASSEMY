@@ -120,7 +120,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('warehouses'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: pc,
         foregroundColor: Colors.white,
         elevation: 0,
