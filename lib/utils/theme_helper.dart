@@ -29,6 +29,9 @@ class ThemeHelper {
 
   static String _currentThemeColor = 'default';
 
+  // Rebuilds MaterialApp when the user changes appearance preferences.
+  static final ValueNotifier<int> themeRevision = ValueNotifier<int>(0);
+
   static Brightness _brightness = Brightness.light;
 
   // ============================================================
@@ -99,6 +102,7 @@ class ThemeHelper {
     _currentThemeColor = safeTheme;
 
     _brightness = isDark ? Brightness.dark : Brightness.light;
+    themeRevision.value++;
   }
 
   // ============================================================
@@ -171,7 +175,7 @@ class ThemeHelper {
         isDark ? const Color(0xFFB7AFBA) : const Color(0xFF6E6670);
 
     final Color inputFillColor =
-        isDark ? darkBackground : const Color(0xFFF3F1F4);
+        isDark ? const Color(0xFF1E1B23) : const Color(0xFFF8F7F9);
 
     final ColorScheme colorScheme = ColorScheme.fromSeed(
       seedColor: color,
@@ -203,7 +207,7 @@ class ThemeHelper {
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: surfaceColor,
         foregroundColor: primaryTextColor,
         surfaceTintColor: Colors.transparent,
@@ -273,7 +277,7 @@ class ThemeHelper {
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(
             color: borderColor,
             width: 0.8,
@@ -293,39 +297,39 @@ class ThemeHelper {
           vertical: 13,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: borderColor),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: borderColor,
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: color,
-            width: 2,
+            width: 1.6,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(
             color: errorColor,
             width: 1.5,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(
             color: errorColor,
-            width: 2,
+            width: 1.6,
           ),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: borderColor.withValues(
               alpha: 0.60,
@@ -378,7 +382,7 @@ class ThemeHelper {
           foregroundColor: Colors.white,
 
           // الإصلاح الأساسي
-          minimumSize: const Size(0, 46),
+          minimumSize: const Size(0, 44),
 
           padding: const EdgeInsets.symmetric(
             horizontal: 18,
@@ -386,7 +390,7 @@ class ThemeHelper {
           ),
 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
 
           elevation: 0,
@@ -400,7 +404,8 @@ class ThemeHelper {
           ),
 
           textStyle: const TextStyle(
-            fontSize: 16,
+            fontFamily: 'Cairo',
+            fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -415,7 +420,7 @@ class ThemeHelper {
           foregroundColor: color,
 
           // الإصلاح الأساسي
-          minimumSize: const Size(0, 54),
+          minimumSize: const Size(0, 44),
 
           padding: const EdgeInsets.symmetric(
             horizontal: 20,
@@ -423,16 +428,17 @@ class ThemeHelper {
           ),
 
           side: BorderSide(
-            color: color,
-            width: 1.5,
+            color: borderColor,
+            width: 1,
           ),
 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
 
           textStyle: const TextStyle(
-            fontSize: 16,
+            fontFamily: 'Cairo',
+            fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -451,12 +457,59 @@ class ThemeHelper {
             vertical: 10,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
           ),
           textStyle: const TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
+      ),
+
+      // ========================================================
+      // Data Tables
+      // ========================================================
+
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(
+          isDark ? const Color(0xFF302B35) : const Color(0xFFF1EEF2),
+        ),
+        headingTextStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: primaryTextColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        dataTextStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: primaryTextColor,
+          fontSize: 12,
+        ),
+        dividerThickness: 0.7,
+        horizontalMargin: 16,
+        columnSpacing: 22,
+      ),
+
+      // ========================================================
+      // Chips
+      // ========================================================
+
+      chipTheme: ChipThemeData(
+        backgroundColor: inputFillColor,
+        selectedColor: color.withValues(alpha: 0.14),
+        secondarySelectedColor: color.withValues(alpha: 0.14),
+        labelStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: primaryTextColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        side: BorderSide(color: borderColor),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
 
       // ========================================================
@@ -491,11 +544,13 @@ class ThemeHelper {
         ),
         elevation: 24,
         titleTextStyle: TextStyle(
+          fontFamily: 'Cairo',
           color: primaryTextColor,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
         contentTextStyle: TextStyle(
+          fontFamily: 'Cairo',
           color: secondaryTextColor,
           fontSize: 14,
         ),
@@ -524,6 +579,7 @@ class ThemeHelper {
         backgroundColor:
             isDark ? const Color(0xFF334155) : const Color(0xFF1E293B),
         contentTextStyle: const TextStyle(
+          fontFamily: 'Cairo',
           color: Colors.white,
           fontWeight: FontWeight.w500,
         ),
@@ -543,12 +599,12 @@ class ThemeHelper {
         tileColor: Colors.transparent,
         textColor: primaryTextColor,
         iconColor: secondaryTextColor,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 4,
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 16,
+          vertical: 2,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
 
@@ -666,9 +722,13 @@ class ThemeHelper {
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: borderColor,
         labelStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -719,6 +779,7 @@ class ThemeHelper {
           borderRadius: BorderRadius.circular(10),
         ),
         textStyle: const TextStyle(
+          fontFamily: 'Cairo',
           color: Colors.white,
           fontSize: 12,
         ),
