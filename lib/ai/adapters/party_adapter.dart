@@ -214,16 +214,12 @@ class PartyAdapter {
               : party.isSupplier && !party.isCustomer
                   ? 'supplier'
                   : null);
-      if (resolvedRole == 'customer' &&
-          party.isCustomer &&
-          party.customerAccountId != null) {
+      if (resolvedRole == 'customer' && party.isCustomer) {
         balanceData = await _partyService.getCustomerBalanceWithCurrency(
           party.id!,
           targetCurrencyCode: targetCurrency,
         );
-      } else if (resolvedRole == 'supplier' &&
-          party.isSupplier &&
-          party.supplierAccountId != null) {
+      } else if (resolvedRole == 'supplier' && party.isSupplier) {
         balanceData = await _partyService.getSupplierBalanceWithCurrency(
           party.id!,
           targetCurrencyCode: targetCurrency,
