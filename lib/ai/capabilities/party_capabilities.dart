@@ -65,7 +65,7 @@ class PartyCapabilities {
         category: 'party',
         adapter: 'PartyAdapter',
         method: 'createParty',
-        requiredParameterNames: ['companyId', 'name', 'role'],
+        requiredParameterNames: ['companyId', 'name'],
         requiresApproval: true,
         confirmationMessage: 'tr_local_c2935d'.tr(),
         parameters: [
@@ -85,8 +85,24 @@ class PartyCapabilities {
             name: 'role',
             description: 'tr_local_3ea4a1'.tr(),
             type: ParameterType.string,
-            required: true,
+            required: false,
+            defaultValue: 'customer',
             enumValues: ['customer', 'supplier', 'employee'],
+          ),
+          AIParameter(
+            name: 'roles',
+            description: 'الأدوار التي ستُسند إلى الجهة نفسها؛ استخدم أكثر من دور عند الحاجة.',
+            type: ParameterType.array,
+            required: false,
+            subParameters: [
+              AIParameter(
+                name: 'role',
+                description: 'دور الجهة',
+                type: ParameterType.string,
+                required: true,
+                enumValues: ['customer', 'supplier', 'employee'],
+              ),
+            ],
           ),
           AIParameter(
             name: 'phone',
