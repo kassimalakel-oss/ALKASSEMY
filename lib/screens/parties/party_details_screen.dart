@@ -54,12 +54,15 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
 
   Future<void> _loadRelationships() async {
     if (_party.id == null) return;
-    final parentId = _party.parentPartyId;
-    PartyModel? parent;
-    if (parentId != null) parent = await _partyService.getPartyById(parentId);
-    final children = await _partyService.getPartyChildren(_party.id!);
+    final hierarchy = await _partyService.getPartyHierarchy(
+      companyId: _party.companyId,
+      partyId: _party.id!,
+    );
     if (!mounted) return;
-    setState(() { _parentParty = parent; _childParties = children; });
+    setState(() {
+      _parentParty = hierarchy['parent'] as PartyModel?;
+      _childParties = (hierarchy['children'] as List<PartyModel>? ?? []);
+    });
   }
 
   Future<void> _loadLedger(String role) async {
