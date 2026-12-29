@@ -81,6 +81,18 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'back'.tr(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            final workspace = WorkspaceNavigationScope.maybeOf(context);
+            if (workspace != null) {
+              workspace.closeCurrentPage();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Text('account_details_title'
             .tr(args: [widget.account.getDisplayName(context)])),
         centerTitle: false,
