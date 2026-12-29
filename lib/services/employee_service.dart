@@ -506,8 +506,27 @@ class EmployeeService extends ChangeNotifier {
     }
   }
 
+  Future<void> _removeEmployeeRoleFromParty(EmployeeModel employee) async {
+    final partyId = employee.partyId;
+    if (partyId == null || partyId.isEmpty) return;
+
+    final party = employee.party ?? await _partyService.getPartyById(partyId);
+    if (party == null || !party.isEmployee) return;
+
+    final updatedParty = party.withoutRole('employee');
+    final saved = await _partyService.updateParty(partyId, {
+      'roles': updatedParty.roles,
+      'party_type': updatedParty.partyType,
+      'is_active': updatedParty.isActive,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+    if (saved == null) {
+      throw StateError('تعذر إزالة دور الموظف مع الحفاظ على بقية أدوار الجهة.');
+    }
+  }
+
   // ============================================================
-  // 🗑️ حذف منطقي للموظف
+  // 🗑️ حذف منطقي للموظف دون تعطيل أدوار الجهة الأخرى
   // ============================================================
   Future<bool> deleteEmployee(String id) async {
     try {
@@ -520,11 +539,14 @@ class EmployeeService extends ChangeNotifier {
         'updated_at': DateTime.now().toIso8601String()
       }).eq('id', id);
 
-      if (employee.partyId != null) {
-        await _supabase.from('parties').update({
-          'is_active': false,
+      try {
+        await _removeEmployeeRoleFromParty(employee);
+      } catch (_) {
+        await _supabase.from(SupabaseConfig.tableEmployees).update({
+          'is_active': true,
           'updated_at': DateTime.now().toIso8601String()
-        }).eq('id', employee.partyId!);
+        }).eq('id', id);
+        rethrow;
       }
 
       _setLoading(false);
@@ -538,7 +560,7 @@ class EmployeeService extends ChangeNotifier {
   }
 
   // ============================================================
-  // 🔄 حذف نهائي للموظف
+  // 🔄 حذف سجل الموظف نهائياً مع الاحتفاظ بهوية الجهة
   // ============================================================
   Future<bool> deleteEmployeePermanently(String id) async {
     try {
@@ -546,9 +568,27 @@ class EmployeeService extends ChangeNotifier {
       final employee = await getEmployeeById(id);
       if (employee == null) return false;
 
-      await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
-      if (employee.partyId != null) {
-        await _supabase.from('parties').delete().eq('id', employee.partyId!);
+      final party = employee.party ??
+          (employee.partyId == null
+              ? null
+              : await _partyService.getPartyById(employee.partyId!));
+      if (party != null && party.isEmployee) {
+        await _removeEmployeeRoleFromParty(employee);
+      }
+
+      try {
+        await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
+      } catch (_) {
+        if (party != null && employee.partyId != null) {
+          final restored = party.withRole('employee');
+          await _partyService.updateParty(employee.partyId!, {
+            'roles': restored.roles,
+            'party_type': restored.partyType,
+            'is_active': party.isActive,
+            'updated_at': DateTime.now().toIso8601String(),
+          });
+        }
+        rethrow;
       }
 
       _setLoading(false);
