@@ -607,7 +607,8 @@ class _AccountsListScreenState extends State<AccountsListScreen>
           ],
         ),
       )),
-      floatingActionButton: canCreate
+      floatingActionButton: canCreate &&
+              WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: () => _navigateToAddAccount(),
               backgroundColor: primaryColor,
