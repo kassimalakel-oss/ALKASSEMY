@@ -329,9 +329,6 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
 
   @override
   Widget build(BuildContext context) {
-    final brightness = ThemeHelper.currentBrightness;
-    final isDark = brightness == Brightness.dark;
-
     return MultiProvider(
       providers: [
         // ✅ AuthProvider (جديد - الواجهة الرئيسية للمصادقة)
@@ -564,27 +561,31 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
           lazy: false,
         ),
       ],
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        title: 'ALQASEMYSOFT',
-        debugShowCheckedModeBanner: false,
-        // Use material_ui's localization types to match the active widget framework.
-        localizationsDelegates: [
-          ...context.localizationDelegates,
-          ...material_ui.GlobalMaterialLocalizations.delegates,
-        ],
-        supportedLocales: context.supportedLocales,
-        locale: context.locale,
-        builder: (context, child) {
-          // Bridge legacy Flutter Material widgets during the material_ui migration.
-          // ignore: deprecated_member_use
-          return MaterialUiCompatibilityBridge(
-            child: Directionality(
-              textDirection: context.locale.languageCode == 'ar'
-                  ? ui.TextDirection.rtl
-                  : ui.TextDirection.ltr,
-              child: child!,
-            ),
+      child: ValueListenableBuilder<int>(
+        valueListenable: ThemeHelper.themeRevision,
+        builder: (context, revision, _) {
+          final isDark = ThemeHelper.currentBrightness == Brightness.dark;
+          return MaterialApp(
+            navigatorKey: navigatorKey,
+            title: 'ALQASEMYSOFT',
+            debugShowCheckedModeBanner: false,
+            // Use material_ui's localization types to match the active widget framework.
+            localizationsDelegates: [
+              ...context.localizationDelegates,
+              ...material_ui.GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
+            builder: (context, child) {
+              // Bridge legacy Flutter Material widgets during the material_ui migration.
+              // ignore: deprecated_member_use
+              return MaterialUiCompatibilityBridge(
+                child: Directionality(
+                  textDirection: context.locale.languageCode == 'ar'
+                      ? ui.TextDirection.rtl
+                      : ui.TextDirection.ltr,
+                  child: child!,
+                ),
           );
         },
         theme: ThemeHelper.getTheme(brightness: Brightness.light),
@@ -681,6 +682,8 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
                 ),
               ),
             ),
+          );
+        },
           );
         },
       ),

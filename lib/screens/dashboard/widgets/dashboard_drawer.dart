@@ -770,7 +770,7 @@ class DashboardDrawer extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (!isCompact)
         Padding(
-            padding: const EdgeInsets.only(left: 16, top: 16, bottom: 8),
+            padding: const EdgeInsetsDirectional.only(start: 16, top: 16, bottom: 8),
             child: Text(title,
                 style: const TextStyle(
                     color: Colors.white70,
@@ -785,19 +785,44 @@ class DashboardDrawer extends StatelessWidget {
       BuildContext context, IconData icon, String title, dynamic onTap,
       {bool isLogout = false}) {
     final authService = Provider.of<AuthService>(context, listen: false);
+    final isSelected = onTap is int && selectedIndex == onTap;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return ListTile(
-      leading: Icon(icon,
-          color: isLogout ? Colors.red : Colors.white70,
-          size: isCompact ? 24.0 : 22.0),
+      dense: true,
+      minVerticalPadding: 8,
+      selected: isSelected,
+      selectedTileColor: Colors.white.withValues(alpha: 0.16),
+      selectedColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+      ),
+      contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+      leading: Icon(
+        icon,
+        color: isLogout
+            ? const Color(0xFFFF8A80)
+            : (isSelected ? Colors.white : Colors.white70),
+        size: isCompact ? 24.0 : 21.0,
+      ),
       title: isCompact
           ? null
-          : Text(title,
+          : Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  color: isLogout ? Colors.red : Colors.white, fontSize: 14)),
+                color: isLogout ? const Color(0xFFFF8A80) : Colors.white,
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
       trailing: isCompact
           ? null
-          : Icon(Icons.chevron_right,
-              color: Colors.white.withValues(alpha: 0.5), size: 18),
+          : Icon(
+              isRtl ? Icons.chevron_left : Icons.chevron_right,
+              color: Colors.white.withValues(alpha: 0.45),
+              size: 18,
+            ),
       onTap: () {
         if (isLogout) {
           Navigator.pop(context);
