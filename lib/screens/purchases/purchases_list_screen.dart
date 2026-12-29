@@ -325,12 +325,12 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
     if (!canView) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
             title: Text('purchases'.tr()),
             centerTitle: false,
             backgroundColor: primaryColor,
             foregroundColor: Colors.white,
-            elevation: 0),
+            elevation: 0) : null,
         body: Center(
             child:
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -350,7 +350,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('purchases'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -414,7 +414,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
-      ),
+      ) : null,
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _error != null
