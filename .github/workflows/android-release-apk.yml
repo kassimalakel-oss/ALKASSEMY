@@ -1,9 +1,7 @@
 name: Android Release APK
 
 on:
-  push:
-    branches:
-      - offline-first-payments-release-2026-12-27
+  # Manual only: do not build an APK on every push.
   workflow_dispatch:
 
 permissions:
