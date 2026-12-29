@@ -346,10 +346,14 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           : accountCode.startsWith('2100')
               ? 'supplier'
               : null;
+      final customerMatches =
+          _customers.where((party) => party.id == detail.partyId);
+      final supplierMatches =
+          _suppliers.where((party) => party.id == detail.partyId);
       final selectedParty = requiredPartyType == 'customer'
-          ? _customers.where((party) => party.id == detail.partyId).firstOrNull
+          ? (customerMatches.isEmpty ? null : customerMatches.first)
           : requiredPartyType == 'supplier'
-              ? _suppliers.where((party) => party.id == detail.partyId).firstOrNull
+              ? (supplierMatches.isEmpty ? null : supplierMatches.first)
               : null;
       final partyMatchesSubaccount = requiredPartyType == null ||
           accountCode == (requiredPartyType == 'customer' ? '1300' : '2100') ||
