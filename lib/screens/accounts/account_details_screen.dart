@@ -10,6 +10,7 @@ import 'package:alqasemysoft/utils/theme_helper.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
 import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'edit_account_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class AccountDetailsScreen extends StatefulWidget {
   final AccountModel account;
@@ -404,10 +405,13 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
   }
 
   void _navigateToEdit(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-          builder: (_) => EditAccountScreen(account: widget.account)),
-    ).then((_) => _loadBalance());
+    final screen = EditAccountScreen(account: widget.account);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'accounts'.tr(), onClosed: _loadBalance);
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadBalance());
   }
 }
