@@ -2836,8 +2836,9 @@ class AccountingService extends ChangeNotifier {
           companyId: companyId, documentId: entryId);
         if (local != null && local.documentType == 'journal_entry') {
           final entries = await getJournalEntries(companyId);
-          final entry = entries.where((item) => item.id == entryId).firstOrNull;
-          if (entry == null) return null;
+          final matches = entries.where((item) => item.id == entryId).toList();
+          if (matches.isEmpty) return null;
+          final entry = matches.first;
           final details = await getJournalDetails(entryId, companyId: companyId);
           return CompleteJournalEntry(entry: entry, details: details);
         }
