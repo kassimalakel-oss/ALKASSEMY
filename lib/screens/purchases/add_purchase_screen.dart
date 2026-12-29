@@ -611,6 +611,13 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       _showError('select_party'.tr());
       return;
     }
+    // The same party may hold customer, supplier and employee roles.
+    // A purchase requires the supplier role, not a supplier-only identity.
+    if (!_parties.any((party) =>
+        party.id == _selectedPartyId && party.canBuyFrom)) {
+      _showError('المورد المحدد لا يحمل دور المورد لهذه الشركة. حدّث قائمة الجهات ثم أعد الاختيار.');
+      return;
+    }
     if (_selectedWarehouseId == null) {
       _showError('select_warehouse'.tr());
       return;
