@@ -350,37 +350,61 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _notificationService.getUnreadCount();
   }
 
+  bool _canAccessNavigationItem(NavigationItem item) {
+    // Extra destinations are exposed only by the permission-guarded drawer
+    // actions that create them; standard modules still use PermissionProvider.
+    if (item.module.startsWith('workspace.extra.')) return true;
+    return _permissionProvider.hasPermission('${item.module}.${item.action}');
+  }
+
   List<Widget> get _filteredScreens => _navigationItems
-      .where((item) =>
-          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .where(_canAccessNavigationItem)
       .map((item) => item.screen)
       .toList();
 
   List<String> get _filteredTitles => _navigationItems
-      .where((item) =>
-          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .where(_canAccessNavigationItem)
       .map((item) => item.title)
       .toList();
 
   List<IconData> get _filteredIcons => _navigationItems
-      .where((item) =>
-          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .where(_canAccessNavigationItem)
       .map((item) => item.icon)
       .toList();
 
   List<IconData> get _filteredActiveIcons => _navigationItems
-      .where((item) =>
-          _permissionProvider.hasPermission('${item.module}.${item.action}'))
+      .where(_canAccessNavigationItem)
       .map((item) => item.activeIcon)
       .toList();
 
   void _onItemSelected(int index) {
     if (index < 0 || index >= _navigationItems.length) return;
-    if (!_permissionProvider.hasPermission(
-        '${_navigationItems[index].module}.${_navigationItems[index].action}')) {
+    if (!_canAccessNavigationItem(_navigationItems[index])) {
       return;
     }
     setState(() {
+      _selectedIndex = index;
+      if (!_openedWorkspaceIndexes.contains(index)) {
+        _openedWorkspaceIndexes.add(index);
+      }
+    });
+  }
+
+  void _openWorkspacePage(Widget screen, String title) {
+    final key = 'workspace.extra.${screen.runtimeType}';
+    var index = _navigationItems.indexWhere((item) => item.module == key);
+    setState(() {
+      if (index < 0) {
+        _navigationItems.add(NavigationItem(
+          title: title,
+          icon: Icons.dashboard_customize_outlined,
+          activeIcon: Icons.dashboard_customize,
+          screen: screen,
+          module: key,
+          action: 'view',
+        ));
+        index = _navigationItems.length - 1;
+      }
       _selectedIndex = index;
       if (!_openedWorkspaceIndexes.contains(index)) {
         _openedWorkspaceIndexes.add(index);
@@ -406,9 +430,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<int> get _visibleNavigationIndexes => List<int>.generate(
         _navigationItems.length,
         (index) => index,
-      ).where((index) => _permissionProvider.hasPermission(
-        '${_navigationItems[index].module}.${_navigationItems[index].action}',
-      )).toList();
+      ).where((index) => _canAccessNavigationItem(_navigationItems[index])).toList();
 
   Widget _buildWorkspaceTabBar(bool isDark) {
     final visible = _visibleNavigationIndexes;
@@ -757,6 +779,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         onItemSelected: _onItemSelected,
         drawerWidth: _drawerWidth,
         isCompact: false,
+        onOpenWorkspace: _openWorkspacePage,
       );
 
   Widget _buildDesktopNavigationRail() {
@@ -771,6 +794,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onItemSelected: _onItemSelected,
             drawerWidth: _drawerWidth,
             isCompact: _isCompact,
+            onOpenWorkspace: _openWorkspacePage,
           ).buildAsPermanentPanel(context),
         ),
         _buildDragHandle(),
@@ -974,6 +998,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: const Icon(Icons.apps_rounded, size: 25),
               onSelected: _onItemSelected,
               itemBuilder: (context) => _visibleNavigationIndexes
+                  .where((index) => !_navigationItems[index].module.startsWith('workspace.extra.'))
                   .where((index) => _workspaceSearchQuery.isEmpty ||
                       _navigationItems[index]
                           .title
