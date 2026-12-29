@@ -3,6 +3,11 @@ name: Prepare Web SQLite Assets
 on:
   # Generate and commit the browser SQLite runtime files without building the app.
   workflow_dispatch:
+  push:
+    branches:
+      - Alqasemysoft-erp
+    paths:
+      - .github/workflows/prepare-web-sqlite-assets.yml
 
 permissions:
   contents: write
