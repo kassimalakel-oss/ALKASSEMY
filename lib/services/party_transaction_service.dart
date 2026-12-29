@@ -449,8 +449,13 @@ class PartyTransactionService {
       if (role != 'customer' && role != 'supplier') {
         throw StateError('A customer or supplier role is required for this statement.');
       }
-      if ((role == 'customer' && !party.isCustomer) ||
-          (role == 'supplier' && !party.isSupplier)) {
+      final selectedRole = role;
+      if (selectedRole == null ||
+          (selectedRole != 'customer' && selectedRole != 'supplier')) {
+        throw StateError('A customer or supplier role is required for this statement.');
+      }
+      if ((selectedRole == 'customer' && !party.isCustomer) ||
+          (selectedRole == 'supplier' && !party.isSupplier)) {
         throw StateError('Party does not have the selected accounting role.');
       }
 
@@ -465,7 +470,7 @@ class PartyTransactionService {
             )
           ''')
           .eq('party_id', partyId)
-          .eq('party_type', role)
+          .eq('party_type', selectedRole)
           .eq('journal_entries.company_id', effectiveCompanyId)
           .eq('journal_entries.is_deleted', false);
 
@@ -502,7 +507,7 @@ class PartyTransactionService {
               companyId: effectiveCompanyId,
               asOfDate: startDate.subtract(const Duration(days: 1)),
               includeUnposted: includeUnposted,
-              partyType: role,
+              partyType: selectedRole,
             );
 
       double totalDebit = 0;
@@ -517,7 +522,7 @@ class PartyTransactionService {
             ?? (row['credit'] as num?)?.toDouble() ?? 0;
         totalDebit += debit;
         totalCredit += credit;
-        running += role == 'customer' ? debit - credit : credit - debit;
+        running += selectedRole == 'customer' ? debit - credit : credit - debit;
         transactions.add(PartyTransactionModel(
           partyId: partyId,
           referenceId: journal['id']?.toString() ?? '',
@@ -535,14 +540,14 @@ class PartyTransactionService {
         ));
       }
 
-      final closingBalance = role == 'customer'
+      final closingBalance = selectedRole == 'customer'
           ? openingBalance + totalDebit - totalCredit
           : openingBalance + totalCredit - totalDebit;
 
       return {
         'party': party,
         'partyId': partyId,
-        'partyType': role,
+        'partyType': selectedRole,
         'transactions': transactions,
         'openingBalance': openingBalance,
         'totalCredit': totalCredit,
