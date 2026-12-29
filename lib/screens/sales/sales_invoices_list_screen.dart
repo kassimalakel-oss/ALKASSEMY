@@ -536,13 +536,13 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
   Widget _buildPermissionDenied(bool isDark, Color pc) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('sales'.tr()),
         centerTitle: false,
         backgroundColor: pc,
         foregroundColor: Colors.white,
         elevation: 0,
-      ),
+      ) : null,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
