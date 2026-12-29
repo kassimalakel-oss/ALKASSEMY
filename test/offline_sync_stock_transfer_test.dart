@@ -27,7 +27,8 @@ class _MemoryKeyStore implements OfflineKeyStore {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  // These are pure IO/repository tests. Do not initialize TestWidgetsFlutterBinding:
+  // its test HttpOverrides replaces real loopback HTTP with synthetic 400 responses.
   SharedPreferences.setMockInitialValues({});
   setUpAll(() {
     sqfliteFfiInit();
