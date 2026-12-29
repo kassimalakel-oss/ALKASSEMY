@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:alqasemysoft/data/offline/offline_database.dart';
 import 'package:alqasemysoft/data/offline/offline_document_repository.dart';
@@ -148,6 +149,7 @@ class _Harness {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
   OfflinePayloadCipher.instanceForTesting =
