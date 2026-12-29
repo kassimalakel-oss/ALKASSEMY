@@ -12,7 +12,9 @@ import 'package:alqasemysoft/services/cash_box_service.dart';
 import 'package:alqasemysoft/services/period_service.dart';
 import 'package:alqasemysoft/services/branch_service.dart';
 import 'package:alqasemysoft/services/cost_center_service.dart';
+import 'package:alqasemysoft/services/party_service.dart';
 import 'package:alqasemysoft/models/account_model.dart';
+import 'package:alqasemysoft/models/party_model.dart';
 import 'package:alqasemysoft/models/journal_entry_model.dart';
 import 'package:alqasemysoft/models/journal_detail_model.dart';
 import 'package:alqasemysoft/models/cash_box_model.dart';
@@ -41,6 +43,8 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
 
   DateTime _selectedDate = DateTime.now();
   List<AccountModel> _accounts = [];
+  List<PartyModel> _customers = [];
+  List<PartyModel> _suppliers = [];
   List<JournalDetailModel> _details = [];
 
   // بيانات التوجيه المالي
@@ -65,6 +69,7 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
   final PeriodService _periodService = PeriodService();
   final BranchService _branchService = BranchService();
   final CostCenterService _costCenterService = CostCenterService();
+  final PartyService _partyService = PartyService();
 
   @override
   void initState() {
@@ -103,6 +108,7 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
     _descriptionController.dispose();
     _referenceController.dispose();
     _dateController.dispose();
+    _partyService.dispose();
     super.dispose();
   }
 
@@ -146,12 +152,18 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
           _branchService.getBranches(_companyId!),
           _costCenterService.getActiveCostCenters(_companyId!),
         ]);
+        final partyResults = await Future.wait([
+          _partyService.getCustomers(_companyId!),
+          _partyService.getSuppliers(_companyId!),
+        ]);
 
         if (mounted) {
           setState(() {
             _accounts = results[0] as List<AccountModel>;
             _cashBoxes = results[1] as List<CashBoxModel>;
             _periods = results[2] as List<FiscalPeriodModel>;
+            _customers = partyResults[0] as List<PartyModel>;
+            _suppliers = partyResults[1] as List<PartyModel>;
 
             _selectedCashBoxId ??= filterProvider.selectedCashBox?.id;
             _selectedPeriodId ??= filterProvider.selectedPeriod?.id;
@@ -177,8 +189,16 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
 
   void _removeDetail(int i) => setState(() => _details.removeAt(i));
 
-  void _updateDetail(int i,
-      {String? accountId, double? debit, double? credit, String? description}) {
+  void _updateDetail(
+    int i, {
+    String? accountId,
+    double? debit,
+    double? credit,
+    String? description,
+    String? partyId,
+    String? partyType,
+    bool clearParty = false,
+  }) {
     setState(() {
       final d = _details[i];
       AccountModel? acc = d.account;
@@ -195,23 +215,56 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
       if (credit != null && credit > 0) nd = 0;
 
       String? lineCashBoxId = d.cashBoxId ?? _selectedCashBoxId;
-      if (acc != null && (acc.code.startsWith('1100') || acc.code.startsWith('1110'))) {
+      if (acc != null &&
+          (acc.code.startsWith('1100') || acc.code.startsWith('1110'))) {
         lineCashBoxId = _selectedCashBoxId;
+      } else if (accountId != null) {
+        lineCashBoxId = null;
+      }
+
+      String? inferredPartyType;
+      if (acc != null && acc.code.startsWith('1300')) {
+        inferredPartyType = 'customer';
+      } else if (acc != null && acc.code.startsWith('2100')) {
+        inferredPartyType = 'supplier';
+      }
+      var nextPartyId = accountId != null ? null : d.partyId;
+      var nextPartyType = accountId != null ? inferredPartyType : d.partyType;
+      if (partyId != null || clearParty) {
+        nextPartyId = clearParty ? null : partyId;
+        nextPartyType = clearParty ? inferredPartyType : partyType;
       }
 
       _details[i] = JournalDetailModel(
-          id: d.id,
-          entryId: d.entryId,
-          accountId: accountId ?? d.accountId,
-          debit: nd,
-          credit: nc,
-          description: description ?? d.description,
-          cashBoxId: lineCashBoxId,
-          partyId: d.partyId,
-          partyType: d.partyType,
-          account: acc,
-          createdAt: d.createdAt);
+        id: d.id,
+        entryId: d.entryId,
+        accountId: accountId ?? d.accountId,
+        debit: nd,
+        credit: nc,
+        description: description ?? d.description,
+        cashBoxId: lineCashBoxId,
+        partyId: nextPartyId,
+        partyType: nextPartyType,
+        account: acc,
+        createdAt: d.createdAt,
+      );
     });
+  }
+
+  List<PartyModel> _partiesForAccount(AccountModel account) {
+    if (account.code == '1300') return _customers;
+    if (account.code.startsWith('1300')) {
+      return _customers
+          .where((party) => party.customerAccountId == account.id)
+          .toList();
+    }
+    if (account.code == '2100') return _suppliers;
+    if (account.code.startsWith('2100')) {
+      return _suppliers
+          .where((party) => party.supplierAccountId == account.id)
+          .toList();
+    }
+    return const [];
   }
 
   double get _totalDebit => _details.fold(0, (s, d) => s + d.debit);
@@ -233,6 +286,42 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
       return;
     }
     for (var d in _details) {
+      final accountCode = d.account?.code ?? '';
+      final requiredPartyType = accountCode.startsWith('1300')
+          ? 'customer'
+          : accountCode.startsWith('2100')
+              ? 'supplier'
+              : null;
+      final partyList = requiredPartyType == 'customer'
+          ? _customers
+          : requiredPartyType == 'supplier'
+              ? _suppliers
+              : const <PartyModel>[];
+      PartyModel? selectedParty;
+      for (final party in partyList) {
+        if (party.id == d.partyId) {
+          selectedParty = party;
+          break;
+        }
+      }
+      final partyMatchesSubaccount = requiredPartyType == null ||
+          accountCode == (requiredPartyType == 'customer' ? '1300' : '2100') ||
+          (requiredPartyType == 'customer'
+              ? selectedParty?.customerAccountId == d.accountId
+              : selectedParty?.supplierAccountId == d.accountId);
+      if (requiredPartyType != null &&
+          (d.partyId == null ||
+              d.partyType != requiredPartyType ||
+              selectedParty == null ||
+              !partyMatchesSubaccount)) {
+        _showSnackBar(
+          requiredPartyType == 'customer'
+              ? 'حدد العميل المطابق لحساب الذمم قبل حفظ القيد.'
+              : 'حدد المورد المطابق لحساب الذمم قبل حفظ القيد.',
+          isError: true,
+        );
+        return;
+      }
       if (d.accountId.isEmpty) {
         _showSnackBar('account_required'.tr(), isError: true);
         return;
@@ -618,6 +707,15 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
                             itemCount: _details.length,
                             itemBuilder: (_, i) {
                               final d = _details[i];
+                              AccountModel? selectedAccount = d.account;
+                              if (selectedAccount == null) {
+                                for (final account in _accounts) {
+                                  if (account.id == d.accountId) {
+                                    selectedAccount = account;
+                                    break;
+                                  }
+                                }
+                              }
                               return Card(
                                 color: isDark ? ThemeHelper.darkCard : Colors.white,
                                 margin: const EdgeInsets.only(bottom: 8),
@@ -657,6 +755,45 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
                                         onPressed: () => _removeDetail(i),
                                       ),
                                     ]),
+                                    if (selectedAccount != null &&
+                                        (selectedAccount.code.startsWith('1300') ||
+                                            selectedAccount.code.startsWith('2100'))) ...[
+                                      const SizedBox(height: 8),
+                                      DropdownButtonFormField<String>(
+                                        initialValue: _partiesForAccount(selectedAccount)
+                                                .any((party) => party.id == d.partyId)
+                                            ? d.partyId
+                                            : null,
+                                        isExpanded: true,
+                                        decoration: InputDecoration(
+                                          labelText: 'select_party'.tr(),
+                                          border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(8)),
+                                        ),
+                                        items: [
+                                          DropdownMenuItem<String>(
+                                            value: null,
+                                            child: Text('select_party'.tr()),
+                                          ),
+                                          ..._partiesForAccount(selectedAccount)
+                                              .map((party) => DropdownMenuItem<String>(
+                                                    value: party.id,
+                                                    child: Text(
+                                                      '${party.displayName} — ${party.code}',
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  )),
+                                        ],
+                                        onChanged: (value) => _updateDetail(
+                                          i,
+                                          partyId: value,
+                                          partyType: selectedAccount.code.startsWith('1300')
+                                              ? 'customer'
+                                              : 'supplier',
+                                          clearParty: value == null,
+                                        ),
+                                      ),
+                                    ],
                                     const SizedBox(height: 8),
                                     Row(children: [
                                       Expanded(
