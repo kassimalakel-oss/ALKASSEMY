@@ -68,6 +68,25 @@ typedef OfflineSyncRpc = Future<dynamic> Function(
   Map<String, dynamic> params,
 );
 
+Map<String, dynamic> _payloadWithOutboxActor(
+  Map<String, dynamic> source,
+  String actorId,
+) {
+  final payload = Map<String, dynamic>.from(source);
+  payload.putIfAbsent('created_by', () => actorId);
+  payload.putIfAbsent('updated_by', () => actorId);
+  payload.putIfAbsent('changed_by', () => actorId);
+  final headerValue = payload['header'];
+  if (headerValue is Map) {
+    final header = Map<String, dynamic>.from(headerValue);
+    header.putIfAbsent('created_by', () => actorId);
+    header.putIfAbsent('updated_by', () => actorId);
+    header.putIfAbsent('changed_by', () => actorId);
+    payload['header'] = header;
+  }
+  return payload;
+}
+
 /// Dispatches durable local outbox operations to server-side atomic handlers.
 /// The server is authoritative: local "synced" is set only after the RPC commits.
 class OfflineSyncService with WidgetsBindingObserver {
@@ -393,7 +412,7 @@ class OfflineSyncService with WidgetsBindingObserver {
               },
             _ => <String, dynamic>{
                 'p_operation_id': operation.operationId,
-                'p_payload': document.payload,
+                'p_payload': _payloadWithOutboxActor(document.payload, operation.userId),
               },
           };
           final response = rpc != null
