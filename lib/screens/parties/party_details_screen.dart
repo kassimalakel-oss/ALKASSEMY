@@ -77,6 +77,9 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
         partyId: _party.id!,
         partyType: role,
       );
+      if (_reportsService.error != null) {
+        throw StateError(_reportsService.error!);
+      }
       double runningBalance = 0;
       final lines = entries.map((entry) {
         runningBalance += role == 'customer'
