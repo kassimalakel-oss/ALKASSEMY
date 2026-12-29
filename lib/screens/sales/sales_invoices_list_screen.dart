@@ -434,7 +434,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
   // ============================================================
   // دوال بناء الواجهة
   // ============================================================
-  AppBar _buildAppBar(Color pc, String currencySymbol, String currencyCode, bool isDark) {
+  PreferredSizeWidget? _buildAppBar(Color pc, String currencySymbol, String currencyCode, bool isDark) {
+    if (WorkspaceNavigationScope.maybeOf(context) != null) return null;
     return AppBar(
       title: Text('sales'.tr()),
       centerTitle: false,
