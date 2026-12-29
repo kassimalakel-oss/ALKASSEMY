@@ -176,6 +176,22 @@ class PartyModel {
   /// هل الجهة متعددة الأدوار؟
   bool get isMultiRole => roles.length > 1;
 
+  /// Adds a business role without changing the party identity or removing
+  /// any role already assigned to it.
+  PartyModel withRole(String role) {
+    final normalizedRole = role.trim().toLowerCase();
+    if (normalizedRole.isEmpty) return this;
+    final mergedRoles = <String>{
+      ...roles.map((value) => value.trim().toLowerCase()).where((value) => value.isNotEmpty),
+      normalizedRole,
+    }.toList();
+    return copyWith(
+      roles: mergedRoles,
+      partyType: mergedRoles.length > 1 ? 'all' : mergedRoles.first,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   // ============================================================
   // ✨ خصائص مساعدة - العرض
   // ============================================================
