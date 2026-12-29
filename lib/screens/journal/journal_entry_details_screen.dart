@@ -84,27 +84,32 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
 
   void _navigateToPrintScreen() {
     if (_entry == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => JournalEntryPrintScreen(
-          entry: _entry!,
-          userId: widget.userId,
-          companyId: widget.companyId,
-          branchId: widget.branchId,
-        ),
-      ),
+    final screen = JournalEntryPrintScreen(
+      entry: _entry!,
+      userId: widget.userId,
+      companyId: widget.companyId,
+      branchId: widget.branchId,
     );
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'journal_entries'.tr());
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _navigateToEditEntry() {
     if (_entry == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EditJournalEntryScreen(entry: _entry!),
-      ),
-    ).then((_) => _loadEntry());
+    final screen = EditJournalEntryScreen(entry: _entry!);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'journal_entries'.tr(), onClosed: () {
+        if (mounted) _loadEntry();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadEntry());
   }
 
   Future<void> _postEntry() async {
@@ -211,7 +216,12 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text('entry_deleted_success'.tr()),
               backgroundColor: Colors.green));
-          Navigator.pop(context);
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context);
+          }
         }
       } catch (e) {
         if (!mounted) return;
