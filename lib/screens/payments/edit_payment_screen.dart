@@ -23,6 +23,7 @@ import '../../models/cash_box_model.dart';
 import '../../models/cost_center_model.dart';
 import '../../models/fiscal_period_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditPaymentScreen extends StatefulWidget {
   final String paymentId;
@@ -285,7 +286,12 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
 
       if (result != null && mounted) {
         _showSnackBar('tr_local_97069c'.tr(), Colors.green);
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else {
         throw Exception('tr_local_3cf5fe'.tr());
       }
