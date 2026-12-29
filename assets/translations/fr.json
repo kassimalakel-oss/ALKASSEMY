@@ -1849,7 +1849,7 @@
   "cash_supplier": "Espèces Fournisseur",
   "cashier": "Caissier",
   "changed_at": "Changed At",
-  "changed_by": "Changed By",
+  "changed_by": "Identifiant de l’employé",
   "check_inbox": "Check Inbox",
   "clear_filters": "Clear Filters",
   "clear_search": "Clear Rechercher",
@@ -1993,7 +1993,7 @@
   "invalid_value": "invalide Valeur",
   "inventory_report": "Inventory Rapport",
   "invoice": "Facture",
-  "ip_address": "Ip Address",
+  "ip_address": "Adresse IP",
   "last_advances": "Last Advances",
   "last_four_digits": "Last Four Digits",
   "last_payrolls": "Last Payrolls",
@@ -5641,11 +5641,9 @@
   "offline_op_payment_voucher_create": "Bon de paiement",
   "offline_op_invoice_payment_create": "Paiement de facture",
   "offline_op_stock_transfer_apply": "Transfert de stock",
-  "offline_sync_cache_last_updated": "Dernière actualisation réussie du cache"
-,
+  "offline_sync_cache_last_updated": "Dernière actualisation réussie du cache",
   "offline_sync_session_active": "La session serveur est active. Les opérations en attente seront synchronisées lorsque la connexion sera disponible.",
-  "offline_sync_cache_datasets": "Fraîcheur des jeux de données en cache"
-,
+  "offline_sync_cache_datasets": "Fraîcheur des jeux de données en cache",
   "entity_kind": "Type d'entité",
   "person": "Personne",
   "contact_type": "Type de contact",
@@ -5661,18 +5659,16 @@
   "statement_type": "Type de relevé",
   "customer_balance": "Solde client",
   "supplier_balance": "Solde fournisseur",
-  "no_party_ledger_role": "Ce contact n'a pas de rôle client ou fournisseur."
-,
-  "role_required_for_balance": "Sélectionnez le rôle client ou fournisseur pour déterminer le sens du solde."
-,
+  "no_party_ledger_role": "Ce contact n'a pas de rôle client ou fournisseur.",
+  "role_required_for_balance": "Sélectionnez le rôle client ou fournisseur pour déterminer le sens du solde.",
   "select_existing_party": "Sélectionner un contact existant",
   "existing_party_selected": "Contact sélectionné",
   "clear_existing_party": "Effacer le contact sélectionné",
-  "search_parties": "Rechercher des contacts"
-,
-  "employee_balance": "Solde employé"
-,
-  "contact": "Contact"
-,
-  "open_full_statement": "Ouvrir le relevé complet"
+  "search_parties": "Rechercher des contacts",
+  "employee_balance": "Solde employé",
+  "contact": "Contact",
+  "open_full_statement": "Ouvrir le relevé complet",
+  "device_id": "Identifiant de l’appareil",
+  "operation_id": "Identifiant de l’opération",
+  "user_agent": "Informations sur l’application et l’appareil"
 }
