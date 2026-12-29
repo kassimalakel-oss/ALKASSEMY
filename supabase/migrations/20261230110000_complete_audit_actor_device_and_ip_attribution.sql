@@ -128,7 +128,7 @@ BEGIN
     v_definition := pg_get_functiondef(r.oid);
     IF position(E'\\nBEGIN\\n' IN v_definition) > 0
        AND position('app.device_id' IN v_definition) = 0 THEN
-      v_definition := replace(v_definition, E'\\nBEGIN\\n', v_injection, 1);
+      v_definition := replace(v_definition, E'\\nBEGIN\\n', v_injection);
       EXECUTE v_definition;
     END IF;
   END LOOP;
