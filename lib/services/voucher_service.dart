@@ -277,7 +277,7 @@ class VoucherService {
     return rate;
   }
 
-  Future<Map<String, dynamic>> getPartyBalanceInfo(String partyId) async {
+  Future<Map<String, dynamic>> getPartyBalanceInfo(\n    String partyId, {required String partyTypeStr}) async {
     try {
       final party = await _partyService.getPartyById(partyId);
       if (party == null) {
@@ -396,7 +396,7 @@ class VoucherService {
   }) async {
     final result = <String, dynamic>{};
 
-    final partyInfo = await getPartyBalanceInfo(partyId);
+    final partyInfo = await getPartyBalanceInfo(partyId, partyTypeStr: 'customer');
     if (!partyInfo['exists']) {
       return {'valid': false, 'error': partyInfo['error']};
     }
@@ -424,7 +424,7 @@ class VoucherService {
   }) async {
     final result = <String, dynamic>{};
 
-    final partyInfo = await getPartyBalanceInfo(partyId);
+    final partyInfo = await getPartyBalanceInfo(partyId, partyTypeStr: 'supplier');
     if (!partyInfo['exists']) {
       return {'valid': false, 'error': partyInfo['error']};
     }
@@ -1082,7 +1082,7 @@ class VoucherService {
       Map<String, dynamic> partyBalance = {};
 
       if (voucher.partyId != null && voucher.partyId!.isNotEmpty) {
-        partyBalance = await getPartyBalanceInfo(voucher.partyId!);
+        partyBalance = await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'customer');
       }
 
       final cashBalances = await getCashAccountsBalances(voucher.companyId!,
@@ -1117,7 +1117,7 @@ class VoucherService {
       Map<String, dynamic> partyBalance = {};
 
       if (voucher.partyId != null && voucher.partyId!.isNotEmpty) {
-        partyBalance = await getPartyBalanceInfo(voucher.partyId!);
+        partyBalance = await getPartyBalanceInfo(voucher.partyId!, partyTypeStr: 'supplier');
       }
 
       final cashBalances = await getCashAccountsBalances(voucher.companyId!,
