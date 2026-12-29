@@ -293,6 +293,13 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       _showPermissionDeniedMessage();
       return;
     }
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddAccountScreen(), 'accounts'.tr(), onClosed: () {
+        if (mounted) _loadData(forceRefresh: true);
+      });
+      return;
+    }
     Navigator.push(context,
             MaterialPageRoute(builder: (context) => const AddAccountScreen()))
         .then((_) => _loadData(forceRefresh: true));
@@ -305,10 +312,15 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (context) => AccountDetailsScreen(account: account)))
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = AccountDetailsScreen(account: account);
+    if (workspace != null) {
+      workspace.openPage(screen, 'accounts'.tr(), onClosed: () {
+        if (mounted) _loadData(forceRefresh: true);
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) => _loadData(forceRefresh: true));
   }
 
