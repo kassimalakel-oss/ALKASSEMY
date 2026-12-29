@@ -643,7 +643,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
               ),
               const SizedBox(height: 12),
               DropdownButton<String>(
-                hint: Text('select_role'.tr()),
+                hint: Text('statement_type'.tr()),
                 value: null,
                 items: ledgerRoles.map((value) => DropdownMenuItem(
                   value: value,
