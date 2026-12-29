@@ -76,6 +76,20 @@ void main() {
         },
       );
 
+      // The queued journal must remain readable from SQLite before and
+      // after synchronization, including its complete accounting lines.
+      final localBeforeSync = await documents.getByDocumentType(
+        companyId: 'company-1',
+        documentType: 'journal_entry',
+      );
+      expect(localBeforeSync, hasLength(1));
+      expect(localBeforeSync.single.documentId, saved.documentId);
+      expect(localBeforeSync.single.status, OfflineDocumentStatus.pending);
+      expect(
+        localBeforeSync.single.payload['details'],
+        hasLength(2),
+      );
+
       String? dispatchedFunction;
       Map<String, dynamic>? dispatchedParams;
       final service = OfflineSyncService.testing(
@@ -119,6 +133,15 @@ void main() {
       expect(documentRows.single['status'], 'synced');
       expect(documentRows.single['server_id'], 'server-entry-42');
       expect(documentRows.single['server_number'], '42');
+
+      final localAfterSync = await documents.getByDocumentType(
+        companyId: 'company-1',
+        documentType: 'journal_entry',
+      );
+      expect(localAfterSync, hasLength(1));
+      expect(localAfterSync.single.status, OfflineDocumentStatus.synced);
+      expect(localAfterSync.single.serverId, 'server-entry-42');
+      expect(localAfterSync.single.serverNumber, '42');
     } finally {
       OfflinePayloadCipher.instanceForTesting = previousCipher;
       await database.close();
