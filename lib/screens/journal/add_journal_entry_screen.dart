@@ -61,6 +61,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   String? _currentUserId;
 
   String? _baseCurrencyCode = 'YER';
+  bool _baseCurrencyResolved = false;
 
   late final AccountingService _accountingService;
   final CashBoxService _cashBoxService = CashBoxService();
@@ -121,6 +122,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         final baseCurrency = currencyProvider.baseCurrency;
         if (baseCurrency != null) {
           _baseCurrencyCode = baseCurrency.code;
+          _baseCurrencyResolved = true;
         }
       }
     } catch (e) {
@@ -150,6 +152,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           _selectedPeriodId = filterProvider.selectedPeriod?.id;
           _selectedCashBoxId = filterProvider.selectedCashBox?.id;
           _selectedCostCenterId = filterProvider.selectedCostCenter?.id;
+          _isLoading = false;
         });
       }
 
@@ -482,7 +485,12 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       // failures remain visible. The same key is retained in both paths so a
       // lost HTTP response cannot cause a duplicate journal when retried.
       if (result['success'] != true && _isNetworkFailure(result['error'])) {
-        if (_selectedPeriodId == null || _selectedPeriodId!.isEmpty) {
+        if (!_baseCurrencyResolved) {
+          result = {
+            'success': false,
+            'error': 'لا يمكن حفظ القيد دون اتصال قبل تحميل العملة الأساسية للشركة.',
+          };
+        } else if (_selectedPeriodId == null || _selectedPeriodId!.isEmpty) {
           result = {
             'success': false,
             'error': 'لا يمكن حفظ القيد دون فترة مالية محفوظة محلياً. اتصل بالشبكة لتحميل الفترة أولاً.',
