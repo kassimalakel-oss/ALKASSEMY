@@ -717,7 +717,8 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
           ],
         ),
       );
-}  @override
+
+  @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final pp = context.watch<PermissionProvider>();
