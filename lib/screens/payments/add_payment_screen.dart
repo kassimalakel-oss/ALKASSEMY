@@ -473,7 +473,16 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
-              onPressed: _isSaving ? null : () => Navigator.pop(context),
+              onPressed: _isSaving
+                  ? null
+                  : () {
+                      final workspace = WorkspaceNavigationScope.maybeOf(context);
+                      if (workspace != null) {
+                        workspace.closeCurrentPage();
+                      } else {
+                        Navigator.pop(context);
+                      }
+                    },
             ),
             const SizedBox(width: 12),
             Expanded(
