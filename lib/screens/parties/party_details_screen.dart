@@ -29,6 +29,12 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   late TabController _tabController;
   late PartyModel _party;
   bool _isLoading = false;
+  String? _ledgerRole;
+  bool _ledgerLoading = false;
+  String? _ledgerError;
+  List<Map<String, dynamic>> _ledgerLines = [];
+  PartyModel? _parentParty;
+  List<PartyModel> _childParties = [];
 
   final PartyService _partyService = PartyService();
 
@@ -36,11 +42,38 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   void initState() {
     super.initState();
     _party = widget.party;
+    _ledgerRole = _party.isCustomer ? 'customer' : (_party.isSupplier ? 'supplier' : null);
     _tabController = TabController(
       length: 3,
       initialIndex: widget.initialTab.clamp(0, 2),
       vsync: this,
     );
+    _loadRelationships();
+    if (_ledgerRole != null) _loadLedger(_ledgerRole!);
+  }
+
+  Future<void> _loadRelationships() async {
+    if (_party.id == null) return;
+    final parentId = _party.parentPartyId;
+    PartyModel? parent;
+    if (parentId != null) parent = await _partyService.getPartyById(parentId);
+    final children = await _partyService.getPartyChildren(_party.id!);
+    if (!mounted) return;
+    setState(() { _parentParty = parent; _childParties = children; });
+  }
+
+  Future<void> _loadLedger(String role) async {
+    if (!_party.isCustomer && role == 'customer') return;
+    if (!_party.isSupplier && role == 'supplier') return;
+    setState(() { _ledgerLoading = true; _ledgerError = null; _ledgerRole = role; });
+    try {
+      final lines = await _partyService.getPartyLedgerLines(partyId: _party.id!, partyType: role);
+      if (mounted) setState(() => _ledgerLines = lines);
+    } catch (e) {
+      if (mounted) setState(() { _ledgerLines = []; _ledgerError = e.toString(); });
+    } finally {
+      if (mounted) setState(() => _ledgerLoading = false);
+    }
   }
 
   @override
@@ -55,6 +88,8 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       final updated = await _partyService.getPartyById(_party.id!);
       if (updated != null && mounted) {
         setState(() => _party = updated);
+        await _loadRelationships();
+        if (_ledgerRole != null) await _loadLedger(_ledgerRole!);
       }
     } catch (e) {
       debugPrint('Error refreshing party: $e');
@@ -386,6 +421,40 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
           ),
           const SizedBox(height: 16),
 
+          Card(
+            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('relationships'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                const SizedBox(height: 10),
+                _buildInfoTile(Icons.apartment, 'parent_company'.tr(), _parentParty?.displayName ?? 'no_parent_company'.tr(), isDark),
+                if (_childParties.isNotEmpty) ...[
+                  const Divider(),
+                  Text('related_contacts'.tr(), style: TextStyle(fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
+                  ..._childParties.map((child) => ListTile(
+                    dense: true, contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(child.displayName),
+                    subtitle: Text(child.contactType.tr()),
+                    trailing: Text(child.code),
+                    onTap: () {
+                      final screen = PartyDetailsScreen(party: child);
+                      final workspace = WorkspaceNavigationScope.maybeOf(context);
+                      if (workspace != null) {
+                        workspace.openPage(screen, child.displayName);
+                      } else {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+                      }
+                    },
+                  )),
+                ],
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+
           // ✅ معلومات الاتصال
           Card(
             color: isDark ? ThemeHelper.darkCard : Colors.white,
@@ -449,12 +518,13 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildInfoTile(
-                    Icons.receipt,
-                    'tax_number'.tr(),
-                    _party.taxNumber ?? '-',
-                    isDark,
-                  ),
+                  _buildInfoTile(Icons.apartment, 'company_name'.tr(), _party.companyName ?? '-', isDark),
+                  _buildInfoTile(Icons.receipt, 'tax_number'.tr(), _party.taxNumber ?? '-', isDark),
+                  _buildInfoTile(Icons.receipt_long, 'vat_number'.tr(), _party.vatNumber ?? '-', isDark),
+                  _buildInfoTile(Icons.business_center, 'commercial_register'.tr(), _party.commercialRegister ?? '-', isDark),
+                  _buildInfoTile(Icons.language, 'website'.tr(), _party.website ?? '-', isDark),
+                  _buildInfoTile(Icons.currency_exchange, 'preferred_currency'.tr(), _party.preferredCurrency, isDark),
+                  _buildInfoTile(Icons.event, 'credit_days'.tr(), _party.creditDays.toString(), isDark),
                   _buildInfoTile(
                     Icons.credit_card,
                     'credit_limit'.tr(),
@@ -517,32 +587,77 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
 
   Widget _buildTransactionsTab() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final role = _ledgerRole;
+    final balance = _ledgerLines.isEmpty
+        ? 0.0
+        : ((_ledgerLines.last['running_balance'] as num?)?.toDouble() ?? 0.0);
 
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    if (role == null) return Center(child: Text('no_party_ledger_role'.tr()));
+
+    return RefreshIndicator(
+      onRefresh: () => _loadLedger(role),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Icon(
-            Icons.receipt_long,
-            size: 64,
-            color: isDark ? Colors.grey[400] : Colors.grey,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'no_transactions'.tr(),
-            style: TextStyle(
-              fontSize: 18,
-              color: isDark ? Colors.white70 : Colors.black54,
+          if (_party.isCustomer && _party.isSupplier)
+            DropdownButtonFormField<String>(
+              value: role,
+              decoration: InputDecoration(labelText: 'statement_type'.tr(), border: const OutlineInputBorder()),
+              items: [
+                DropdownMenuItem(value: 'customer', child: Text('customer_statement'.tr())),
+                DropdownMenuItem(value: 'supplier', child: Text('supplier_statement'.tr())),
+              ],
+              onChanged: (value) { if (value != null) _loadLedger(value); },
+            ),
+          const SizedBox(height: 12),
+          Card(
+            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(role == 'customer' ? 'customer_balance'.tr() : 'supplier_balance'.tr(),
+                    style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+                  const SizedBox(height: 6),
+                  Text(balance.toStringAsFixed(2),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                ])),
+                Icon(Icons.account_balance_wallet_outlined, color: ThemeHelper.primaryColor, size: 30),
+              ]),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'transactions_will_appear_here'.tr(),
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.grey[500] : Colors.grey[600],
-            ),
-          ),
+          const SizedBox(height: 12),
+          if (_ledgerLoading) const Center(child: Padding(
+            padding: EdgeInsets.all(24), child: CircularProgressIndicator(),
+          )),
+          if (_ledgerError != null)
+            Padding(padding: const EdgeInsets.all(12), child: Text(_ledgerError!, style: const TextStyle(color: Colors.red))),
+          if (!_ledgerLoading && _ledgerLines.isEmpty && _ledgerError == null)
+            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('no_transactions'.tr()))),
+          ..._ledgerLines.reversed.map((row) {
+            final journal = row['journal'] as Map<String, dynamic>;
+            final date = journal['date']?.toString() ?? '';
+            final number = journal['entry_number']?.toString() ?? '';
+            final debit = (row['display_debit'] as num?)?.toDouble() ?? 0;
+            final credit = (row['display_credit'] as num?)?.toDouble() ?? 0;
+            final running = (row['running_balance'] as num?)?.toDouble() ?? 0;
+            final description = (row['description'] ?? journal['description'] ?? journal['reference'] ?? '').toString();
+            return Card(
+              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: Text('${'journal_entry'.tr()} #$number'),
+                subtitle: Text('$date\n$description'),
+                isThreeLine: true,
+                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('مدين ${debit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  Text('دائن ${credit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontSize: 12)),
+                  Text('الرصيد ${running.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                ]),
+              ),
+            );
+          }),
         ],
       ),
     );
