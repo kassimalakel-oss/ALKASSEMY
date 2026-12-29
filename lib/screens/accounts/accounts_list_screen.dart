@@ -362,13 +362,13 @@ class _AccountsListScreenState extends State<AccountsListScreen>
     if (!canView) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('accounts'.tr()),
           centerTitle: false,
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
-        ),
+        ) : null,
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -391,7 +391,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('accounts'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -443,7 +443,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
             tooltip: 'refresh'.tr(),
           ),
         ],
-      ),
+      ) : null,
       body: ResponsivePageContent(child: RefreshIndicator(
         onRefresh: _refreshAccounts,
         color: primaryColor,
