@@ -1218,8 +1218,45 @@ class VoucherService {
     };
   }
 
+  Future<void> _refreshVoucherDetailSnapshot(
+    String voucherId, {
+    required bool isReceipt,
+  }) async {
+    final entityType = isReceipt ? 'receipt_vouchers' : 'payment_vouchers';
+    final table = isReceipt ? 'receipt_vouchers' : 'payment_vouchers';
+    try {
+      final response = await _supabase
+          .from(table)
+          .select('''
+            *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar),
+            period:fiscal_periods(id, period_name)
+          ''')
+          .eq('id', voucherId)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
+      if (response == null) return;
+      await _offlineCache.put(OfflineCacheRecord(
+        companyId: response['company_id'].toString(),
+        branchId: response['branch_id']?.toString() ?? '',
+        entityType: entityType,
+        entityId: response['id'].toString(),
+        payload: Map<String, dynamic>.from(response),
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+    } catch (e) {
+      debugPrint('Voucher detail background refresh skipped: $e');
+    }
+  }
+
   Future<Map<String, dynamic>> getReceiptVoucherWithBalance(
       String voucherId) async {
+    // Read the durable SQLite snapshot first. Details and edit screens must
+    // render immediately offline instead of waiting for a failed HTTP call.
+    final local = await _offlineVoucherDetails(voucherId, isReceipt: true);
+    if (local != null) {
+      unawaited(_refreshVoucherDetailSnapshot(voucherId, isReceipt: true));
+      return local;
+    }
     try {
       final response = await _supabase.from('receipt_vouchers').select('''
           *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar),
@@ -1260,6 +1297,12 @@ class VoucherService {
 
   Future<Map<String, dynamic>> getPaymentVoucherWithBalance(
       String voucherId) async {
+    // Same cache-first contract for payment vouchers.
+    final local = await _offlineVoucherDetails(voucherId, isReceipt: false);
+    if (local != null) {
+      unawaited(_refreshVoucherDetailSnapshot(voucherId, isReceipt: false));
+      return local;
+    }
     try {
       final response = await _supabase.from('payment_vouchers').select('''
           *, party:party_id(*), cash_box:cash_boxes(id, code, name_ar),

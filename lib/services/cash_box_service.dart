@@ -99,19 +99,24 @@ class CashBoxService {
           await query.order('is_default', ascending: false).order('code')
               .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
-        companyId: companyId,
-        branchId: scope,
-        entityType: 'active_cash_boxes',
-        records: rows.map((row) => OfflineCacheRecord(
+      // An empty response can be caused by a transiently incomplete
+      // permission/session refresh. Preserve the last known-good snapshot;
+      // an explicit empty list is returned only when no snapshot exists.
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
           companyId: companyId,
           branchId: scope,
           entityType: 'active_cash_boxes',
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
+          records: rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            branchId: scope,
+            entityType: 'active_cash_boxes',
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
       return await _convertRowsWithBalances(rows);
     } catch (e, stackTrace) {
       debugPrint('Error getting active cash boxes: $e');

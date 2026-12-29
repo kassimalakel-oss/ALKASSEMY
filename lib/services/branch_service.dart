@@ -54,20 +54,10 @@ class BranchService {
 
   /// جلب الفروع النشطة فقط
   Future<List<BranchModel>> getActiveBranches(String companyId) async {
-    try {
-      final response = await _supabase
-          .from('company_branches')
-          .select()
-          .eq('company_id', companyId)
-          .eq('is_active', true)
-          .order('is_headquarters', ascending: false)
-          .order('code');
-
-      return response.map((json) => BranchModel.fromJson(json)).toList();
-    } catch (e) {
-      debugPrint('❌ Error fetching active branches: $e');
-      return [];
-    }
+    // Reuse the authorized, company-scoped snapshot so this lookup remains
+    // available after a cold offline restart.
+    final branches = await getBranches(companyId);
+    return branches.where((branch) => branch.isActive).toList();
   }
 
   /// جلب المقر الرئيسي
@@ -91,17 +81,38 @@ class BranchService {
 
   /// جلب فرع بالمعرف
   Future<BranchModel?> getBranchById(String id) async {
+    final cache = OfflineCacheRepository();
+    final cached = await cache.getByEntityId(
+      entityType: 'authorized_company_branches',
+      entityId: id,
+    );
+    if (cached != null) {
+      return BranchModel.fromJson(cached.payload);
+    }
+
     try {
       final response = await _supabase
           .from('company_branches')
           .select()
           .eq('id', id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
 
       if (response == null) return null;
-      return BranchModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      final companyId = row['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        await cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'authorized_company_branches',
+          entityId: id,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return BranchModel.fromJson(row);
     } catch (e) {
-      debugPrint('❌ Error fetching branch by id: $e');
+      debugPrint('❌ Error fetching branch by id; no cached snapshot: $e');
       return null;
     }
   }

@@ -61,5 +61,21 @@ void main() {
     expect(warmup, contains('BranchService().getBranches(companyId)'));
     expect(warmup, contains('VoucherService().getReceiptVouchers(companyId)'));
     expect(warmup, contains('VoucherService().getPaymentVouchers(companyId)'));
+
+    // Branch details and active-branch selectors must share the authorized
+    // SQLite snapshot rather than issuing a network-only lookup.
+    expect(branchService, contains("entityType: 'authorized_company_branches'"));
+    expect(branchService, contains('branches.where((branch) => branch.isActive)'));
+    expect(branchService, contains('getByEntityId'));
+
+    // Empty/transient cash-box responses must not erase the last good cache.
+    expect(cashBoxService, contains('if (rows.isNotEmpty)'));
+    expect(cashBoxService, contains("entityType: 'active_cash_boxes'"));
+
+    // Detail and print flows must resolve locally before their background
+    // server refresh is attempted.
+    expect(voucherService, contains('final local = await _offlineVoucherDetails(voucherId, isReceipt: true)'));
+    expect(voucherService, contains('final local = await _offlineVoucherDetails(voucherId, isReceipt: false)'));
+    expect(voucherService, contains('_refreshVoucherDetailSnapshot'));
   });
 }
