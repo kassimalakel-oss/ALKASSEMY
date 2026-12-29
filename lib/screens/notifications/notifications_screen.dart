@@ -266,7 +266,20 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             type == 'stock_alert' ||
             data.containsKey('product_id'))) {
       try {
-        final product = await ProductService().getProductById(productId);
+        final productService = ProductService();
+        var product = await productService.getProductById(productId);
+        // ProductService.getProducts falls back to its persisted offline
+        // snapshot when Supabase is unavailable.
+        if (product == null) {
+          final cachedProducts =
+              await productService.getProducts(notification.companyId);
+          for (final cachedProduct in cachedProducts) {
+            if (cachedProduct.id == productId) {
+              product = cachedProduct;
+              break;
+            }
+          }
+        }
         if (!mounted) return;
         if (product != null) {
           target = ProductDetailsScreen(product: product);
