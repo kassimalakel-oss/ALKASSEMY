@@ -108,5 +108,57 @@ void main() {
       expect(party.canBuyFrom, isTrue);
       expect(party.isCustomer, isFalse);
     });
+
+    test('company hierarchy and commercial profile survive JSON round-trip', () {
+      final party = PartyModel.fromJson({
+        'id': 'party-child',
+        'company_id': 'company-1',
+        'party_type': 'all',
+        'roles': ['customer', 'supplier'],
+        'code': 'P-CHILD',
+        'first_name': 'Branch contact',
+        'full_name': 'Branch contact',
+        'entity_kind': 'person',
+        'parent_party_id': 'party-parent',
+        'contact_type': 'delivery',
+        'website': 'https://example.test',
+        'company_name': 'Example Trading',
+        'tax_number': 'TAX-1',
+        'vat_number': 'VAT-1',
+        'commercial_register': 'CR-1',
+        'credit_days': 45,
+        'preferred_currency_code': 'USD',
+        'created_at': '2026-01-01T00:00:00Z',
+        'updated_at': '2026-01-01T00:00:00Z',
+      });
+
+      final json = party.toJson();
+      expect(party.entityKind, 'person');
+      expect(party.parentPartyId, 'party-parent');
+      expect(party.contactType, 'delivery');
+      expect(party.website, 'https://example.test');
+      expect(party.companyName, 'Example Trading');
+      expect(party.vatNumber, 'VAT-1');
+      expect(party.commercialRegister, 'CR-1');
+      expect(party.creditDays, 45);
+      expect(party.preferredCurrencyCode, 'USD');
+      expect(json['parent_party_id'], 'party-parent');
+      expect(json['contact_type'], 'delivery');
+      expect(json['entity_kind'], 'person');
+      expect(json['website'], 'https://example.test');
+    });
+
+    test('company contacts can be represented without a customer or supplier split', () {
+      final company = _party(['customer', 'supplier']).copyWith(
+        entityKind: 'company',
+        website: 'https://company.example',
+      );
+
+      expect(company.entityKind, 'company');
+      expect(company.isCustomer, isTrue);
+      expect(company.isSupplier, isTrue);
+      expect(company.canSellTo, isTrue);
+      expect(company.canBuyFrom, isTrue);
+    });
   });
 }
