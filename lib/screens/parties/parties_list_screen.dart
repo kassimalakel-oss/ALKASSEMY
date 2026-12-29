@@ -363,7 +363,9 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
                       ? _buildError(pc)
                       : _parties.isEmpty
                           ? _buildEmpty(canCreate, pc, isDark)
-                          : RefreshIndicator(
+                          : _filteredParties.isEmpty
+                              ? _buildNoResults(isDark)
+                              : RefreshIndicator(
                               onRefresh: _refreshData,
                               color: pc,
                               backgroundColor:
@@ -437,6 +439,24 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
                 ),
               ),
             ],
+          ],
+        ),
+      );
+
+  Widget _buildNoResults(bool dark) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'no_results_found'.tr(),
+              style: TextStyle(color: dark ? Colors.white70 : Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _searchQuery = ''),
+              icon: const Icon(Icons.clear),
+              label: Text('clear'.tr()),
+            ),
           ],
         ),
       );
