@@ -108,14 +108,30 @@ class PartyAdapter {
       final companyId = params['companyId'] as String;
       final name = params['name'] as String;
       final role = params['role'] as String? ?? 'customer';
+      final requestedRoles = params['roles'] is List
+          ? (params['roles'] as List)
+              .map((value) => value.toString().trim().toLowerCase())
+              .where((value) => value.isNotEmpty)
+              .toSet()
+              .toList()
+          : <String>[role.trim().toLowerCase()];
+      const allowedRoles = {'customer', 'supplier', 'employee'};
+      if (requestedRoles.isEmpty ||
+          requestedRoles.any((value) => !allowedRoles.contains(value))) {
+        return {
+          'success': false,
+          'message': 'الأدوار غير صالحة. الأدوار المدعومة: customer, supplier, employee.',
+        };
+      }
+      final partyType = requestedRoles.length > 1 ? 'all' : requestedRoles.first;
 
       // توليد كود تلقائي
       final code = await _generatePartyCode(companyId, role);
 
       final party = PartyModel(
         companyId: companyId,
-        partyType: role,
-        roles: [role],
+        partyType: partyType,
+        roles: requestedRoles,
         code: code,
         firstName: name,
         fullName: name,
@@ -146,11 +162,18 @@ class PartyAdapter {
         };
       }
 
-      // إنشاء حساب تلقائي إذا كان عميل أو مورد
-      if (role == 'customer') {
-        await _partyService.createCustomerAccount(created);
-      } else if (role == 'supplier') {
-        await _partyService.createSupplierAccount(created);
+      // Provision both subledger accounts when the same party has both roles.
+      if (created.isCustomer) {
+        final account = await _partyService.createCustomerAccount(created);
+        if (account == null) {
+          throw StateError('تعذر إنشاء حساب العميل للجهة.');
+        }
+      }
+      if (created.isSupplier) {
+        final account = await _partyService.createSupplierAccount(created);
+        if (account == null) {
+          throw StateError('تعذر إنشاء حساب المورد للجهة.');
+        }
       }
 
       return {
