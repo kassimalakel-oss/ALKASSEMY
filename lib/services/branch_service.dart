@@ -41,7 +41,13 @@ class BranchService {
           )),
         );
       }
-      return rows.map(BranchModel.fromJson).toList();
+      final effectiveRows = rows.isNotEmpty
+          ? rows
+          : (await cache.getAll(
+              companyId: companyId,
+              entityType: 'authorized_company_branches',
+            )).map((record) => record.payload).toList();
+      return effectiveRows.map(BranchModel.fromJson).toList();
     } catch (e) {
       debugPrint('❌ Offline branch snapshot fallback: $e');
       final cached = await cache.getAll(

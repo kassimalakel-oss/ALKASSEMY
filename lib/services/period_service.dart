@@ -115,26 +115,7 @@ class PeriodService {
 
     /// جلب الفترة الحالية (المفتوحة)
   Future<FiscalPeriodModel?> getCurrentPeriod(String companyId) async {
-    try {
-      final now = DateTime.now();
-      final dateStr = now.toIso8601String().split('T').first;
-
-      final response = await _supabase
-          .from('fiscal_periods')
-          .select()
-          .eq('company_id', companyId)
-          .eq('is_active', true)
-          .eq('is_closed', false)
-          .lte('start_date', dateStr)
-          .gte('end_date', dateStr)
-          .maybeSingle();
-
-      if (response == null) return null;
-      return FiscalPeriodModel.fromJson(response);
-    } catch (e) {
-      if (kDebugMode) print('❌ Error fetching current period: $e');
-      return null;
-    }
+    return getPeriodByDate(companyId, DateTime.now());
   }
 
   /// جلب الفترة حسب التاريخ (مع دعم الفترات المغلقة)
@@ -143,9 +124,8 @@ class PeriodService {
     DateTime date, {
     bool includeClosed = false,
   }) async {
+    final dateStr = date.toIso8601String().split('T').first;
     try {
-      final dateStr = date.toIso8601String().split('T').first;
-
       var query = _supabase
           .from('fiscal_periods')
           .select()
@@ -153,50 +133,40 @@ class PeriodService {
           .eq('is_active', true)
           .lte('start_date', dateStr)
           .gte('end_date', dateStr);
-
-      // إذا لم نريد تضمين الفترات المغلقة
-      if (!includeClosed) {
-        query = query.eq('is_closed', false);
-      }
-
-      final response = await query.maybeSingle();
-
-      if (response == null) return null;
-      return FiscalPeriodModel.fromJson(response);
+      if (!includeClosed) query = query.eq('is_closed', false);
+      final response = await query.maybeSingle()
+          .timeout(const Duration(seconds: 4));
+      if (response != null) return FiscalPeriodModel.fromJson(response);
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching period by date: $e');
-      // A cached period lets the user queue a document while offline. Its
-      // current open/closed state is checked again by the atomic server RPC.
-      try {
-        final cache = OfflineCacheRepository();
-        // getOpenPeriods persists the synchronized snapshot under this exact
-        // entity type. Reading 'fiscal_periods' here silently missed every
-        // cached open period and made offline document queueing lose its period.
-        final openPeriods = await cache.getAll(
-          companyId: companyId,
-          entityType: 'open_fiscal_periods',
-        );
-        final allPeriods = includeClosed
-            ? await cache.getAll(
-                companyId: companyId,
-                entityType: 'fiscal_periods',
-              )
-            : const <OfflineCacheRecord>[];
-        return findCachedFiscalPeriodForDate(
-          cachedRows: [
-            ...openPeriods.map((record) => record.payload),
-            ...allPeriods.map((record) => record.payload),
-          ],
-          companyId: companyId,
-          date: date,
-          includeClosed: includeClosed,
-        );
-      } catch (cacheError) {
-        if (kDebugMode) {
-          print('❌ Error reading cached fiscal periods: $cacheError');
-        }
-        return null;
-      }
+    }
+
+    // A cached period is only a local candidate; the atomic server RPC
+    // revalidates the current period state before accepting a queued voucher.
+    try {
+      final cache = OfflineCacheRepository();
+      final openPeriods = await cache.getAll(
+        companyId: companyId,
+        entityType: 'open_fiscal_periods',
+      );
+      final allPeriods = includeClosed
+          ? await cache.getAll(
+              companyId: companyId,
+              entityType: 'fiscal_periods',
+            )
+          : const <OfflineCacheRecord>[];
+      return findCachedFiscalPeriodForDate(
+        cachedRows: [
+          ...openPeriods.map((record) => record.payload),
+          ...allPeriods.map((record) => record.payload),
+        ],
+        companyId: companyId,
+        date: date,
+        includeClosed: includeClosed,
+      );
+    } catch (e) {
+      if (kDebugMode) print('❌ Error reading cached fiscal periods: $e');
+      return null;
     }
   }
 
@@ -361,20 +331,46 @@ class PeriodService {
 
   /// جلب الفترة حسب المعرف
   Future<FiscalPeriodModel?> getPeriodById(String periodId) async {
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('fiscal_periods')
           .select()
           .eq('id', periodId)
           .eq('is_active', true)
-          .maybeSingle();
-
-      if (response == null) return null;
-      return FiscalPeriodModel.fromJson(response);
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
+      if (response != null) {
+        final row = Map<String, dynamic>.from(response);
+        await cache.put(OfflineCacheRecord(
+          companyId: row['company_id'].toString(),
+          entityType: 'fiscal_periods',
+          entityId: periodId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+        if (row['is_closed'] != true) {
+          await cache.put(OfflineCacheRecord(
+            companyId: row['company_id'].toString(),
+            entityType: 'open_fiscal_periods',
+            entityId: periodId,
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        return FiscalPeriodModel.fromJson(row);
+      }
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching period by id: $e');
-      return null;
     }
+    final cached = await cache.getByEntityId(
+      entityType: 'open_fiscal_periods',
+      entityId: periodId,
+    ) ?? await cache.getByEntityId(
+      entityType: 'fiscal_periods',
+      entityId: periodId,
+    );
+    return cached == null ? null : FiscalPeriodModel.fromJson(cached.payload);
   }
 
   /// جلب الفترات المفتوحة
@@ -404,7 +400,13 @@ class PeriodService {
         )),
       );
       }
-      return rows.map(FiscalPeriodModel.fromJson).toList();
+      final effectiveRows = rows.isNotEmpty
+          ? rows
+          : (await cache.getAll(
+              companyId: companyId,
+              entityType: 'open_fiscal_periods',
+            )).map((record) => record.payload).toList();
+      return effectiveRows.map(FiscalPeriodModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching open periods: $e');
       final cached = await cache.getAll(

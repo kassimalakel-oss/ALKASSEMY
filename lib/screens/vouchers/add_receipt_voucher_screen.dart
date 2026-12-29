@@ -67,6 +67,10 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
   String? _selectedPeriodId;
 
   List<PartyModel> _parties = [];
+  List<BranchModel> _branches = [];
+  List<CashBoxModel> _cashBoxes = [];
+  List<CostCenterModel> _costCenters = [];
+  List<FiscalPeriodModel> _periods = [];
 
   bool _isLoading = false;
   bool _isSaving = false;
@@ -252,7 +256,10 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
 
       setState(() {
         _parties = parties;
-
+        _branches = branches;
+        _cashBoxes = cashBoxes;
+        _costCenters = costCenters;
+        _periods = periods;
         _selectedBranchId = branchId;
         _selectedCashBoxId = cashBoxId;
         _selectedPeriodId = periodId;

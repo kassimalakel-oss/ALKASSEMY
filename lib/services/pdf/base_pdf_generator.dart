@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../../services/supabase_service.dart';
 import '../../config/supabase_config.dart';
 import '../../providers/settings_provider.dart';
+import '../../data/offline/offline_cache_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 enum PdfFontFamily { cairo, amiri, notoSans }
@@ -210,12 +211,32 @@ class BasePdfGenerator {
   Future<Map<String, dynamic>> fetchCompanyData() async {
     if (_cachedCompanyData != null) return _cachedCompanyData!;
     if (_currentCompanyId == null) return {};
+    final cache = OfflineCacheRepository();
+    try {
+      final local = await cache.getByEntityId(
+        entityType: 'companies',
+        entityId: _currentCompanyId!,
+      );
+      if (local != null) {
+        _cachedCompanyData = local.payload;
+        return local.payload;
+      }
+    } catch (e) {
+      debugPrint('Unable to read cached PDF company metadata: $e');
+    }
     try {
       final data = await _supabaseService.getById(
           table: SupabaseConfig.tableCompanies, id: _currentCompanyId!).timeout(const Duration(seconds: 2));
       if (data != null) {
-        _cachedCompanyData = data;
-        return data;
+        _cachedCompanyData = Map<String, dynamic>.from(data);
+        await cache.put(OfflineCacheRecord(
+          companyId: _currentCompanyId!,
+          entityType: 'companies',
+          entityId: _currentCompanyId!,
+          payload: _cachedCompanyData!,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+        return _cachedCompanyData!;
       }
     } catch (e) {
       debugPrint('❌ خطأ في جلب بيانات الشركة: $e');
@@ -226,12 +247,35 @@ class BasePdfGenerator {
   Future<Map<String, dynamic>?> fetchBranchData() async {
     if (_cachedBranchData != null) return _cachedBranchData;
     if (_currentBranchId == null) return null;
+    final cache = OfflineCacheRepository();
+    try {
+      final local = await cache.getByEntityId(
+        entityType: 'authorized_company_branches',
+        entityId: _currentBranchId!,
+      );
+      if (local != null) {
+        _cachedBranchData = local.payload;
+        return local.payload;
+      }
+    } catch (e) {
+      debugPrint('Unable to read cached PDF branch metadata: $e');
+    }
     try {
       final data = await _supabaseService.getById(
           table: SupabaseConfig.tableBranches, id: _currentBranchId!).timeout(const Duration(seconds: 2));
       if (data != null) {
-        _cachedBranchData = data;
-        return data;
+        _cachedBranchData = Map<String, dynamic>.from(data);
+        final companyId = data['company_id']?.toString() ?? _currentCompanyId;
+        if (companyId != null && companyId.isNotEmpty) {
+          await cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'authorized_company_branches',
+            entityId: _currentBranchId!,
+            payload: _cachedBranchData!,
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        return _cachedBranchData;
       }
     } catch (e) {
       debugPrint('❌ خطأ في جلب بيانات الفرع: $e');
@@ -242,12 +286,35 @@ class BasePdfGenerator {
   Future<Map<String, dynamic>?> fetchUserData() async {
     if (_cachedUserData != null) return _cachedUserData;
     if (_currentUserId == null) return null;
+    final cache = OfflineCacheRepository();
+    try {
+      final local = await cache.getByEntityId(
+        entityType: 'user_profiles',
+        entityId: _currentUserId!,
+      );
+      if (local != null) {
+        _cachedUserData = local.payload;
+        return local.payload;
+      }
+    } catch (e) {
+      debugPrint('Unable to read cached PDF user metadata: $e');
+    }
     try {
       final data = await _supabaseService.getById(
           table: SupabaseConfig.tableUserProfiles, id: _currentUserId!).timeout(const Duration(seconds: 2));
       if (data != null) {
-        _cachedUserData = data;
-        return data;
+        _cachedUserData = Map<String, dynamic>.from(data);
+        final companyId = data['company_id']?.toString() ?? _currentCompanyId;
+        if (companyId != null && companyId.isNotEmpty) {
+          await cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'user_profiles',
+            entityId: _currentUserId!,
+            payload: _cachedUserData!,
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        return _cachedUserData;
       }
     } catch (e) {
       debugPrint('❌ خطأ في جلب بيانات المستخدم: $e');

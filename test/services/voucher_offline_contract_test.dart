@@ -45,6 +45,17 @@ void main() {
 
     expect(periodService, contains("entityType: 'open_fiscal_periods'"));
     expect(cashBoxService, contains("entityType: 'active_cash_boxes'"));
+    expect(cashBoxService, contains('final effectiveRows = rows.isNotEmpty'));
+    expect(cashBoxService, contains('getByEntityId'));
+    expect(branchService, contains('final effectiveRows = rows.isNotEmpty'));
+    expect(periodService, contains('final effectiveRows = rows.isNotEmpty'));
+    expect(periodService, contains("entityType: 'open_fiscal_periods'"));
+    expect(costCenterService, contains('final effectiveRows = rows.isNotEmpty'));
+    expect(costCenterService, contains('getByEntityId'));
+    expect(receiptForm, contains('_branches = branches'));
+    expect(receiptForm, contains('_cashBoxes = cashBoxes'));
+    expect(receiptForm, contains('_costCenters = costCenters'));
+    expect(receiptForm, contains('_periods = periods'));
     expect(costCenterService, contains("'active_cost_centers'"));
     expect(receiptForm, contains('getPartiesForSales'));
     expect(receiptForm, contains('getBranches'));
@@ -77,5 +88,9 @@ void main() {
     expect(voucherService, contains('final local = await _offlineVoucherDetails(voucherId, isReceipt: true)'));
     expect(voucherService, contains('final local = await _offlineVoucherDetails(voucherId, isReceipt: false)'));
     expect(voucherService, contains('_refreshVoucherDetailSnapshot'));
+    final pdfBase = File('lib/services/pdf/base_pdf_generator.dart').readAsStringSync();
+    expect(pdfBase, contains("entityType: 'companies'"));
+    expect(pdfBase, contains("entityType: 'authorized_company_branches'"));
+    expect(pdfBase, contains("entityType: 'user_profiles'"));
   });
 }

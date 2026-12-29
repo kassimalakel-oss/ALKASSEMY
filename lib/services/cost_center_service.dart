@@ -67,7 +67,14 @@ class CostCenterService {
           ),
         );
       }
-      return rows.map(CostCenterModel.fromJson).toList();
+      final effectiveRows = rows.isNotEmpty
+          ? rows
+          : (await cache.getAll(
+              companyId: companyId,
+              branchId: scope,
+              entityType: entityType,
+            )).map((record) => record.payload).toList();
+      return effectiveRows.map(CostCenterModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error getting cost centers: $e');
       final cached = await cache.getAll(
@@ -157,6 +164,14 @@ class CostCenterService {
 
   /// جلب مركز تكلفة بالمعرف
   Future<CostCenterModel?> getCostCenterById(String id) async {
+    final cache = OfflineCacheRepository();
+    for (final entityType in ['active_cost_centers', 'all_cost_centers']) {
+      final cached = await cache.getByEntityId(
+        entityType: entityType,
+        entityId: id,
+      );
+      if (cached != null) return CostCenterModel.fromJson(cached.payload);
+    }
     try {
       final response = await _supabase
           .from('cost_centers')
@@ -172,7 +187,16 @@ class CostCenterService {
           .maybeSingle();
 
       if (response == null) return null;
-      return CostCenterModel.fromJson(response);
+      final row = Map<String, dynamic>.from(response);
+      await cache.put(OfflineCacheRecord(
+        companyId: row['company_id'].toString(),
+        branchId: row['branch_id']?.toString() ?? '',
+        entityType: 'active_cost_centers',
+        entityId: id,
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+      return CostCenterModel.fromJson(row);
     } catch (e) {
       if (kDebugMode) print('❌ Error getting cost center by id: $e');
       return null;

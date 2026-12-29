@@ -50,20 +50,29 @@ class CashBoxService {
           await query.order('is_default', ascending: false).order('code')
           .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
-        companyId: companyId,
-        branchId: scope,
-        entityType: 'cash_boxes',
-        records: rows.map((row) => OfflineCacheRecord(
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
           companyId: companyId,
           branchId: scope,
           entityType: 'cash_boxes',
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
-      return await _convertRowsWithBalances(rows);
+          records: rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            branchId: scope,
+            entityType: 'cash_boxes',
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
+      final effectiveRows = rows.isNotEmpty
+          ? rows
+          : (await cache.getAll(
+              companyId: companyId,
+              branchId: scope,
+              entityType: 'cash_boxes',
+            )).map((record) => record.payload).toList();
+      return await _convertRowsWithBalances(effectiveRows);
     } catch (e, stackTrace) {
       debugPrint('Error getting cash boxes: $e');
       debugPrintStack(stackTrace: stackTrace);
@@ -117,7 +126,14 @@ class CashBoxService {
           )),
         );
       }
-      return await _convertRowsWithBalances(rows);
+      final effectiveRows = rows.isNotEmpty
+          ? rows
+          : (await cache.getAll(
+              companyId: companyId,
+              branchId: scope,
+              entityType: 'active_cash_boxes',
+            )).map((record) => record.payload).toList();
+      return await _convertRowsWithBalances(effectiveRows);
     } catch (e, stackTrace) {
       debugPrint('Error getting active cash boxes: $e');
       debugPrintStack(stackTrace: stackTrace);
@@ -166,6 +182,17 @@ class CashBoxService {
   }
 
   Future<CashBoxModel?> getCashBoxById(String id) async {
+    final cache = OfflineCacheRepository();
+    for (final entityType in ['cash_boxes', 'active_cash_boxes']) {
+      final cached = await cache.getByEntityId(
+        entityType: entityType,
+        entityId: id,
+      );
+      if (cached != null) {
+        final converted = await _convertRowsWithBalances([cached.payload]);
+        if (converted.isNotEmpty) return converted.first;
+      }
+    }
     try {
       final response = await _supabase
           .from('cash_boxes')
@@ -176,11 +203,16 @@ class CashBoxService {
 
       if (response == null) return null;
 
-      final rows = <Map<String, dynamic>>[
-        Map<String, dynamic>.from(response),
-      ];
-
-      final result = await _convertRowsWithBalances(rows);
+      final row = Map<String, dynamic>.from(response);
+      await cache.put(OfflineCacheRecord(
+        companyId: row['company_id'].toString(),
+        branchId: row['branch_id']?.toString() ?? '',
+        entityType: 'cash_boxes',
+        entityId: id,
+        payload: row,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+      final result = await _convertRowsWithBalances([row]);
       return result.isEmpty ? null : result.first;
     } catch (e, stackTrace) {
       debugPrint('Error getting cash box by id: $e');
