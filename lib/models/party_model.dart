@@ -251,6 +251,7 @@ class PartyModel {
 
   /// أيقونة النوع
   IconData get typeIcon {
+    if (isMultiRole) return Icons.groups;
     if (isCustomer) return Icons.person;
     if (isSupplier) return Icons.business;
     if (isEmployee) return Icons.people;
@@ -259,6 +260,7 @@ class PartyModel {
 
   /// لون النوع
   Color get typeColor {
+    if (isMultiRole) return Colors.purple;
     if (isCustomer) return Colors.green;
     if (isSupplier) return Colors.orange;
     if (isEmployee) return Colors.blue;
@@ -320,7 +322,7 @@ class PartyModel {
   /// - للعميل: الرصيد الموجب = مدين (عليه مستحقات)
   /// - للمورد: الرصيد الموجب = دائن (له مستحقات)
   bool get isDebitBalance {
-    if (balance == null) return false;
+    if (balance == null || (isCustomer && isSupplier)) return false;
     if (isCustomer) return balance! > 0;
     if (isSupplier) return balance! < 0;
     return balance! > 0;
@@ -328,7 +330,7 @@ class PartyModel {
 
   /// هل الرصيد دائن (لصالح الجهة)؟
   bool get isCreditBalance {
-    if (balance == null) return false;
+    if (balance == null || (isCustomer && isSupplier)) return false;
     if (isCustomer) return balance! < 0;
     if (isSupplier) return balance! > 0;
     return balance! < 0;
@@ -336,7 +338,7 @@ class PartyModel {
 
   /// لون الرصيد
   Color get balanceColor {
-    if (balance == null || balance!.abs() < 0.01) return Colors.grey;
+    if ((isCustomer && isSupplier) || balance == null || balance!.abs() < 0.01) return Colors.grey;
     if (isCustomer) {
       return balance! > 0 ? Colors.red : Colors.green;
     }
@@ -359,6 +361,7 @@ class PartyModel {
 
   /// نص حالة الرصيد
   String get balanceStatusText {
+    if (isCustomer && isSupplier) return 'role_required_for_balance'.tr();
     if (balance == null || balance!.abs() < 0.01) {
       return 'tr_local_f28154'.tr();
     }
@@ -373,6 +376,7 @@ class PartyModel {
 
   /// أيقونة حالة الرصيد
   IconData get balanceIcon {
+    if (isCustomer && isSupplier) return Icons.help_outline;
     if (balance == null || balance!.abs() < 0.01) {
       return Icons.check_circle;
     }
