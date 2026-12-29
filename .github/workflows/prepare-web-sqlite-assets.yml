@@ -1,0 +1,55 @@
+name: Prepare Web SQLite Assets
+
+on:
+  # Generate and commit the browser SQLite runtime files without building the app.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-web-sqlite-assets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate SQLite WebAssembly and worker
+        run: dart run sqflite_common_ffi_web:setup --force
+
+      - name: Verify generated files
+        shell: bash
+        run: |
+          test -s web/sqlite3.wasm
+          test -s web/sqflite_sw.js
+          file web/sqlite3.wasm
+          file web/sqflite_sw.js
+
+      - name: Commit generated runtime files
+        shell: bash
+        run: |
+          git add web/sqlite3.wasm web/sqflite_sw.js
+          if git diff --cached --quiet; then
+            echo "SQLite web runtime files are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fix(web): add generated SQLite runtime assets"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
