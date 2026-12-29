@@ -1406,11 +1406,20 @@ class PartyService extends ChangeNotifier {
         );
       }
 
-      notifyListeners();
+      PartyModel updatedParty = PartyModel.fromJson(response);
 
-      return PartyModel.fromJson(
-        response,
-      );
+      // When a customer/supplier role is added to an existing contact,
+      // provision any missing shared control-account link as well.
+      if (updateData['roles'] is List) {
+        final ensured = await ensurePartyAccounts(updatedParty);
+        if (ensured == null) {
+          throw StateError('تعذر ربط حسابات الذمم المطلوبة بالجهة.');
+        }
+        updatedParty = ensured;
+      }
+
+      notifyListeners();
+      return updatedParty;
     } catch (e) {
       _setError(e);
       return null;
