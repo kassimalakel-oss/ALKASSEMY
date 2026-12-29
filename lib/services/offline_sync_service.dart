@@ -69,16 +69,20 @@ typedef OfflineSyncRpc = Future<dynamic> Function(
 );
 
 Map<String, dynamic> _payloadWithOutboxActor(
-  Map<String, dynamic> source,
-  String actorId,
-) {
+  Map<String, dynamic> source, {
+  required String actorId,
+  required String deviceId,
+  required String operationId,
+}) {
   final payload = Map<String, dynamic>.from(source);
   final auditContext = <String, dynamic>{
     'actor_id': actorId,
-    'device_id': source['device_id'],
-    'operation_id': source['operation_id'],
+    'device_id': deviceId,
+    'operation_id': operationId,
   };
   payload['_audit_context'] = auditContext;
+  payload['device_id'] = deviceId;
+  payload['operation_id'] = operationId;
   payload.putIfAbsent('changed_by', () => actorId);
   payload.putIfAbsent('created_by', () => actorId);
   payload.putIfAbsent('updated_by', () => actorId);
@@ -420,7 +424,12 @@ class OfflineSyncService with WidgetsBindingObserver {
               },
             _ => <String, dynamic>{
                 'p_operation_id': operation.operationId,
-                'p_payload': _payloadWithOutboxActor(document.payload, operation.userId),
+                'p_payload': _payloadWithOutboxActor(
+                  document.payload,
+                  actorId: operation.userId,
+                  deviceId: operation.deviceId,
+                  operationId: operation.operationId,
+                ),
               },
           };
           final response = rpc != null
