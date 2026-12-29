@@ -8,6 +8,7 @@ import '../../services/voucher_service.dart';
 import '../../models/receipt_voucher_model.dart';
 import '../../models/payment_voucher_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class EditVoucherScreen extends StatefulWidget {
@@ -298,7 +299,12 @@ class _EditVoucherScreenState extends State<EditVoucherScreen> {
         ThemeHelper.successColor,
       );
 
-      Navigator.pop(context, true);
+      final workspace = WorkspaceNavigationScope.maybeOf(context);
+      if (workspace != null) {
+        workspace.closeCurrentPage();
+      } else {
+        Navigator.pop(context, true);
+      }
     } catch (e) {
       if (!mounted) return;
 
