@@ -30,6 +30,7 @@ import '../../models/cash_box_model.dart';
 import '../../models/cost_center_model.dart';
 import '../../models/fiscal_period_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../products/barcode_scanner_screen.dart';
 
 class AddSalesInvoiceScreen extends StatefulWidget {
@@ -1002,7 +1003,12 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
             behavior: SnackBarBehavior.floating,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       } else {
         setState(() => _error = 'invoice_create_failed'.tr());
       }
