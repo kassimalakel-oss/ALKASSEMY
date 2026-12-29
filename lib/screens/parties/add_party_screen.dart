@@ -242,7 +242,9 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                         party.displayName.toLowerCase().contains(q) ||
                         party.code.toLowerCase().contains(q) ||
                         (party.phone ?? '').toLowerCase().contains(q) ||
-                        (party.taxNumber ?? '').toLowerCase().contains(q);
+                        (party.taxNumber ?? '').toLowerCase().contains(q) ||
+                        (party.vatNumber ?? '').toLowerCase().contains(q) ||
+                        (party.commercialRegister ?? '').toLowerCase().contains(q);
                   }).map((party) => ListTile(
                     leading: Icon(party.typeIcon, color: party.typeColor),
                     title: Text(party.displayName),
