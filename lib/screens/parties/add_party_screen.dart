@@ -118,7 +118,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       final companyId = await authService.getCurrentCompanyId();
       if (companyId == null) return;
 
-      final parties = await _partyService.getPartiesForSales(companyId);
+      final parties = await _partyService.getAllParties(companyId);
 
       int lastNumber = 0;
       for (var party in parties) {
