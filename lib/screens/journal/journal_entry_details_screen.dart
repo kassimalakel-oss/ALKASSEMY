@@ -13,6 +13,7 @@ import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'journal_entry_print_screen.dart';
 import 'edit_journal_entry_screen.dart';
 import 'package:alqasemysoft/config/supabase_config.dart';
+import 'package:alqasemysoft/data/offline/offline_document_repository.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
 class JournalEntryDetailsScreen extends StatefulWidget {
@@ -40,6 +41,7 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
     with WidgetsBindingObserver {
   CompleteJournalEntry? _entry;
   bool _isLoading = true;
+  bool _isLocalOfflineEntry = false;
   String? _error;
   late final AccountingService _accountingService;
 
@@ -70,8 +72,15 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
       _error = null;
     });
     try {
-      final entry =
-          await _accountingService.getCompleteJournalEntry(widget.entryId);
+      final authService = Provider.of<AuthService>(context, listen: false);
+      final companyId = widget.companyId ?? await authService.getCurrentCompanyId();
+      if (companyId != null) {
+        final local = await OfflineDocumentRepository().getById(
+          companyId: companyId, documentId: widget.entryId);
+        _isLocalOfflineEntry = local != null && local.documentType == 'journal_entry';
+      }
+      final entry = await _accountingService.getCompleteJournalEntry(
+        widget.entryId, companyId: companyId);
       if (mounted) setState(() => _entry = entry);
       if (widget.printOnLoad && entry != null && mounted) {
         _navigateToPrintScreen();
@@ -296,7 +305,7 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
               onPressed: _navigateToPrintScreen,
               tooltip: 'print'.tr(),
             ),
-            if (!_entry!.entry.isPosted) ...[
+            if (!_entry!.entry.isPosted && !_isLocalOfflineEntry) ...[
               IconButton(
                 icon: const Icon(Icons.edit, color: Colors.white),
                 onPressed: _navigateToEditEntry,
