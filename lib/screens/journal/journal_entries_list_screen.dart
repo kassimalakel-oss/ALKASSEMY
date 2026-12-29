@@ -175,7 +175,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
     if (!canViewJournals) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('journal_entries'.tr()),
           centerTitle: false,
           backgroundColor: primaryColor,
@@ -185,7 +185,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
             CurrencySelector(),
             CurrencyDisplayBadge(),
           ],
-        ),
+        ) : null,
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -208,7 +208,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('journal_entries'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
@@ -264,7 +264,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
-      ),
+      ) : null,
       body: ResponsivePageContent(child: isLoading && accountingProvider.completeEntries.isEmpty
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : error != null && accountingProvider.completeEntries.isEmpty
