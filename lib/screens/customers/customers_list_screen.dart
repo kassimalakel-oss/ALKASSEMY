@@ -10,6 +10,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_customer_screen.dart';
 import 'edit_customer_screen.dart';
 import 'customer_details_screen.dart';
@@ -79,9 +80,13 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AddCustomerScreen()))
-        .then((_) => _loadCustomers());
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddCustomerScreen(), 'customers'.tr(),
+          onClosed: () { if (mounted) _loadCustomers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddCustomerScreen())).then((_) => _loadCustomers());
   }
 
   void _navigateToEditCustomer(PartyModel c) {
@@ -90,10 +95,13 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context)
-        .push(
-            MaterialPageRoute(builder: (_) => EditCustomerScreen(customer: c)))
-        .then((_) => _loadCustomers());
+    final screen = EditCustomerScreen(customer: c);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'customers'.tr(), onClosed: () { if (mounted) _loadCustomers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)).then((_) => _loadCustomers());
   }
 
   void _navigateToCustomerDetails(PartyModel c) {
@@ -102,8 +110,13 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => CustomerDetailsScreen(customer: c)));
+    final screen = CustomerDetailsScreen(customer: c);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'customers'.tr(), onClosed: () { if (mounted) _loadCustomers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)).then((_) => _loadCustomers());
   }
 
   Future<void> _deleteCustomer(PartyModel c) async {
