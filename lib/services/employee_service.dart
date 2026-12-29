@@ -319,6 +319,7 @@ class EmployeeService extends ChangeNotifier {
   Future<EmployeeModel?> createEmployee({
     required String companyId,
     PartyModel? partyData,
+    String? existingPartyId,
     required EmployeeModel employeeData,
     required String createdBy,
   }) async {
@@ -343,11 +344,61 @@ class EmployeeService extends ChangeNotifier {
         attempts++;
       }
 
-      // 1. إنشاء party
+      // 1. Reuse the existing unified party when requested. Never create a
+      // second customer/supplier identity for a person who becomes an employee.
       String? partyId;
-      if (partyData != null) {
+      if (existingPartyId != null && existingPartyId.isNotEmpty) {
+        final existingParty = await _partyService.getPartyById(existingPartyId);
+        if (existingParty == null || existingParty.companyId != companyId) {
+          throw StateError('الجهة المحددة غير موجودة أو لا تتبع الشركة الحالية.');
+        }
+
+        final existingEmployee = await _supabase
+            .from(SupabaseConfig.tableEmployees)
+            .select('id')
+            .eq('company_id', companyId)
+            .eq('party_id', existingPartyId)
+            .maybeSingle();
+        if (existingEmployee != null) {
+          throw StateError('هذه الجهة مرتبطة بسجل موظف بالفعل.');
+        }
+
+        final mergedRoles = <String>{
+          ...existingParty.roles.map((role) => role.trim().toLowerCase()),
+          'employee',
+        }.toList();
+        final partyUpdate = <String, dynamic>{
+          'roles': mergedRoles,
+          'party_type': mergedRoles.length > 1 ? 'all' : 'employee',
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+        if (partyData != null) {
+          partyUpdate.addAll({
+            'first_name': partyData.firstName,
+            'last_name': partyData.lastName,
+            'full_name': partyData.fullName,
+            'email': partyData.email,
+            'phone': partyData.phone,
+            'mobile': partyData.mobile,
+            'address': partyData.address,
+            'city': partyData.city,
+            'country': partyData.country,
+            'postal_code': partyData.postalCode,
+            'is_active': partyData.isActive,
+          });
+        }
+        final updatedParty =
+            await _partyService.updateParty(existingPartyId, partyUpdate);
+        if (updatedParty == null) {
+          throw StateError('تعذر إضافة دور الموظف إلى الجهة المحددة.');
+        }
+        partyId = existingPartyId;
+      } else if (partyData != null) {
         final party = await _partyService.createParty(partyData);
-        if (party != null) partyId = party.id;
+        if (party == null) {
+          throw StateError('تعذر إنشاء سجل الجهة الموحد للموظف.');
+        }
+        partyId = party.id;
       } else {
         final fullName =
             '${employeeData.firstName} ${employeeData.lastName}'.trim();
