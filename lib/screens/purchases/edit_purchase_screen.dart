@@ -21,6 +21,7 @@ import '../../models/purchase_item_model.dart';
 import '../../models/tax_setting_model.dart';
 import '../../models/purchase_model.dart';
 import '../products/barcode_scanner_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditPurchaseScreen extends StatefulWidget {
   final PurchaseModel purchase;
@@ -1864,7 +1865,12 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        if (mounted) Navigator.pop(context, true);
+        if (mounted) final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (mounted) if (workspace != null) {
+        if (mounted)   workspace.closeCurrentPage();
+        if (mounted) } else {
+        if (mounted)   Navigator.pop(context, true);
+        if (mounted) }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1872,7 +1878,12 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
             backgroundColor: Colors.orange,
           ),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
