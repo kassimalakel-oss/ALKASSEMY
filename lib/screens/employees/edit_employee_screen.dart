@@ -11,6 +11,7 @@ import '../../models/employee_model.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
 import '../../config/supabase_config.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditEmployeeScreen extends StatefulWidget {
   final EmployeeModel employee;
@@ -423,7 +424,12 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
               content: Text('employee_updated'.tr()),
               backgroundColor: Colors.green,
               behavior: SnackBarBehavior.floating));
-          Navigator.pop(context, true);
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context, true);
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(service.error ?? 'update_failed'.tr()),
