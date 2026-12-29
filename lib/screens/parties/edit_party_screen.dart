@@ -181,18 +181,23 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
         'updated_at': DateTime.now().toIso8601String(),
       };
 
+      // Provision accounts before activating the new role. This prevents
+      // a party from becoming selectable as customer/supplier without its
+      // corresponding accounting subaccount being linked.
+      final roleCandidate = widget.party.copyWith(
+        partyType: partyType,
+        roles: _selectedRoles,
+      );
+      final ensured = await _partyService.ensurePartyAccounts(roleCandidate);
+      if ((_selectedRoles.contains('customer') &&
+              ensured?.customerAccountId == null) ||
+          (_selectedRoles.contains('supplier') &&
+              ensured?.supplierAccountId == null)) {
+        throw StateError('تعذر إنشاء أو ربط الحسابات المحاسبية للأدوار المحددة؛ لم يتم اعتماد تغيير الأدوار.');
+      }
+
       final updated =
           await _partyService.updateParty(widget.party.id!, updatedData);
-
-      if (updated != null) {
-        // Adding a customer/supplier role must also provision its dedicated
-        // control account while keeping the same party_id.
-        final ensured = await _partyService.ensurePartyAccounts(updated);
-        if ((updated.isCustomer && ensured?.customerAccountId == null) ||
-            (updated.isSupplier && ensured?.supplierAccountId == null)) {
-          throw StateError('تم تحديث أدوار الجهة، لكن تعذر إنشاء أو ربط جميع حساباتها المحاسبية.');
-        }
-      }
 
       if (updated != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
