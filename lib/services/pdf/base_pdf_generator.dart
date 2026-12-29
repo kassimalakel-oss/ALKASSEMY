@@ -212,7 +212,7 @@ class BasePdfGenerator {
     if (_currentCompanyId == null) return {};
     try {
       final data = await _supabaseService.getById(
-          table: SupabaseConfig.tableCompanies, id: _currentCompanyId!);
+          table: SupabaseConfig.tableCompanies, id: _currentCompanyId!).timeout(const Duration(seconds: 2));
       if (data != null) {
         _cachedCompanyData = data;
         return data;
@@ -228,7 +228,7 @@ class BasePdfGenerator {
     if (_currentBranchId == null) return null;
     try {
       final data = await _supabaseService.getById(
-          table: SupabaseConfig.tableBranches, id: _currentBranchId!);
+          table: SupabaseConfig.tableBranches, id: _currentBranchId!).timeout(const Duration(seconds: 2));
       if (data != null) {
         _cachedBranchData = data;
         return data;
@@ -244,7 +244,7 @@ class BasePdfGenerator {
     if (_currentUserId == null) return null;
     try {
       final data = await _supabaseService.getById(
-          table: SupabaseConfig.tableUserProfiles, id: _currentUserId!);
+          table: SupabaseConfig.tableUserProfiles, id: _currentUserId!).timeout(const Duration(seconds: 2));
       if (data != null) {
         _cachedUserData = data;
         return data;
@@ -281,7 +281,7 @@ class BasePdfGenerator {
           'Accept':
               'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
         },
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(const Duration(seconds: 2));
 
       if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
         _cachedLogo = pw.MemoryImage(response.bodyBytes);
