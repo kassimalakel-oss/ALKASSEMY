@@ -7,6 +7,7 @@ import '../../models/product_model.dart';
 import '../../models/product_inventory_model.dart';
 import '../../services/product_service.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'edit_product_screen.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
@@ -754,11 +755,19 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           content: Text('printing'.tr()),
           duration: const Duration(seconds: 1)));
 
-  void _navigateToEdit(BuildContext ctx) => Navigator.push(
-        ctx,
-        MaterialPageRoute(builder: (_) => EditProductScreen(product: product)),
-      ).then((_) {
-        _loadProductStock();
-        if (ctx.mounted) Navigator.pop(ctx, true);
+  void _navigateToEdit(BuildContext ctx) {
+    final workspace = WorkspaceNavigationScope.maybeOf(ctx);
+    final screen = EditProductScreen(product: product);
+    if (workspace != null) {
+      workspace.openPage(screen, 'products'.tr(), onClosed: () {
+        if (mounted) _loadProductStock();
       });
+      return;
+    }
+    Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen)).then((_) {
+      if (!mounted) return;
+      _loadProductStock();
+      Navigator.pop(ctx, true);
+    });
+  }
 }
