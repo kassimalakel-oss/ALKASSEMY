@@ -42,6 +42,8 @@ BEGIN
 END;
 $contract$;
 
+-- This trigger-only probe deliberately uses a NULL company_id so it does not
+-- depend on tenant seed rows in the isolated schema-only integration database.
 CREATE TEMP TABLE revision_probe (
   id uuid PRIMARY KEY,
   company_id uuid,
