@@ -992,29 +992,47 @@ class StockMovementService {
   Future<double> getWarehouseBalance({
     required String productId,
     required String warehouseId,
+    String? companyId,
   }) async {
+    final cacheId = '$warehouseId:$productId';
     try {
-      // ✅ نقوم بجمع الحركات للحصول على الرصيد الفعلي في الوقت الفعلي
-      final rows = await _supabase
-          .from(_table)
-          .select('type, quantity')
+      // item_warehouse_stock is the canonical current balance projection.
+      // Cache zero as well as positive balances so an offline read can
+      // distinguish a known-empty warehouse from a missing snapshot.
+      final row = await _supabase
+          .from('item_warehouse_stock')
+          .select('quantity')
           .eq('product_id', productId)
-          .eq('warehouse_id', warehouseId);
-
-      double balance = 0.0;
-
-      for (final r in rows) {
-        final qty = ((r['quantity'] ?? 0) as num).toDouble();
-        if (StockMovementModel.isIncomingMovementType(r['type']?.toString())) {
-          balance += qty;
-        } else {
-          balance -= qty;
-        }
+          .eq('warehouse_id', warehouseId)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
+      final balance = row == null
+          ? 0.0
+          : ((row['quantity'] ?? 0) as num).toDouble();
+      if (companyId != null && companyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'warehouse_stock_balance',
+          entityId: cacheId,
+          payload: {
+            'product_id': productId,
+            'warehouse_id': warehouseId,
+            'quantity': balance,
+          },
+          fetchedAt: DateTime.now().toUtc(),
+        ));
       }
-
       return balance;
     } catch (e) {
-      if (kDebugMode) print('❌ Error calculating balance: $e');
+      if (kDebugMode) print('❌ Offline warehouse balance fallback: $e');
+      final cached = await _cache.getByEntityId(
+        entityType: 'warehouse_stock_balance',
+        entityId: cacheId,
+      );
+      final quantity = cached?.payload['quantity'];
+      if (quantity is num && quantity.isFinite && quantity >= 0) {
+        return quantity.toDouble();
+      }
       return 0.0;
     }
   }
