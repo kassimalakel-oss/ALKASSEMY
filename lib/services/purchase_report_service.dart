@@ -347,7 +347,8 @@ class PurchaseReportService {
           .from('payments')
           .select()
           .eq('company_id', companyId)
-          .eq('party_id', partyId);
+          .eq('party_id', partyId)
+          .eq('payment_type', 'payment');
       if (branchId != null && branchId.isNotEmpty) {
         paymentsQuery = paymentsQuery.eq('branch_id', branchId);
       }
