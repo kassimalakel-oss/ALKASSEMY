@@ -422,7 +422,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
   AppBar _buildAppBar(Color pc, String currencySymbol, String currencyCode, bool isDark) {
     return AppBar(
       title: Text('sales'.tr()),
-      centerTitle: true,
+      centerTitle: false,
       backgroundColor: pc,
       foregroundColor: Colors.white,
       elevation: 0,
@@ -522,7 +522,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('sales'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: pc,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -858,14 +858,14 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isDark ? 0 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: InkWell(
             onTap: canView ? () => _navigateToDetails(inv) : null,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
