@@ -108,40 +108,42 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
       body: Column(
         children: [
           Wrap(
-            children: [
-              for (var i = 0; i < _tabs.length; i++)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      key: ValueKey('select-${_tabs[i].id}'),
-                      onPressed: () => setState(() => _selectedIndex = i),
-                      child: Text('${_tabs[i].title} tab'),
+            children: _tabs.asMap().entries.map((entry) {
+              final index = entry.key;
+              final tab = entry.value;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    key: ValueKey('select-${tab.id}'),
+                    onPressed: () => setState(() => _selectedIndex = index),
+                    child: Text('${tab.title} tab'),
+                  ),
+                  if (index > 0)
+                    IconButton(
+                      key: ValueKey('close-${tab.id}'),
+                      onPressed: () => _closeTab(index),
+                      icon: const Icon(Icons.close),
                     ),
-                    if (i > 0)
-                      IconButton(
-                        key: ValueKey('close-${_tabs[i].id}'),
-                        onPressed: () => _closeTab(i),
-                        icon: const Icon(Icons.close),
-                      ),
-                  ],
-                ),
-            ],
+                ],
+              );
+            }).toList(),
           ),
           Expanded(
             child: IndexedStack(
               index: _selectedIndex,
-              children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  KeyedSubtree(
-                    key: ValueKey(_tabs[i].id),
-                    child: WorkspaceNavigationScope(
-                      openPage: _openPage,
-                      closeCurrentPage: () => _closeTab(i),
-                      child: _tabs[i].screen,
-                    ),
+              children: _tabs.asMap().entries.map((entry) {
+                final tab = entry.value;
+                final index = entry.key;
+                return KeyedSubtree(
+                  key: ValueKey(tab.id),
+                  child: WorkspaceNavigationScope(
+                    openPage: _openPage,
+                    closeCurrentPage: () => _closeTab(index),
+                    child: tab.screen,
                   ),
-              ],
+                );
+              }).toList(),
             ),
           ),
         ],
