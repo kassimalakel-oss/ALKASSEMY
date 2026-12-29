@@ -530,82 +530,76 @@ class PartyService extends ChangeNotifier {
   // ============================================================
   // 🆕 إنشاء حساب العميل — يُنشئ حسابًا فرعيًا تحت 1300
   // ============================================================
+  /// Odoo-style partner accounting: use the company's shared receivable
+  /// control account by default. A pre-existing explicit account remains an
+  /// allowed partner-level override for backward compatibility.
   Future<AccountModel?> createCustomerAccount(PartyModel party) async {
     try {
-      // إذا كان له حساب موجود، أرجعه
+      if (party.id == null || !party.isCustomer) {
+        throw StateError('A persisted customer party is required.');
+      }
+
+      AccountModel? account;
       if (party.customerAccountId != null) {
-        final existing = await _getAccountById(party.customerAccountId!);
-        if (existing != null) return existing;
+        account = await _accountingService.getAccountById(
+          party.customerAccountId!,
+        );
       }
 
-      // ✅ أنشئ حسابًا فرعيًا تحت 1300
-      final subAccount = await _accountingService.createNextSubAccount(
-        companyId: party.companyId,
-        parentCode: '1300',
-        name: party.displayName,
-        nameAr: party.displayName,
-        type: 'asset',
+      account ??= await _accountingService.getAccountByCode(
+        party.companyId,
+        '1300',
       );
-
-      if (subAccount == null) {
-        throw Exception('tr_local_6272f4'.tr());
+      if (account == null || account.id == null || account.code != '1300' &&
+          party.customerAccountId == null) {
+        throw StateError('Company receivable control account 1300 is not configured.');
       }
 
-      // اربط الجهة بالحساب الجديد
-      await _linkCustomerAccount(party.id!, subAccount.id!);
-
-      debugPrint(
-        '✅ تم إنشاء حساب فرعي للعميل ${party.displayName}: ${subAccount.code}',
-      );
-
-      return subAccount;
+      if (party.customerAccountId != account.id) {
+        await _linkCustomerAccount(party.id!, account.id!);
+      }
+      return account;
     } catch (e) {
-      debugPrint('❌ createCustomerAccount: $e');
+      debugPrint('❌ ensure customer receivable account: $e');
       return null;
     }
   }
-  // ============================================================
-  // 🆕 إنشاء حساب المورد (تم التعديل لربط الحساب التجميعي للمطابقة فقط)
-  // ============================================================
 
-  // ============================================================
-  // 🆕 إنشاء حساب المورد — يُنشئ حسابًا فرعيًا تحت 2100
-  // ============================================================
+  /// Odoo-style partner accounting: use the company's shared payable
+  /// control account by default. A pre-existing explicit account remains an
+  /// allowed partner-level override for backward compatibility.
   Future<AccountModel?> createSupplierAccount(PartyModel party) async {
     try {
-      // إذا كان له حساب موجود، أرجعه
+      if (party.id == null || !party.isSupplier) {
+        throw StateError('A persisted supplier party is required.');
+      }
+
+      AccountModel? account;
       if (party.supplierAccountId != null) {
-        final existing = await _getAccountById(party.supplierAccountId!);
-        if (existing != null) return existing;
+        account = await _accountingService.getAccountById(
+          party.supplierAccountId!,
+        );
       }
 
-      // ✅ أنشئ حسابًا فرعيًا تحت 2100
-      final subAccount = await _accountingService.createNextSubAccount(
-        companyId: party.companyId,
-        parentCode: '2100',
-        name: party.displayName,
-        nameAr: party.displayName,
-        type: 'liability',
+      account ??= await _accountingService.getAccountByCode(
+        party.companyId,
+        '2100',
       );
-
-      if (subAccount == null) {
-        throw Exception('tr_local_355c4c'.tr());
+      if (account == null || account.id == null || account.code != '2100' &&
+          party.supplierAccountId == null) {
+        throw StateError('Company payable control account 2100 is not configured.');
       }
 
-      // اربط الجهة بالحساب الجديد
-      await _linkSupplierAccount(party.id!, subAccount.id!);
-
-      debugPrint(
-        '✅ تم إنشاء حساب فرعي للمورد ${party.displayName}: ${subAccount.code}',
-      );
-
-      return subAccount;
+      if (party.supplierAccountId != account.id) {
+        await _linkSupplierAccount(party.id!, account.id!);
+      }
+      return account;
     } catch (e) {
-      debugPrint('❌ createSupplierAccount: $e');
+      debugPrint('❌ ensure supplier payable account: $e');
       return null;
     }
   }
-  // ============================================================
+
   // 🔗 ربط حساب العميل بالجهة
   // ============================================================
 
@@ -643,33 +637,8 @@ class PartyService extends ChangeNotifier {
   // 🔍 جلب حساب بالمعرف
   // ============================================================
 
-  Future<AccountModel?> _getAccountById(
-    String accountId,
-  ) async {
-    try {
-      final response = await _supabase
-          .from('accounts')
-          .select()
-          .eq(
-            'id',
-            accountId,
-          )
-          .maybeSingle();
-
-      if (response == null) {
-        return null;
-      }
-
-      return AccountModel.fromJson(
-        response,
-      );
-    } catch (e) {
-      debugPrint(
-        '❌ _getAccountById: $e',
-      );
-
-      return null;
-    }
+  Future<AccountModel?> _getAccountById(String accountId) async {
+    return _accountingService.getAccountById(accountId);
   }
 
   // ============================================================
