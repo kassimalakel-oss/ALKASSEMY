@@ -10,6 +10,7 @@ import 'package:alqasemysoft/services/auth_service.dart';
 import 'package:alqasemysoft/services/notification_service.dart';
 import 'package:alqasemysoft/models/journal_entry_model.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
 import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'add_journal_entry_screen.dart';
@@ -93,6 +94,13 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
         Provider.of<PermissionProvider>(context, listen: false);
     if (!permissionProvider.hasPermission('journals.create')) {
       _showPermissionDeniedMessage();
+      return;
+    }
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddJournalEntryScreen(), 'journal_entries'.tr(), onClosed: () {
+        if (mounted) _refreshData();
+      });
       return;
     }
     final workspace = WorkspaceNavigationScope.maybeOf(context);
