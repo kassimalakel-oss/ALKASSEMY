@@ -1231,12 +1231,15 @@ class VoucherService {
         final local = await _offlineVoucherDetails(voucherId, isReceipt: true);
         return local ?? {'exists': false, 'error': 'tr_local_5f6791'.tr()};
       }
-      await _cacheVoucherRows(
+      final receiptRow = Map<String, dynamic>.from(response);
+      await _offlineCache.put(OfflineCacheRecord(
         companyId: response['company_id'].toString(),
+        branchId: response['branch_id']?.toString() ?? '',
         entityType: 'receipt_vouchers',
-        rows: [Map<String, dynamic>.from(response)],
-        branchId: response['branch_id']?.toString(),
-      );
+        entityId: response['id'].toString(),
+        payload: receiptRow,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
       final voucher = ReceiptVoucherModel.fromJson(response);
       final partyBalance = voucher.partyId == null || voucher.partyId!.isEmpty
           ? <String, dynamic>{}
@@ -1268,12 +1271,15 @@ class VoucherService {
         final local = await _offlineVoucherDetails(voucherId, isReceipt: false);
         return local ?? {'exists': false, 'error': 'tr_local_638c64'.tr()};
       }
-      await _cacheVoucherRows(
+      final paymentRow = Map<String, dynamic>.from(response);
+      await _offlineCache.put(OfflineCacheRecord(
         companyId: response['company_id'].toString(),
+        branchId: response['branch_id']?.toString() ?? '',
         entityType: 'payment_vouchers',
-        rows: [Map<String, dynamic>.from(response)],
-        branchId: response['branch_id']?.toString(),
-      );
+        entityId: response['id'].toString(),
+        payload: paymentRow,
+        fetchedAt: DateTime.now().toUtc(),
+      ));
       final voucher = PaymentVoucherModel.fromJson(response);
       final partyBalance = voucher.partyId == null || voucher.partyId!.isEmpty
           ? <String, dynamic>{}
