@@ -159,16 +159,9 @@ class DashboardDrawer extends StatelessWidget {
     const secondaryColor = ThemeHelper.secondaryColor;
 
     return Container(
-      decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      primaryColor.withValues(alpha: 0.9),
-                      secondaryColor.withValues(alpha: 0.9)
-                    ]
-                  : [primaryColor, secondaryColor])),
+      decoration: const BoxDecoration(
+          color: Color(0xFF714B67),
+        ),
       child: Column(children: [
         _buildDrawerHeader(context, authService, companyProvider, settings,
             isDark, primaryColor),
@@ -854,16 +847,9 @@ class DashboardDrawer extends StatelessWidget {
     const secondaryColor = ThemeHelper.secondaryColor;
 
     return Container(
-      decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      primaryColor.withValues(alpha: 0.9),
-                      secondaryColor.withValues(alpha: 0.9)
-                    ]
-                  : [primaryColor, secondaryColor])),
+      decoration: const BoxDecoration(
+          color: Color(0xFF714B67),
+        ),
       child: Column(children: [
         _buildDrawerHeader(context, authService, companyProvider, settings,
             isDark, primaryColor),
@@ -1484,18 +1470,25 @@ class DashboardDrawer extends StatelessWidget {
       BuildContext context, IconData icon, String title, dynamic onTap,
       {bool isLogout = false}) {
     final authService = Provider.of<AuthService>(context, listen: false);
+    final isSelected = onTap is int && selectedIndex == onTap;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return ListTile(
+      selected: isSelected,
+      selectedTileColor: Colors.white.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       leading: Icon(icon,
-          color: isLogout ? Colors.red : Colors.white70,
+          color: isLogout ? Colors.red : (isSelected ? Colors.white : Colors.white70),
           size: isCompact ? 24.0 : 22.0),
       title: isCompact
           ? null
           : Text(title,
               style: TextStyle(
-                  color: isLogout ? Colors.red : Colors.white, fontSize: 14)),
+                  color: isLogout ? Colors.red : Colors.white,
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400)),
       trailing: isCompact
           ? null
-          : Icon(Icons.chevron_right,
+          : Icon(isRtl ? Icons.chevron_left : Icons.chevron_right,
               color: Colors.white.withValues(alpha: 0.5), size: 18),
       onTap: () {
         if (isLogout) {
