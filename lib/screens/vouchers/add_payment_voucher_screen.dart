@@ -32,6 +32,7 @@ import '../../models/payment_voucher_model.dart';
 import '../../utils/theme_helper.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 class AddPaymentVoucherScreen extends StatefulWidget {
   const AddPaymentVoucherScreen({super.key});
 
@@ -349,7 +350,12 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
         'tr_local_7b463e'.tr(),
         ThemeHelper.successColor,
       );
-      Navigator.pop(context, true);
+      final workspace = WorkspaceNavigationScope.maybeOf(context);
+      if (workspace != null) {
+        workspace.closeCurrentPage();
+      } else {
+        Navigator.pop(context, true);
+      }
     }
   }
 
