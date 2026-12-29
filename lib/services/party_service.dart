@@ -379,34 +379,20 @@ class PartyService extends ChangeNotifier {
       final existing = existingByNationalId ?? existingByTaxNumber;
 
       if (existing != null) {
-        debugPrint(
-          '⚠️ الجهة موجودة مسبقًا: ${partyJson['code']}',
-        );
-
         final existingParty = PartyModel.fromJson(existing);
         if (!existingParty.isActive) {
-          throw StateError('الجهة موجودة لكنها غير نشطة؛ لا يمكن إضافة دور جديد إليها.');
+          throw StateError('الجهة موجودة لكنها غير نشطة؛ لا يمكن استخدامها.');
         }
-
-        // Adding a role from the Customers or Suppliers screen must enrich
-        // the same contact, never create a duplicate or replace its old roles.
-        final mergedRoles = <String>{
-          ...existingParty.roles.map((role) => role.trim().toLowerCase()),
-          ...party.roles.map((role) => role.trim().toLowerCase()),
-        }.where((role) => role.isNotEmpty).toList()
-          ..sort();
-
-        PartyModel mergedParty = existingParty;
-        if (mergedRoles.toSet().difference(existingParty.roles.toSet()).isNotEmpty) {
-          final updatedRow = await _supabase.from('parties').update({
-            'roles': mergedRoles,
-            'party_type': mergedRoles.length > 1 ? 'all' : mergedRoles.first,
-            'updated_at': DateTime.now().toIso8601String(),
-          }).eq('id', existingParty.id!).select().single();
-          mergedParty = PartyModel.fromJson(updatedRow);
+        final missingRoles = party.roles
+            .map((role) => role.trim().toLowerCase())
+            .where((role) => role.isNotEmpty && !existingParty.roles.contains(role))
+            .toList();
+        if (missingRoles.isNotEmpty) {
+          throw StateError(
+            'توجد جهة بهذا الرقم التعريفي بالفعل. اختر الجهة الموجودة صراحةً لإضافة الدور الجديد.',
+          );
         }
-
-        final ensuredExisting = await ensurePartyAccounts(mergedParty);
+        final ensuredExisting = await ensurePartyAccounts(existingParty);
         if (ensuredExisting == null) {
           throw StateError('تعذر استكمال حسابات الذمم للجهة الموجودة.');
         }
