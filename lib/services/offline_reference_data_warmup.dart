@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'accounting_service.dart';
 import 'cash_box_service.dart';
+import 'branch_service.dart';
 import 'employee_service.dart';
 import 'cost_center_service.dart';
 import 'party_service.dart';
@@ -12,6 +13,7 @@ import 'purchase_service.dart';
 import 'pos_transaction_service.dart';
 import 'sales_service.dart';
 import 'stock_movement_service.dart';
+import 'voucher_service.dart';
 import 'warehouse_service.dart';
 
 /// Non-blocking warm-up of company reference data needed for common workflows.
@@ -45,12 +47,17 @@ class OfflineReferenceDataWarmup {
             .then((_) {}),
         PartyService().getPartiesForSales(companyId).then((_) {}),
         PartyService().getPartiesForPurchases(companyId).then((_) {}),
+        // Voucher forms need authorized branches and complete registers even
+        // when the user opens them later without a network connection.
+        BranchService().getBranches(companyId).then((_) {}),
+        VoucherService().getReceiptVouchers(companyId).then((_) {}),
+        VoucherService().getPaymentVouchers(companyId).then((_) {}),
         WarehouseService().getWarehouses(companyId).then((_) {}),
         CashBoxService()
-            .getActiveCashBoxes(companyId, branchId: branchId)
+            .getActiveCashBoxes(companyId)
             .then((_) {}),
         CostCenterService()
-            .getActiveCostCenters(companyId, branchId: branchId)
+            .getActiveCostCenters(companyId)
             .then((_) {}),
         PeriodService().getOpenPeriods(companyId).then((_) {}),
         SalesService()
