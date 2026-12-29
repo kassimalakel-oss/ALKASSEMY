@@ -1044,30 +1044,21 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
   }
 
   String _formatPartyBalance() {
-    final amount = NumberFormat(
-      '#,##0.00',
-    ).format(
-      _partyBalance.abs(),
-    );
+    final amount = NumberFormat('#,##0.00').format(_partyBalance.abs());
 
     if (_partyBalance == 0) {
       return '$amount ${'_pdf_dynamic_label_0312'.tr()}';
     }
+    if (_selectedParty == null) return amount;
 
-    if (_selectedParty == null) {
-      return amount;
-    }
-
+    // Receipt vouchers always represent the customer side of the party ledger,
+    // even when the same party also has the supplier role.
     if (_partyBalance > 0) {
-      return '$amount '
-          '${_selectedParty!.isSupplier ? '_pdf_fragment_0127'.tr() : '_pdf_dynamic_label_0319'.tr()}';
+      return '$amount ${'_pdf_dynamic_label_0319'.tr()}';
     }
-
-    return '$amount '
-        '${_selectedParty!.isSupplier ? '_pdf_dynamic_label_0319'.tr() : '_pdf_fragment_0127'.tr()}';
+    return '$amount ${'_pdf_fragment_0127'.tr()}';
   }
 
-  // ============================================================
   // Payment Section
   // ============================================================
 
