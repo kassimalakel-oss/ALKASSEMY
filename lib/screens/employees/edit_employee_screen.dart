@@ -327,10 +327,16 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
           '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'
               .trim();
 
+      // Preserve every existing party role while editing HR fields.
+      // An employee may simultaneously be a customer and/or supplier.
+      final partyRoles = <String>{
+        ...?widget.employee.party?.roles,
+        'employee',
+      }.toList();
       final partyData = PartyModel(
         companyId: companyId,
-        partyType: 'employee',
-        roles: ['employee'],
+        partyType: partyRoles.length > 1 ? 'all' : 'employee',
+        roles: partyRoles,
         code: 'EMP-${_codeController.text.trim()}',
         firstName: _firstNameController.text.trim().isEmpty
             ? 'tr_local_841e1a'.tr()
