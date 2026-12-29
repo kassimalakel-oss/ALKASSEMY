@@ -371,7 +371,29 @@ class PartyService extends ChangeNotifier {
         );
 
         final existingParty = PartyModel.fromJson(existing);
-        final ensuredExisting = await ensurePartyAccounts(existingParty);
+        if (!existingParty.isActive) {
+          throw StateError('الجهة موجودة لكنها غير نشطة؛ لا يمكن إضافة دور جديد إليها.');
+        }
+
+        // Adding a role from the Customers or Suppliers screen must enrich
+        // the same contact, never create a duplicate or replace its old roles.
+        final mergedRoles = <String>{
+          ...existingParty.roles.map((role) => role.trim().toLowerCase()),
+          ...party.roles.map((role) => role.trim().toLowerCase()),
+        }.where((role) => role.isNotEmpty).toList()
+          ..sort();
+
+        PartyModel mergedParty = existingParty;
+        if (mergedRoles.toSet().difference(existingParty.roles.toSet()).isNotEmpty) {
+          final updatedRow = await _supabase.from('parties').update({
+            'roles': mergedRoles,
+            'party_type': mergedRoles.length > 1 ? 'all' : mergedRoles.first,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('id', existingParty.id!).select().single();
+          mergedParty = PartyModel.fromJson(updatedRow);
+        }
+
+        final ensuredExisting = await ensurePartyAccounts(mergedParty);
         if (ensuredExisting == null) {
           throw StateError('تعذر استكمال حسابات الذمم للجهة الموجودة.');
         }
