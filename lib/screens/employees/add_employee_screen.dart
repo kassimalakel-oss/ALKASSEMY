@@ -116,6 +116,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
     _bankAccountNumberController.dispose();
     _bankIbanController.dispose();
     _notesController.dispose();
+    _partyService.dispose();
     super.dispose();
   }
 
