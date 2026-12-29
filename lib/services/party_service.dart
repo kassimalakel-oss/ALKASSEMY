@@ -1443,8 +1443,9 @@ class PartyService extends ChangeNotifier {
   /// Removes a role only when no historical documents or journal lines depend on it.
   Future<bool> removePartyRole(String id, String role) async {
     final normalizedRole = role.trim().toLowerCase();
-    if (!{'customer', 'supplier', 'employee'}.contains(normalizedRole))
+    if (!{'customer', 'supplier', 'employee'}.contains(normalizedRole)) {
       return false;
+    }
     try {
       final row = await _supabase
           .from('parties')
@@ -1455,8 +1456,9 @@ class PartyService extends ChangeNotifier {
       final party = PartyModel.fromJson(Map<String, dynamic>.from(row));
       if (!party.roles.any(
         (value) => value.trim().toLowerCase() == normalizedRole,
-      ))
+      )) {
         return true;
+      }
       if (await _hasPartyRoleHistory(party, normalizedRole)) {
         _setError(
           StateError(
