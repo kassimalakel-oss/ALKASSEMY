@@ -5645,4 +5645,21 @@
 ,
   "offline_sync_session_active": "Server session active. Queued operations can sync when connectivity is available.",
   "offline_sync_cache_datasets": "Cached dataset freshness"
+,
+  "entity_kind": "Entity type",
+  "person": "Person",
+  "contact_type": "Contact type",
+  "invoice_address": "Invoice address",
+  "delivery_address": "Delivery address",
+  "parent_company": "Parent company or partner",
+  "no_parent_company": "No parent company",
+  "relationships": "Relationships and child contacts",
+  "related_contacts": "Related contacts",
+  "commercial_register": "Commercial registration",
+  "preferred_currency": "Preferred currency",
+  "credit_days": "Payment term (days)",
+  "statement_type": "Statement type",
+  "customer_balance": "Customer balance",
+  "supplier_balance": "Supplier balance",
+  "no_party_ledger_role": "This contact has no customer or supplier role."
 }
