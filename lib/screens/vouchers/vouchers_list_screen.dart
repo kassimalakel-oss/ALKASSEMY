@@ -17,6 +17,7 @@ import '../../models/payment_voucher_model.dart';
 
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../../widgets/filters/filter_bar_widget.dart';
 
 import 'add_receipt_voucher_screen.dart';
@@ -772,6 +773,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
     final permissionProvider = context.watch<PermissionProvider>();
 
     final stats = _calcStats();
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
 
     final canViewReceipts = permissionProvider.hasPermission(
           'receipt_vouchers.view',
@@ -787,7 +789,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
 
     if (!canViewAny && !_isInitialLoading) {
       return Scaffold(
-        appBar: AppBar(
+        appBar: inWorkspace ? null : AppBar(
           title: Text(
             'tr_local_247f30'.tr(),
           ),
@@ -800,7 +802,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: _buildAppBar(),
+      appBar: inWorkspace ? null : _buildAppBar(),
       body: ResponsivePageContent(child: _isInitialLoading
           ? Center(
               child: CircularProgressIndicator(
@@ -813,6 +815,32 @@ class _VouchersListScreenState extends State<VouchersListScreen>
               ? _buildErrorView()
               : Column(
                   children: [
+                    if (inWorkspace)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'tr_local_247f30'.tr(),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: _loadData,
+                              tooltip: 'refresh'.tr(),
+                              icon: const Icon(Icons.refresh),
+                            ),
+                            FilledButton.icon(
+                              onPressed: _navigateToAddVoucher,
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text('add'.tr()),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (_isLoading)
                       LinearProgressIndicator(
                         minHeight: 2,
@@ -849,7 +877,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
                     ),
                   ],
                 )),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: inWorkspace ? null : FloatingActionButton.extended(
         onPressed: _navigateToAddVoucher,
         backgroundColor: _primaryColor,
         foregroundColor: Colors.white,
