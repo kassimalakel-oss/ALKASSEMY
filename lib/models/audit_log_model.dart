@@ -15,6 +15,8 @@ class AuditLogModel {
   final DateTime changedAt;
   final String? ipAddress;
   final String? userAgent;
+  final String? deviceId;
+  final String? operationId;
 
   AuditLogModel({
     this.id,
@@ -29,6 +31,8 @@ class AuditLogModel {
     required this.changedAt,
     this.ipAddress,
     this.userAgent,
+    this.deviceId,
+    this.operationId,
   });
 
   factory AuditLogModel.fromJson(Map<String, dynamic> json) {
@@ -49,6 +53,8 @@ class AuditLogModel {
       changedAt: DateTime.tryParse(json['changed_at'] ?? '') ?? DateTime.now(),
       ipAddress: json['ip_address'],
       userAgent: json['user_agent'],
+      deviceId: json['device_id'] ?? (json['data'] is Map ? json['data']['device_id'] : null),
+      operationId: json['operation_id'] ?? (json['data'] is Map ? json['data']['operation_id'] : null),
     );
   }
 
@@ -64,6 +70,8 @@ class AuditLogModel {
       'changed_at': changedAt.toIso8601String(),
       'ip_address': ipAddress,
       'user_agent': userAgent,
+      'device_id': deviceId,
+      'operation_id': operationId,
     };
   }
 
