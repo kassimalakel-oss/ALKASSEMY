@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../services/warehouse_service.dart';
 import '../../models/warehouse_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EditWarehouseScreen extends StatefulWidget {
   final WarehouseModel warehouse;
@@ -93,7 +94,12 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
               content: Text('warehouse_updated'.tr()),
               backgroundColor: Colors.green),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -179,7 +185,12 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
               content: Text('warehouse_deleted'.tr()),
               backgroundColor: Colors.green),
         );
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       }
     }
   }
