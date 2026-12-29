@@ -205,6 +205,15 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddProductScreen(), 'products'.tr(), onClosed: () {
+        if (!mounted) return;
+        _notificationsSent = false;
+        _loadProducts();
+      });
+      return;
+    }
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const AddProductScreen())).then((_) {
       _notificationsSent = false;
@@ -219,16 +228,33 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.push(context,
-            MaterialPageRoute(builder: (_) => EditProductScreen(product: p)))
-        .then((_) {
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = EditProductScreen(product: p);
+    if (workspace != null) {
+      workspace.openPage(screen, 'products'.tr(), onClosed: () {
+        if (!mounted) return;
+        _notificationsSent = false;
+        _loadProducts();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen)).then((_) {
       _notificationsSent = false;
       _loadProducts();
     });
   }
 
-  void _navigateToProductDetails(ProductModel p) => Navigator.push(context,
-      MaterialPageRoute(builder: (_) => ProductDetailsScreen(product: p)));
+  void _navigateToProductDetails(ProductModel p) {
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    final screen = ProductDetailsScreen(product: p);
+    if (workspace != null) {
+      workspace.openPage(screen, 'products'.tr(), onClosed: () {
+        if (mounted) _loadProducts();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
 
   Map<String, dynamic> _calculateStatistics() {
     return {
