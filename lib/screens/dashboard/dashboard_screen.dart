@@ -18,6 +18,7 @@ import 'tabs/home_tab.dart';
 import 'tabs/profile_tab.dart';
 import '../../screens/reports/reports_hub_screen.dart';
 import 'widgets/dashboard_drawer.dart';
+import 'workspace_navigation_scope.dart';
 import '../accounts/accounts_list_screen.dart';
 import '../journal/journal_entries_list_screen.dart';
 import '../customers/customers_list_screen.dart';
@@ -45,6 +46,7 @@ class NavigationItem {
   final Widget screen;
   final String module;
   final String action;
+  final VoidCallback? onClosed;
 
   NavigationItem({
     required this.title,
@@ -53,6 +55,7 @@ class NavigationItem {
     required this.screen,
     required this.module,
     required this.action,
+    this.onClosed,
   });
 }
 
@@ -391,7 +394,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  void _openWorkspacePage(Widget screen, String title) {
+  void _openWorkspacePage(Widget screen, String title, {VoidCallback? onClosed}) {
     // Each invocation gets its own workspace identity. Detail/edit screens may
     // carry different record IDs even when their runtimeType is identical.
     final key =
@@ -404,6 +407,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         screen: screen,
         module: key,
         action: 'view',
+        onClosed: onClosed,
       ));
       final index = _navigationItems.length - 1;
       _selectedIndex = index;
@@ -413,6 +417,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _closeWorkspaceTab(int index) {
     if (index <= 0 || index >= _navigationItems.length) return;
+    final onClosed = _navigationItems[index].onClosed;
     setState(() {
       _openedWorkspaceIndexes.remove(index);
       _navigationItems.removeAt(index);
@@ -429,6 +434,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _selectedIndex--;
       }
     });
+    onClosed?.call();
   }
 
   List<int> get _visibleNavigationIndexes => List<int>.generate(
@@ -574,9 +580,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ]),
           ),
         Expanded(
-          child: IndexedStack(
-            index: activeTabIndex,
-            children: children,
+          child: WorkspaceNavigationScope(
+            openPage: _openWorkspacePage,
+            child: IndexedStack(
+              index: activeTabIndex,
+              children: children,
+            ),
           ),
         ),
       ],
