@@ -993,30 +993,25 @@ class StockMovementService {
     required String productId,
     required String warehouseId,
   }) async {
-    try {
-      // ✅ نقوم بجمع الحركات للحصول على الرصيد الفعلي في الوقت الفعلي
-      final rows = await _supabase
-          .from(_table)
-          .select('type, quantity')
-          .eq('product_id', productId)
-          .eq('warehouse_id', warehouseId);
+    // Use the same canonical per-warehouse balance projection as inventory
+    // reports. It is maintained atomically by the stock-movement database
+    // trigger, so sales and warehouse reports cannot calculate different
+    // balances from separate movement-history reads.
+    final rows = await _supabase
+        .from('item_warehouse_stock')
+        .select('quantity')
+        .eq('product_id', productId)
+        .eq('warehouse_id', warehouseId)
+        .limit(1);
 
-      double balance = 0.0;
-
-      for (final r in rows) {
-        final qty = ((r['quantity'] ?? 0) as num).toDouble();
-        if (StockMovementModel.isIncomingMovementType(r['type']?.toString())) {
-          balance += qty;
-        } else {
-          balance -= qty;
-        }
-      }
-
-      return balance;
-    } catch (e) {
-      if (kDebugMode) print('❌ Error calculating balance: $e');
-      return 0.0;
+    if (rows.isEmpty) return 0.0;
+    final value = rows.first['quantity'];
+    if (value is num && value.isFinite) return value.toDouble();
+    final parsed = double.tryParse(value?.toString() ?? '');
+    if (parsed == null || !parsed.isFinite) {
+      throw StateError('Invalid warehouse stock quantity for product $productId');
     }
+    return parsed;
   }
 
   Future<double> getProductTotalBalance(String productId) async {
