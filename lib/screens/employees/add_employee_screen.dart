@@ -196,6 +196,19 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
     }
   }
 
+  void _clearSelectedPartyFields() {
+    _selectedExistingParty = null;
+    _firstNameController.clear();
+    _lastNameController.clear();
+    _emailController.clear();
+    _phoneController.clear();
+    _mobileController.clear();
+    _addressController.clear();
+    _cityController.clear();
+    _countryController.clear();
+    _postalCodeController.clear();
+  }
+
   Widget _buildExistingPartySelector(bool isDark, Color pc) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,7 +245,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
               onChanged: (value) {
                 if (_selectedExistingParty != null &&
                     value != '${_selectedExistingParty!.displayName} — ${_selectedExistingParty!.code}') {
-                  setState(() => _selectedExistingParty = null);
+                  setState(_clearSelectedPartyFields);
                 }
               },
               decoration: InputDecoration(
@@ -247,7 +260,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
                         tooltip: 'إلغاء ربط الجهة',
                         icon: const Icon(Icons.clear),
                         onPressed: () {
-                          setState(() => _selectedExistingParty = null);
+                          setState(_clearSelectedPartyFields);
                           controller.clear();
                         },
                       ),
