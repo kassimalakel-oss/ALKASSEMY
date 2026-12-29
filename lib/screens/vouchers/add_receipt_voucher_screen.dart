@@ -22,6 +22,10 @@ import '../../services/pdf/voucher_pdf_generator.dart';
 import '../../services/pdf/warehouse_report_exporter.dart';
 
 import '../../models/party_model.dart';
+import '../../models/branch_model.dart';
+import '../../models/cash_box_model.dart';
+import '../../models/cost_center_model.dart';
+import '../../models/fiscal_period_model.dart';
 import '../../models/currency_model.dart';
 import '../../models/receipt_voucher_model.dart';
 
@@ -188,25 +192,20 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
         throw Exception('tr_local_f8c493'.tr());
       }
 
-      final parties = await _partyService.getPartiesForSales(
-        companyId,
-      );
-
-      final branches = await _branchService.getBranches(
-        companyId,
-      );
-
-      final cashBoxes = await _cashBoxService.getActiveCashBoxes(
-        companyId,
-      );
-
-      final costCenters = await _costCenterService.getActiveCostCenters(
-        companyId,
-      );
-
-      final periods = await _periodService.getOpenPeriods(
-        companyId,
-      );
+      // Load the five reference datasets concurrently. Each service reads
+      // its user/company-scoped SQLite snapshot after a short network timeout.
+      final referenceData = await Future.wait<dynamic>([
+        _partyService.getPartiesForSales(companyId),
+        _branchService.getBranches(companyId),
+        _cashBoxService.getActiveCashBoxes(companyId),
+        _costCenterService.getActiveCostCenters(companyId),
+        _periodService.getOpenPeriods(companyId),
+      ]);
+      final parties = referenceData[0] as List<PartyModel>;
+      final branches = referenceData[1] as List<BranchModel>;
+      final cashBoxes = referenceData[2] as List<CashBoxModel>;
+      final costCenters = referenceData[3] as List<CostCenterModel>;
+      final periods = referenceData[4] as List<FiscalPeriodModel>;
 
       if (branchId != null &&
           !branches.any((branch) => branch.id == branchId)) {
@@ -295,7 +294,7 @@ class _AddReceiptVoucherScreenState extends State<AddReceiptVoucherScreen> {
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
         partyType: partyTypeStr,
-      );
+      ).timeout(const Duration(seconds: 2), onTimeout: () => 0.0);
 
       if (!mounted) return;
 
