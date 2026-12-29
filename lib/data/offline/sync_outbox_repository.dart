@@ -38,7 +38,7 @@ String? offlineServerNumberFromResult(Map<String, dynamic> result) {
     'server_number',
   ]) {
     final value = result[key];
-    if (value is String && value.isNotEmpty) return value;
+    if (value != null && value.toString().isNotEmpty) return value.toString();
   }
   return null;
 }
