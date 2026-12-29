@@ -108,20 +108,23 @@ class PartyAdapter {
       final role = params['role'] as String? ?? 'customer';
       final requestedRoles = params['roles'] is List
           ? (params['roles'] as List)
-              .map((value) => value.toString().trim().toLowerCase())
-              .where((value) => value.isNotEmpty)
-              .toSet()
-              .toList()
+                .map((value) => value.toString().trim().toLowerCase())
+                .where((value) => value.isNotEmpty)
+                .toSet()
+                .toList()
           : <String>[role.trim().toLowerCase()];
       const allowedRoles = {'customer', 'supplier', 'employee'};
       if (requestedRoles.isEmpty ||
           requestedRoles.any((value) => !allowedRoles.contains(value))) {
         return {
           'success': false,
-          'message': 'الأدوار غير صالحة. الأدوار المدعومة: customer, supplier, employee.',
+          'message':
+              'الأدوار غير صالحة. الأدوار المدعومة: customer, supplier, employee.',
         };
       }
-      final partyType = requestedRoles.length > 1 ? 'all' : requestedRoles.first;
+      final partyType = requestedRoles.length > 1
+          ? 'all'
+          : requestedRoles.first;
 
       // توليد كود تلقائي
       final code = await _generatePartyCode(companyId, role);

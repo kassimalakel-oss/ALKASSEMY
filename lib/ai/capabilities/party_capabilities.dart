@@ -4,6 +4,7 @@ import '../models/ai_capability.dart';
 import '../models/ai_parameter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// قدرات الذكاء الاصطناعي الخاصة بإدارة الجهات
 class PartyCapabilities {
   /// الحصول على قائمة قدرات الجهات
@@ -89,9 +90,10 @@ class PartyCapabilities {
             defaultValue: 'customer',
             enumValues: ['customer', 'supplier', 'employee'],
           ),
-          AIParameter(
+          const AIParameter(
             name: 'roles',
-            description: 'الأدوار التي ستُسند إلى الجهة نفسها؛ استخدم أكثر من دور عند الحاجة.',
+            description:
+                'الأدوار التي ستُسند إلى الجهة نفسها؛ استخدم أكثر من دور عند الحاجة.',
             type: ParameterType.array,
             required: false,
             subParameters: [
@@ -123,10 +125,7 @@ class PartyCapabilities {
             required: false,
           ),
         ],
-        examples: [
-          'tr_local_0f3fbc'.tr(),
-          'tr_local_cf41a7'.tr()
-        ],
+        examples: ['tr_local_0f3fbc'.tr(), 'tr_local_cf41a7'.tr()],
         keywords: ['إنشاء', 'إضافة', 'عميل', 'مورد', 'موظف'],
         expectedExecutionTimeMs: 500,
         requiresDatabase: true,
@@ -208,7 +207,7 @@ class PartyCapabilities {
         examples: [
           'tr_local_27fc94'.tr(),
           'openingSuppliers'.tr(),
-          'tr_local_2eb34f'.tr()
+          'tr_local_2eb34f'.tr(),
         ],
         keywords: ['أرصدة', 'مدين', 'دائن', 'عملاء', 'موردين'],
         expectedExecutionTimeMs: 400,
