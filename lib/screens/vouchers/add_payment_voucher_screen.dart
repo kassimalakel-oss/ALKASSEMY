@@ -183,7 +183,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
       final companyId = await authService.getCurrentCompanyId();
 
       if (companyId != null) {
-        _parties = await _partyService.getPartiesForSales(companyId);
+        _parties = await _partyService.getPartiesForPurchases(companyId);
         _branches = await _branchService.getBranches(companyId);
         _cashBoxes = await _cashBoxService.getActiveCashBoxes(companyId);
         _costCenters = await _costCenterService.getActiveCostCenters(companyId);
@@ -229,7 +229,7 @@ class _AddPaymentVoucherScreenState extends State<AddPaymentVoucherScreen> {
     });
 
     try {
-      final partyTypeStr = party.isSupplier ? 'supplier' : 'customer';
+      final partyTypeStr = 'supplier';
       final balance = await _accountingService.getPartyBalance(
         partyId: party.id!,
         partyType: partyTypeStr,
