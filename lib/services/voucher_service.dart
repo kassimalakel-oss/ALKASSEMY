@@ -285,7 +285,17 @@ class VoucherService {
         return {'exists': false, 'error': 'tr_local_4aa5df'.tr()};
       }
 
-      String partyTypeStr = party.isSupplier ? 'supplier' : 'customer';
+      if ((partyTypeStr == 'customer' && !party.isCustomer) ||
+          (partyTypeStr == 'supplier' && !party.isSupplier)) {
+        return {
+          'exists': false,
+          'error': 'الجهة لا تحمل دور ${partyTypeStr == 'customer' ? 'العميل' : 'المورد'}.',
+        };
+      }
+      if (partyTypeStr != 'customer' && partyTypeStr != 'supplier') {
+        return {'exists': false, 'error': 'نوع حساب الجهة غير صالح.'};
+      }
+
       final rawBalance = await _accountingService.getPartyBalance(
         partyId: partyId,
         partyType: partyTypeStr,
