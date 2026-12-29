@@ -613,7 +613,7 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _parentPartyId ?? '',
+                      value: _parentCandidates.any((party) => party.id == _parentPartyId) ? _parentPartyId : '',
                       decoration: InputDecoration(labelText: 'parent_company'.tr(), border: const OutlineInputBorder()),
                       items: [
                         DropdownMenuItem(value: '', child: Text('no_parent_company'.tr())),
