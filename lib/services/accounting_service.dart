@@ -812,7 +812,6 @@ class AccountingService extends ChangeNotifier {
   }
 
   Future<void> _refreshAccountsCache(String companyId) async {
-    const cacheType = 'active_chart_of_accounts';
     try {
       final response = await _supabase.from(SupabaseConfig.tableChartOfAccounts)
           .select().eq('company_id', companyId).eq('is_active', true)
@@ -864,23 +863,13 @@ class AccountingService extends ChangeNotifier {
   }
 
   Future<AccountModel?> getAccountByCode(String companyId, String code) async {
-    final cached = await _getCachedAccounts(companyId);
-    for (final account in cached) {
+    // Load the complete company chart on the first online lookup. This makes
+    // subsequent code-based lookups independent from the network as well.
+    final accounts = await getAccounts(companyId);
+    for (final account in accounts) {
       if (account.code == code) return account;
     }
-    try {
-      final r = await _supabase
-          .from(SupabaseConfig.tableChartOfAccounts)
-          .select()
-          .eq('company_id', companyId)
-          .eq('code', code)
-          .maybeSingle()
-          .timeout(const Duration(seconds: 4));
-      return r == null ? null : AccountModel.fromJson(r);
-    } catch (e) {
-      _setError(e.toString());
-      return null;
-    }
+    return null;
   }
 
   Future<AccountModel?> getAccountById(String id) async {
