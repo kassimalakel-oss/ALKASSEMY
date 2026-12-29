@@ -1567,15 +1567,19 @@ class PartyService extends ChangeNotifier {
     required String partyId,
   }) async {
     final parties = await getAllParties(companyId);
-    final current = parties.where((party) => party.id == partyId).firstOrNull;
-    if (current == null) return {'parent': null, 'children': <PartyModel>[]};
-    final parent = current.parentPartyId == null
-        ? null
-        : parties.where((party) => party.id == current.parentPartyId).firstOrNull;
-    final children = parties
-        .where((party) => party.parentPartyId == partyId)
-        .toList();
-    return {'parent': parent, 'children': children};
+    final currentMatches = parties.where((party) => party.id == partyId).toList();
+    if (currentMatches.isEmpty) {
+      return {'parent': null, 'children': <PartyModel>[]};
+    }
+    final current = currentMatches.first;
+    final parentMatches = current.parentPartyId == null
+        ? <PartyModel>[]
+        : parties.where((party) => party.id == current.parentPartyId).toList();
+    final children = parties.where((party) => party.parentPartyId == partyId).toList();
+    return {
+      'parent': parentMatches.isEmpty ? null : parentMatches.first,
+      'children': children,
+    };
   }
 
   /// Returns the children/contact records attached to a company partner.
