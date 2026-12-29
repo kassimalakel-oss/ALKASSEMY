@@ -305,7 +305,7 @@ class VoucherService {
       String balanceTypeAr;
       double displayBalance = rawBalance.abs();
 
-      if (party.isSupplier) {
+      if (partyTypeStr == 'supplier') {
         if (rawBalance > 0) {
           balanceType = 'supplier_credit';
           balanceTypeAr = 'tr_local_99df11'.tr();
@@ -316,7 +316,7 @@ class VoucherService {
           balanceType = 'balanced';
           balanceTypeAr = 'tr_local_b8b06f'.tr();
         }
-      } else if (party.isCustomer) {
+      } else if (partyTypeStr == 'customer') {
         if (rawBalance > 0) {
           balanceType = 'customer_debit';
           balanceTypeAr = 'tr_local_527947'.tr();
