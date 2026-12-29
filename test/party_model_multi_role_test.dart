@@ -34,6 +34,25 @@ void main() {
       expect(updated.isEmployee, isTrue);
     });
 
+    test('all party type does not invent a customer role when roles are absent', () {
+      final party = PartyModel.fromJson({
+        'id': 'party-all',
+        'company_id': 'company-1',
+        'party_type': 'all',
+        'roles': null,
+        'code': 'P-ALL',
+        'first_name': 'Test',
+        'full_name': 'Test Party',
+        'created_at': '2026-01-01T00:00:00Z',
+        'updated_at': '2026-01-01T00:00:00Z',
+      });
+
+      expect(party.roles, isEmpty);
+      expect(party.isCustomer, isFalse);
+      expect(party.isSupplier, isFalse);
+      expect(party.isEmployee, isFalse);
+    });
+
     test('adding employee role preserves customer and supplier roles', () {
       final party = _party(['customer', 'supplier']);
       final updated = party.withRole('employee');
