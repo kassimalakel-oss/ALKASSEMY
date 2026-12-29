@@ -302,6 +302,18 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'back'.tr(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            final workspace = WorkspaceNavigationScope.maybeOf(context);
+            if (workspace != null) {
+              workspace.closeCurrentPage();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Text(_purchase?.purchaseNumber ?? 'invoice_details'.tr()),
         centerTitle: false,
         backgroundColor: primaryColor,
