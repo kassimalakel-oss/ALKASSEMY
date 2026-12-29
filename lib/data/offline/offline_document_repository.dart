@@ -220,6 +220,32 @@ class OfflineDocumentRepository {
     return Future.wait(rows.map(OfflineDocumentRecord.fromRow));
   }
 
+  /// Lists locally persisted documents of one type, including every sync state.
+  Future<List<OfflineDocumentRecord>> getByDocumentType({
+    required String companyId,
+    required String documentType,
+    String? branchId,
+    int? limit = 500,
+  }) async {
+    final userId = await _currentUserId();
+    if (userId == null) return [];
+    final where = StringBuffer('user_id = ? AND company_id = ? AND document_type = ?');
+    final args = <Object?>[userId, companyId, documentType];
+    if (branchId != null) {
+      where.write(' AND branch_id = ?');
+      args.add(branchId);
+    }
+    final db = await _database.database;
+    final rows = await db.query(
+      'offline_documents',
+      where: where.toString(),
+      whereArgs: args,
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return Future.wait(rows.map(OfflineDocumentRecord.fromRow));
+  }
+
   /// Finds the newest locally queued revision for a purchase owned by
   /// the currently authenticated user. The payload is encrypted, so the
   /// purchase ID is matched after decrypting candidate rows.
