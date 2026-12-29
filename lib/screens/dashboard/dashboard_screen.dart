@@ -203,7 +203,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (userId != null) {
       await _permissionProvider.loadUserPermissions(userId);
       if (!mounted) return;
-      setState(() {});
+      setState(() {
+        final visible = _visibleNavigationIndexes;
+        if (!visible.contains(_selectedIndex) && visible.isNotEmpty) {
+          _selectedIndex = visible.first;
+        }
+        _openedWorkspaceIndexes.removeWhere((index) => !visible.contains(index));
+        if (visible.isNotEmpty && !_openedWorkspaceIndexes.contains(_selectedIndex)) {
+          _openedWorkspaceIndexes.add(_selectedIndex);
+        }
+      });
     }
   }
 
