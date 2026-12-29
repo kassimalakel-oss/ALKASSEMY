@@ -1312,9 +1312,12 @@ class _VouchersListScreenState extends State<VouchersListScreen>
     final vouchers = isReceipt ? _filteredReceipts : _filteredPayments;
 
     if (vouchers.isEmpty) {
-      return _buildEmptyState(
-        isReceipt,
-      );
+      final sourceVouchers = isReceipt ? _receiptVouchers : _paymentVouchers;
+      if (sourceVouchers.isNotEmpty &&
+          (_searchQuery.trim().isNotEmpty || _statusFilter != 'all')) {
+        return _buildNoResultsState();
+      }
+      return _buildEmptyState(isReceipt);
     }
 
     return LayoutBuilder(
@@ -1566,6 +1569,42 @@ class _VouchersListScreenState extends State<VouchersListScreen>
   // ============================================================
   // Empty
   // ============================================================
+
+  Widget _buildNoResultsState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.filter_list_off, size: 52, color: _secondaryTextColor),
+            const SizedBox(height: 16),
+            Text(
+              'no_results_found'.tr(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _primaryTextColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  _searchQuery = '';
+                  _statusFilter = 'all';
+                  _searchController.clear();
+                });
+              },
+              icon: const Icon(Icons.clear),
+              label: Text('clearAll'.tr()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildEmptyState(
     bool isReceipt,
