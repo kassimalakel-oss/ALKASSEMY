@@ -177,7 +177,6 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showEmailNotConfirmedDialog() {
     final email = _emailController.text.trim();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
 
     showDialog(
       context: context,
