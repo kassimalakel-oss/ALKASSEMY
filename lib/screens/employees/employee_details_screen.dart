@@ -24,6 +24,7 @@ class EmployeeDetailsScreen extends StatefulWidget {
 class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     with WidgetsBindingObserver {
   final EmployeeService _employeeService = EmployeeService();
+  late EmployeeModel _employee;
   bool _isLinking = false;
   bool _isProcessingPayroll = false;
   Map<String, double>? _salaryBreakdown;
@@ -36,6 +37,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   @override
   void initState() {
     super.initState();
+    _employee = _employee;
     WidgetsBinding.instance.addObserver(this);
     _calculateSalaryBreakdown();
     _loadAdvances();
@@ -58,8 +60,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   SettingsProvider get _settings => context.settingsProvider;
 
   void _calculateSalaryBreakdown() {
-    final basicSalary = widget.employee.salary ?? 0;
-    final allowances = widget.employee.allowances ?? 0;
+    final basicSalary = _employee.salary ?? 0;
+    final allowances = _employee.allowances ?? 0;
     _salaryBreakdown = _employeeService.calculateEmployeeNetSalary(
       basicSalary: basicSalary,
       allowances: allowances,
@@ -67,13 +69,13 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   }
 
   Future<void> _loadAdvances() async {
-    if (widget.employee.id == null) return;
+    if (_employee.id == null) return;
     setState(() => _isLoadingAdvances = true);
     try {
       final advancesData =
-          await _employeeService.getEmployeeAdvances(widget.employee.id!);
+          await _employeeService.getEmployeeAdvances(_employee.id!);
       final total =
-          await _employeeService.getEmployeeTotalAdvances(widget.employee.id!);
+          await _employeeService.getEmployeeTotalAdvances(_employee.id!);
       if (mounted) {
         setState(() {
           _advances = advancesData
@@ -86,6 +88,21 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     } catch (e) {
       if (mounted) setState(() => _isLoadingAdvances = false);
     }
+  }
+
+  Future<void> _refreshEmployeeAfterEdit() async {
+    final employeeId = _employee.id;
+    if (employeeId == null) return;
+    try {
+      final updated = await _employeeService.getEmployeeById(employeeId);
+      if (updated != null && mounted) {
+        setState(() => _employee = updated);
+        _calculateSalaryBreakdown();
+      }
+    } catch (e) {
+      debugPrint('Error refreshing employee details: $e');
+    }
+    await _loadAdvances();
   }
 
   String _getGenderText(String? gender) {
@@ -175,17 +192,17 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${'employee'.tr()}: ${widget.employee.fullName}',
+            Text('${'employee'.tr()}: ${_employee.fullName}',
                 style:
                     TextStyle(color: isDark ? Colors.white70 : Colors.black87)),
             const SizedBox(height: 8),
             Text(
-                '${'basic_salary_label'.tr()}: ${settings.formatMoney(widget.employee.salary ?? 0)}',
+                '${'basic_salary_label'.tr()}: ${settings.formatMoney(_employee.salary ?? 0)}',
                 style:
                     TextStyle(color: isDark ? Colors.white70 : Colors.black87)),
-            if ((widget.employee.allowances ?? 0) > 0)
+            if ((_employee.allowances ?? 0) > 0)
               Text(
-                  '${'allowances_label'.tr()}: ${settings.formatMoney(widget.employee.allowances ?? 0)}',
+                  '${'allowances_label'.tr()}: ${settings.formatMoney(_employee.allowances ?? 0)}',
                   style: TextStyle(
                       color: isDark ? Colors.white70 : Colors.black87)),
             if (_totalAdvances > 0)
@@ -237,7 +254,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
 
       final result = await _employeeService.processSingleEmployeePayroll(
         companyId: companyId,
-        employeeId: widget.employee.id!,
+        employeeId: _employee.id!,
         date: DateTime.now(),
         userId: userId,
       );
@@ -248,7 +265,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content:
-                Text('payroll_processed'.tr(args: [widget.employee.fullName])),
+                Text('payroll_processed'.tr(args: [_employee.fullName])),
             backgroundColor: Colors.green,
           ),
         );
@@ -338,9 +355,9 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                         color: isDark ? Colors.grey[800] : Colors.grey[100],
                         borderRadius: BorderRadius.circular(12)),
                     child: Column(children: [
-                      _salaryRow('employee'.tr(), widget.employee.fullName,
+                      _salaryRow('employee'.tr(), _employee.fullName,
                           isHeader: true, isDark: isDark),
-                      _salaryRow('code'.tr(), widget.employee.code,
+                      _salaryRow('code'.tr(), _employee.code,
                           isDark: isDark),
                       _salaryRow('month'.tr(),
                           '${DateTime.now().month}/${DateTime.now().year}',
@@ -513,11 +530,11 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   }
 
   void _showAdvances() {
-    final screen = EmployeeAdvancesScreen(employee: widget.employee);
+    final screen = EmployeeAdvancesScreen(employee: _employee);
     final workspace = WorkspaceNavigationScope.maybeOf(context);
     if (workspace != null) {
       workspace.openPage(screen, 'employees'.tr(), onClosed: () {
-        if (mounted) _loadAdvances();
+        if (mounted) _refreshEmployeeAfterEdit();
       });
       return;
     }
@@ -576,7 +593,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     if (result != null && result['id'] != null) {
       setState(() => _isLinking = true);
       final success = await _employeeService.linkEmployeeToUser(
-          widget.employee.id!, result['id']);
+          _employee.id!, result['id']);
       if (!mounted) return;
       setState(() => _isLinking = false);
       if (success) {
@@ -617,7 +634,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     if (confirm == true) {
       if (!mounted) return;
       final success =
-          await _employeeService.unlinkEmployeeFromUser(widget.employee.id!);
+          await _employeeService.unlinkEmployeeFromUser(_employee.id!);
       if (!mounted) return;
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -630,7 +647,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   @override
   Widget build(BuildContext context) {
     final settings = _settings;
-    final e = widget.employee;
+    final e = _employee;
     final isDesktop = MediaQuery.of(context).size.width >= 900;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
