@@ -398,7 +398,10 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(pc, currencySymbol, currencyCode, isDark),
-      body: _isLoading
+      body: Column(children: [
+        if (WorkspaceNavigationScope.maybeOf(context) != null)
+          _workspaceActions(pc, canCreate, isDark),
+        Expanded(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildError(pc)
@@ -424,12 +427,23 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
                         Expanded(
                             child: _buildList(settings, canView, isDark, pc)),
                       ]),
-                    ),
-      floatingActionButton: canCreate
+                    )),
+      ]),
+      floatingActionButton: canCreate && WorkspaceNavigationScope.maybeOf(context) == null
           ? _buildFloatingActionButton(pc)
           : null,
     );
   }
+
+  Widget _workspaceActions(Color color, bool canCreate, bool isDark) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          Expanded(child: Text('sales'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
+          IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
+          if (canCreate && _canCreateInvoice) IconButton(tooltip: 'add'.tr(), onPressed: _navigateToAddInvoice, icon: Icon(Icons.add, color: color)),
+        ]),
+      );
 
   // ============================================================
   // دوال بناء الواجهة
