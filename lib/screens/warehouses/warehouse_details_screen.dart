@@ -6,6 +6,7 @@ import '../../models/warehouse_model.dart';
 import '../../models/product_inventory_model.dart';
 import '../../services/warehouse_service.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'edit_warehouse_screen.dart';
 
 class WarehouseDetailsScreen extends StatefulWidget {
@@ -565,13 +566,19 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
   }
 
   void _navigateToEdit(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-          builder: (_) => EditWarehouseScreen(warehouse: warehouse)),
-    ).then((_) {
+    final screen = EditWarehouseScreen(warehouse: warehouse);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'warehouses'.tr(), onClosed: () {
+        if (mounted) _loadStockData();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) {
+      if (!mounted) return;
       _loadStockData();
-      if (context.mounted) Navigator.pop(context, true);
+      Navigator.pop(context, true);
     });
   }
 }
