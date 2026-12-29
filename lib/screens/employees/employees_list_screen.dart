@@ -948,10 +948,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
             const SizedBox(height: 24),
             if (_employees.isEmpty && canCreate)
               ElevatedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddEmployeeScreen()),
-                ).then((_) => _loadEmployees()),
+                onPressed: _navigateToAddEmployee,
                 icon: const Icon(Icons.add),
                 label: Text('add_employee'.tr()),
                 style: ElevatedButton.styleFrom(
