@@ -382,7 +382,6 @@ class EmployeeService extends ChangeNotifier {
             'city': partyData.city,
             'country': partyData.country,
             'postal_code': partyData.postalCode,
-            'is_active': partyData.isActive,
           });
         }
         final updatedParty =
@@ -478,7 +477,39 @@ class EmployeeService extends ChangeNotifier {
       if (current == null) throw Exception('tr_local_d2307c'.tr());
 
       if (partyData != null && current.partyId != null) {
-        await _partyService.updateParty(current.partyId!, partyData.toJson());
+        final currentParty = current.party ??
+            await _partyService.getPartyById(current.partyId!);
+        if (currentParty == null) {
+          throw StateError('تعذر تحميل الجهة المرتبطة بالموظف.');
+        }
+        final partyWithEmployeeRole = currentParty.withRole('employee');
+        final hasOtherRoles = partyWithEmployeeRole.roles
+            .any((role) => role != 'employee');
+        final partyUpdate = <String, dynamic>{
+          'first_name': partyData.firstName,
+          'last_name': partyData.lastName,
+          'full_name': partyData.fullName,
+          'email': partyData.email,
+          'phone': partyData.phone,
+          'mobile': partyData.mobile,
+          'address': partyData.address,
+          'city': partyData.city,
+          'country': partyData.country,
+          'postal_code': partyData.postalCode,
+          'roles': partyWithEmployeeRole.roles,
+          'party_type': partyWithEmployeeRole.partyType,
+          // Employee status must not deactivate a party still used as a
+          // customer or supplier.
+          'is_active': hasOtherRoles
+              ? currentParty.isActive
+              : partyData.isActive,
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+        final updatedParty =
+            await _partyService.updateParty(current.partyId!, partyUpdate);
+        if (updatedParty == null) {
+          throw StateError('تعذر تحديث بيانات الجهة المرتبطة بالموظف.');
+        }
       }
 
       EmployeeModel? updatedEmployee = current;
