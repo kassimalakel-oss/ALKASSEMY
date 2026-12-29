@@ -330,8 +330,6 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
   @override
   Widget build(BuildContext context) {
     final brightness = ThemeHelper.currentBrightness;
-    final isDark = brightness == Brightness.dark;
-
     return MultiProvider(
       providers: [
         // ✅ AuthProvider (جديد - الواجهة الرئيسية للمصادقة)
