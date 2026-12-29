@@ -84,6 +84,10 @@ void main() {
       );
       expect(localBeforeSync, hasLength(1));
       expect(localBeforeSync.single.documentId, saved.documentId);
+      expect(
+        (await documents.getByIdOrServerId(saved.documentId))?.documentId,
+        saved.documentId,
+      );
       expect(localBeforeSync.single.status, OfflineDocumentStatus.pending);
       expect(
         localBeforeSync.single.payload['details'],
