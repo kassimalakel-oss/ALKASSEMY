@@ -45,7 +45,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   void initState() {
     super.initState();
     _party = widget.party;
-    _ledgerRole = _party.isCustomer ? 'customer' : (_party.isSupplier ? 'supplier' : null);
+    _ledgerRole = _party.isCustomer ? 'customer' : (_party.isSupplier ? 'supplier' : (_party.isEmployee ? 'employee' : null));
     _tabController = TabController(
       length: 3,
       initialIndex: widget.initialTab.clamp(0, 2),
@@ -69,8 +69,10 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   }
 
   Future<void> _loadLedger(String role) async {
-    if (!_party.isCustomer && role == 'customer') return;
-    if (!_party.isSupplier && role == 'supplier') return;
+    if (role == 'customer' && !_party.isCustomer) return;
+    if (role == 'supplier' && !_party.isSupplier) return;
+    if (role == 'employee' && !_party.isEmployee) return;
+    if (!['customer', 'supplier', 'employee'].contains(role)) return;
     setState(() { _ledgerLoading = true; _ledgerError = null; _ledgerRole = role; });
     try {
       final entries = await _reportsService.getPartyLedger(
@@ -615,6 +617,11 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final role = _ledgerRole;
     final balance = _ledgerLines.isEmpty ? 0.0 : _ledgerLines.last.balance;
+    final ledgerRoles = <String>[
+      if (_party.isCustomer) 'customer',
+      if (_party.isSupplier) 'supplier',
+      if (_party.isEmployee) 'employee',
+    ];
 
     if (role == null) return Center(child: Text('no_party_ledger_role'.tr()));
 
@@ -623,14 +630,18 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (_party.isCustomer && _party.isSupplier)
+          if (ledgerRoles.length > 1)
             DropdownButtonFormField<String>(
               value: role,
               decoration: InputDecoration(labelText: 'statement_type'.tr(), border: const OutlineInputBorder()),
-              items: [
-                DropdownMenuItem(value: 'customer', child: Text('customer_statement'.tr())),
-                DropdownMenuItem(value: 'supplier', child: Text('supplier_statement'.tr())),
-              ],
+              items: ledgerRoles.map((value) => DropdownMenuItem(
+                value: value,
+                child: Text(switch (value) {
+                  'customer' => 'customer_statement'.tr(),
+                  'supplier' => 'supplier_statement'.tr(),
+                  _ => 'employee_statement'.tr(),
+                }),
+              )).toList(),
               onChanged: (value) { if (value != null) _loadLedger(value); },
             ),
           const SizedBox(height: 12),
@@ -640,7 +651,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
               padding: const EdgeInsets.all(16),
               child: Row(children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(role == 'customer' ? 'customer_balance'.tr() : 'supplier_balance'.tr(),
+                  Text(role == 'customer' ? 'customer_balance'.tr() : (role == 'supplier' ? 'supplier_balance'.tr() : 'employee_balance'.tr()),
                     style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
                   const SizedBox(height: 6),
                   Text(balance.toStringAsFixed(2),
