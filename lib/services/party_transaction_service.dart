@@ -206,15 +206,20 @@ class PartyTransactionService {
           throw StateError('Party has no customer or supplier accounting role.');
         }
       }
-      if (!roles.contains(partyType)) {
-        throw StateError('Party does not have the selected $partyType role.');
+      final selectedRole = partyType;
+      if (selectedRole == null ||
+          (selectedRole != 'customer' && selectedRole != 'supplier')) {
+        throw StateError('A customer or supplier role is required for this balance.');
+      }
+      if (!roles.contains(selectedRole)) {
+        throw StateError('Party does not have the selected $selectedRole role.');
       }
 
       if (!includeUnposted) {
         final result = await _supabase.rpc('rpc_get_party_balance', params: {
           'p_company_id': companyId ?? partyResponse['company_id'],
           'p_party_id': partyId,
-          'p_party_type': partyType,
+          'p_party_type': selectedRole,
           'p_as_of_date': (asOfDate ?? DateTime.now()).toIso8601String().split('T').first,
         });
         final value = result is num
@@ -230,7 +235,7 @@ class PartyTransactionService {
             journal_entries!inner(is_posted, date, is_deleted, company_id)
           ''')
           .eq('party_id', partyId)
-          .eq('party_type', partyType)
+          .eq('party_type', selectedRole)
           .eq('journal_entries.company_id', companyId ?? partyResponse['company_id'])
           .eq('journal_entries.is_deleted', false);
 
@@ -255,7 +260,7 @@ class PartyTransactionService {
       }
 
       return double.parse(
-        (partyType == 'customer'
+        (selectedRole == 'customer'
                 ? totalDebit - totalCredit
                 : totalCredit - totalDebit)
             .toStringAsFixed(2),
