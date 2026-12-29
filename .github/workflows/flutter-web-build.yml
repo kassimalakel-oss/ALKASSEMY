@@ -1,12 +1,7 @@
 name: Flutter Web Build
 
 on:
-  push:
-    branches:
-      - offline-first-payments-release-2026-12-27
-  pull_request:
-    branches:
-      - offline-first-payments-release-2026-12-27
+  # Manual only: web builds must be explicitly requested.
   workflow_dispatch:
 
 permissions:
