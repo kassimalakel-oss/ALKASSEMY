@@ -29,6 +29,9 @@ class ThemeHelper {
 
   static String _currentThemeColor = 'default';
 
+  // Rebuild MaterialApp whenever appearance preferences change.
+  static final ValueNotifier<int> themeRevision = ValueNotifier<int>(0);
+
   static Brightness _brightness = Brightness.light;
 
   // ============================================================
@@ -99,6 +102,7 @@ class ThemeHelper {
     _currentThemeColor = safeTheme;
 
     _brightness = isDark ? Brightness.dark : Brightness.light;
+    themeRevision.value++;
   }
 
   // ============================================================
