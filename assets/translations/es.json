@@ -5645,4 +5645,21 @@
 ,
   "offline_sync_session_active": "La sesión del servidor está activa. Las operaciones pendientes se sincronizarán cuando haya conexión.",
   "offline_sync_cache_datasets": "Actualización de conjuntos de datos en caché"
+,
+  "entity_kind": "Tipo de entidad",
+  "person": "Persona",
+  "contact_type": "Tipo de contacto",
+  "invoice_address": "Dirección de facturación",
+  "delivery_address": "Dirección de entrega",
+  "parent_company": "Empresa o entidad principal",
+  "no_parent_company": "Sin entidad principal",
+  "relationships": "Relaciones y contactos dependientes",
+  "related_contacts": "Contactos relacionados",
+  "commercial_register": "Registro mercantil",
+  "preferred_currency": "Moneda preferida",
+  "credit_days": "Plazo de pago (días)",
+  "statement_type": "Tipo de extracto",
+  "customer_balance": "Saldo del cliente",
+  "supplier_balance": "Saldo del proveedor",
+  "no_party_ledger_role": "Este contacto no tiene función de cliente ni proveedor."
 }
