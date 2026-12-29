@@ -14,6 +14,26 @@ PartyModel _party(List<String> roles) => PartyModel(
 
 void main() {
   group('PartyModel multi-role capabilities', () {
+    test('adding employee role preserves customer and supplier roles', () {
+      final party = _party(['customer', 'supplier']);
+      final updated = party.withRole('employee');
+
+      expect(updated.id, party.id);
+      expect(updated.isCustomer, isTrue);
+      expect(updated.isSupplier, isTrue);
+      expect(updated.isEmployee, isTrue);
+      expect(updated.partyType, 'all');
+      expect(updated.roles.toSet(), {'customer', 'supplier', 'employee'});
+    });
+
+    test('adding an existing role is idempotent', () {
+      final party = _party(['supplier']);
+      final updated = party.withRole('supplier');
+
+      expect(updated.roles, ['supplier']);
+      expect(updated.isMultiRole, isFalse);
+    });
+
     test('a customer who is also a supplier can be used in both flows', () {
       final party = _party(['customer', 'supplier']);
 
