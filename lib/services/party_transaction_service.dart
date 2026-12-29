@@ -185,6 +185,20 @@ class PartyTransactionService {
     String? partyType,
   }) async {
     try {
+      if (partyType == null || partyType.isEmpty) {
+        final partyResponse = await _supabase
+            .from('parties')
+            .select('roles')
+            .eq('id', partyId)
+            .maybeSingle();
+        final roles = (partyResponse?['roles'] as List? ?? const [])
+            .map((value) => value.toString().trim().toLowerCase())
+            .toSet();
+        if (roles.contains('customer') && roles.contains('supplier')) {
+          throw StateError('A customer or supplier role must be selected for a multi-role party balance.');
+        }
+      }
+
       var query = _supabase
           .from('journal_details')
           .select(
@@ -251,6 +265,7 @@ class PartyTransactionService {
       return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
     } catch (e) {
       if (kDebugMode) print('❌ Error getting party balance: $e');
+      if (e is StateError || e is ArgumentError) rethrow;
       return 0;
     }
   }
