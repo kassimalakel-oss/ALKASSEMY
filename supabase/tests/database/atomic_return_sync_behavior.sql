@@ -28,6 +28,18 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('sub',v_actor::text,'role','authenticated')::text, true);
 
+  -- Audit actor FK targets auth.users; create an isolated fixture identity first.
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_app_meta_data, raw_user_meta_data
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000000', v_actor,
+    'authenticated', 'authenticated', 'atomic-return-actor@example.test', '',
+    now(), now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  ) ON CONFLICT (id) DO NOTHING;
+
   -- This test exercises inbox idempotency, not company-currency initialization.
   -- The schema-only CI restore intentionally has no currency seed rows, so bypass
   -- only the company currency bootstrap trigger for this disposable FK fixture.
