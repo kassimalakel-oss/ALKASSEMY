@@ -1,10 +1,14 @@
 // lib/services/accounting_service.dart
 
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/default_entity_codes.dart';
 import '../config/supabase_config.dart';
 import '../data/offline/offline_cache_repository.dart';
+import '../data/offline/offline_document_repository.dart';
+import '../data/offline/offline_database.dart';
+import '../data/offline/offline_operation_id.dart';
 import '../models/account_model.dart';
 import '../models/journal_entry_model.dart';
 import '../models/journal_detail_model.dart';
@@ -750,36 +754,43 @@ class AccountingService extends ChangeNotifier {
 
   Future<List<AccountModel>> getAccounts(String companyId) async {
     const cacheType = 'active_chart_of_accounts';
+    final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+    if (cached.isNotEmpty) {
+      unawaited(_refreshAccountsCache(companyId));
+      return cached.map((record) => AccountModel.fromJson(record.payload)).toList();
+    }
     try {
-      final response = await _supabase
-          .from(SupabaseConfig.tableChartOfAccounts)
-          .select()
-          .eq('company_id', companyId)
-          .eq('is_active', true)
-          .order('code');
+      final response = await _supabase.from(SupabaseConfig.tableChartOfAccounts)
+          .select().eq('company_id', companyId).eq('is_active', true)
+          .order('code').timeout(const Duration(seconds: 5));
       final rows = List<Map<String, dynamic>>.from(response);
-      await _offlineCache.replaceScope(
-        companyId: companyId,
-        entityType: cacheType,
-        records: rows.map((row) => OfflineCacheRecord(
-          companyId: companyId,
-          branchId: '',
-          entityType: cacheType,
-          entityId: row['id'].toString(),
-          payload: row,
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
+      if (rows.isNotEmpty) {
+        await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+          records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
+            entityType: cacheType, entityId: row['id'].toString(), payload: row,
+            fetchedAt: DateTime.now().toUtc())));
+      }
       return rows.map((row) => AccountModel.fromJson(row)).toList();
-    } catch (e) {
-      _setError(e.toString());
-      final cached = await _offlineCache.getAll(
-        companyId: companyId,
-        entityType: cacheType,
-      );
-      return cached
-          .map((record) => AccountModel.fromJson(record.payload))
-          .toList();
+    } catch (error) {
+      _setError(error.toString());
+      return [];
+    }
+  }
+
+  Future<void> _refreshAccountsCache(String companyId) async {
+    const cacheType = 'active_chart_of_accounts';
+    try {
+      final response = await _supabase.from(SupabaseConfig.tableChartOfAccounts)
+          .select().eq('company_id', companyId).eq('is_active', true)
+          .order('code').timeout(const Duration(seconds: 5));
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (rows.isEmpty) return;
+      await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
+          entityType: cacheType, entityId: row['id'].toString(), payload: row,
+          fetchedAt: DateTime.now().toUtc())));
+    } catch (error) {
+      debugPrint('Offline chart refresh deferred: ' + error.toString());
     }
   }
 
@@ -1105,6 +1116,40 @@ class AccountingService extends ChangeNotifier {
   // ============================================================
   // 💰 تسجيل القيود المحاسبية - التعديل الجوهري
   // ============================================================
+
+  Future<Map<String, dynamic>> queueJournalEntry({
+    required String companyId, required String userId, required DateTime date,
+    required String description, String? reference,
+    required List<JournalDetailModel> details, required String periodId,
+    required String idempotencyKey, String? entryType, String? currency,
+    double exchangeRate = 1, String? cashBoxId, String? costCenterId, String? branchId,
+  }) async {
+    if (periodId.trim().isEmpty) return {'success': false, 'error': 'لا يمكن حفظ القيد دون فترة مالية محفوظة محلياً.'};
+    if (userId.trim().isEmpty) return {'success': false, 'error': 'تعذر التحقق من هوية المستخدم لحفظ القيد محلياً.'};
+    final deviceId = await OfflineDatabase.instance.getOrCreateDeviceId();
+    final documentId = newOfflineOperationId();
+    final payload = <String, dynamic>{
+      'company_id': companyId, 'period_id': periodId, 'date': _dateToString(date),
+      'description': description, 'reference': reference, 'created_by': userId,
+      'entry_type': entryType ?? 'MANUAL',
+      'details': details.map((detail) => <String, dynamic>{
+        ...detail.toJsonForRPC(),
+        if (detail.account != null) 'account': detail.account!.toJson(),
+      }).toList(),
+      'currency_code': (currency ?? 'YER').trim().toUpperCase(),
+      'exchange_rate': exchangeRate, 'cash_box_id': cashBoxId,
+      'cost_center_id': costCenterId, 'branch_id': branchId,
+      'idempotency_key': idempotencyKey,
+    };
+    final saved = await OfflineDocumentRepository().saveQueuedDocument(
+      documentType: 'journal_entry', operationType: 'journal_entry.create',
+      companyId: companyId, userId: userId, deviceId: deviceId,
+      branchId: branchId, documentId: documentId,
+      localNumber: 'LOCAL-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      payload: payload);
+    return {'success': true, 'queued': true, 'entry_id': saved.documentId,
+      'entry_number': saved.localNumber, 'operation_id': saved.operationId};
+  }
 
   Future<Map<String, dynamic>> postJournalEntry({
     required String companyId,
@@ -2469,49 +2514,150 @@ class AccountingService extends ChangeNotifier {
 
   Future<List<JournalEntryModel>> getJournalEntries(
     String companyId, {
-    String? periodId,
-    String? cashBoxId,
-    String? branchId,
-    String? costCenterId,
-    int? limit,
+    String? periodId, String? cashBoxId, String? branchId,
+    String? costCenterId, int? limit,
   }) async {
+    const cacheType = 'journal_entries';
+    final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+    List<Map<String, dynamic>> rows;
+    if (cached.isNotEmpty) {
+      rows = cached.map((record) => record.payload).toList();
+      unawaited(_refreshJournalEntriesCache(companyId));
+    } else {
+      try {
+        final response = await _supabase.from(SupabaseConfig.tableJournalEntries)
+            .select('*, period:fiscal_periods!journal_entries_period_id_fkey(*), cash_box:cash_boxes!journal_entries_cash_box_id_fkey(*)')
+            .eq('company_id', companyId).order('date', ascending: false)
+            .limit(500).timeout(const Duration(seconds: 5));
+        rows = List<Map<String, dynamic>>.from(response);
+        if (rows.isNotEmpty) {
+          await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+            records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
+              entityType: cacheType, entityId: row['id'].toString(), payload: row,
+              fetchedAt: DateTime.now().toUtc())));
+        }
+      } catch (error) {
+        _setError(error.toString());
+        rows = [];
+      }
+    }
+    bool matches(Map<String, dynamic> row) =>
+      (!_isValidFilter(periodId) || row['period_id']?.toString() == periodId) &&
+      (!_isValidFilter(cashBoxId) || row['cash_box_id']?.toString() == cashBoxId) &&
+      (!_isValidFilter(branchId) || row['branch_id']?.toString() == branchId) &&
+      (!_isValidFilter(costCenterId) || row['cost_center_id']?.toString() == costCenterId);
+    final byId = <String, JournalEntryModel>{};
+    for (final row in rows.where(matches)) {
+      final entry = JournalEntryModel.fromJson(row);
+      if (entry.id != null) byId[entry.id!] = entry;
+    }
     try {
-      dynamic query =
-          _supabase.from(SupabaseConfig.tableJournalEntries).select('''
-          *, period:fiscal_periods!journal_entries_period_id_fkey(*), cash_box:cash_boxes!journal_entries_cash_box_id_fkey(*)
-        ''').eq('company_id', companyId);
-
-      if (_isValidFilter(periodId)) query = query.eq('period_id', periodId!);
-      if (_isValidFilter(cashBoxId)) {
-        query = query.eq('cash_box_id', cashBoxId!);
+      final local = await OfflineDocumentRepository().getByDocumentType(
+        companyId: companyId, documentType: 'journal_entry', branchId: branchId);
+      final serverIds = byId.keys.toSet();
+      for (final document in local) {
+        if (document.serverId != null && serverIds.contains(document.serverId)) continue;
+        final payload = document.payload;
+        if (_isValidFilter(periodId) && payload['period_id']?.toString() != periodId) continue;
+        if (_isValidFilter(cashBoxId) && payload['cash_box_id']?.toString() != cashBoxId) continue;
+        if (_isValidFilter(branchId) && payload['branch_id']?.toString() != branchId) continue;
+        if (_isValidFilter(costCenterId) && payload['cost_center_id']?.toString() != costCenterId) continue;
+        final entry = JournalEntryModel(
+          id: document.documentId,
+          date: DateTime.tryParse(payload['date']?.toString() ?? '') ?? document.createdAt,
+          description: payload['description']?.toString() ?? '',
+          reference: payload['reference']?.toString(), companyId: companyId,
+          createdBy: payload['created_by']?.toString(), createdAt: document.createdAt,
+          isPosted: false, periodId: payload['period_id']?.toString(),
+          entryType: payload['entry_type']?.toString(),
+          currency: payload['currency_code']?.toString() ?? 'YER',
+          exchangeRate: (payload['exchange_rate'] as num?)?.toDouble() ?? 1,
+          cashBoxId: payload['cash_box_id']?.toString(),
+          branchId: payload['branch_id']?.toString(),
+          costCenterId: payload['cost_center_id']?.toString(),
+          idempotencyKey: payload['idempotency_key']?.toString());
+        byId[entry.id!] = entry;
       }
-      if (_isValidFilter(branchId)) query = query.eq('branch_id', branchId!);
-      if (_isValidFilter(costCenterId)) {
-        query = query.eq('cost_center_id', costCenterId!);
+    } catch (error) {
+      debugPrint('Could not merge local journal queue: ' + error.toString());
+    }
+    final result = byId.values.toList()..sort((a,b) => b.date.compareTo(a.date));
+    return limit != null && limit > 0 ? result.take(limit).toList() : result;
+  }
+
+  Future<void> _refreshJournalEntriesCache(String companyId) async {
+    const cacheType = 'journal_entries';
+    try {
+      final response = await _supabase.from(SupabaseConfig.tableJournalEntries)
+        .select('*, period:fiscal_periods!journal_entries_period_id_fkey(*), cash_box:cash_boxes!journal_entries_cash_box_id_fkey(*)')
+        .eq('company_id', companyId).order('date', ascending: false)
+        .limit(500).timeout(const Duration(seconds: 5));
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (rows.isEmpty) return;
+      await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+        records: rows.map((row) => OfflineCacheRecord(companyId: companyId,
+          entityType: cacheType, entityId: row['id'].toString(), payload: row,
+          fetchedAt: DateTime.now().toUtc())));
+    } catch (error) {
+      debugPrint('Offline journal refresh deferred: ' + error.toString());
+    }
+  }
+
+  Future<List<JournalDetailModel>> getJournalDetails(String entryId, {String? companyId}) async {
+    try {
+      if (companyId != null) {
+        final local = await OfflineDocumentRepository().getById(companyId: companyId, documentId: entryId);
+        if (local != null && local.documentType == 'journal_entry') {
+          final raw = local.payload['details'] as List? ?? const [];
+          return raw.whereType<Map>().map((row) =>
+            JournalDetailModel.fromJson(Map<String, dynamic>.from(row))).toList();
+        }
+        final cacheType = 'journal_details_' + entryId;
+        final cached = await _offlineCache.getAll(companyId: companyId, entityType: cacheType);
+        if (cached.isNotEmpty) {
+          unawaited(_refreshJournalDetailsCache(entryId, companyId));
+          return cached.map((record) => JournalDetailModel.fromJson(record.payload)).toList();
+        }
       }
-
-      query = query.order('date', ascending: false);
-      if (limit != null && limit > 0) query = query.limit(limit);
-
-      final List<Map<String, dynamic>> result =
-          List<Map<String, dynamic>>.from(await query);
-      return result.map((j) => JournalEntryModel.fromJson(j)).toList();
-    } catch (e) {
-      _setError(e.toString());
+      final response = await _supabase.from(SupabaseConfig.tableJournalDetails)
+        .select('*, account:chart_of_accounts(*)').eq('entry_id', entryId)
+        .order('debit', ascending: false).timeout(const Duration(seconds: 5));
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (companyId != null && rows.isNotEmpty) {
+        final cacheType = 'journal_details_' + entryId;
+        await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+          records: rows.asMap().entries.map((item) => OfflineCacheRecord(
+            companyId: companyId, entityType: cacheType,
+            entityId: item.value['id']?.toString() ?? item.key.toString(),
+            payload: item.value, fetchedAt: DateTime.now().toUtc())));
+      }
+      return rows.map((row) => JournalDetailModel.fromJson(row)).toList();
+    } catch (error) {
+      _setError(error.toString());
+      if (companyId != null) {
+        final cached = await _offlineCache.getAll(companyId: companyId,
+          entityType: 'journal_details_' + entryId);
+        return cached.map((record) => JournalDetailModel.fromJson(record.payload)).toList();
+      }
       return [];
     }
   }
 
-  Future<List<JournalDetailModel>> getJournalDetails(String entryId) async {
+  Future<void> _refreshJournalDetailsCache(String entryId, String companyId) async {
     try {
-      final r =
-          await _supabase.from(SupabaseConfig.tableJournalDetails).select('''
-            *, account:chart_of_accounts(*)
-          ''').eq('entry_id', entryId).order('debit', ascending: false);
-      return r.map((j) => JournalDetailModel.fromJson(j)).toList();
-    } catch (e) {
-      _setError(e.toString());
-      return [];
+      final response = await _supabase.from(SupabaseConfig.tableJournalDetails)
+        .select('*, account:chart_of_accounts(*)').eq('entry_id', entryId)
+        .order('debit', ascending: false).timeout(const Duration(seconds: 5));
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (rows.isEmpty) return;
+      final cacheType = 'journal_details_' + entryId;
+      await _offlineCache.replaceScope(companyId: companyId, entityType: cacheType,
+        records: rows.asMap().entries.map((item) => OfflineCacheRecord(
+          companyId: companyId, entityType: cacheType,
+          entityId: item.value['id']?.toString() ?? item.key.toString(),
+          payload: item.value, fetchedAt: DateTime.now().toUtc())));
+    } catch (error) {
+      debugPrint('Offline journal detail refresh deferred: ' + error.toString());
     }
   }
 
