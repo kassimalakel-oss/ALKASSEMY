@@ -116,7 +116,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         listen: false,
       );
       if (_companyId != null) {
-        await currencyProvider.initialize(companyId: _companyId);
+        await currencyProvider.initialize(companyId: _companyId)
+            .timeout(const Duration(seconds: 3));
         final baseCurrency = currencyProvider.baseCurrency;
         if (baseCurrency != null) {
           _baseCurrencyCode = baseCurrency.code;
@@ -449,6 +450,14 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       }).toList();
 
       final idempotencyKey = newOfflineOperationId();
+      final filters = Provider.of<FilterProvider>(context, listen: false);
+      final selectedBranchId = filters.selectedBranch?.id;
+      final rpcEntryType = switch (_entryType) {
+        'opening' => 'OPENING',
+        'closing' => 'CLOSING',
+        'reversal' => 'ADJUSTMENT',
+        _ => 'MANUAL',
+      };
       var result = await _accountingService.postJournalEntry(
         companyId: _companyId!,
         date: _selectedDate,
@@ -458,12 +467,13 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             : _referenceController.text.trim(),
         createdBy: _currentUserId,
         details: processedDetails,
-        entryType: _entryType.toUpperCase(),
+        entryType: rpcEntryType,
         currency: _baseCurrencyCode ?? 'YER',
         cashBoxId: _selectedCashBoxId,
         periodId: _selectedPeriodId,
         costCenterId: _selectedCostCenterId,
         idempotencyKey: idempotencyKey,
+        branchId: selectedBranchId,
       );
 
       // Only transport failures are queued. Permission and accounting-rule
@@ -481,7 +491,6 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             'error': 'تعذر التحقق من هوية المستخدم لحفظ القيد دون اتصال.',
           };
         } else {
-          final filters = Provider.of<FilterProvider>(context, listen: false);
           result = await _accountingService.queueJournalEntry(
             companyId: _companyId!,
             userId: _currentUserId!,
@@ -493,11 +502,11 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
             details: processedDetails,
             periodId: _selectedPeriodId!,
             idempotencyKey: idempotencyKey,
-            entryType: _entryType.toUpperCase(),
+            entryType: rpcEntryType,
             currency: _baseCurrencyCode ?? 'YER',
             cashBoxId: _selectedCashBoxId,
             costCenterId: _selectedCostCenterId,
-            branchId: filters.selectedBranch?.id,
+            branchId: selectedBranchId,
           );
         }
       }
