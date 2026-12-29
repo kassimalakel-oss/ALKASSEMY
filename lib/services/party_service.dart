@@ -827,9 +827,10 @@ class PartyService extends ChangeNotifier {
           .select()
           .eq('company_id', companyId)
           .eq('is_active', true)
-          .order('full_name');
+          .order('full_name')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
+      if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
         entityType: 'sales_parties',
         records: rows.map((row) => OfflineCacheRecord(
@@ -865,7 +866,7 @@ class PartyService extends ChangeNotifier {
           .eq('is_active', true)
           .order('full_name');
       final rows = List<Map<String, dynamic>>.from(response);
-      await cache.replaceScope(
+      if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
         entityType: 'purchase_parties',
         records: rows.map((row) => OfflineCacheRecord(
@@ -1062,32 +1063,41 @@ class PartyService extends ChangeNotifier {
   Future<PartyModel?> getPartyById(
     String id,
   ) async {
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'id',
-            id,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
-          .maybeSingle();
+          .eq('id', id)
+          .eq('is_active', true)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
 
-      if (response == null) {
-        return null;
+      if (response == null) return null;
+      final party = PartyModel.fromJson(response);
+      // Refresh the role-specific snapshots without broadening company/user scope.
+      final companyId = response['company_id']?.toString();
+      if (companyId != null && companyId.isNotEmpty) {
+        for (final entityType in ['sales_parties', 'purchase_parties']) {
+          await cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: entityType,
+            entityId: id,
+            payload: Map<String, dynamic>.from(response),
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
       }
-
-      return PartyModel.fromJson(
-        response,
-      );
+      return party;
     } catch (e) {
-      debugPrint(
-        '❌ getPartyById: $e',
-      );
-
+      debugPrint('❌ getPartyById: using user-scoped local snapshot: $e');
+      for (final entityType in ['sales_parties', 'purchase_parties']) {
+        final cached = await cache.getByEntityId(
+          entityType: entityType,
+          entityId: id,
+        );
+        if (cached != null) return PartyModel.fromJson(cached.payload);
+      }
       return null;
     }
   }
