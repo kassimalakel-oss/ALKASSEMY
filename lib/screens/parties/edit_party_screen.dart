@@ -114,7 +114,7 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       _companyId = await authService.getCurrentCompanyId();
       if (_companyId != null) {
         _parentCandidates = (await _partyService.getAllParties(_companyId!))
-            .where((party) => party.isActive && party.entityKind == 'company' && party.id != widget.party.id)
+            .where((party) => party.isActive && (party.entityKind == 'company' || party.id == widget.party.parentPartyId) && party.id != widget.party.id)
             .toList();
       }
     } catch (e) {
