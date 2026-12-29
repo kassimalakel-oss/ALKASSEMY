@@ -883,137 +883,119 @@ class PartyService extends ChangeNotifier {
   Future<List<PartyModel>> getCustomers(
     String companyId,
   ) async {
+    final cache = OfflineCacheRepository();
+    const entityType = 'parties_customers';
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
-          .order(
-            'full_name',
-          );
-
-      final parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
-          .toList();
-
-      return parties
-          .where(
-            (party) => party.isCustomer,
-          )
-          .toList();
-    } catch (e) {
-      debugPrint(
-        '❌ getCustomers: $e',
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('full_name');
+      final rows = List<Map<String, dynamic>>.from(response);
+      await cache.replaceScope(
+        companyId: companyId,
+        entityType: entityType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: entityType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
       );
-
-      return [];
+      return rows.map(PartyModel.fromJson)
+          .where((party) => party.isCustomer).toList();
+    } catch (e) {
+      debugPrint('getCustomers: using offline snapshot: $e');
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: entityType,
+      );
+      return cached.map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isCustomer).toList();
     }
   }
 
-  // ============================================================
   // 🔍 الموردون فقط
   // ============================================================
 
   Future<List<PartyModel>> getSuppliers(
     String companyId,
   ) async {
+    final cache = OfflineCacheRepository();
+    const entityType = 'parties_suppliers';
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
-          .order(
-            'full_name',
-          );
-
-      final parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
-          .toList();
-
-      return parties
-          .where(
-            (party) => party.isSupplier,
-          )
-          .toList();
-    } catch (e) {
-      debugPrint(
-        '❌ getSuppliers: $e',
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('full_name');
+      final rows = List<Map<String, dynamic>>.from(response);
+      await cache.replaceScope(
+        companyId: companyId,
+        entityType: entityType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: entityType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
       );
-
-      return [];
+      return rows.map(PartyModel.fromJson)
+          .where((party) => party.isSupplier).toList();
+    } catch (e) {
+      debugPrint('getSuppliers: using offline snapshot: $e');
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: entityType,
+      );
+      return cached.map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isSupplier).toList();
     }
   }
 
-  // ============================================================
   // 🔍 الموظفون فقط
   // ============================================================
 
   Future<List<PartyModel>> getEmployees(
     String companyId,
   ) async {
+    final cache = OfflineCacheRepository();
+    const entityType = 'parties_employees';
     try {
       final response = await _supabase
           .from('parties')
           .select()
-          .eq(
-            'company_id',
-            companyId,
-          )
-          .eq(
-            'is_active',
-            true,
-          )
-          .order(
-            'full_name',
-          );
-
-      final parties = (response as List)
-          .map(
-            (json) => PartyModel.fromJson(
-              json as Map<String, dynamic>,
-            ),
-          )
-          .toList();
-
-      return parties
-          .where(
-            (party) => party.isEmployee,
-          )
-          .toList();
-    } catch (e) {
-      debugPrint(
-        '❌ getEmployees: $e',
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .order('full_name');
+      final rows = List<Map<String, dynamic>>.from(response);
+      await cache.replaceScope(
+        companyId: companyId,
+        entityType: entityType,
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: entityType,
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
       );
-
-      return [];
+      return rows.map(PartyModel.fromJson)
+          .where((party) => party.isEmployee).toList();
+    } catch (e) {
+      debugPrint('getEmployees: using offline snapshot: $e');
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: entityType,
+      );
+      return cached.map((record) => PartyModel.fromJson(record.payload))
+          .where((party) => party.isEmployee).toList();
     }
   }
-
-  // ============================================================
-  // 🔍 جلب جهة بالمعرف
-  // ============================================================
 
   Future<PartyModel?> getPartyById(
     String id,
