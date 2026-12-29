@@ -83,7 +83,8 @@ void main() {
       expect(sales, contains('onClosed: ()'));
       expect(sales, contains('_loadData()'));
       expect(account, contains('onClosed: _loadBalance'));
-      expect(employee, contains('onClosed: _refreshEmployeeAfterEdit'));
+      expect(employee, contains('onClosed: ()'));
+      expect(employee, contains('_refreshEmployeeAfterEdit()'));
       expect(purchase, contains('onClosed: ()'));
       expect(purchase, contains('_loadData()'));
       expect(journal, contains('onClosed: ()'));
