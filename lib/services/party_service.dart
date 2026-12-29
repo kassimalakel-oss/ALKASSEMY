@@ -1379,7 +1379,14 @@ class PartyService extends ChangeNotifier {
         return true;
       }
     } else if (role == 'employee') {
-      if (await exists('employees', 'party_id', partyId)) return true;
+      final activeEmployee = await _supabase
+          .from('employees')
+          .select('id')
+          .eq('party_id', partyId)
+          .eq('is_active', true)
+          .limit(1)
+          .maybeSingle();
+      if (activeEmployee != null) return true;
     }
     return false;
   }
@@ -1514,8 +1521,14 @@ class PartyService extends ChangeNotifier {
               await hasRecord('purchase_returns', 'party_id', id) ||
               await hasRecord('payment_vouchers', 'party_id', id);
         } else {
-          hasDocumentHistory = hasDocumentHistory ||
-              await hasRecord('employees', 'party_id', id);
+          final activeEmployee = await _supabase
+              .from('employees')
+              .select('id')
+              .eq('party_id', id)
+              .eq('is_active', true)
+              .limit(1)
+              .maybeSingle();
+          hasDocumentHistory = hasDocumentHistory || activeEmployee != null;
         }
 
         if (hasJournalHistory != null || hasDocumentHistory) {
