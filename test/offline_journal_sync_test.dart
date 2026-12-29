@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:alqasemysoft/data/offline/offline_database.dart';
@@ -22,6 +23,8 @@ class _MemoryKeyStore implements OfflineKeyStore {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
