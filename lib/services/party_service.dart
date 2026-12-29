@@ -1347,6 +1347,32 @@ class PartyService extends ChangeNotifier {
     try {
       final updateData = Map<String, dynamic>.from(data);
 
+      if (updateData['roles'] is List) {
+        final existing = await _supabase
+            .from('parties')
+            .select('roles')
+            .eq('id', id)
+            .maybeSingle();
+        final oldRoles = (existing?['roles'] as List? ?? const [])
+            .map((value) => value.toString().trim().toLowerCase())
+            .toSet();
+        final newRoles = (updateData['roles'] as List)
+            .map((value) => value.toString().trim().toLowerCase())
+            .toSet();
+        if (oldRoles.contains('employee') && !newRoles.contains('employee')) {
+          final activeEmployee = await _supabase
+              .from('employees')
+              .select('id')
+              .eq('party_id', id)
+              .eq('is_active', true)
+              .limit(1)
+              .maybeSingle();
+          if (activeEmployee != null) {
+            throw StateError('عطّل سجل الموظف أولاً قبل إزالة دور الموظف من الجهة.');
+          }
+        }
+      }
+
       updateData['updated_at'] = DateTime.now().toIso8601String();
 
       final response = await _supabase
@@ -1397,6 +1423,16 @@ class PartyService extends ChangeNotifier {
       if (row == null) return false;
 
       final party = PartyModel.fromJson(Map<String, dynamic>.from(row));
+      if (normalizedRole == 'employee') {
+        final activeEmployee = await _supabase
+            .from('employees')
+            .select('id')
+            .eq('party_id', id)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+        if (activeEmployee != null) return false;
+      }
       if (!party.roles.any((value) => value.trim().toLowerCase() == normalizedRole)) {
         return true;
       }
