@@ -144,12 +144,7 @@ class AccountingProvider extends ChangeNotifier {
     int? limit,
     bool forceRefresh = false,
   }) async {
-    if (_journalEntries.isNotEmpty && !forceRefresh) {
-      debugPrint(
-          '⚡ Instant Load: Using cached journal entries (${_journalEntries.length})');
-      return;
-    }
-
+    // Re-read merged local and remote records on each screen load.
     if (_journalEntries.isEmpty) {
       _isLoadingEntries = true;
       _entriesError = null;
@@ -231,12 +226,7 @@ class AccountingProvider extends ChangeNotifier {
     int? limit,
     bool forceRefresh = false,
   }) async {
-    if (_completeEntries.isNotEmpty && !forceRefresh) {
-      debugPrint(
-          '⚡ Instant Load: Using cached complete entries (${_completeEntries.length})');
-      return;
-    }
-
+    // Re-read merged local and remote records on each screen load.
     if (_completeEntries.isEmpty) {
       _isLoadingEntries = true;
       _entriesError = null;
