@@ -11,6 +11,7 @@ class AuditLogModel {
   final Map<String, dynamic>? oldData;
   final Map<String, dynamic>? newData;
   final String? changedBy;
+  final String? actorName;
   final DateTime changedAt;
   final String? ipAddress;
   final String? userAgent;
@@ -24,6 +25,7 @@ class AuditLogModel {
     this.oldData,
     this.newData,
     this.changedBy,
+    this.actorName,
     required this.changedAt,
     this.ipAddress,
     this.userAgent,
@@ -43,6 +45,7 @@ class AuditLogModel {
           ? Map<String, dynamic>.from(json['new_data'])
           : null,
       changedBy: json['changed_by'],
+      actorName: json['actor_name'],
       changedAt: DateTime.tryParse(json['changed_at'] ?? '') ?? DateTime.now(),
       ipAddress: json['ip_address'],
       userAgent: json['user_agent'],
