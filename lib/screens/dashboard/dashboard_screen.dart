@@ -541,9 +541,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final activeTabIndex = opened.indexOf(safeSelected);
     final children = opened.map((originalIndex) {
       final screenIndex = visibleIndexes.indexOf(originalIndex);
-      return screenIndex >= 0 && screenIndex < screens.length
-          ? screens[screenIndex]
-          : const SizedBox.shrink();
+      if (screenIndex < 0 || screenIndex >= screens.length) {
+        return const SizedBox.shrink();
+      }
+
+      // Bind closeCurrentPage to this tab's stable navigation index. A screen
+      // may remain mounted in the IndexedStack while another tab is selected;
+      // resolving _selectedIndex at callback time could otherwise close the
+      // wrong tab when a nested form is saved.
+      return WorkspaceNavigationScope(
+        openPage: _openWorkspacePage,
+        closeCurrentPage: () => _closeWorkspaceTab(originalIndex),
+        child: screens[screenIndex],
+      );
     }).toList();
 
     return Column(
