@@ -269,7 +269,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(_purchase?.purchaseNumber ?? 'invoice_details'.tr()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -298,7 +298,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(_purchase?.purchaseNumber ?? 'invoice_details'.tr()),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -563,12 +563,12 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
       icon: const Icon(Icons.edit),
       label: Text('edit_invoice'.tr()),
       style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue,
+          backgroundColor: pc,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          elevation: isDark ? 2 : 4));
+          elevation: 0));
 
   Widget _buildPrintButton(Color pc, bool isDark) => ElevatedButton.icon(
       onPressed: _navigateToPrintScreen,
@@ -580,7 +580,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          elevation: isDark ? 2 : 4));
+          elevation: 0));
 
   Widget _buildError(Color pc) => Center(
         child: Column(
@@ -614,10 +614,10 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
 
   Widget _buildInfoCard(SettingsProvider settings, bool isDark, Color pc) =>
       Card(
-          elevation: isDark ? 2 : 4,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).cardColor,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -712,9 +712,9 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
         _items.where((i) => _isExpiringSoon(i.expiryDate)).length;
 
     return Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -976,10 +976,10 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
   Widget _buildSummaryCard(SettingsProvider settings, bool isDark,
           String baseCode, String baseSymbol) =>
       Card(
-          elevation: isDark ? 2 : 4,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).cardColor,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -1052,9 +1052,9 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
               )));
 
   Widget _buildNotesCard(bool isDark) => Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
