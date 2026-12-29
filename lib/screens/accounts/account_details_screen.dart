@@ -82,7 +82,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
       appBar: AppBar(
         title: Text('account_details_title'
             .tr(args: [widget.account.getDisplayName(context)])),
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -121,9 +121,9 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
 
   Widget _buildInfoCard(bool isDark) {
     return Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -197,9 +197,9 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
     Color balanceColor,
   ) {
     return Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -308,9 +308,9 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
 
   Widget _buildAdditionalInfoCard(bool isDark) {
     return Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
