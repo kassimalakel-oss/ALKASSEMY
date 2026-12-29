@@ -18,7 +18,12 @@ class VoucherPdfGenerator extends BasePdfGenerator {
   final PartyService _partyService = PartyService();
 
   // ✅ دالة مساعدة آمنة لجلب اسم الجهة مع الحماية الكاملة من الأخطاء
-  Future<String> _getPartyName(String? partyId) async {
+  Future<String> _getPartyName(
+    String? partyId, [
+    String? fallbackName,
+  ]) async {
+    final savedName = fallbackName?.trim();
+    if (savedName != null && savedName.isNotEmpty) return savedName;
     if (partyId == null || partyId.isEmpty) return '---';
     try {
       final party = await _partyService.getPartyById(partyId);
@@ -60,7 +65,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
     final userName = user?['full_name'] as String?;
     final currencyDisplay = '$currencySymbol ($currencyCode)';
 
-    final partyName = await _getPartyName(voucher.partyId);
+    final partyName = await _getPartyName(voucher.partyId, voucher.partyName);
 
     pdf.addPage(
       pw.MultiPage(
