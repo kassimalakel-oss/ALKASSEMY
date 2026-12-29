@@ -47,7 +47,8 @@ class CashBoxService {
         query = query.eq('branch_id', branchId);
       }
       final response =
-          await query.order('is_default', ascending: false).order('code');
+          await query.order('is_default', ascending: false).order('code')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
       await cache.replaceScope(
         companyId: companyId,
