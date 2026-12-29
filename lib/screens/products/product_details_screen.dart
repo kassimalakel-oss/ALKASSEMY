@@ -69,6 +69,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          tooltip: 'back'.tr(),
+          onPressed: () {
+            final workspace = WorkspaceNavigationScope.maybeOf(context);
+            if (workspace != null) {
+              workspace.closeCurrentPage();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Text('${'product_details'.tr()}: ${product.name}'),
         centerTitle: true,
         backgroundColor: primaryColor,
