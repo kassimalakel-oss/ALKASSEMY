@@ -256,7 +256,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                 icon: const Icon(Icons.refresh, color: Colors.white),
                 onPressed: _refreshData,
                 tooltip: 'refresh'.tr()),
-          ]),
+          ]) : null,
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
