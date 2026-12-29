@@ -239,6 +239,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
         tmp[p.id!] = await _stockMovementService.getWarehouseBalance(
           productId: p.id!,
           warehouseId: _selectedWarehouseId!,
+          companyId: _companyId,
         );
       } catch (_) {
         tmp[p.id!] = 0;
