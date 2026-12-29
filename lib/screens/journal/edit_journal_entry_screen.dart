@@ -251,6 +251,14 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
     });
   }
 
+  AccountModel? _accountForDetail(JournalDetailModel detail) {
+    if (detail.account != null) return detail.account;
+    for (final account in _accounts) {
+      if (account.id == detail.accountId) return account;
+    }
+    return null;
+  }
+
   List<PartyModel> _partiesForAccount(AccountModel account) {
     if (account.code == '1300') return _customers;
     if (account.code.startsWith('1300')) {
@@ -286,7 +294,7 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
       return;
     }
     for (var d in _details) {
-      final accountCode = d.account?.code ?? '';
+      final accountCode = _accountForDetail(d)?.code ?? '';
       final requiredPartyType = accountCode.startsWith('1300')
           ? 'customer'
           : accountCode.startsWith('2100')
@@ -707,15 +715,7 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
                             itemCount: _details.length,
                             itemBuilder: (_, i) {
                               final d = _details[i];
-                              AccountModel? selectedAccount = d.account;
-                              if (selectedAccount == null) {
-                                for (final account in _accounts) {
-                                  if (account.id == d.accountId) {
-                                    selectedAccount = account;
-                                    break;
-                                  }
-                                }
-                              }
+                              final selectedAccount = _accountForDetail(d);
                               return Card(
                                 color: isDark ? ThemeHelper.darkCard : Colors.white,
                                 margin: const EdgeInsets.only(bottom: 8),
