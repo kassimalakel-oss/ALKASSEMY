@@ -17,7 +17,6 @@ import '../../models/payment_voucher_model.dart';
 
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
-import '../dashboard/workspace_navigation_scope.dart';
 import '../../widgets/filters/filter_bar_widget.dart';
 
 import 'add_receipt_voucher_screen.dart';
