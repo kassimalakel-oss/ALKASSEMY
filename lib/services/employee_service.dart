@@ -532,7 +532,10 @@ class EmployeeService extends ChangeNotifier {
     try {
       _setLoading(true);
       final employee = await getEmployeeById(id);
-      if (employee == null) return false;
+      if (employee == null) {
+        _setLoading(false);
+        return false;
+      }
 
       await _supabase.from(SupabaseConfig.tableEmployees).update({
         'is_active': false,
@@ -566,17 +569,27 @@ class EmployeeService extends ChangeNotifier {
     try {
       _setLoading(true);
       final employee = await getEmployeeById(id);
-      if (employee == null) return false;
+      if (employee == null) {
+        _setLoading(false);
+        return false;
+      }
 
       final party = employee.party ??
           (employee.partyId == null
               ? null
               : await _partyService.getPartyById(employee.partyId!));
-      if (party != null && party.isEmployee) {
-        await _removeEmployeeRoleFromParty(employee);
-      }
+
+      // Mark inactive first so the role guard can distinguish a deliberate
+      // employee removal from deleting the role of an active employee.
+      await _supabase.from(SupabaseConfig.tableEmployees).update({
+        'is_active': false,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', id);
 
       try {
+        if (party != null && party.isEmployee) {
+          await _removeEmployeeRoleFromParty(employee);
+        }
         await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
       } catch (_) {
         if (party != null && employee.partyId != null) {
@@ -588,6 +601,10 @@ class EmployeeService extends ChangeNotifier {
             'updated_at': DateTime.now().toIso8601String(),
           });
         }
+        await _supabase.from(SupabaseConfig.tableEmployees).update({
+          'is_active': true,
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', id);
         rethrow;
       }
 
