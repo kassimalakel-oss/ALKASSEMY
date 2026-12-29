@@ -2008,7 +2008,7 @@
   "cash_supplier": "النقدية المورد",
   "cashier": "أمين الصندوق",
   "changed_at": "Changed At",
-  "changed_by": "Changed By",
+  "changed_by": "معرّف الموظف",
   "check_inbox": "Check Inbox",
   "clear_filters": "Clear Filters",
   "clear_search": "Clear بحث",
@@ -2152,7 +2152,7 @@
   "invalid_value": "غير صالح القيمة",
   "inventory_report": "Inventory التقرير",
   "invoice": "الفاتورة",
-  "ip_address": "Ip Address",
+  "ip_address": "عنوان IP",
   "last_advances": "Last السلف",
   "last_four_digits": "Last Four Digits",
   "last_payrolls": "Last Payrolls",
@@ -5641,11 +5641,9 @@
   "offline_op_payment_voucher_create": "سند صرف",
   "offline_op_invoice_payment_create": "دفعة فاتورة",
   "offline_op_stock_transfer_apply": "تحويل مخزون",
-  "offline_sync_cache_last_updated": "آخر تحديث ناجح للبيانات المخزنة"
-,
+  "offline_sync_cache_last_updated": "آخر تحديث ناجح للبيانات المخزنة",
   "offline_sync_session_active": "جلسة الخادم نشطة؛ يمكن مزامنة العمليات المحفوظة عند توفر الاتصال.",
-  "offline_sync_cache_datasets": "حداثة مجموعات البيانات المخزنة"
-,
+  "offline_sync_cache_datasets": "حداثة مجموعات البيانات المخزنة",
   "entity_kind": "نوع الجهة",
   "person": "شخص",
   "contact_type": "نوع جهة الاتصال",
@@ -5661,18 +5659,16 @@
   "statement_type": "نوع كشف الحساب",
   "customer_balance": "رصيد العميل",
   "supplier_balance": "رصيد المورد",
-  "no_party_ledger_role": "هذه الجهة لا تحمل دور عميل أو مورد."
-,
-  "role_required_for_balance": "اختر دور العميل أو المورد لعرض اتجاه الرصيد بشكل صحيح."
-,
+  "no_party_ledger_role": "هذه الجهة لا تحمل دور عميل أو مورد.",
+  "role_required_for_balance": "اختر دور العميل أو المورد لعرض اتجاه الرصيد بشكل صحيح.",
   "select_existing_party": "اختيار جهة موجودة",
   "existing_party_selected": "الجهة المختارة",
   "clear_existing_party": "إلغاء اختيار الجهة",
-  "search_parties": "ابحث عن جهة"
-,
-  "employee_balance": "رصيد الموظف"
-,
-  "contact": "جهة اتصال"
-,
-  "open_full_statement": "فتح كشف الحساب الكامل"
+  "search_parties": "ابحث عن جهة",
+  "employee_balance": "رصيد الموظف",
+  "contact": "جهة اتصال",
+  "open_full_statement": "فتح كشف الحساب الكامل",
+  "device_id": "معرّف الجهاز",
+  "operation_id": "معرّف العملية",
+  "user_agent": "معلومات التطبيق والجهاز"
 }
