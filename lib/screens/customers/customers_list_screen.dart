@@ -168,7 +168,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
               title: Text('customers'.tr()),
-              centerTitle: true,
+              centerTitle: false,
               backgroundColor: pc,
               foregroundColor: Colors.white,
               elevation: 0),
@@ -193,7 +193,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
           title: Text('customers'.tr()),
-          centerTitle: true,
+          centerTitle: false,
           backgroundColor: pc,
           foregroundColor: Colors.white,
           elevation: 0,
