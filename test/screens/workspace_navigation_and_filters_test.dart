@@ -158,6 +158,15 @@ void main() {
       expect(vouchers, contains('inWorkspace ? null : _buildAppBar()'));
     });
 
+    test('parties distinguish no matches from no party records', () {
+      final parties = source('lib/screens/parties/parties_list_screen.dart');
+
+      expect(parties, contains('_parties.isEmpty'));
+      expect(parties, contains('_filteredParties.isEmpty'));
+      expect(parties, contains('_buildNoResults'));
+      expect(parties, contains("setState(() => _searchQuery = '')"));
+    });
+
     test('customers and suppliers provide a separate no-match state', () {
       final customers = source('lib/screens/customers/customers_list_screen.dart');
       final suppliers = source('lib/screens/suppliers/suppliers_list_screen.dart');
