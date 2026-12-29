@@ -437,6 +437,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
           id: d.id,
           entryId: d.entryId,
           accountId: d.accountId,
+          account: d.account,
           debit: d.debit,
           credit: d.credit,
           description: d.description,
