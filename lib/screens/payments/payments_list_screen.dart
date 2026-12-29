@@ -383,44 +383,103 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
       return _buildPermissionDenied(isDark, pc);
     }
 
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: _buildAppBar(pc, isDark),
-      body: ResponsivePageContent(child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: pc))
-          : _error != null
-              ? _buildErrorWidget(pc)
-              : _payments.isEmpty
-                  ? _buildEmptyWidget(canCreatePayment, pc, isDark)
-                  : RefreshIndicator(
-                      onRefresh: _refreshData,
-                      color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: Column(
-                        children: [
-                          _buildBranchInfo(isDark),
-                          // ✅ شريط الإحصائيات
-                          _buildStatsBar(isDark, settings),
-                          Expanded(
-                            child: _buildPaymentsList(
-                              settings,
-                              canViewPayments,
-                              isDark,
-                              pc,
-                            ),
+      appBar: inWorkspace ? null : _buildAppBar(pc, isDark),
+      body: ResponsivePageContent(
+        child: Column(
+          children: [
+            if (inWorkspace)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 4),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Text(
+                      'payments'.tr(),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                      ),
-                    )),
-      floatingActionButton: canCreatePayment
-          ? FloatingActionButton(
+                    ),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        if (_branches.length > 1)
+                          IconButton(
+                            onPressed: () => _showBranchFilterDialog(isDark),
+                            tooltip: 'filter_by_branch'.tr(),
+                            icon: const Icon(Icons.store_outlined),
+                          ),
+                        IconButton(
+                          onPressed: () => _showFilterDialog(isDark),
+                          tooltip: 'filter_payments'.tr(),
+                          icon: const Icon(Icons.filter_list),
+                        ),
+                        IconButton(
+                          onPressed: () => _showSearchDialog(isDark),
+                          tooltip: 'search_payment'.tr(),
+                          icon: const Icon(Icons.search),
+                        ),
+                        IconButton(
+                          onPressed: _refreshData,
+                          tooltip: 'refresh'.tr(),
+                          icon: const Icon(Icons.refresh),
+                        ),
+                        if (canCreatePayment)
+                          FilledButton.icon(
+                            onPressed: _navigateToAddPayment,
+                            icon: const Icon(Icons.add, size: 18),
+                            label: Text('add_payment'.tr()),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: pc))
+                  : _error != null
+                      ? _buildErrorWidget(pc)
+                      : _payments.isEmpty
+                          ? _buildEmptyWidget(canCreatePayment, pc, isDark)
+                          : RefreshIndicator(
+                              onRefresh: _refreshData,
+                              color: pc,
+                              backgroundColor:
+                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              child: Column(
+                                children: [
+                                  _buildBranchInfo(isDark),
+                                  _buildStatsBar(isDark, settings),
+                                  Expanded(
+                                    child: _buildPaymentsList(
+                                      settings,
+                                      canViewPayments,
+                                      isDark,
+                                      pc,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: inWorkspace || !canCreatePayment
+          ? null
+          : FloatingActionButton(
               onPressed: _navigateToAddPayment,
               backgroundColor: pc,
               tooltip: 'add_payment'.tr(),
               child: const Icon(Icons.add, color: Colors.white),
-            )
-          : null,
+            ),
     );
   }
 
