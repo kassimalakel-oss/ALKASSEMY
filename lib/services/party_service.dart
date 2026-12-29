@@ -864,7 +864,8 @@ class PartyService extends ChangeNotifier {
           .select()
           .eq('company_id', companyId)
           .eq('is_active', true)
-          .order('full_name');
+          .order('full_name')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
       if (rows.isNotEmpty) await cache.replaceScope(
         companyId: companyId,
