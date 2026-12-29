@@ -139,6 +139,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         throw StateError('company_required'.tr());
       }
 
+      await _loadBaseCurrency().timeout(
+        const Duration(seconds: 3), onTimeout: () {});
       // The chart is hydrated from SQLite first by AccountingService. Do not
       // block it behind unrelated online-only selectors or a journal COUNT.
       final accounts = await _accountingService.getAccountTree(_companyId!);
@@ -170,10 +172,10 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
 
       if (mounted) {
         setState(() {
-          _cashBoxes = results[0];
-          _periods = results[1];
-          _customers = partyResults[0];
-          _suppliers = partyResults[1];
+          _cashBoxes = results[0] as List<CashBoxModel>;
+          _periods = results[1] as List<FiscalPeriodModel>;
+          _customers = partyResults[0] as List<PartyModel>;
+          _suppliers = partyResults[1] as List<PartyModel>;
           // The server, not a local COUNT, assigns the official journal number.
           _nextEntryNumber = null;
           _selectedCashBoxId ??= _cashBoxes.isNotEmpty
