@@ -465,6 +465,15 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
         child: Row(children: [
           Expanded(child: Text('sales'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
           IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          if (_searchQuery.isNotEmpty || _filterStatus != 'all')
+            IconButton(
+              tooltip: 'clear_filters'.tr(),
+              onPressed: () => setState(() {
+                _searchQuery = '';
+                _filterStatus = 'all';
+              }),
+              icon: const Icon(Icons.filter_alt_off_outlined),
+            ),
           IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
           if (canCreate && _canCreateInvoice) IconButton(tooltip: 'add'.tr(), onPressed: _navigateToAddInvoice, icon: Icon(Icons.add, color: color)),
         ]),
