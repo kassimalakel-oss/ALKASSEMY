@@ -41,19 +41,24 @@ class RoleService extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      // Company registration creates the protected admin role and its complete
-      // permission set atomically inside create_company_with_owner. Never call
-      // the retired client-executable create_default_roles RPC.
+      // Provisioning is server-side, atomic and idempotent for every company.
+      // The RPC verifies the caller is the active company administrator.
+      await _supabase.rpc('ensure_company_default_roles_v1', params: {
+        'p_company_id': companyId,
+      });
       final companyRoles = await _supabase
           .from('roles')
           .select('id, name')
           .eq('company_id', companyId)
           .eq('is_active', true);
-      final hasAdminRole = companyRoles.any((role) =>
-          role['name']?.toString().trim().toLowerCase() == 'admin');
-      if (!hasAdminRole) {
-        throw StateError(
-            'لم يتم إنشاء دور مدير الشركة ضمن معاملة تسجيل الشركة');
+      const requiredRoles = <String>{
+        'admin', 'manager', 'accountant', 'warehouse_keeper', 'sales', 'user', 'viewer',
+      };
+      final presentRoles = companyRoles
+          .map((role) => role['name']?.toString().trim().toLowerCase() ?? '')
+          .toSet();
+      if (!presentRoles.containsAll(requiredRoles)) {
+        throw StateError('تهيئة الأدوار الافتراضية غير مكتملة لهذه الشركة');
       }
       _isLoading = false;
       notifyListeners();
