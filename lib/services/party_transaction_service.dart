@@ -185,33 +185,42 @@ class PartyTransactionService {
     String? partyType,
   }) async {
     try {
+      final partyResponse = await _supabase
+          .from('parties')
+          .select('company_id, roles')
+          .eq('id', partyId)
+          .maybeSingle();
+      if (partyResponse == null) throw StateError('Party was not found.');
+      final roles = (partyResponse['roles'] as List? ?? const [])
+          .map((value) => value.toString().trim().toLowerCase())
+          .toSet();
       if (partyType == null || partyType.isEmpty) {
-        final partyResponse = await _supabase
-            .from('parties')
-            .select('roles')
-            .eq('id', partyId)
-            .maybeSingle();
-        final roles = (partyResponse?['roles'] as List? ?? const [])
-            .map((value) => value.toString().trim().toLowerCase())
-            .toSet();
         if (roles.contains('customer') && roles.contains('supplier')) {
           throw StateError('A customer or supplier role must be selected for a multi-role party balance.');
         }
+        if (roles.contains('customer')) {
+          partyType = 'customer';
+        } else if (roles.contains('supplier')) {
+          partyType = 'supplier';
+        } else {
+          throw StateError('Party has no customer or supplier accounting role.');
+        }
+      }
+      if (!roles.contains(partyType)) {
+        throw StateError('Party does not have the selected $partyType role.');
       }
 
       var query = _supabase
           .from('journal_details')
-          .select(
-              'debit, credit, base_currency_debit, base_currency_credit, party_type, journal_entries!inner(is_posted, date, is_deleted, company_id)')
+          .select('''
+            base_currency_debit, base_currency_credit, debit, credit,
+            journal_entries!inner(is_posted, date, is_deleted, company_id)
+          ''')
           .eq('party_id', partyId)
+          .eq('party_type', partyType)
+          .eq('journal_entries.company_id', companyId ?? partyResponse['company_id'])
           .eq('journal_entries.is_deleted', false);
 
-      if (companyId != null && companyId.isNotEmpty) {
-        query = query.eq('journal_entries.company_id', companyId);
-      }
-      if (partyType != null && partyType.isNotEmpty) {
-        query = query.eq('party_type', partyType);
-      }
       if (!includeUnposted) {
         query = query.eq('journal_entries.is_posted', true);
       }
@@ -219,50 +228,29 @@ class PartyTransactionService {
       final details = await query;
       double totalDebit = 0;
       double totalCredit = 0;
-
       for (final detail in details) {
         final entry = detail['journal_entries'] as Map<String, dynamic>?;
         if (entry == null) continue;
-        var includeEntry = true;
         if (asOfDate != null) {
-          final entryDate = DateTime.tryParse(entry['date'] ?? '');
-          if (entryDate != null) {
-            final dateOnly =
-                DateTime(entryDate.year, entryDate.month, entryDate.day);
-            final asOf =
-                DateTime(asOfDate.year, asOfDate.month, asOfDate.day);
-            includeEntry = !dateOnly.isAfter(asOf);
+          final entryDate = DateTime.tryParse(entry['date']?.toString() ?? '');
+          if (entryDate != null &&
+              DateTime(entryDate.year, entryDate.month, entryDate.day)
+                  .isAfter(DateTime(asOfDate.year, asOfDate.month, asOfDate.day))) {
+            continue;
           }
         }
-        if (includeEntry) {
-          totalDebit +=
-              (detail['base_currency_debit'] ?? detail['debit'] ?? 0).toDouble();
-          totalCredit +=
-              (detail['base_currency_credit'] ?? detail['credit'] ?? 0).toDouble();
-        }
+        totalDebit += (detail['base_currency_debit'] as num?)?.toDouble()
+            ?? (detail['debit'] as num?)?.toDouble() ?? 0;
+        totalCredit += (detail['base_currency_credit'] as num?)?.toDouble()
+            ?? (detail['credit'] as num?)?.toDouble() ?? 0;
       }
 
-      if (partyType == 'customer') {
-        return double.parse((totalDebit - totalCredit).toStringAsFixed(2));
-      }
-      if (partyType == 'supplier') {
-        return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
-      }
-
-      final partyResponse = await _supabase
-          .from('parties')
-          .select('roles, party_type')
-          .eq('id', partyId)
-          .maybeSingle();
-      final roles = (partyResponse?['roles'] as List? ?? const [])
-          .map((value) => value.toString().trim().toLowerCase())
-          .toSet();
-      // Without an explicit role this returns the combined raw ledger net;
-      // role-specific customer/supplier statements must pass partyType.
-      if (roles.contains('customer') && !roles.contains('supplier')) {
-        return double.parse((totalDebit - totalCredit).toStringAsFixed(2));
-      }
-      return double.parse((totalCredit - totalDebit).toStringAsFixed(2));
+      return double.parse(
+        (partyType == 'customer'
+                ? totalDebit - totalCredit
+                : totalCredit - totalDebit)
+            .toStringAsFixed(2),
+      );
     } catch (e) {
       if (kDebugMode) print('❌ Error getting party balance: $e');
       if (e is StateError || e is ArgumentError) rethrow;
