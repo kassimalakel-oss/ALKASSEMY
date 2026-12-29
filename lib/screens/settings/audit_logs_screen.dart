@@ -490,7 +490,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               _buildDetailRow(
                 icon: Icons.person_outline,
                 label: 'changed_by'.tr(),
-                value: log.changedBy ?? 'unknown'.tr(),
+                value: log.actorName ?? log.changedBy ?? 'unknown'.tr(),
                 isDark: isDark,
               ),
               const SizedBox(height: 12),
