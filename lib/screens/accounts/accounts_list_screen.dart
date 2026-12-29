@@ -944,6 +944,34 @@ class _AccountsListScreenState extends State<AccountsListScreen>
   }
 
   Widget _buildEmptyWidget(bool canCreate, bool isDark, Color primaryColor) {
+    final hasActiveFilters = _searchQuery.trim().isNotEmpty || _selectedType != 'all';
+    if (_filteredAccounts.isEmpty &&
+        Provider.of<AccountingProvider>(context, listen: false).accounts.isNotEmpty &&
+        hasActiveFilters) {
+      return Center(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.search_off, size: 56,
+              color: isDark ? Colors.grey[500] : Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text('no_results_found'.tr(),
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54,
+                  fontSize: 17, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text('try_different_search'.tr(),
+              style: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[600])),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () {
+              _searchQuery = '';
+              _selectedType = 'all';
+              _filterAccounts();
+            },
+            icon: const Icon(Icons.clear_all),
+            label: Text('clear_filters'.tr()),
+          ),
+        ]),
+      );
+    }
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
