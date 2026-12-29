@@ -320,6 +320,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       _error = null;
     });
 
+    _partyService.clearError();
     try {
       String partyType =
           _selectedRoles.length > 1 ? 'all' : _selectedRoles.first;
@@ -393,7 +394,9 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       }
 
       if (created == null || !mounted) {
-        if (mounted) setState(() => _error = 'party_create_failed'.tr());
+        if (mounted) {
+          setState(() => _error = _partyService.error ?? 'party_create_failed'.tr());
+        }
         return;
       }
 
