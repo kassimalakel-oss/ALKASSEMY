@@ -25,6 +25,9 @@ void main() {
     final paymentForm =
         File('lib/screens/vouchers/add_payment_voucher_screen.dart')
             .readAsStringSync();
+    final warmup =
+        File('lib/services/offline_reference_data_warmup.dart')
+            .readAsStringSync();
 
     expect(voucherService, contains('_cacheVoucherRows'));
     expect(voucherService, contains('_readCachedVoucherRows'));
@@ -53,5 +56,10 @@ void main() {
     expect(paymentForm, contains('getActiveCashBoxes'));
     expect(paymentForm, contains('getActiveCostCenters'));
     expect(paymentForm, contains('getOpenPeriods'));
+    expect(receiptForm, contains('Future.wait<dynamic>'));
+    expect(paymentForm, contains('Future.wait<dynamic>'));
+    expect(warmup, contains('BranchService().getBranches(companyId)'));
+    expect(warmup, contains('VoucherService().getReceiptVouchers(companyId)'));
+    expect(warmup, contains('VoucherService().getPaymentVouchers(companyId)'));
   });
 }
