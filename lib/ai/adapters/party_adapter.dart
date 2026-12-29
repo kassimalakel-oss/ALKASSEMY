@@ -205,18 +205,37 @@ class PartyAdapter {
 
       final party = resolution.party!;
 
-      // جلب الرصيد إذا كان عميل
+      // Resolve the balance by the requested transaction role, not by
+      // whichever role happens to be checked first on a multi-role party.
       Map<String, dynamic>? balanceData;
-      if (party.isCustomer && party.customerAccountId != null) {
+      final resolvedRole = role ??
+          (party.isCustomer && !party.isSupplier
+              ? 'customer'
+              : party.isSupplier && !party.isCustomer
+                  ? 'supplier'
+                  : null);
+      if (resolvedRole == 'customer' &&
+          party.isCustomer &&
+          party.customerAccountId != null) {
         balanceData = await _partyService.getCustomerBalanceWithCurrency(
           party.id!,
           targetCurrencyCode: targetCurrency,
         );
-      } else if (party.isSupplier && party.supplierAccountId != null) {
+      } else if (resolvedRole == 'supplier' &&
+          party.isSupplier &&
+          party.supplierAccountId != null) {
         balanceData = await _partyService.getSupplierBalanceWithCurrency(
           party.id!,
           targetCurrencyCode: targetCurrency,
         );
+      } else if (resolvedRole == null &&
+          party.isCustomer &&
+          party.isSupplier) {
+        return {
+          'success': false,
+          'message': 'الجهة تحمل دور العميل والمورد؛ حدد الدور المطلوب لعرض رصيده.',
+          'data': {'id': party.id, 'roles': party.roles},
+        };
       }
 
       return {
@@ -275,16 +294,35 @@ class PartyAdapter {
         }
 
         Map<String, dynamic>? balanceData;
-        if (party.isCustomer && party.customerAccountId != null) {
+        final resolvedRole = role ??
+            (party.isCustomer && !party.isSupplier
+                ? 'customer'
+                : party.isSupplier && !party.isCustomer
+                    ? 'supplier'
+                    : null);
+        if (resolvedRole == 'customer' && party.isCustomer) {
           balanceData = await _partyService.getCustomerBalanceWithCurrency(
             partyId,
             targetCurrencyCode: targetCurrency,
           );
-        } else if (party.isSupplier && party.supplierAccountId != null) {
+        } else if (resolvedRole == 'supplier' && party.isSupplier) {
           balanceData = await _partyService.getSupplierBalanceWithCurrency(
             partyId,
             targetCurrencyCode: targetCurrency,
           );
+        } else if (resolvedRole == null &&
+            party.isCustomer &&
+            party.isSupplier) {
+          return {
+            'success': false,
+            'message': 'الجهة متعددة الأدوار؛ حدد role = customer أو supplier لقراءة الرصيد الصحيح.',
+            'data': {'id': party.id, 'roles': party.roles},
+          };
+        } else {
+          return {
+            'success': false,
+            'message': 'الجهة لا تحمل الدور المطلوب لقراءة هذا الرصيد.',
+          };
         }
 
         if (balanceData != null) {
