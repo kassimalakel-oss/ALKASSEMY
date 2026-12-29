@@ -501,6 +501,9 @@ class PartyModel {
         return ['supplier'];
       case 'employee':
         return ['employee'];
+      case 'all':
+        // An aggregate type does not identify its roles. Never guess customer.
+        return [];
       default:
         return ['customer'];
     }
