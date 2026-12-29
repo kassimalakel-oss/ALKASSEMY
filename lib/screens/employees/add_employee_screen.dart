@@ -6,6 +6,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/employee_service.dart';
+import '../../services/party_service.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/employee_model.dart';
 import '../../models/party_model.dart';
@@ -67,6 +68,11 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
 
   final _notesController = TextEditingController();
 
+  final PartyService _partyService = PartyService();
+  List<PartyModel> _existingParties = [];
+  PartyModel? _selectedExistingParty;
+  bool _isLoadingExistingParties = false;
+
   bool _isActive = true;
   bool _isSaving = false;
   int _currentStep = 0;
@@ -76,6 +82,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadBranches();
+    _loadExistingParties();
     _generateAutoCode();
   }
 
@@ -158,6 +165,99 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
     } catch (e) {
       if (mounted) setState(() => _isLoadingBranches = false);
     }
+  }
+
+  Future<void> _loadExistingParties() async {
+    if (mounted) setState(() => _isLoadingExistingParties = true);
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      final companyId = await authService.getCurrentCompanyId();
+      if (companyId == null) return;
+      final parties = await _partyService.getAllParties(companyId);
+      if (!mounted) return;
+      setState(() {
+        _existingParties = parties.where((party) => !party.isEmployee).toList();
+      });
+    } catch (e) {
+      debugPrint('Error loading existing parties for employee linking: $e');
+    } finally {
+      if (mounted) setState(() => _isLoadingExistingParties = false);
+    }
+  }
+
+  Widget _buildExistingPartySelector(bool isDark, Color pc) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Autocomplete<PartyModel>(
+          displayStringForOption: (party) =>
+              '${party.displayName} — ${party.code}',
+          optionsBuilder: (value) {
+            final query = value.text.trim().toLowerCase();
+            return _existingParties.where((party) =>
+                query.isEmpty ||
+                party.displayName.toLowerCase().contains(query) ||
+                party.code.toLowerCase().contains(query) ||
+                (party.phone ?? '').toLowerCase().contains(query));
+          },
+          onSelected: (party) {
+            setState(() {
+              _selectedExistingParty = party;
+              _firstNameController.text = party.firstName;
+              _lastNameController.text = party.lastName ?? '';
+              _emailController.text = party.email ?? '';
+              _phoneController.text = party.phone ?? '';
+              _mobileController.text = party.mobile ?? '';
+              _addressController.text = party.address ?? '';
+              _cityController.text = party.city ?? '';
+              _countryController.text = party.country ?? '';
+              _postalCodeController.text = party.postalCode ?? '';
+            });
+          },
+          fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+            return TextFormField(
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: (value) {
+                if (_selectedExistingParty != null &&
+                    value != '${_selectedExistingParty!.displayName} — ${_selectedExistingParty!.code}') {
+                  setState(() => _selectedExistingParty = null);
+                }
+              },
+              decoration: InputDecoration(
+                labelText: 'ربط الموظف بجهة موجودة (اختياري)',
+                hintText: _isLoadingExistingParties
+                    ? 'جارٍ تحميل الجهات...'
+                    : 'ابحث بالاسم أو الكود أو الهاتف',
+                prefixIcon: const Icon(Icons.link),
+                suffixIcon: _selectedExistingParty == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'إلغاء ربط الجهة',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          setState(() => _selectedExistingParty = null);
+                          controller.clear();
+                        },
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+            );
+          },
+        ),
+        if (_selectedExistingParty != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'سيُضاف دور الموظف إلى نفس الجهة مع الاحتفاظ بأدوار العميل أو المورد الحالية.',
+            style: TextStyle(
+              color: isDark ? Colors.greenAccent.shade100 : Colors.green.shade700,
+              fontSize: 12,
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
   }
 
   String _getStepTitle(int index) {
@@ -372,6 +472,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
       final created = await service.createEmployee(
         companyId: companyId,
         partyData: partyData,
+        existingPartyId: _selectedExistingParty?.id,
         employeeData: employeeData,
         createdBy: userId ?? '',
       );
@@ -958,6 +1059,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
           isDark: isDark,
           pc: pc,
           children: [
+            _buildExistingPartySelector(isDark, pc),
             _buildTextField(
                 controller: _codeController,
                 label: 'employee_code'.tr(),
@@ -1083,6 +1185,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
                 isDark: isDark,
                 pc: pc,
                 children: [
+                  _buildExistingPartySelector(isDark, pc),
                   _buildTextField(
                       controller: _codeController,
                       label: 'employee_code'.tr(),
