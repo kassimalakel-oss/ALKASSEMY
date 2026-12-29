@@ -24,7 +24,8 @@ class WarehousesListScreen extends StatefulWidget {
 class _WarehousesListScreenState extends State<WarehousesListScreen>
     with WidgetsBindingObserver {
   List<WarehouseModel> _warehouses = [];
-  bool _isLoading = true;  String? _error;
+  bool _isLoading = true;
+  String? _error;
   String _searchQuery = '';
 
   final WarehouseService _warehouseService = WarehouseService();
@@ -65,19 +66,22 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
         if (mounted) {
           setState(() {
             _warehouses = warehouses;
-            _isLoading = false;          });
+            _isLoading = false;
+          });
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _error = e.toString();
-          _isLoading = false;        });
+          _isLoading = false;
+        });
       }
     }
   }
 
-  Future<void> _refreshData() async {    await _loadWarehouses();
+  Future<void> _refreshData() async {
+    await _loadWarehouses();
   }
 
   List<WarehouseModel> get _filteredWarehouses {
@@ -134,9 +138,11 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
+    final inWorkspace = WorkspaceNavigationScope.maybeOf(context) != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
+      appBar: !inWorkspace ? AppBar(
         title: Text('warehouses'.tr()),
         centerTitle: false,
         backgroundColor: pc,
@@ -205,25 +211,66 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
               tooltip: 'refresh'.tr()),
         ],
       ) : null,
-      body: ResponsivePageContent(child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: pc))
-          : _error != null
-              ? _buildErrorWidget(pc)
-              : _warehouses.isEmpty
-                  ? _buildEmptyWidget(pc, isDark)
-                  : RefreshIndicator(
-                      onRefresh: _refreshData,
-                      color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: _buildWarehousesList(isDark, pc),
-                    )),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateToAddWarehouse,
-        backgroundColor: pc,
-        tooltip: 'add_warehouse'.tr(),
-        child: const Icon(Icons.add, color: Colors.white),
+      body: ResponsivePageContent(
+        child: Column(
+          children: [
+            if (inWorkspace)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'warehouses'.tr(),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _showSearchDialog(isDark, pc),
+                      tooltip: 'search'.tr(),
+                      icon: const Icon(Icons.search),
+                    ),
+                    IconButton(
+                      onPressed: _refreshData,
+                      tooltip: 'refresh'.tr(),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                    FilledButton.icon(
+                      onPressed: _navigateToAddWarehouse,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('add_warehouse'.tr()),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: pc))
+                  : _error != null
+                      ? _buildErrorWidget(pc)
+                      : _warehouses.isEmpty
+                          ? _buildEmptyWidget(pc, isDark)
+                          : RefreshIndicator(
+                              onRefresh: _refreshData,
+                              color: pc,
+                              backgroundColor:
+                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              child: _buildWarehousesList(isDark, pc),
+                            ),
+            ),
+          ],
+        ),
       ),
+      floatingActionButton: inWorkspace
+          ? null
+          : FloatingActionButton(
+              onPressed: _navigateToAddWarehouse,
+              backgroundColor: pc,
+              tooltip: 'add_warehouse'.tr(),
+              child: const Icon(Icons.add, color: Colors.white),
+            ),
     );
   }
 
@@ -452,7 +499,8 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
             ),
             onChanged: (value) {
               _searchQuery = value;
-              setDialogState(() {});            },
+              setDialogState(() {});
+            },
           ),
           actions: [
             TextButton.icon(
