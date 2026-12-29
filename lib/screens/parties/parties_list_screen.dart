@@ -380,6 +380,16 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
     );
   }
 
+  Widget _workspaceActions(Color color, bool canCreate, bool isDark) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          Expanded(child: Text(_getTitle(), style: const TextStyle(fontWeight: FontWeight.w600))),
+          IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
+          if (canCreate) IconButton(tooltip: _getAddTitle(), onPressed: _navigateToAddParty, icon: Icon(Icons.add, color: color)),
+        ]),
+      );
+
   Widget _buildError(Color pc) => Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
