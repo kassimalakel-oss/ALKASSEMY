@@ -520,7 +520,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
               fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
             ),
             onChanged: (value) {
-              _searchQuery = value;
+              setState(() => _searchQuery = value);
               setDialogState(() {});
             },
           ),
