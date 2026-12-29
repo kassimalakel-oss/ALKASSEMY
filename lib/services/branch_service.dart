@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/branch_model.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../models/user_model.dart'; // ✅ تغيير من user_profile_model إلى user_model
 
 class BranchService {
@@ -14,19 +15,40 @@ class BranchService {
 
   /// جلب جميع الفروع لشركة معينة
   Future<List<BranchModel>> getBranches(String companyId) async {
+    // OfflineCacheRepository scopes every row by the authenticated user and
+    // company. The snapshot therefore contains only branches visible through
+    // this user's RLS-filtered online query.
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('company_branches')
           .select()
           .eq('company_id', companyId)
           .order('is_headquarters', ascending: false)
-          .order('code');
+          .order('code')
+          .timeout(const Duration(seconds: 4));
       final rows = List<Map<String, dynamic>>.from(response);
+      if (rows.isNotEmpty) {
+        await cache.replaceScope(
+          companyId: companyId,
+          entityType: 'authorized_company_branches',
+          records: rows.map((row) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'authorized_company_branches',
+            entityId: row['id'].toString(),
+            payload: row,
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
       return rows.map(BranchModel.fromJson).toList();
     } catch (e) {
-      // Never fall back to a company-wide cache: branch visibility is user-scoped.
-      debugPrint('❌ Error fetching authorized branches: $e');
-      return [];
+      debugPrint('❌ Offline branch snapshot fallback: $e');
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: 'authorized_company_branches',
+      );
+      return cached.map((record) => BranchModel.fromJson(record.payload)).toList();
     }
   }
 
