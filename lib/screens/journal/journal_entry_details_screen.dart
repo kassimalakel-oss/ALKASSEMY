@@ -725,7 +725,7 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
           const SizedBox(height: 16),
           _buildPrintButton(primaryColor, isDark),
           const SizedBox(height: 12),
-          if (!_entry!.entry.isPosted) _buildPostButton(),
+          if (!_entry!.entry.isPosted && !_isLocalOfflineEntry) _buildPostButton(),
           const SizedBox(height: 16),
         ],
       ),
