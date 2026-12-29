@@ -37,7 +37,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   @override
   void initState() {
     super.initState();
-    _employee = _employee;
+    _employee = widget.employee;
     WidgetsBinding.instance.addObserver(this);
     _calculateSalaryBreakdown();
     _loadAdvances();
