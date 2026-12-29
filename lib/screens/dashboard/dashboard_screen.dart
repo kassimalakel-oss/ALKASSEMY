@@ -592,7 +592,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Expanded(
           child: WorkspaceNavigationScope(
             openPage: _openWorkspacePage,
-            closeCurrentPage: () => _closeWorkspaceTab(_selectedIndex),
+            closeCurrentPage: () => _closeWorkspaceTab(safeSelected),
             child: PopScope<void>(
               canPop: false,
               onPopInvoked: (didPop) {
