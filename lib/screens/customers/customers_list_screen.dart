@@ -179,13 +179,13 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
     if (!canView) {
       return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: AppBar(
+          appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
               title: Text('customers'.tr()),
               centerTitle: false,
               backgroundColor: pc,
               foregroundColor: Colors.white,
-              elevation: 0),
-          body: Center(
+              elevation: 0) : null,
+      body: Center(
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -204,7 +204,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('customers'.tr()),
           centerTitle: false,
           backgroundColor: pc,
