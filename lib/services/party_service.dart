@@ -546,9 +546,12 @@ class PartyService extends ChangeNotifier {
         );
       }
 
-      account ??= await _accountingService.getAccountByCode(
-        party.companyId,
-        '1300',
+      account ??= await _accountingService.ensureAccountExists(
+        code: '1300',
+        name: 'Accounts Receivable',
+        nameAr: 'العملاء',
+        type: 'asset',
+        companyId: party.companyId,
       );
       if (account == null || account.id == null || account.code != '1300' &&
           party.customerAccountId == null) {
@@ -581,9 +584,12 @@ class PartyService extends ChangeNotifier {
         );
       }
 
-      account ??= await _accountingService.getAccountByCode(
-        party.companyId,
-        '2100',
+      account ??= await _accountingService.ensureAccountExists(
+        code: '2100',
+        name: 'Accounts Payable',
+        nameAr: 'الموردين',
+        type: 'liability',
+        companyId: party.companyId,
       );
       if (account == null || account.id == null || account.code != '2100' &&
           party.supplierAccountId == null) {
