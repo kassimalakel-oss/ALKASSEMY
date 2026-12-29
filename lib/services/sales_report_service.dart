@@ -454,7 +454,8 @@ class SalesReportService {
           .from('payments')
           .select()
           .eq('company_id', companyId)
-          .eq('party_id', partyId);
+          .eq('party_id', partyId)
+          .eq('payment_type', 'receipt');
       if (branchId != null && branchId.isNotEmpty) {
         paymentsQuery = paymentsQuery.eq('branch_id', branchId);
       }
