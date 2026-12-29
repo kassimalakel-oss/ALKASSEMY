@@ -18,7 +18,6 @@ import 'package:alqasemysoft/models/account_model.dart';
 import 'package:alqasemysoft/models/journal_detail_model.dart';
 import 'package:alqasemysoft/models/cash_box_model.dart';
 import 'package:alqasemysoft/models/fiscal_period_model.dart';
-import 'package:alqasemysoft/config/supabase_config.dart';
 import 'package:alqasemysoft/data/offline/offline_operation_id.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
@@ -129,65 +128,64 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-
+    if (mounted) setState(() => _isLoading = true);
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final filterProvider = Provider.of<FilterProvider>(
-        context,
-        listen: false,
-      );
+      final filterProvider = Provider.of<FilterProvider>(context, listen: false);
       _companyId = await authService.getCurrentCompanyId();
       _currentUserId = authService.currentUser?.id;
-
-      if (_companyId != null) {
-        await _loadBaseCurrency();
-
-        final results = await Future.wait([
-          _accountingService.getAccountTree(_companyId!),
-          _cashBoxService.getActiveCashBoxes(_companyId!),
-          _periodService.getOpenPeriods(_companyId!),
-          SupabaseConfig.client
-              .from(SupabaseConfig.tableJournalEntries)
-              .select('id')
-              .eq('company_id', _companyId!),
-        ]);
-        final partyResults = await Future.wait([
-          _partyService.getCustomers(_companyId!),
-          _partyService.getSuppliers(_companyId!),
-        ]);
-
-        if (mounted) {
-          setState(() {
-            _accounts = results[0] as List<AccountModel>;
-            _cashBoxes = results[1] as List<CashBoxModel>;
-            _periods = results[2] as List<FiscalPeriodModel>;
-            _customers = partyResults[0];
-            _suppliers = partyResults[1];
-            final entries = results[3] as List<dynamic>;
-            _nextEntryNumber = entries.length + 1;
-
-            // تحديد الافتراضيات
-            _selectedCashBoxId =
-                filterProvider.selectedCashBox?.id ??
-                (_cashBoxes.isNotEmpty
-                    ? _cashBoxes
-                          .firstWhere(
-                            (b) => b.isDefault,
-                            orElse: () => _cashBoxes.first,
-                          )
-                          .id
-                    : null);
-            _selectedPeriodId =
-                filterProvider.selectedPeriod?.id ??
-                (_periods.isNotEmpty ? _periods.first.id : null);
-            _selectedCostCenterId = filterProvider.selectedCostCenter?.id;
-          });
-        }
+      if (_companyId == null || _companyId!.isEmpty) {
+        throw StateError('company_required'.tr());
       }
-    } catch (e) {
+
+      // The chart is hydrated from SQLite first by AccountingService. Do not
+      // block it behind unrelated online-only selectors or a journal COUNT.
+      final accounts = await _accountingService.getAccountTree(_companyId!);
       if (mounted) {
-        setState(() => _error = 'data_load_failed'.tr(args: [e.toString()]));
+        setState(() {
+          _accounts = accounts;
+          _selectedPeriodId = filterProvider.selectedPeriod?.id;
+          _selectedCashBoxId = filterProvider.selectedCashBox?.id;
+          _selectedCostCenterId = filterProvider.selectedCostCenter?.id;
+        });
+      }
+
+      final results = await Future.wait([
+        _cashBoxService.getActiveCashBoxes(_companyId!)
+            .timeout(const Duration(seconds: 4))
+            .catchError((_) => <CashBoxModel>[]),
+        _periodService.getOpenPeriods(_companyId!)
+            .timeout(const Duration(seconds: 4))
+            .catchError((_) => <FiscalPeriodModel>[]),
+      ]);
+      final partyResults = await Future.wait([
+        _partyService.getCustomers(_companyId!)
+            .timeout(const Duration(seconds: 4))
+            .catchError((_) => <PartyModel>[]),
+        _partyService.getSuppliers(_companyId!)
+            .timeout(const Duration(seconds: 4))
+            .catchError((_) => <PartyModel>[]),
+      ]);
+
+      if (mounted) {
+        setState(() {
+          _cashBoxes = results[0];
+          _periods = results[1];
+          _customers = partyResults[0];
+          _suppliers = partyResults[1];
+          // The server, not a local COUNT, assigns the official journal number.
+          _nextEntryNumber = null;
+          _selectedCashBoxId ??= _cashBoxes.isNotEmpty
+              ? _cashBoxes.firstWhere((box) => box.isDefault,
+                  orElse: () => _cashBoxes.first).id
+              : null;
+          _selectedPeriodId ??=
+              _periods.isNotEmpty ? _periods.first.id : null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = 'data_load_failed'.tr(args: [error.toString()]));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
