@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
 import 'package:alqasemysoft/providers/currency_provider.dart';
 import 'package:alqasemysoft/providers/permission_provider.dart';
@@ -359,7 +360,12 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
               backgroundColor: Colors.green,
             ),
           );
-          Navigator.pop(context, true);
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context, true);
+          }
         } else {
           setState(
               () => _error = result['error'] ?? 'entry_create_failed'.tr());
