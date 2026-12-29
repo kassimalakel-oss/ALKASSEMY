@@ -110,30 +110,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
         limit: widget.limit,
       );
 
-      if (entries.isEmpty && cashBoxId != null && cashBoxId.isNotEmpty) {
-        debugPrint(
-            '⚠️ No entries with cashBox filter, trying without cashBox filter...');
-        entries = await accounting.getJournalEntries(
-          companyId,
-          periodId: periodId,
-          cashBoxId: null,
-          branchId: branchId,
-          costCenterId: costCenterId,
-          limit: widget.limit,
-        );
-        debugPrint('📊 Entries without cashBox filter: ${entries.length}');
-      }
-
-      if (entries.isEmpty) {
-        debugPrint(
-            '⚠️ No entries with filters, loading without any filters...');
-        entries = await accounting.getJournalEntries(
-          companyId,
-          limit: widget.limit,
-        );
-        debugPrint('📊 Fallback entries (no filters): ${entries.length}');
-      }
-
+      // Keep the selected period/cashbox/branch/cost-center scope intact.
       final completeEntries = <CompleteJournalEntry>[];
       for (var entry in entries) {
         if (entry.id != null) {
