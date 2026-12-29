@@ -438,7 +438,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
                             child: _buildList(
                                 settings, canView, isDark, primaryColor)),
                       ])),
-      floatingActionButton: canCreate
+      floatingActionButton: canCreate &&
+              WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: _navigateToAddPurchase,
               backgroundColor: _canCreatePurchase ? primaryColor : Colors.grey,
