@@ -67,7 +67,7 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
             const _WorkspaceTab(
               id: 'list',
               title: 'List',
-              screen: _WorkspaceListPage(),
+              screen: _WorkspaceListPage(refreshCount: _listRefreshCount),
             ),
           ];
     if (widget.withSampleTabs) _selectedIndex = _tabs.length - 1;
