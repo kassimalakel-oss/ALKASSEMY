@@ -60,6 +60,9 @@ void main() {
         'lib/screens/journal/edit_journal_entry_screen.dart',
         'lib/screens/payments/edit_payment_screen.dart',
         'lib/screens/vouchers/edit_voucher_screen.dart',
+        'lib/screens/products/edit_product_screen.dart',
+        'lib/screens/warehouses/edit_warehouse_screen.dart',
+        'lib/screens/parties/edit_party_screen.dart',
       ]) {
         final form = source(path);
         expect(form, contains('WorkspaceNavigationScope.maybeOf(context)'), reason: path);
@@ -72,11 +75,23 @@ void main() {
       final sales = source('lib/screens/sales/sales_invoice_details_screen.dart');
       final account = source('lib/screens/accounts/account_details_screen.dart');
       final employee = source('lib/screens/employees/employee_details_screen.dart');
+      final purchase = source('lib/screens/purchases/purchase_details_screen.dart');
+      final journal = source('lib/screens/journal/journal_entry_details_screen.dart');
+      final payment = source('lib/screens/payments/payment_details_screen.dart');
+      final voucher = source('lib/screens/vouchers/voucher_details_screen.dart');
 
       expect(sales, contains('onClosed: ()'));
       expect(sales, contains('_loadData()'));
       expect(account, contains('onClosed: _loadBalance'));
       expect(employee, contains('onClosed: _refreshEmployeeAfterEdit'));
+      expect(purchase, contains('onClosed: ()'));
+      expect(purchase, contains('_loadData()'));
+      expect(journal, contains('onClosed: ()'));
+      expect(journal, contains('_loadEntry()'));
+      expect(payment, contains('onClosed: ()'));
+      expect(payment, contains('_loadData()'));
+      expect(voucher, contains('onClosed: ()'));
+      expect(voucher, contains('_loadVoucher()'));
     });
   });
 
