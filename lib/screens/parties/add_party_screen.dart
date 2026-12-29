@@ -891,10 +891,12 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
                       decoration: InputDecoration(labelText: 'parent_company'.tr(), border: const OutlineInputBorder()),
                       items: [
                         DropdownMenuItem(value: '', child: Text('no_parent_company'.tr())),
-                        ..._parentCandidates.map((party) => DropdownMenuItem(
-                          value: party.id!,
-                          child: Text(party.displayName, overflow: TextOverflow.ellipsis),
-                        )),
+                        ..._parentCandidates
+                            .where((party) => party.id != _existingPartyToExtend?.id)
+                            .map((party) => DropdownMenuItem(
+                              value: party.id!,
+                              child: Text(party.displayName, overflow: TextOverflow.ellipsis),
+                            )),
                       ],
                       onChanged: (value) => setState(() => _parentPartyId = value?.isEmpty == true ? null : value),
                     ),
