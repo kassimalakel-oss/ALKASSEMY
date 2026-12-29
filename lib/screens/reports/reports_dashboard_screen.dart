@@ -21,6 +21,7 @@ import 'warehouse_stock_card_screen.dart';
 import 'warehouse_valuation_screen.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import '../../widgets/common/responsive_page_content.dart';
 class ReportsDashboardScreen extends StatefulWidget {
   const ReportsDashboardScreen({super.key});
 
@@ -101,13 +102,13 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         return Scaffold(
           appBar: AppBar(
             title: Text('lbl_لوحة_التقارير_المالية'.tr()),
-            centerTitle: true,
+            centerTitle: false,
             backgroundColor: const Color(0xFF1A237E),
             foregroundColor: Colors.white,
             actions: [
               if (sp.currencyCode.isNotEmpty)
                 Container(
-                  margin: const EdgeInsets.only(right: 8),
+                  margin: const EdgeInsetsDirectional.only(end: 8),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
@@ -122,7 +123,9 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                   onPressed: _loadDashboardData),
             ],
           ),
-          body: _isLoading
+          body: ResponsivePageContent(
+        maxWidth: 1440,
+        child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : LayoutBuilder(
                   builder: (context, constraints) {
@@ -178,6 +181,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                     );
                   },
                 ),
+      ),
         );
       },
     );
