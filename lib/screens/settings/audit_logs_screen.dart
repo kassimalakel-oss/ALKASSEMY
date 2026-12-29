@@ -476,7 +476,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               _buildDetailRow(
                 icon: Icons.tag_outlined,
                 label: 'record_id'.tr(),
-                value: log.recordId,
+                value: log.documentLabel,
                 isDark: isDark,
               ),
               const SizedBox(height: 12),
@@ -820,7 +820,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${log.tableNameAr} - ${log.recordId.substring(0, log.recordId.length > 8 ? 8 : log.recordId.length)}...',
+                          '${log.tableNameAr} - ${log.documentLabel}',
                           style: TextStyle(
                             fontSize: 12,
                             color: dark ? Colors.white70 : Colors.black87,
