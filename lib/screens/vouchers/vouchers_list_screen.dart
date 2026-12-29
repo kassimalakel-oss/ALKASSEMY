@@ -270,24 +270,28 @@ class _VouchersListScreenState extends State<VouchersListScreen>
 
       final cashBoxId = filterProvider.selectedCashBox?.id;
 
-      final receipts = await _voucherService.getReceiptVouchers(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-      );
-
-      final payments = await _voucherService.getPaymentVouchers(
-        companyId,
-        periodId: periodId,
-        cashBoxId: cashBoxId,
-      );
+      final voucherRegisters = await Future.wait<dynamic>([
+        _voucherService.getReceiptVouchers(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        ),
+        _voucherService.getPaymentVouchers(
+          companyId,
+          periodId: periodId,
+          cashBoxId: cashBoxId,
+        ),
+      ]);
+      final receipts = voucherRegisters[0] as List<ReceiptVoucherModel>;
+      final payments = voucherRegisters[1] as List<PaymentVoucherModel>;
 
       final allPartyIds = <String>{};
 
       for (final receipt in receipts) {
         final id = receipt.partyId;
 
-        if (id != null && id.isNotEmpty) {
+        if (id != null && id.isNotEmpty &&
+            (receipt.partyName == null || receipt.partyName!.trim().isEmpty)) {
           allPartyIds.add(id);
         }
       }
@@ -295,7 +299,8 @@ class _VouchersListScreenState extends State<VouchersListScreen>
       for (final payment in payments) {
         final id = payment.partyId;
 
-        if (id != null && id.isNotEmpty) {
+        if (id != null && id.isNotEmpty &&
+            (payment.partyName == null || payment.partyName!.trim().isEmpty)) {
           allPartyIds.add(id);
         }
       }
