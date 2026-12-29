@@ -419,7 +419,10 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               tooltip: 'refresh'.tr()),
         ],
       ) : null,
-      body: _isLoading
+      body: Column(children: [
+        if (WorkspaceNavigationScope.maybeOf(context) != null)
+          _workspaceActions(primaryColor, canCreate, isDark),
+        Expanded(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _error != null
               ? _buildError(primaryColor)
@@ -437,7 +440,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
                         Expanded(
                             child: _buildList(
                                 settings, canView, isDark, primaryColor)),
-                      ])),
+                      ]))),
+      ]),
       floatingActionButton: canCreate &&
               WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
@@ -451,6 +455,16 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
           : null,
     );
   }
+
+  Widget _workspaceActions(Color color, bool canCreate, bool isDark) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          Expanded(child: Text('purchases'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
+          IconButton(tooltip: 'search'.tr(), onPressed: () => _showSearchDialog(isDark), icon: const Icon(Icons.search)),
+          IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
+          if (canCreate && _canCreatePurchase) IconButton(tooltip: 'add_purchase'.tr(), onPressed: _navigateToAddPurchase, icon: Icon(Icons.add, color: color)),
+        ]),
+      );
 
   Widget _buildSubscriptionWarning(bool isDark) => Container(
         margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
