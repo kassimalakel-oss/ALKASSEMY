@@ -255,8 +255,8 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
     if (!canView) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          title: Text(_getTitle()),
+        appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
+        title: Text(_getTitle()),
           centerTitle: false,
           backgroundColor: pc,
           foregroundColor: Colors.white,
@@ -352,9 +352,13 @@ class _PartiesListScreenState extends State<PartiesListScreen> {
           ),
         ],
       ),
+      ) : null,
       body: ResponsivePageContent(
         maxWidth: 1200,
-        child: _isLoading
+        child: Column(children: [
+          if (WorkspaceNavigationScope.maybeOf(context) != null)
+            _workspaceActions(pc, canCreate, isDark),
+          Expanded(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildError(pc)
