@@ -10,6 +10,7 @@ import '../../models/employee_advance_model.dart';
 import '../../utils/theme_helper.dart';
 import 'edit_employee_screen.dart';
 import 'employee_advances_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class EmployeeDetailsScreen extends StatefulWidget {
   final EmployeeModel employee;
@@ -512,12 +513,16 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   }
 
   void _showAdvances() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EmployeeAdvancesScreen(employee: widget.employee),
-      ),
-    ).then((_) => _loadAdvances());
+    final screen = EmployeeAdvancesScreen(employee: widget.employee);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'employee_advances'.tr(), onClosed: () {
+        if (mounted) _loadAdvances();
+      });
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) => _loadAdvances());
   }
 
   Future<void> _linkToUser() async {
@@ -655,13 +660,20 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'edit'.tr(),
-            onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => EditEmployeeScreen(employee: e)))
-                .then((_) {
-                  if (context.mounted) Navigator.pop(context, true);
-                }),
+            onPressed: () {
+              final screen = EditEmployeeScreen(employee: e);
+              final workspace = WorkspaceNavigationScope.maybeOf(context);
+              if (workspace != null) {
+                workspace.openPage(screen, 'employees'.tr(), onClosed: () {
+                  if (mounted) _loadAdvances();
+                });
+                return;
+              }
+              Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+                  .then((_) {
+                if (context.mounted) Navigator.pop(context, true);
+              });
+            },
           ),
         ],
       ),
