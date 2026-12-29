@@ -253,6 +253,18 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // ============================================================
   AppBar _buildAppBar(Color pc, bool isDark) {
     return AppBar(
+      leading: IconButton(
+        tooltip: 'back'.tr(),
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: () {
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context);
+          }
+        },
+      ),
       title: Text(_invoice?.invoiceNumber ?? 'invoice_details'.tr()),
       centerTitle: false,
       backgroundColor: pc,
