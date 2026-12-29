@@ -25,6 +25,7 @@ import '../../models/cost_center_model.dart';
 import '../../models/fiscal_period_model.dart';
 import '../../utils/theme_helper.dart';
 import '../vouchers/vouchers_list_screen.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 
 class AddPaymentScreen extends StatefulWidget {
   const AddPaymentScreen({super.key});
@@ -312,10 +313,16 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         _showSnackBar('tr_local_d82832'.tr(), Colors.green);
         // Invoice-linked payments are now vouchers queued through the durable
         // offline outbox; show them in their authoritative voucher register.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const VouchersListScreen()),
-        );
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+          workspace.openPage(const VouchersListScreen(), 'vouchers'.tr());
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const VouchersListScreen()),
+          );
+        }
       } else {
         throw Exception('tr_local_3c19e0'.tr());
       }
