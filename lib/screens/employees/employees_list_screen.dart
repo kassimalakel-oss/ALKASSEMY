@@ -992,6 +992,12 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   // 🔍 فلترة
   // ============================================================
   void _showFilterSheet() {
+    // Keep edits local until Apply; dismissing the sheet must not silently
+    // change the active employee filters.
+    String? draftDepartment = draftDepartment;
+    String? draftEmploymentType = draftEmploymentType;
+    String? draftBranch = draftBranch;
+    bool? draftActive = draftActive;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
@@ -1044,7 +1050,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String?>(
-                      initialValue: _filterBranch,
+                      initialValue: draftBranch,
                       decoration: InputDecoration(
                         hintText: 'all_branches'.tr(),
                         border: OutlineInputBorder(
@@ -1065,7 +1071,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         ..._branches.map(
                             (b) => DropdownMenuItem(value: b, child: Text(b))),
                       ],
-                      onChanged: (v) => setModalState(() => _filterBranch = v),
+                      onChanged: (v) => setModalState(() => draftBranch = v),
                     ),
                     const SizedBox(height: 16),
 
@@ -1074,7 +1080,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String?>(
-                      initialValue: _filterDepartment,
+                      initialValue: draftDepartment,
                       decoration: InputDecoration(
                         hintText: 'all_departments'.tr(),
                         border: OutlineInputBorder(
@@ -1096,7 +1102,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                             (d) => DropdownMenuItem(value: d, child: Text(d))),
                       ],
                       onChanged: (v) =>
-                          setModalState(() => _filterDepartment = v),
+                          setModalState(() => draftDepartment = v),
                     ),
                     const SizedBox(height: 16),
 
@@ -1105,7 +1111,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String?>(
-                      initialValue: _filterEmploymentType,
+                      initialValue: draftEmploymentType,
                       decoration: InputDecoration(
                         hintText: 'all_types'.tr(),
                         border: OutlineInputBorder(
@@ -1135,7 +1141,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                             value: 'temporary', child: Text('temporary'.tr())),
                       ],
                       onChanged: (v) =>
-                          setModalState(() => _filterEmploymentType = v),
+                          setModalState(() => draftEmploymentType = v),
                     ),
                     const SizedBox(height: 16),
 
@@ -1144,7 +1150,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<bool?>(
-                      initialValue: _filterActive,
+                      initialValue: draftActive,
                       decoration: InputDecoration(
                         hintText: 'all'.tr(),
                         border: OutlineInputBorder(
@@ -1166,7 +1172,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                         DropdownMenuItem(
                             value: false, child: Text('inactive'.tr())),
                       ],
-                      onChanged: (v) => setModalState(() => _filterActive = v),
+                      onChanged: (v) => setModalState(() => draftActive = v),
                     ),
                     const SizedBox(height: 24),
 
@@ -1177,10 +1183,10 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                           child: OutlinedButton(
                             onPressed: () {
                               setModalState(() {
-                                _filterDepartment = null;
-                                _filterEmploymentType = null;
-                                _filterActive = null;
-                                _filterBranch = null;
+                                draftDepartment = null;
+                                draftEmploymentType = null;
+                                draftActive = null;
+                                draftBranch = null;
                               });
                             },
                             style: OutlinedButton.styleFrom(
@@ -1197,7 +1203,13 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                           flex: 2,
                           child: ElevatedButton(
                             onPressed: () {
-                              setState(() => _applyFilters());
+                              setState(() {
+                                _filterDepartment = draftDepartment;
+                                _filterEmploymentType = draftEmploymentType;
+                                _filterActive = draftActive;
+                                _filterBranch = draftBranch;
+                              });
+                              _applyFilters();
                               Navigator.pop(context);
                             },
                             style: ElevatedButton.styleFrom(
