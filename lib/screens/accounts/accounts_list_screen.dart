@@ -14,6 +14,7 @@ import 'package:alqasemysoft/services/exchange_rate_service.dart';
 import 'package:alqasemysoft/models/account_model.dart';
 import 'package:alqasemysoft/utils/app_strings.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_account_screen.dart';
 import 'account_details_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -291,6 +292,13 @@ class _AccountsListScreenState extends State<AccountsListScreen>
         Provider.of<PermissionProvider>(context, listen: false);
     if (!permissionProvider.hasPermission('accounts.create')) {
       _showPermissionDeniedMessage();
+      return;
+    }
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddAccountScreen(), 'accounts'.tr(), onClosed: () {
+        if (mounted) _loadData(forceRefresh: true);
+      });
       return;
     }
     final workspace = WorkspaceNavigationScope.maybeOf(context);
