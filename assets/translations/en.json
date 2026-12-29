@@ -5662,4 +5662,6 @@
   "customer_balance": "Customer balance",
   "supplier_balance": "Supplier balance",
   "no_party_ledger_role": "This contact has no customer or supplier role."
+,
+  "role_required_for_balance": "Select the customer or supplier role to determine the balance direction."
 }
