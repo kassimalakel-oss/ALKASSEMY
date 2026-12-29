@@ -581,7 +581,23 @@ class EmployeeService extends ChangeNotifier {
 
       // Never delete parties here. The same party may also be a customer or
       // supplier, and journal history continues to reference this party_id.
-      await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
+      if (employee.partyId != null && employee.partyId!.isNotEmpty) {
+        await _supabase.from('parties').update({
+          'employee_id': null,
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', employee.partyId!).eq('employee_id', id);
+      }
+      try {
+        await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
+      } catch (_) {
+        if (employee.partyId != null && employee.partyId!.isNotEmpty) {
+          await _supabase.from('parties').update({
+            'employee_id': id,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('id', employee.partyId!);
+        }
+        rethrow;
+      }
 
       _setLoading(false);
       notifyListeners();
