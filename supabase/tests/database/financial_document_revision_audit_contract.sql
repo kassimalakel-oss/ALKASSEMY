@@ -44,7 +44,7 @@ $contract$;
 
 CREATE TEMP TABLE revision_probe (
   id uuid PRIMARY KEY,
-  company_id uuid NOT NULL,
+  company_id uuid,
   branch_id uuid,
   document_version integer NOT NULL DEFAULT 1,
   memo text
@@ -62,7 +62,6 @@ DO $behavior$
 DECLARE
   v_id uuid := 'a0000000-0000-4000-8000-000000000001';
   v_operation uuid := 'a0000000-0000-4000-8000-000000000004';
-  v_company uuid := 'a0000000-0000-4000-8000-000000000002';
   v_branch uuid := 'a0000000-0000-4000-8000-000000000003';
   v_version integer;
   v_events integer;
@@ -76,7 +75,7 @@ BEGIN
 
   -- Even an explicit client-supplied initial version must be normalized to 1.
   INSERT INTO revision_probe(id,company_id,branch_id,document_version,memo)
-  VALUES(v_id,v_company,v_branch,77,'created');
+  VALUES(v_id,NULL,v_branch,77,'created');
 
   SELECT document_version INTO v_version FROM revision_probe WHERE id=v_id;
   IF v_version <> 1 THEN
