@@ -95,7 +95,13 @@ class DashboardDrawer extends StatelessWidget {
           (match) => '${match[1]}_${match[2]}',
         )
         .toLowerCase();
-    return key.tr();
+    final translated = key.tr();
+    return translated == key
+        ? className.replaceAllMapped(
+            RegExp(r'([a-z0-9])([A-Z])'),
+            (match) => '${match[1]} ${match[2]}',
+          )
+        : translated;
   }
 
   void _navigateTo(BuildContext context, Widget screen) {
