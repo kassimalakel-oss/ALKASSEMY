@@ -5662,4 +5662,6 @@
   "customer_balance": "Solde client",
   "supplier_balance": "Solde fournisseur",
   "no_party_ledger_role": "Ce contact n'a pas de rôle client ou fournisseur."
+,
+  "role_required_for_balance": "Sélectionnez le rôle client ou fournisseur pour déterminer le sens du solde."
 }
