@@ -42,6 +42,12 @@ class OfflineReferenceDataWarmup {
         StockMovementService()
             .getRecentMovements(companyId: companyId, limit: 20)
             .then((_) {}),
+        StockMovementService()
+            .warmWarehouseStockBalances(
+              companyId: companyId,
+              branchId: branchId,
+            )
+            .then((_) {}),
         ProductService()
             .getProducts(companyId, branchId: branchId)
             .then((_) {}),
@@ -60,9 +66,9 @@ class OfflineReferenceDataWarmup {
             .getActiveCostCenters(companyId)
             .then((_) {}),
         PeriodService().getOpenPeriods(companyId).then((_) {}),
-        SalesService()
-            .getSalesInvoices(companyId, branchId: branchId)
-            .then((_) {}),
+        // Cache the company-wide invoice register, not only the active
+        // branch, so the offline list retains its full authorized history.
+        SalesService().getSalesInvoices(companyId).then((_) {}),
         PurchaseService()
             .getPurchases(companyId, branchId: branchId)
             .then((_) {}),
