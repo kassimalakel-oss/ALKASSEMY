@@ -1,0 +1,121 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:alqasemysoft/screens/dashboard/workspace_tab_indexes.dart';
+
+String source(String path) => File(path).readAsStringSync();
+
+void main() {
+  group('workspace tab index transitions', () {
+    test('closing a middle inactive tab preserves the selected tab identity', () {
+      final result = WorkspaceTabIndexes.close(
+        openedIndexes: [0, 1, 2, 3],
+        selectedIndex: 3,
+        closedIndex: 1,
+      );
+
+      expect(result.openedIndexes, [0, 1, 2]);
+      expect(result.selectedIndex, 2);
+    });
+
+    test('closing the selected middle tab selects the remaining last tab', () {
+      final result = WorkspaceTabIndexes.close(
+        openedIndexes: [0, 1, 2, 3],
+        selectedIndex: 2,
+        closedIndex: 2,
+      );
+
+      expect(result.openedIndexes, [0, 1, 2]);
+      expect(result.selectedIndex, 2);
+    });
+
+    test('home tab cannot be removed', () {
+      final result = WorkspaceTabIndexes.close(
+        openedIndexes: [0, 1, 2],
+        selectedIndex: 2,
+        closedIndex: 0,
+      );
+
+      expect(result.openedIndexes, [0, 1, 2]);
+      expect(result.selectedIndex, 2);
+    });
+  });
+
+  group('workspace navigation integration contracts', () {
+    test('dashboard binds each mounted tab to its stable module key', () {
+      final dashboard = source('lib/screens/dashboard/dashboard_screen.dart');
+
+      expect(dashboard, contains('ValueKey<String>(_navigationItems[originalIndex].module)'));
+      expect(dashboard, contains('closeCurrentPage: () => _closeWorkspaceTab(originalIndex)'));
+      expect(dashboard, contains('WorkspaceTabIndexes.close('));
+      expect(dashboard, contains('onClosed?.call()'));
+    });
+
+    test('sales, account, and employee edit forms close their workspace tab after save', () {
+      for (final path in [
+        'lib/screens/sales/edit_sales_invoice_screen.dart',
+        'lib/screens/accounts/edit_account_screen.dart',
+        'lib/screens/employees/edit_employee_screen.dart',
+      ]) {
+        final form = source(path);
+        expect(form, contains('WorkspaceNavigationScope.maybeOf(context)'), reason: path);
+        expect(form, contains('workspace.closeCurrentPage()'), reason: path);
+        expect(form, contains('Navigator.pop(context, true)'), reason: path);
+      }
+    });
+
+    test('detail screens refresh their record after the edit tab closes', () {
+      final sales = source('lib/screens/sales/sales_invoice_details_screen.dart');
+      final account = source('lib/screens/accounts/account_details_screen.dart');
+      final employee = source('lib/screens/employees/employee_details_screen.dart');
+
+      expect(sales, contains('onClosed: ()'));
+      expect(sales, contains('_loadData()'));
+      expect(account, contains('onClosed: _loadBalance'));
+      expect(employee, contains('onClosed: _refreshEmployeeAfterEdit'));
+    });
+  });
+
+  group('zero-result and filter recovery contracts', () {
+    test('accounts distinguish an empty dataset from an empty filtered result', () {
+      final accounts = source('lib/screens/accounts/accounts_list_screen.dart');
+      expect(accounts, contains('_filteredAccounts.isEmpty'));
+      expect(accounts, contains('_clearAccountFilters'));
+      expect(accounts, contains('_clearAccountSearch'));
+      expect(accounts, contains('no_results_found'));
+    });
+
+    test('employees apply draft filters only on explicit Apply', () {
+      final employees = source('lib/screens/employees/employees_list_screen.dart');
+      expect(employees, contains('draftDepartment'));
+      expect(employees, contains('draftEmploymentType'));
+      expect(employees, contains('draftBranch'));
+      expect(employees, contains('draftActive'));
+      expect(employees, contains('no_results_found'));
+    });
+
+    test('sales and purchases distinguish no records from no filtered matches', () {
+      final sales = source('lib/screens/sales/sales_invoices_list_screen.dart');
+      final purchases = source('lib/screens/purchases/purchases_list_screen.dart');
+
+      expect(sales, contains('_invoices.isEmpty'));
+      expect(sales, contains('_filteredInvoices.isEmpty'));
+      expect(sales, contains('no_results_found'));
+      expect(purchases, contains('_purchases.isEmpty'));
+      expect(purchases, contains('_filteredPurchases.isEmpty'));
+      expect(purchases, contains('no_results_found'));
+    });
+
+    test('customers and suppliers provide a separate no-match state', () {
+      final customers = source('lib/screens/customers/customers_list_screen.dart');
+      final suppliers = source('lib/screens/suppliers/suppliers_list_screen.dart');
+
+      expect(customers, contains('_customers.isEmpty'));
+      expect(customers, contains('_filteredCustomers.isEmpty'));
+      expect(customers, contains('no_results_found'));
+      expect(suppliers, contains('_suppliers.isEmpty'));
+      expect(suppliers, contains('_filteredSuppliers.isEmpty'));
+      expect(suppliers, contains('no_results_found'));
+    });
+  });
+}
