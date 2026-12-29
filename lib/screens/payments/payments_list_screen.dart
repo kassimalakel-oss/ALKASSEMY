@@ -446,13 +446,17 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                       : Icons.notifications_outlined,
                   color: Colors.white,
                 ),
-                onPressed: () => Navigator.of(context)
-                    .push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    )
-                    .then((_) => ns.getUnreadCount()),
+                onPressed: () {
+                  final workspace = WorkspaceNavigationScope.maybeOf(context);
+                  if (workspace != null) {
+                    workspace.openPage(const NotificationsScreen(), 'notifications'.tr(),
+                        onClosed: () => ns.getUnreadCount());
+                    return;
+                  }
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()))
+                      .then((_) => ns.getUnreadCount());
+                },
               ),
               if (ns.unreadCount > 0)
                 Positioned(
