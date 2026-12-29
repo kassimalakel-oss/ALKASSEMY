@@ -24,6 +24,7 @@ import '../../models/branch_model.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import '../warehouses/add_warehouse_screen.dart';
 import 'smart_product_search_screen.dart';
 import 'barcode_scanner_screen.dart';
@@ -417,7 +418,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
               backgroundColor: Colors.green,
             ),
           );
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
           Navigator.pop(context, true);
+        }
         }
       } else if (mounted) {
         setState(() => _error = 'product_exists'.tr());
