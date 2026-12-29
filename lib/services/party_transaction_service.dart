@@ -408,64 +408,129 @@ class PartyTransactionService {
   Future<Map<String, dynamic>> getDetailedPartyStatement({
     required String partyId,
     String? companyId,
+    String? partyType,
     DateTime? startDate,
     DateTime? endDate,
     bool includeUnposted = false,
   }) async {
     try {
-      // 1. جلب حركات الجهة
-      final transactions = await getTransactionsWithBalance(
-        partyId: partyId,
-        companyId: companyId,
-        startDate: startDate,
-        endDate: endDate,
-        isPosted: includeUnposted ? null : true,
-      );
-
-      // 2. جلب معلومات الجهة
-      PartyModel? party;
-      try {
-        final partyResponse = await _supabase
-            .from('parties')
-            .select('*')
-            .eq('id', partyId)
-            .maybeSingle();
-
-        if (partyResponse != null) {
-          party = PartyModel.fromJson(partyResponse);
-        }
-      } catch (e) {
-        if (kDebugMode) print('⚠️ Error fetching party: $e');
+      final partyResponse = await _supabase
+          .from('parties')
+          .select('*')
+          .eq('id', partyId)
+          .maybeSingle();
+      if (partyResponse == null) throw StateError('Party was not found.');
+      final party = PartyModel.fromJson(Map<String, dynamic>.from(partyResponse));
+      final effectiveCompanyId = companyId ?? party.companyId;
+      if (effectiveCompanyId != party.companyId) {
+        throw StateError('Party does not belong to the requested company.');
       }
 
-      // 3. حساب الإجماليات
-      double totalDebit = 0; // مدين (علينا له)
-      double totalCredit = 0; // دائن (له علينا)
-      double openingBalance = 0;
+      var role = partyType;
+      if (role == null || role.isEmpty) {
+        if (party.isCustomer && party.isSupplier) {
+          throw StateError('A customer or supplier role must be selected for a multi-role party statement.');
+        }
+        if (party.isCustomer) role = 'customer';
+        if (party.isSupplier) role = 'supplier';
+      }
+      if (role != 'customer' && role != 'supplier') {
+        throw StateError('A customer or supplier role is required for this statement.');
+      }
+      if ((role == 'customer' && !party.isCustomer) ||
+          (role == 'supplier' && !party.isSupplier)) {
+        throw StateError('Party does not have the selected accounting role.');
+      }
 
-      // 4. حساب الرصيد الافتتاحي (قبل تاريخ البداية)
+      var query = _supabase
+          .from('journal_details')
+          .select('''
+            debit, credit, base_currency_debit, base_currency_credit,
+            description, party_type,
+            journal_entries!inner(
+              id, company_id, entry_number, date, description, reference,
+              entry_type, is_posted, is_deleted, created_at
+            )
+          ''')
+          .eq('party_id', partyId)
+          .eq('party_type', role)
+          .eq('journal_entries.company_id', effectiveCompanyId)
+          .eq('journal_entries.is_deleted', false);
+
+      if (!includeUnposted) query = query.eq('journal_entries.is_posted', true);
       if (startDate != null) {
-        openingBalance = await getPartyBalance(
+        query = query.gte('journal_entries.date', startDate.toIso8601String().split('T').first);
+      }
+      if (endDate != null) {
+        query = query.lte('journal_entries.date', endDate.toIso8601String().split('T').first);
+      }
+
+      final raw = await query;
+      final rows = <Map<String, dynamic>>[];
+      for (final value in raw as List) {
+        final row = Map<String, dynamic>.from(value as Map);
+        final journal = row['journal_entries'];
+        if (journal is! Map) continue;
+        row['journal'] = Map<String, dynamic>.from(journal);
+        rows.add(row);
+      }
+      rows.sort((a, b) {
+        final aj = a['journal'] as Map<String, dynamic>;
+        final bj = b['journal'] as Map<String, dynamic>;
+        final byDate = (aj['date']?.toString() ?? '').compareTo(bj['date']?.toString() ?? '');
+        if (byDate != 0) return byDate;
+        return ((aj['entry_number'] as num?)?.toInt() ?? 0)
+            .compareTo((bj['entry_number'] as num?)?.toInt() ?? 0);
+      });
+
+      final openingBalance = startDate == null
+          ? 0.0
+          : await getPartyBalance(
+              partyId: partyId,
+              companyId: effectiveCompanyId,
+              asOfDate: startDate.subtract(const Duration(days: 1)),
+              includeUnposted: includeUnposted,
+              partyType: role,
+            );
+
+      double totalDebit = 0;
+      double totalCredit = 0;
+      double running = openingBalance;
+      final transactions = <PartyTransactionModel>[];
+      for (final row in rows) {
+        final journal = row['journal'] as Map<String, dynamic>;
+        final debit = (row['base_currency_debit'] as num?)?.toDouble()
+            ?? (row['debit'] as num?)?.toDouble() ?? 0;
+        final credit = (row['base_currency_credit'] as num?)?.toDouble()
+            ?? (row['credit'] as num?)?.toDouble() ?? 0;
+        totalDebit += debit;
+        totalCredit += credit;
+        running += role == 'customer' ? debit - credit : credit - debit;
+        transactions.add(PartyTransactionModel(
           partyId: partyId,
-          companyId: companyId,
-          asOfDate: startDate.subtract(const Duration(days: 1)),
-          includeUnposted: includeUnposted,
-        );
+          referenceId: journal['id']?.toString() ?? '',
+          referenceType: 'journal_entry',
+          referenceNumber: journal['entry_number']?.toString(),
+          amount: debit + credit,
+          type: debit >= credit ? 'debit' : 'credit',
+          transactionDate: DateTime.tryParse(journal['date']?.toString() ?? '') ?? DateTime.now(),
+          description: (row['description'] ?? journal['description'] ?? journal['reference'])?.toString(),
+          isPosted: journal['is_posted'] == true,
+          companyId: effectiveCompanyId,
+          createdAt: DateTime.tryParse(journal['created_at']?.toString() ?? '') ?? DateTime.now(),
+          updatedAt: DateTime.tryParse(journal['created_at']?.toString() ?? '') ?? DateTime.now(),
+          runningBalance: running,
+        ));
       }
 
-      for (var t in transactions) {
-        if (t.type == 'credit') {
-          totalCredit += t.amount;
-        } else {
-          totalDebit += t.amount;
-        }
-      }
-
-      final closingBalance = openingBalance + totalCredit - totalDebit;
+      final closingBalance = role == 'customer'
+          ? openingBalance + totalDebit - totalCredit
+          : openingBalance + totalCredit - totalDebit;
 
       return {
         'party': party,
         'partyId': partyId,
+        'partyType': role,
         'transactions': transactions,
         'openingBalance': openingBalance,
         'totalCredit': totalCredit,
@@ -480,7 +545,8 @@ class PartyTransactionService {
       return {
         'party': null,
         'partyId': partyId,
-        'transactions': [],
+        'partyType': partyType,
+        'transactions': <PartyTransactionModel>[],
         'openingBalance': 0.0,
         'totalCredit': 0.0,
         'totalDebit': 0.0,
@@ -488,6 +554,7 @@ class PartyTransactionService {
         'startDate': startDate,
         'endDate': endDate,
         'transactionCount': 0,
+        'error': e.toString(),
       };
     }
   }
