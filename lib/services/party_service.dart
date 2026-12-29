@@ -643,10 +643,6 @@ class PartyService extends ChangeNotifier {
   // 🔍 جلب حساب بالمعرف
   // ============================================================
 
-  Future<AccountModel?> _getAccountById(String accountId) async {
-    return _accountingService.getAccountById(accountId);
-  }
-
   // ============================================================
   // 💰 رصيد افتتاحي للعميل (تمت إضافة التوثيق في party_transactions)
   // ============================================================
