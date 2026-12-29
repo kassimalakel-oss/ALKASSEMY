@@ -549,10 +549,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // may remain mounted in the IndexedStack while another tab is selected;
       // resolving _selectedIndex at callback time could otherwise close the
       // wrong tab when a nested form is saved.
-      return WorkspaceNavigationScope(
-        openPage: _openWorkspacePage,
-        closeCurrentPage: () => _closeWorkspaceTab(originalIndex),
-        child: screens[screenIndex],
+      return KeyedSubtree(
+        // Keep each workspace instance's element/state attached to its own
+        // navigation item when a tab in the middle is closed or reordered.
+        key: ValueKey<String>(_navigationItems[originalIndex].module),
+        child: WorkspaceNavigationScope(
+          openPage: _openWorkspacePage,
+          closeCurrentPage: () => _closeWorkspaceTab(originalIndex),
+          child: screens[screenIndex],
+        ),
       );
     }).toList();
 
