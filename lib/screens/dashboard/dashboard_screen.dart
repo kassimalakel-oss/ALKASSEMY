@@ -31,7 +31,6 @@ import '../purchases/purchases_list_screen.dart';
 import '../sales/sales_invoices_list_screen.dart';
 import '../payments/payments_list_screen.dart';
 import '../pos/pos_screen.dart';
-import '../pos/open_session_screen.dart';
 import '../settings/settings_screen.dart';
 import '../notifications/notifications_screen.dart';
 // ✅ إضافة import للـ FilterDialog
@@ -597,7 +596,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             closeCurrentPage: () => _closeWorkspaceTab(safeSelected),
             child: PopScope<void>(
               canPop: false,
-              onPopInvoked: (didPop) {
+              onPopInvokedWithResult: (didPop, result) {
                 if (!didPop && safeSelected > 0) {
                   _closeWorkspaceTab(safeSelected);
                 }
@@ -611,17 +610,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ],
     );
-  }
-
-  void _toggleDrawer() {
-    setState(() {
-      if (_drawerWidth <= _collapsedWidth + 5) {
-        _drawerWidth = _lastExpandedWidth;
-      } else {
-        _lastExpandedWidth = _drawerWidth;
-        _drawerWidth = _collapsedWidth;
-      }
-    });
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -836,26 +824,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildTabletNavigationRail() {
-    return Row(
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          width: _drawerWidth,
-          child: DashboardDrawer(
-            selectedIndex: _selectedIndex,
-            onItemSelected: _onItemSelected,
-            drawerWidth: _drawerWidth,
-            isCompact: _isCompact,
-            onOpenWorkspace: _openWorkspacePage,
-          ).buildAsPermanentPanel(context),
-        ),
-        _buildDragHandle(),
-      ],
-    );
-  }
-
   Widget _buildDragHandle() {
     return MouseRegion(
       cursor: SystemMouseCursors.resizeColumn,
@@ -912,9 +880,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _navigateToPos(BuildContext context) => Navigator.push(
       context, MaterialPageRoute(builder: (_) => const PosScreen()));
-
-  void _navigateToOpenSession() => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => const OpenSessionScreen()));
 
   Widget _buildDisplayCurrencySwitcher() {
     return Consumer<SettingsProvider>(
@@ -1343,8 +1308,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return null;
   }
 
-  int _getVisibleIndex(List<int> visibleIndices) {
-    final index = visibleIndices.indexOf(_selectedIndex);
-    return index >= 0 ? index : 0;
-  }
 }
