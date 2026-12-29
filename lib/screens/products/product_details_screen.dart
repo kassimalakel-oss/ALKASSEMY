@@ -777,7 +777,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       return;
     }
     Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen)).then((_) {
-      if (!mounted) return;
+      if (!mounted || !ctx.mounted) return;
       _loadProductStock();
       Navigator.pop(ctx, true);
     });
