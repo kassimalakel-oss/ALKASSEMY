@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
@@ -326,7 +327,12 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
           content: Text('${'party_created'.tr()} - ${updatedParty.code}'),
           backgroundColor: Colors.green,
         ));
-        Navigator.pop(context, true);
+        final workspace = WorkspaceNavigationScope.maybeOf(context);
+        if (workspace != null) {
+          workspace.closeCurrentPage();
+        } else {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
