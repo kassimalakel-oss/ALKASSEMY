@@ -355,28 +355,31 @@ class PartyService extends ChangeNotifier {
       // Match an existing identity only by a stable legal identifier.
       // Generated party codes, names, phone numbers and emails are not
       // identity keys and must never merge two unrelated contacts.
-      Map<String, dynamic>? existingByNationalId;
-      Map<String, dynamic>? existingByTaxNumber;
-      if ((party.nationalId ?? '').trim().isNotEmpty) {
-        existingByNationalId = await _supabase
+      final matches = <Map<String, dynamic>>[];
+      Future<void> findBy(String column, String? rawValue) async {
+        final value = rawValue?.trim() ?? '';
+        if (value.isEmpty) return;
+        final match = await _supabase
             .from('parties').select()
             .eq('company_id', party.companyId)
-            .eq('national_id', party.nationalId!.trim())
+            .eq(column, value)
             .maybeSingle();
+        if (match != null && !matches.any((item) => item['id'] == match['id'])) {
+          matches.add(Map<String, dynamic>.from(match));
+        }
       }
-      if ((party.taxNumber ?? '').trim().isNotEmpty) {
-        existingByTaxNumber = await _supabase
-            .from('parties').select()
-            .eq('company_id', party.companyId)
-            .eq('tax_number', party.taxNumber!.trim())
-            .maybeSingle();
+
+      await findBy('national_id', party.nationalId);
+      await findBy('tax_number', party.taxNumber);
+      await findBy('vat_number', party.vatNumber);
+      await findBy('commercial_register', party.commercialRegister);
+
+      if (matches.length > 1) {
+        throw StateError(
+          'المعرفات القانونية المدخلة تشير إلى أكثر من جهة. راجع رقم الهوية والضريبة والسجل التجاري قبل الحفظ.',
+        );
       }
-      if (existingByNationalId != null &&
-          existingByTaxNumber != null &&
-          existingByNationalId['id'] != existingByTaxNumber['id']) {
-        throw StateError('رقم الهوية والرقم الضريبي يشيران إلى جهتين مختلفتين؛ راجع البيانات قبل الحفظ.');
-      }
-      final existing = existingByNationalId ?? existingByTaxNumber;
+      final existing = matches.isEmpty ? null : matches.first;
 
       if (existing != null) {
         final existingParty = PartyModel.fromJson(existing);
