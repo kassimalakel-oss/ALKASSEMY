@@ -537,27 +537,8 @@ class EmployeeService extends ChangeNotifier {
     }
   }
 
-  Future<void> _removeEmployeeRoleFromParty(EmployeeModel employee) async {
-    final partyId = employee.partyId;
-    if (partyId == null || partyId.isEmpty) return;
-
-    final party = employee.party ?? await _partyService.getPartyById(partyId);
-    if (party == null || !party.isEmployee) return;
-
-    final updatedParty = party.withoutRole('employee');
-    final saved = await _partyService.updateParty(partyId, {
-      'roles': updatedParty.roles,
-      'party_type': updatedParty.partyType,
-      'is_active': updatedParty.isActive,
-      'updated_at': DateTime.now().toIso8601String(),
-    });
-    if (saved == null) {
-      throw StateError('تعذر إزالة دور الموظف مع الحفاظ على بقية أدوار الجهة.');
-    }
-  }
-
   // ============================================================
-  // 🗑️ حذف منطقي للموظف دون تعطيل أدوار الجهة الأخرى
+  // 🗑️ حذف منطقي للموظف دون حذف أو تعطيل الجهة المشتركة
   // ============================================================
   Future<bool> deleteEmployee(String id) async {
     try {
@@ -568,20 +549,13 @@ class EmployeeService extends ChangeNotifier {
         return false;
       }
 
+      // The party row and employee role are retained for historical payroll,
+      // advances and journal references. Active employee lists are filtered
+      // through the employees table.
       await _supabase.from(SupabaseConfig.tableEmployees).update({
         'is_active': false,
-        'updated_at': DateTime.now().toIso8601String()
+        'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', id);
-
-      try {
-        await _removeEmployeeRoleFromParty(employee);
-      } catch (_) {
-        await _supabase.from(SupabaseConfig.tableEmployees).update({
-          'is_active': true,
-          'updated_at': DateTime.now().toIso8601String()
-        }).eq('id', id);
-        rethrow;
-      }
 
       _setLoading(false);
       notifyListeners();
@@ -605,39 +579,9 @@ class EmployeeService extends ChangeNotifier {
         return false;
       }
 
-      final party = employee.party ??
-          (employee.partyId == null
-              ? null
-              : await _partyService.getPartyById(employee.partyId!));
-
-      // Mark inactive first so the role guard can distinguish a deliberate
-      // employee removal from deleting the role of an active employee.
-      await _supabase.from(SupabaseConfig.tableEmployees).update({
-        'is_active': false,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', id);
-
-      try {
-        if (party != null && party.isEmployee) {
-          await _removeEmployeeRoleFromParty(employee);
-        }
-        await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
-      } catch (_) {
-        if (party != null && employee.partyId != null) {
-          final restored = party.withRole('employee');
-          await _partyService.updateParty(employee.partyId!, {
-            'roles': restored.roles,
-            'party_type': restored.partyType,
-            'is_active': party.isActive,
-            'updated_at': DateTime.now().toIso8601String(),
-          });
-        }
-        await _supabase.from(SupabaseConfig.tableEmployees).update({
-          'is_active': true,
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', id);
-        rethrow;
-      }
+      // Never delete parties here. The same party may also be a customer or
+      // supplier, and journal history continues to reference this party_id.
+      await _supabase.from(SupabaseConfig.tableEmployees).delete().eq('id', id);
 
       _setLoading(false);
       notifyListeners();
