@@ -74,7 +74,11 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
     if (role == 'supplier' && !_party.isSupplier) return;
     if (role == 'employee' && !_party.isEmployee) return;
     if (!['customer', 'supplier', 'employee'].contains(role)) return;
-    setState(() { _ledgerLoading = true; _ledgerError = null; _ledgerRole = role; });
+    setState(() {
+      _ledgerLoading = true;
+      _ledgerError = null;
+      _ledgerRole = role;
+    });
     try {
       final entries = await _reportsService.getPartyLedger(
         partyId: _party.id!,
@@ -92,7 +96,11 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       }).toList();
       if (mounted) setState(() => _ledgerLines = lines);
     } catch (e) {
-      if (mounted) setState(() { _ledgerLines = []; _ledgerError = e.toString(); });
+      if (mounted)
+        setState(() {
+          _ledgerLines = [];
+          _ledgerError = e.toString();
+        });
     } finally {
       if (mounted) setState(() => _ledgerLoading = false);
     }
@@ -172,19 +180,19 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'back'.tr(),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            final workspace = WorkspaceNavigationScope.maybeOf(context);
-            if (workspace != null) {
-              workspace.closeCurrentPage();
-            } else {
-              Navigator.pop(context);
-            }
-          },
-        ),
-        title: Text(_party.displayName),
+          leading: IconButton(
+            tooltip: 'back'.tr(),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () {
+              final workspace = WorkspaceNavigationScope.maybeOf(context);
+              if (workspace != null) {
+                workspace.closeCurrentPage();
+              } else {
+                Navigator.pop(context);
+              }
+            },
+          ),
+          title: Text(_party.displayName),
           centerTitle: true,
           backgroundColor: pc,
           foregroundColor: Colors.white,
@@ -194,16 +202,25 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.lock_outline,
-                  size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: isDark ? Colors.grey[400] : Colors.grey,
+              ),
               const SizedBox(height: 16),
-              Text('permission_denied_page'.tr(),
-                  style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54)),
+              Text(
+                'permission_denied_page'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text('permission_denied_message'.tr(),
-                  style: TextStyle(
-                      color: isDark ? Colors.grey[500] : Colors.grey[600])),
+              Text(
+                'permission_denied_message'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                ),
+              ),
             ],
           ),
         ),
@@ -289,8 +306,9 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                         width: 70,
                         height: 70,
                         decoration: BoxDecoration(
-                          color:
-                              roleColor.withValues(alpha: isDark ? 0.3 : 0.1),
+                          color: roleColor.withValues(
+                            alpha: isDark ? 0.3 : 0.1,
+                          ),
                           borderRadius: BorderRadius.circular(35),
                         ),
                         child: Center(
@@ -360,8 +378,9 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color:
-                                          Colors.purple.withValues(alpha: 0.1),
+                                      color: Colors.purple.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -399,8 +418,9 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color:
-                                          Colors.orange.withValues(alpha: 0.1),
+                                      color: Colors.orange.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -446,54 +466,88 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
 
           Card(
             color: isDark ? ThemeHelper.darkCard : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('relationships'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
-                const SizedBox(height: 10),
-                if (_parentParty == null)
-                  _buildInfoTile(Icons.apartment, 'parent_company'.tr(),
-                      'no_parent_company'.tr(), isDark)
-                else
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.apartment),
-                    title: Text('parent_company'.tr()),
-                    subtitle: Text(_parentParty!.displayName),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () {
-                      final screen = PartyDetailsScreen(party: _parentParty!);
-                      final workspace = WorkspaceNavigationScope.maybeOf(context);
-                      if (workspace != null) {
-                        workspace.openPage(screen, _parentParty!.displayName);
-                      } else {
-                        Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => screen));
-                      }
-                    },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'relationships'.tr(),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
-                if (_childParties.isNotEmpty) ...[
-                  const Divider(),
-                  Text('related_contacts'.tr(), style: TextStyle(fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
-                  ..._childParties.map((child) => ListTile(
-                    dense: true, contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(child.displayName),
-                    subtitle: Text(child.contactType.tr()),
-                    trailing: Text(child.code),
-                    onTap: () {
-                      final screen = PartyDetailsScreen(party: child);
-                      final workspace = WorkspaceNavigationScope.maybeOf(context);
-                      if (workspace != null) {
-                        workspace.openPage(screen, child.displayName);
-                      } else {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-                      }
-                    },
-                  )),
+                  const SizedBox(height: 10),
+                  if (_parentParty == null)
+                    _buildInfoTile(
+                      Icons.apartment,
+                      'parent_company'.tr(),
+                      'no_parent_company'.tr(),
+                      isDark,
+                    )
+                  else
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.apartment),
+                      title: Text('parent_company'.tr()),
+                      subtitle: Text(_parentParty!.displayName),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () {
+                        final screen = PartyDetailsScreen(party: _parentParty!);
+                        final workspace = WorkspaceNavigationScope.maybeOf(
+                          context,
+                        );
+                        if (workspace != null) {
+                          workspace.openPage(screen, _parentParty!.displayName);
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => screen),
+                          );
+                        }
+                      },
+                    ),
+                  if (_childParties.isNotEmpty) ...[
+                    const Divider(),
+                    Text(
+                      'related_contacts'.tr(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    ..._childParties.map(
+                      (child) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.person_outline),
+                        title: Text(child.displayName),
+                        subtitle: Text(child.contactType.tr()),
+                        trailing: Text(child.code),
+                        onTap: () {
+                          final screen = PartyDetailsScreen(party: child);
+                          final workspace = WorkspaceNavigationScope.maybeOf(
+                            context,
+                          );
+                          if (workspace != null) {
+                            workspace.openPage(screen, child.displayName);
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => screen),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -561,19 +615,84 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildInfoTile(Icons.badge_outlined, 'entity_kind'.tr(), _party.entityKind.tr(), isDark),
-                  _buildInfoTile(Icons.category_outlined, 'contact_type'.tr(), _party.contactType.tr(), isDark),
-                  _buildInfoTile(Icons.apartment, 'company_name'.tr(), _party.companyName ?? '-', isDark),
-                  _buildInfoTile(Icons.phone_android, 'mobile'.tr(), _party.mobile ?? '-', isDark),
-                  _buildInfoTile(Icons.location_city, 'city'.tr(), _party.city ?? '-', isDark),
-                  _buildInfoTile(Icons.public, 'country'.tr(), _party.country ?? '-', isDark),
-                  _buildInfoTile(Icons.markunread_mailbox, 'postal_code'.tr(), _party.postalCode ?? '-', isDark),
-                  _buildInfoTile(Icons.receipt, 'tax_number'.tr(), _party.taxNumber ?? '-', isDark),
-                  _buildInfoTile(Icons.receipt_long, 'vat_number'.tr(), _party.vatNumber ?? '-', isDark),
-                  _buildInfoTile(Icons.business_center, 'commercial_register'.tr(), _party.commercialRegister ?? '-', isDark),
-                  _buildInfoTile(Icons.language, 'website'.tr(), _party.website ?? '-', isDark),
-                  _buildInfoTile(Icons.currency_exchange, 'preferred_currency'.tr(), _party.preferredCurrency, isDark),
-                  _buildInfoTile(Icons.event, 'credit_days'.tr(), _party.creditDays.toString(), isDark),
+                  _buildInfoTile(
+                    Icons.badge_outlined,
+                    'entity_kind'.tr(),
+                    _party.entityKind.tr(),
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.category_outlined,
+                    'contact_type'.tr(),
+                    _party.contactType.tr(),
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.apartment,
+                    'company_name'.tr(),
+                    _party.companyName ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.phone_android,
+                    'mobile'.tr(),
+                    _party.mobile ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.location_city,
+                    'city'.tr(),
+                    _party.city ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.public,
+                    'country'.tr(),
+                    _party.country ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.markunread_mailbox,
+                    'postal_code'.tr(),
+                    _party.postalCode ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.receipt,
+                    'tax_number'.tr(),
+                    _party.taxNumber ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.receipt_long,
+                    'vat_number'.tr(),
+                    _party.vatNumber ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.business_center,
+                    'commercial_register'.tr(),
+                    _party.commercialRegister ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.language,
+                    'website'.tr(),
+                    _party.website ?? '-',
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.currency_exchange,
+                    'preferred_currency'.tr(),
+                    _party.preferredCurrency,
+                    isDark,
+                  ),
+                  _buildInfoTile(
+                    Icons.event,
+                    'credit_days'.tr(),
+                    _party.creditDays.toString(),
+                    isDark,
+                  ),
                   _buildInfoTile(
                     Icons.credit_card,
                     'credit_limit'.tr(),
@@ -598,7 +717,11 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
   }
 
   Widget _buildInfoTile(
-      IconData icon, String label, String value, bool isDark) {
+    IconData icon,
+    String label,
+    String value,
+    bool isDark,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -654,8 +777,11 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.account_balance_outlined,
-                  size: 42, color: ThemeHelper.primaryColor),
+              Icon(
+                Icons.account_balance_outlined,
+                size: 42,
+                color: ThemeHelper.primaryColor,
+              ),
               const SizedBox(height: 12),
               Text(
                 'statement_type'.tr(),
@@ -665,14 +791,18 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
               DropdownButton<String>(
                 hint: Text('statement_type'.tr()),
                 value: null,
-                items: ledgerRoles.map((value) => DropdownMenuItem(
-                  value: value,
-                  child: Text(switch (value) {
-                    'customer' => 'customer_statement'.tr(),
-                    'supplier' => 'supplier_statement'.tr(),
-                    _ => 'employee_statement'.tr(),
-                  }),
-                )).toList(),
+                items: ledgerRoles
+                    .map(
+                      (value) => DropdownMenuItem(
+                        value: value,
+                        child: Text(switch (value) {
+                          'customer' => 'customer_statement'.tr(),
+                          'supplier' => 'supplier_statement'.tr(),
+                          _ => 'employee_statement'.tr(),
+                        }),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (value) {
                   if (value != null) _loadLedger(value);
                 },
@@ -690,33 +820,67 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
         children: [
           if (ledgerRoles.length > 1)
             DropdownButtonFormField<String>(
-              value: role,
-              decoration: InputDecoration(labelText: 'statement_type'.tr(), border: const OutlineInputBorder()),
-              items: ledgerRoles.map((value) => DropdownMenuItem(
-                value: value,
-                child: Text(switch (value) {
-                  'customer' => 'customer_statement'.tr(),
-                  'supplier' => 'supplier_statement'.tr(),
-                  _ => 'employee_statement'.tr(),
-                }),
-              )).toList(),
-              onChanged: (value) { if (value != null) _loadLedger(value); },
+              initialValue: role,
+              decoration: InputDecoration(
+                labelText: 'statement_type'.tr(),
+                border: const OutlineInputBorder(),
+              ),
+              items: ledgerRoles
+                  .map(
+                    (value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(switch (value) {
+                        'customer' => 'customer_statement'.tr(),
+                        'supplier' => 'supplier_statement'.tr(),
+                        _ => 'employee_statement'.tr(),
+                      }),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) _loadLedger(value);
+              },
             ),
           const SizedBox(height: 12),
           Card(
             color: isDark ? ThemeHelper.darkCard : Colors.white,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(role == 'customer' ? 'customer_balance'.tr() : (role == 'supplier' ? 'supplier_balance'.tr() : 'employee_balance'.tr()),
-                    style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
-                  const SizedBox(height: 6),
-                  Text(balance.toStringAsFixed(2),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
-                ])),
-                Icon(Icons.account_balance_wallet_outlined, color: ThemeHelper.primaryColor, size: 30),
-              ]),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          role == 'customer'
+                              ? 'customer_balance'.tr()
+                              : (role == 'supplier'
+                                    ? 'supplier_balance'.tr()
+                                    : 'employee_balance'.tr()),
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black54,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          balance.toStringAsFixed(2),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: ThemeHelper.primaryColor,
+                    size: 30,
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -734,22 +898,39 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                 if (workspace != null) {
                   workspace.openPage(screen, 'open_full_statement'.tr());
                 } else {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => screen),
+                  );
                 }
               },
               icon: const Icon(Icons.open_in_new),
               label: Text('open_full_statement'.tr()),
             ),
-          if (_ledgerLoading) const Center(child: Padding(
-            padding: EdgeInsets.all(24), child: CircularProgressIndicator(),
-          )),
+          if (_ledgerLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: CircularProgressIndicator(),
+              ),
+            ),
           if (_ledgerError != null)
-            Padding(padding: const EdgeInsets.all(12), child: Text(_ledgerError!, style: const TextStyle(color: Colors.red))),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                _ledgerError!,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ),
           if (!_ledgerLoading && _ledgerLines.isEmpty && _ledgerError == null)
-            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('no_transactions'.tr()))),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(child: Text('no_transactions'.tr())),
+            ),
           ..._ledgerLines.reversed.map((entry) {
             final date = entry.formattedDate;
-            final reference = entry.reference ?? entry.entryType ?? 'journal_entry'.tr();
+            final reference =
+                entry.reference ?? entry.entryType ?? 'journal_entry'.tr();
             final debit = entry.debit;
             final credit = entry.credit;
             final running = entry.balance;
@@ -757,15 +938,37 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
               color: isDark ? ThemeHelper.darkCard : Colors.white,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: Icon(entry.isOpening ? Icons.flag_outlined : Icons.receipt_long),
+                leading: Icon(
+                  entry.isOpening ? Icons.flag_outlined : Icons.receipt_long,
+                ),
                 title: Text(reference),
-                subtitle: Text('$date\n${entry.description}', maxLines: 3, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  '$date\n${entry.description}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 isThreeLine: true,
-                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('${'debit'.tr()} ${debit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontSize: 12)),
-                  Text('${'credit'.tr()} ${credit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontSize: 12)),
-                  Text('${'balance'.tr()} ${running.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                ]),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${'debit'.tr()} ${debit.toStringAsFixed(2)}',
+                      style: const TextStyle(color: Colors.red, fontSize: 12),
+                    ),
+                    Text(
+                      '${'credit'.tr()} ${credit.toStringAsFixed(2)}',
+                      style: const TextStyle(color: Colors.green, fontSize: 12),
+                    ),
+                    Text(
+                      '${'balance'.tr()} ${running.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }),
@@ -833,8 +1036,9 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
                                         ? 'party_activated'.tr()
                                         : 'party_deactivated'.tr(),
                                   ),
-                                  backgroundColor:
-                                      v ? Colors.green : Colors.orange,
+                                  backgroundColor: v
+                                      ? Colors.green
+                                      : Colors.orange,
                                 ),
                               );
                             }

@@ -50,19 +50,19 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       'value': 'customer',
       'label': 'customer',
       'icon': Icons.person,
-      'color': Colors.blue
+      'color': Colors.blue,
     },
     {
       'value': 'supplier',
       'label': 'supplier',
       'icon': Icons.business,
-      'color': Colors.orange
+      'color': Colors.orange,
     },
     {
       'value': 'employee',
       'label': 'employee',
       'icon': Icons.badge,
-      'color': Colors.teal
+      'color': Colors.teal,
     },
   ];
 
@@ -114,7 +114,13 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       _companyId = await authService.getCurrentCompanyId();
       if (_companyId != null) {
         _parentCandidates = (await _partyService.getAllParties(_companyId!))
-            .where((party) => party.isActive && (party.entityKind == 'company' || party.id == widget.party.parentPartyId) && party.id != widget.party.id)
+            .where(
+              (party) =>
+                  party.isActive &&
+                  (party.entityKind == 'company' ||
+                      party.id == widget.party.parentPartyId) &&
+                  party.id != widget.party.id,
+            )
             .toList();
       }
     } catch (e) {
@@ -133,8 +139,9 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text('contact_permission_required'.tr()),
-                backgroundColor: Colors.orange),
+              content: Text('contact_permission_required'.tr()),
+              backgroundColor: Colors.orange,
+            ),
           );
         }
         return;
@@ -188,8 +195,9 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
     });
 
     try {
-      String partyType =
-          _selectedRoles.length > 1 ? 'all' : _selectedRoles.first;
+      String partyType = _selectedRoles.length > 1
+          ? 'all'
+          : _selectedRoles.first;
 
       final updatedData = {
         'party_type': partyType,
@@ -205,20 +213,41 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
         'address': _addressController.text.trim().isNotEmpty
             ? _addressController.text.trim()
             : null,
-        'tax_number': _taxNumberController.text.trim().isNotEmpty ? _taxNumberController.text.trim() : null,
-        'company_name': _companyNameController.text.trim().isNotEmpty ? _companyNameController.text.trim() : null,
-        'vat_number': _vatNumberController.text.trim().isNotEmpty ? _vatNumberController.text.trim() : null,
-        'commercial_register': _commercialRegisterController.text.trim().isNotEmpty ? _commercialRegisterController.text.trim() : null,
-        'mobile': _mobileController.text.trim().isNotEmpty ? _mobileController.text.trim() : null,
-        'city': _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
-        'country': _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : null,
-        'postal_code': _postalCodeController.text.trim().isNotEmpty ? _postalCodeController.text.trim() : null,
-        'website': _websiteController.text.trim().isNotEmpty ? _websiteController.text.trim() : null,
+        'tax_number': _taxNumberController.text.trim().isNotEmpty
+            ? _taxNumberController.text.trim()
+            : null,
+        'company_name': _companyNameController.text.trim().isNotEmpty
+            ? _companyNameController.text.trim()
+            : null,
+        'vat_number': _vatNumberController.text.trim().isNotEmpty
+            ? _vatNumberController.text.trim()
+            : null,
+        'commercial_register':
+            _commercialRegisterController.text.trim().isNotEmpty
+            ? _commercialRegisterController.text.trim()
+            : null,
+        'mobile': _mobileController.text.trim().isNotEmpty
+            ? _mobileController.text.trim()
+            : null,
+        'city': _cityController.text.trim().isNotEmpty
+            ? _cityController.text.trim()
+            : null,
+        'country': _countryController.text.trim().isNotEmpty
+            ? _countryController.text.trim()
+            : null,
+        'postal_code': _postalCodeController.text.trim().isNotEmpty
+            ? _postalCodeController.text.trim()
+            : null,
+        'website': _websiteController.text.trim().isNotEmpty
+            ? _websiteController.text.trim()
+            : null,
         'entity_kind': _entityKind,
         'parent_party_id': _parentPartyId,
         'contact_type': _contactType,
         'credit_days': int.tryParse(_creditDaysController.text) ?? 30,
-        'preferred_currency_code': _currencyController.text.trim().isNotEmpty ? _currencyController.text.trim().toUpperCase() : null,
+        'preferred_currency_code': _currencyController.text.trim().isNotEmpty
+            ? _currencyController.text.trim().toUpperCase()
+            : null,
         'credit_limit': double.tryParse(_creditLimitController.text) ?? 0,
         'is_active': _isActive,
         'updated_at': DateTime.now().toIso8601String(),
@@ -236,16 +265,23 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
               ensured?.customerAccountId == null) ||
           (_selectedRoles.contains('supplier') &&
               ensured?.supplierAccountId == null)) {
-        throw StateError('تعذر إنشاء أو ربط الحسابات المحاسبية للأدوار المحددة؛ لم يتم اعتماد تغيير الأدوار.');
+        throw StateError(
+          'تعذر إنشاء أو ربط الحسابات المحاسبية للأدوار المحددة؛ لم يتم اعتماد تغيير الأدوار.',
+        );
       }
 
-      final updated =
-          await _partyService.updateParty(widget.party.id!, updatedData);
+      final updated = await _partyService.updateParty(
+        widget.party.id!,
+        updatedData,
+      );
 
       if (updated != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
             content: Text('party_updated'.tr()),
-            backgroundColor: Colors.green));
+            backgroundColor: Colors.green,
+          ),
+        );
         final workspace = WorkspaceNavigationScope.maybeOf(context);
         if (workspace != null) {
           workspace.closeCurrentPage();
@@ -263,9 +299,12 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
   }
 
   void _showPermissionDeniedMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         content: Text('permission_denied_update_party'.tr()),
-        backgroundColor: Colors.red));
+        backgroundColor: Colors.red,
+      ),
+    );
   }
 
   @override
@@ -315,16 +354,20 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
         prefixIcon: Icon(icon, color: isDark ? Colors.grey[400] : null),
         suffixIcon: suffixIcon,
         suffixText: suffix,
-        suffixStyle:
-            TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
+        suffixStyle: TextStyle(
+          color: isDark ? Colors.grey[400] : Colors.grey[600],
+        ),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey[300]!)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+          ),
+        ),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: primaryColor, width: 2)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: primaryColor, width: 2),
+        ),
         filled: true,
         fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
       ),
@@ -344,352 +387,551 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-            title: Text('edit_party'.tr()),
-            centerTitle: true,
-            backgroundColor: pc,
-            foregroundColor: Colors.white,
-            elevation: 0),
+          title: Text('edit_party'.tr()),
+          centerTitle: true,
+          backgroundColor: pc,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
         body: Center(
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.lock_outline,
-              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
-          const SizedBox(height: 16),
-          Text('permission_denied_update_party'.tr(),
-              style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
-          const SizedBox(height: 8),
-          Text('permission_denied_message'.tr(),
-              style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
-        ])),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: isDark ? Colors.grey[400] : Colors.grey,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'permission_denied_update_party'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'permission_denied_message'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-          title: Text('${'edit_party'.tr()}: ${widget.party.displayName}'),
-          centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          actions: [
-            IconButton(
-                icon: const Icon(Icons.save_outlined),
-                tooltip: 'save'.tr(),
-                onPressed: _isSaving ? null : _saveParty),
-          ]),
-      body: Stack(children: [
-        ResponsivePageContent(child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-              key: _formKey,
-              child: Column(
+        title: Text('${'edit_party'.tr()}: ${widget.party.displayName}'),
+        centerTitle: true,
+        backgroundColor: pc,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.save_outlined),
+            tooltip: 'save'.tr(),
+            onPressed: _isSaving ? null : _saveParty,
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          ResponsivePageContent(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // 🆕 زر استيراد من جهات الاتصال
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [
-                            Colors.blue.shade600,
-                            Colors.blue.shade400
-                          ]),
-                          borderRadius: BorderRadius.circular(12)),
+                        gradient: LinearGradient(
+                          colors: [Colors.blue.shade600, Colors.blue.shade400],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: InkWell(
                         onTap: _pickContact,
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.contacts_outlined,
-                                      color: Colors.white, size: 22),
-                                  const SizedBox(width: 8),
-                                  Text('import_from_contacts'.tr(),
-                                      style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold)),
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.arrow_forward_ios,
-                                      color: Colors.white, size: 14),
-                                ])),
+                          padding: const EdgeInsets.all(8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.contacts_outlined,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'import_from_contacts'.tr(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                color: Colors.white,
+                                size: 14,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
-                          color: isDark ? Colors.grey[800] : Colors.grey[100],
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: isDark
-                                  ? Colors.grey[600]!
-                                  : Colors.grey[300]!)),
-                      child: Row(children: [
-                        Icon(Icons.numbers,
-                            color:
-                                isDark ? Colors.grey[400] : Colors.grey[600]),
-                        const SizedBox(width: 12),
-                        Column(
+                        color: isDark ? Colors.grey[800] : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? Colors.grey[600]! : Colors.grey[300]!,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.numbers,
+                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('party_code'.tr(),
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? Colors.grey[400]
-                                          : Colors.grey[600])),
-                              Text(widget.party.code,
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87)),
-                            ]),
-                        const Spacer(),
-                        Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                                color: _isActive
-                                    ? Colors.green.withValues(alpha: 0.1)
-                                    : Colors.red.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8)),
-                            child: Text(
-                                _isActive ? 'active'.tr() : 'inactive'.tr(),
+                              Text(
+                                'party_code'.tr(),
                                 style: TextStyle(
-                                    fontSize: 10,
-                                    color:
-                                        _isActive ? Colors.green : Colors.red,
-                                    fontWeight: FontWeight.bold))),
-                      ]),
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? Colors.grey[400]
+                                      : Colors.grey[600],
+                                ),
+                              ),
+                              Text(
+                                widget.party.code,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _isActive
+                                  ? Colors.green.withValues(alpha: 0.1)
+                                  : Colors.red.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _isActive ? 'active'.tr() : 'inactive'.tr(),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: _isActive ? Colors.green : Colors.red,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
 
                     _buildTextField(
-                        _nameController, 'party_name'.tr(), Icons.business,
-                        validator: (v) => v == null || v.isEmpty
-                            ? 'party_name_required'.tr()
-                            : null,
-                        isDark: isDark,
-                        primaryColor: pc,
-                        suffixIcon: IconButton(
-                            icon: Icon(Icons.contacts, color: pc),
-                            onPressed: _pickContact,
-                            tooltip: 'import_from_contacts'.tr())),
+                      _nameController,
+                      'party_name'.tr(),
+                      Icons.business,
+                      validator: (v) => v == null || v.isEmpty
+                          ? 'party_name_required'.tr()
+                          : null,
+                      isDark: isDark,
+                      primaryColor: pc,
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.contacts, color: pc),
+                        onPressed: _pickContact,
+                        tooltip: 'import_from_contacts'.tr(),
+                      ),
+                    ),
                     const SizedBox(height: 16),
 
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                          color:
-                              isDark ? const Color(0xFF2C2C2C) : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: isDark
-                                  ? Colors.grey[700]!
-                                  : Colors.grey[300]!)),
+                        color: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                        ),
+                      ),
                       child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('select_roles'.tr(),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'select_roles'.tr(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'select_at_least_one_role'.tr(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? Colors.grey[400]
+                                  : Colors.grey[600],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ..._availableRoles.map((role) {
+                            final value = role['value'] as String;
+                            final label = role['label'] as String;
+                            final icon = role['icon'] as IconData;
+                            final color = role['color'] as Color;
+                            final isSelected = _selectedRoles.contains(value);
+                            return CheckboxListTile(
+                              value: isSelected,
+                              onChanged: (bool? checked) {
+                                setState(() {
+                                  if (checked == true) {
+                                    _selectedRoles.add(value);
+                                  } else {
+                                    _selectedRoles.remove(value);
+                                  }
+                                });
+                              },
+                              title: Text(
+                                label.tr(),
                                 style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87)),
-                            const SizedBox(height: 8),
-                            Text('select_at_least_one_role'.tr(),
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDark
-                                        ? Colors.grey[400]
-                                        : Colors.grey[600])),
-                            const SizedBox(height: 12),
-                            ..._availableRoles.map((role) {
-                              final value = role['value'] as String;
-                              final label = role['label'] as String;
-                              final icon = role['icon'] as IconData;
-                              final color = role['color'] as Color;
-                              final isSelected = _selectedRoles.contains(value);
-                              return CheckboxListTile(
-                                  value: isSelected,
-                                  onChanged: (bool? checked) {
-                                    setState(() {
-                                      if (checked == true) {
-                                        _selectedRoles.add(value);
-                                      } else {
-                                        _selectedRoles.remove(value);
-                                      }
-                                    });
-                                  },
-                                  title: Text(label.tr(),
-                                      style: TextStyle(
-                                          color: isDark
-                                              ? Colors.white
-                                              : Colors.black87)),
-                                  secondary: Icon(icon, color: color),
-                                  controlAffinity:
-                                      ListTileControlAffinity.leading,
-                                  dense: true,
-                                  activeColor: color,
-                                  contentPadding: EdgeInsets.zero);
-                            }),
-                          ]),
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              secondary: Icon(icon, color: color),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              dense: true,
+                              activeColor: color,
+                              contentPadding: EdgeInsets.zero,
+                            );
+                          }),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
 
-                    _buildTextField(_phoneController, 'phone'.tr(), Icons.phone,
-                        keyboardType: TextInputType.phone,
-                        isDark: isDark,
-                        primaryColor: pc,
-                        suffixIcon: IconButton(
-                            icon: Icon(Icons.contact_phone, color: pc),
-                            onPressed: _pickContact,
-                            tooltip: 'tr_local_a7d0bb'.tr())),
+                    _buildTextField(
+                      _phoneController,
+                      'phone'.tr(),
+                      Icons.phone,
+                      keyboardType: TextInputType.phone,
+                      isDark: isDark,
+                      primaryColor: pc,
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.contact_phone, color: pc),
+                        onPressed: _pickContact,
+                        tooltip: 'tr_local_a7d0bb'.tr(),
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_emailController, 'email'.tr(), Icons.email,
-                        keyboardType: TextInputType.emailAddress,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _emailController,
+                      'email'.tr(),
+                      Icons.email,
+                      keyboardType: TextInputType.emailAddress,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_mobileController, 'mobile'.tr(), Icons.phone_android,
-                        keyboardType: TextInputType.phone, isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _mobileController,
+                      'mobile'.tr(),
+                      Icons.phone_android,
+                      keyboardType: TextInputType.phone,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_addressController, 'address'.tr(), Icons.location_on,
-                        maxLines: 2, isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _addressController,
+                      'address'.tr(),
+                      Icons.location_on,
+                      maxLines: 2,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_cityController, 'city'.tr(), Icons.location_city,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _cityController,
+                      'city'.tr(),
+                      Icons.location_city,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_countryController, 'country'.tr(), Icons.public,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _countryController,
+                      'country'.tr(),
+                      Icons.public,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_postalCodeController, 'postal_code'.tr(), Icons.markunread_mailbox,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _postalCodeController,
+                      'postal_code'.tr(),
+                      Icons.markunread_mailbox,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_companyNameController, 'company_name'.tr(), Icons.apartment,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _companyNameController,
+                      'company_name'.tr(),
+                      Icons.apartment,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_taxNumberController, 'tax_number'.tr(), Icons.receipt,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _taxNumberController,
+                      'tax_number'.tr(),
+                      Icons.receipt,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_vatNumberController, 'vat_number'.tr(), Icons.receipt_long,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _vatNumberController,
+                      'vat_number'.tr(),
+                      Icons.receipt_long,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_commercialRegisterController, 'commercial_register'.tr(), Icons.business_center,
-                        isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _commercialRegisterController,
+                      'commercial_register'.tr(),
+                      Icons.business_center,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_websiteController, 'website'.tr(), Icons.language,
-                        keyboardType: TextInputType.url, isDark: isDark, primaryColor: pc),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      value: _entityKind,
-                      decoration: InputDecoration(labelText: 'entity_kind'.tr(), border: const OutlineInputBorder()),
-                      items: [
-                        DropdownMenuItem(value: 'person', child: Text('person'.tr())),
-                        DropdownMenuItem(value: 'company', child: Text('company'.tr())),
-                      ],
-                      onChanged: (value) => setState(() => _entityKind = value ?? 'person'),
+                    _buildTextField(
+                      _websiteController,
+                      'website'.tr(),
+                      Icons.language,
+                      keyboardType: TextInputType.url,
+                      isDark: isDark,
+                      primaryColor: pc,
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _contactType,
-                      decoration: InputDecoration(labelText: 'contact_type'.tr(), border: const OutlineInputBorder()),
+                      initialValue: _entityKind,
+                      decoration: InputDecoration(
+                        labelText: 'entity_kind'.tr(),
+                        border: const OutlineInputBorder(),
+                      ),
                       items: [
-                        DropdownMenuItem(value: 'contact', child: Text('contact'.tr())),
-                        DropdownMenuItem(value: 'invoice', child: Text('invoice_address'.tr())),
-                        DropdownMenuItem(value: 'delivery', child: Text('delivery_address'.tr())),
-                        DropdownMenuItem(value: 'other', child: Text('other'.tr())),
+                        DropdownMenuItem(
+                          value: 'person',
+                          child: Text('person'.tr()),
+                        ),
+                        DropdownMenuItem(
+                          value: 'company',
+                          child: Text('company'.tr()),
+                        ),
                       ],
-                      onChanged: (value) => setState(() => _contactType = value ?? 'contact'),
+                      onChanged: (value) =>
+                          setState(() => _entityKind = value ?? 'person'),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _parentCandidates.any((party) => party.id == _parentPartyId) ? _parentPartyId : '',
-                      decoration: InputDecoration(labelText: 'parent_company'.tr(), border: const OutlineInputBorder()),
+                      initialValue: _contactType,
+                      decoration: InputDecoration(
+                        labelText: 'contact_type'.tr(),
+                        border: const OutlineInputBorder(),
+                      ),
                       items: [
-                        DropdownMenuItem(value: '', child: Text('no_parent_company'.tr())),
-                        ..._parentCandidates.map((party) => DropdownMenuItem(
-                          value: party.id!,
-                          child: Text(party.displayName, overflow: TextOverflow.ellipsis),
-                        )),
+                        DropdownMenuItem(
+                          value: 'contact',
+                          child: Text('contact'.tr()),
+                        ),
+                        DropdownMenuItem(
+                          value: 'invoice',
+                          child: Text('invoice_address'.tr()),
+                        ),
+                        DropdownMenuItem(
+                          value: 'delivery',
+                          child: Text('delivery_address'.tr()),
+                        ),
+                        DropdownMenuItem(
+                          value: 'other',
+                          child: Text('other'.tr()),
+                        ),
                       ],
-                      onChanged: (value) => setState(() => _parentPartyId = value?.isEmpty == true ? null : value),
+                      onChanged: (value) =>
+                          setState(() => _contactType = value ?? 'contact'),
                     ),
                     const SizedBox(height: 16),
-                    _buildTextField(_currencyController, 'preferred_currency'.tr(), Icons.currency_exchange,
-                        isDark: isDark, primaryColor: pc, hint: 'YER / USD / SAR'),
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          _parentCandidates.any(
+                            (party) => party.id == _parentPartyId,
+                          )
+                          ? _parentPartyId
+                          : '',
+                      decoration: InputDecoration(
+                        labelText: 'parent_company'.tr(),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text('no_parent_company'.tr()),
+                        ),
+                        ..._parentCandidates.map(
+                          (party) => DropdownMenuItem(
+                            value: party.id!,
+                            child: Text(
+                              party.displayName,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) => setState(
+                        () => _parentPartyId = value?.isEmpty == true
+                            ? null
+                            : value,
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_creditDaysController, 'credit_days'.tr(), Icons.event,
-                        keyboardType: TextInputType.number, isDark: isDark, primaryColor: pc),
+                    _buildTextField(
+                      _currencyController,
+                      'preferred_currency'.tr(),
+                      Icons.currency_exchange,
+                      isDark: isDark,
+                      primaryColor: pc,
+                      hint: 'YER / USD / SAR',
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField(_creditLimitController, 'credit_limit'.tr(),
-                        Icons.credit_card,
-                        suffix: settings.currencySymbol,
-                        keyboardType: TextInputType.number,
-                        isDark: isDark,
-                        primaryColor: pc),
+                    _buildTextField(
+                      _creditDaysController,
+                      'credit_days'.tr(),
+                      Icons.event,
+                      keyboardType: TextInputType.number,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                      _creditLimitController,
+                      'credit_limit'.tr(),
+                      Icons.credit_card,
+                      suffix: settings.currencySymbol,
+                      keyboardType: TextInputType.number,
+                      isDark: isDark,
+                      primaryColor: pc,
+                    ),
                     const SizedBox(height: 16),
 
                     SwitchListTile(
-                        title: Text('active'.tr(),
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black87)),
-                        subtitle: Text('activate_deactivate_party'.tr(),
-                            style: TextStyle(
-                                color: isDark
-                                    ? Colors.grey[400]
-                                    : Colors.grey[600])),
-                        value: _isActive,
-                        onChanged: (v) => setState(() => _isActive = v),
-                        activeThumbColor: pc,
-                        secondary: Icon(
-                            _isActive ? Icons.check_circle : Icons.cancel,
-                            color: _isActive ? Colors.green : Colors.red)),
+                      title: Text(
+                        'active'.tr(),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'activate_deactivate_party'.tr(),
+                        style: TextStyle(
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                      value: _isActive,
+                      onChanged: (v) => setState(() => _isActive = v),
+                      activeThumbColor: pc,
+                      secondary: Icon(
+                        _isActive ? Icons.check_circle : Icons.cancel,
+                        color: _isActive ? Colors.green : Colors.red,
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     if (_error != null)
                       Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Text(_error!,
-                              style: const TextStyle(color: Colors.red),
-                              textAlign: TextAlign.center)),
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.red),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     ElevatedButton(
                       onPressed: _isSaving ? null : _saveParty,
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: pc,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: pc.withValues(alpha: 0.6),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          elevation: isDark ? 2 : 4),
+                        backgroundColor: pc,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: pc.withValues(alpha: 0.6),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: isDark ? 2 : 4,
+                      ),
                       child: _isSaving
                           ? const SizedBox(
                               width: 24,
                               height: 24,
                               child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2))
-                          : Text('save_changes'.tr(),
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              'save_changes'.tr(),
                               style: const TextStyle(
-                                  fontSize: 18, color: Colors.white)),
+                                fontSize: 18,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                     const SizedBox(height: 16),
-                  ])),
-        )),
-        if (_isLoading)
-          Container(
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_isLoading)
+            Container(
               color: Colors.black.withValues(alpha: 0.3),
-              child: Center(child: CircularProgressIndicator(color: pc))),
-      ]),
+              child: Center(child: CircularProgressIndicator(color: pc)),
+            ),
+        ],
+      ),
     );
   }
 }

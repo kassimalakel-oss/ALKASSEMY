@@ -207,8 +207,7 @@ class PartyTransactionService {
         }
       }
       final selectedRole = partyType;
-      if (selectedRole == null ||
-          (selectedRole != 'customer' && selectedRole != 'supplier')) {
+      if ((selectedRole != 'customer' && selectedRole != 'supplier')) {
         throw StateError('A customer or supplier role is required for this balance.');
       }
       if (!roles.contains(selectedRole)) {
