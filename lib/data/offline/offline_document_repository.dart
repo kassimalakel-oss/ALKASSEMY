@@ -195,6 +195,24 @@ class OfflineDocumentRepository {
     return OfflineDocumentRecord.fromRow(rows.first);
   }
 
+  /// Finds a local document by its local ID or its acknowledged server ID.
+  /// The authenticated user predicate is mandatory; IDs are never resolved
+  /// across user scopes or companies.
+  Future<OfflineDocumentRecord?> getByIdOrServerId(String id) async {
+    final userId = await _currentUserId();
+    if (userId == null || id.isEmpty) return null;
+    final db = await _database.database;
+    final rows = await db.query(
+      'offline_documents',
+      where: '(document_id = ? OR server_id = ?) AND user_id = ?',
+      whereArgs: [id, id, userId],
+      orderBy: 'updated_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return OfflineDocumentRecord.fromRow(rows.first);
+  }
+
   Future<List<OfflineDocumentRecord>> getByStatus({
     required String companyId,
     required OfflineDocumentStatus status,
