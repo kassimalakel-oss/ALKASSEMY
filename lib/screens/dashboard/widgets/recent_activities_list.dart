@@ -137,7 +137,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
       final completeEntries = <CompleteJournalEntry>[];
       for (var entry in entries) {
         if (entry.id != null) {
-          final details = await accounting.getJournalDetails(entry.id!);
+          final details = await accounting.getJournalDetails(entry.id!, companyId: companyId);
           completeEntries
               .add(CompleteJournalEntry(entry: entry, details: details));
         }
