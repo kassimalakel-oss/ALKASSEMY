@@ -19,6 +19,7 @@ import 'package:alqasemysoft/models/cash_box_model.dart';
 import 'package:alqasemysoft/models/fiscal_period_model.dart';
 import 'package:alqasemysoft/config/supabase_config.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
 import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -326,7 +327,12 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
       if (mounted) {
         if (result['success'] == true) {
           _showSnackBar('entry_updated_success'.tr(), isSuccess: true);
-          Navigator.pop(context, true);
+          final workspace = WorkspaceNavigationScope.maybeOf(context);
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context, true);
+          }
         } else {
           _showSnackBar('${result['error'] ?? 'entry_update_failed'.tr()}',
               isError: true);
