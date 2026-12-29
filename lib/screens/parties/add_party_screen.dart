@@ -189,7 +189,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
   }
 
   // ============================================================
-  // 💾 حفظ الجهة + إنشاء الحسابات الفرعية دائماً
+  // 💾 حفظ الجهة + ضمان ربط حسابات الذمم الافتراضية
   // ============================================================
   Future<void> _saveParty() async {
     if (!_formKey.currentState!.validate()) return;
@@ -265,7 +265,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       }
 
       // ============================================================
-      // 2) ✅ أنشئ الحسابات الفرعية دائماً (بغض النظر عن الرصيد)
+      // 2) اربط حساب الذمم الافتراضي للشركة (مع الحفاظ على أي حساب مخصص موجود)
       // ============================================================
       PartyModel updatedParty = created;
 
@@ -275,7 +275,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         if (customerAccount == null) {
           throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للعميل. لم تكتمل العملية.');
         }
-        debugPrint('✅ حساب العميل الفرعي: ${customerAccount.code}');
+        debugPrint('✅ حساب ذمم العملاء: ${customerAccount.code}');
       }
 
       if (created.isSupplier) {
@@ -284,7 +284,7 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         if (supplierAccount == null) {
           throw Exception('تعذر إنشاء أو ربط الحساب المحاسبي للمورد. لم تكتمل العملية.');
         }
-        debugPrint('✅ حساب المورد الفرعي: ${supplierAccount.code}');
+        debugPrint('✅ حساب ذمم الموردين: ${supplierAccount.code}');
       }
 
       // 3) أعد تحميل الجهة لقراءة الحسابات المُنشأة
