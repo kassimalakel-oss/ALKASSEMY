@@ -9,6 +9,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/party_model.dart';
 import '../../utils/theme_helper.dart';
+import '../dashboard/workspace_navigation_scope.dart';
 import 'add_supplier_screen.dart';
 import 'edit_supplier_screen.dart';
 import 'supplier_details_screen.dart';
@@ -78,9 +79,12 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AddSupplierScreen()))
-        .then((_) => _loadSuppliers());
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(const AddSupplierScreen(), 'suppliers'.tr(), onClosed: () { if (mounted) _loadSuppliers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddSupplierScreen())).then((_) => _loadSuppliers());
   }
 
   void _navigateToEditSupplier(PartyModel s) {
@@ -89,10 +93,13 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context)
-        .push(
-            MaterialPageRoute(builder: (_) => EditSupplierScreen(supplier: s)))
-        .then((_) => _loadSuppliers());
+    final screen = EditSupplierScreen(supplier: s);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'suppliers'.tr(), onClosed: () { if (mounted) _loadSuppliers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)).then((_) => _loadSuppliers());
   }
 
   void _navigateToSupplierDetails(PartyModel s) {
@@ -101,8 +108,13 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
       _showPermissionDeniedMessage();
       return;
     }
-    Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => SupplierDetailsScreen(supplier: s)));
+    final screen = SupplierDetailsScreen(supplier: s);
+    final workspace = WorkspaceNavigationScope.maybeOf(context);
+    if (workspace != null) {
+      workspace.openPage(screen, 'suppliers'.tr(), onClosed: () { if (mounted) _loadSuppliers(); });
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)).then((_) => _loadSuppliers());
   }
 
   Future<void> _deleteSupplier(PartyModel s) async {
