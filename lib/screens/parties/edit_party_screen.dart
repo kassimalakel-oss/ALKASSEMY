@@ -184,6 +184,16 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       final updated =
           await _partyService.updateParty(widget.party.id!, updatedData);
 
+      if (updated != null) {
+        // Adding a customer/supplier role must also provision its dedicated
+        // control account while keeping the same party_id.
+        final ensured = await _partyService.ensurePartyAccounts(updated);
+        if ((updated.isCustomer && ensured?.customerAccountId == null) ||
+            (updated.isSupplier && ensured?.supplierAccountId == null)) {
+          throw StateError('تم تحديث أدوار الجهة، لكن تعذر إنشاء أو ربط جميع حساباتها المحاسبية.');
+        }
+      }
+
       if (updated != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('party_updated'.tr()),
