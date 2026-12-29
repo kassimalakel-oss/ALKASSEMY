@@ -64,7 +64,7 @@ class _WorkspaceHarnessState extends State<_WorkspaceHarness> {
             ),
           ]
         : [
-            const _WorkspaceTab(
+            _WorkspaceTab(
               id: 'list',
               title: 'List',
               screen: _WorkspaceListPage(refreshCount: _listRefreshCount),
