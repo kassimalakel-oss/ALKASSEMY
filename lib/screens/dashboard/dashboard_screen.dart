@@ -814,6 +814,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onItemSelected: _onItemSelected,
             drawerWidth: _drawerWidth,
             isCompact: _isCompact,
+            onOpenWorkspace: _openWorkspacePage,
           ).buildAsPermanentPanel(context),
         ),
         _buildDragHandle(),
