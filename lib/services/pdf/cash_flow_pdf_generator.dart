@@ -335,7 +335,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
             bold: isBold,
             color: valueColor ?? PdfColors.black,
           ),
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
       ],
     );
   }
