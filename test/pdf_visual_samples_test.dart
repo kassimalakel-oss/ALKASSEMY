@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:alqasemysoft/models/financial_report_model.dart';
 import 'package:alqasemysoft/models/payment_model.dart';
+import 'package:alqasemysoft/models/product_model.dart';
 import 'package:alqasemysoft/models/sales_invoice_model.dart';
 import 'package:alqasemysoft/models/sales_invoice_item_model.dart';
 import 'package:alqasemysoft/models/purchase_model.dart';
@@ -132,7 +133,15 @@ void main() {
     _writePdf(output, '01-payment-voucher-ar.pdf', paymentBytes);
 
     // Invoice previews include selected packaging quantities and prices.
-    // Three cartons × 24 base units must display as 3 cartons, not 72 cartons.
+    // Three cartons × 24 base units must display as 3 cartons (72 pieces).
+    final baseProduct = ProductModel(
+      code: 'UOM-TEST-001',
+      name: 'منتج تجريبي - عبوة كرتون',
+      unit: 'قطعة',
+      companyId: 'demo-company',
+      createdAt: now,
+      updatedAt: now,
+    );
     final salesInvoice = SalesInvoiceModel(
       invoiceNumber: 'INV-UOM-TEST-001',
       date: now,
@@ -147,6 +156,7 @@ void main() {
         invoiceId: 'invoice-uom-test',
         productId: 'product-uom-test',
         productName: 'منتج تجريبي - عبوة كرتون',
+        product: baseProduct,
         quantity: 72,
         unitPrice: 5,
         total: 360,
@@ -178,6 +188,7 @@ void main() {
         purchaseId: 'purchase-uom-test',
         productId: 'product-uom-test',
         productName: 'منتج تجريبي - عبوة كرتون',
+        product: baseProduct,
         quantity: 72,
         unitPrice: 5,
         total: 360,
