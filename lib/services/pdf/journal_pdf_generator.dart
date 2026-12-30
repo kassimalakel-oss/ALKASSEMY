@@ -238,22 +238,6 @@ class JournalPdfGenerator extends BasePdfGenerator {
       );
     }
 
-    // صف الإجمالي
-    rows.add(
-      pw.TableRow(
-        decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-        children: [
-          _buildNumCell(formatCurrencyDynamic(e.totalCredit, currency),
-              bold: true, color: PdfColors.green),
-          _buildNumCell(formatCurrencyDynamic(e.totalDebit, currency),
-              bold: true, color: PdfColors.red),
-          _buildCell('_pdf_dynamic_label_0050'.tr(), bold: true),
-          _buildCell(''),
-          _buildCell(''),
-        ],
-      ),
-    );
-
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
