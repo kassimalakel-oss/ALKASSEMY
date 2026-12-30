@@ -247,8 +247,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         final selectedPrice = selectedUnit?.purchasePrice != null
             ? _convertPrice(selectedUnit!.purchasePrice!)
             : _convertPrice(product.purchasePrice) * factor;
-        if (!mounted || i >= _items.length || _items[i].productId != productId)
+        if (!mounted || i >= _items.length || _items[i].productId != productId) {
           continue;
+        }
         _priceControllers[i].text = selectedPrice.toStringAsFixed(4);
         _updateItem(i, unitPrice: selectedPrice);
       } catch (_) {}

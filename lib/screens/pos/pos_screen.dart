@@ -250,8 +250,9 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   }
 
   void _changeCartItemUnit(int index, ProductUomModel unit) {
-    if (index < 0 || index >= _cartItems.length || unit.factorToBase <= 0)
+    if (index < 0 || index >= _cartItems.length || unit.factorToBase <= 0) {
       return;
+    }
     final old = _cartItems[index];
     final factor = unit.factorToBase;
     final selectedQuantity = old.quantity / factor;
@@ -274,8 +275,9 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     ProductUomModel? selectedUnit,
     double? selectedQuantityOverride,
   }) async {
-    if (_companyId == null || _warehouseId == null || product.id == null)
+    if (_companyId == null || _warehouseId == null || product.id == null) {
       return;
+    }
     final selectedQuantity =
         selectedQuantityOverride ??
         (double.tryParse(_quantityController.text) ?? 1);
