@@ -3,10 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/warehouse_provider.dart';
-import '../../providers/inventory_report_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/warehouse_report_service.dart';
-import '../../services/warehouse_service.dart';
 import '../../services/pdf/warehouse_report_exporter.dart';
 import '../../utils/theme_helper.dart';
 import '../../widgets/currency_selector.dart';
@@ -24,7 +22,6 @@ class WarehouseInventoryScreen extends StatefulWidget {
 class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     with WidgetsBindingObserver {
   final WarehouseReportService _reportService = WarehouseReportService();
-  final WarehouseService _warehouseService = WarehouseService();
 
   List<Map<String, dynamic>> _warehouseData = [];
   Map<String, dynamic> _summary = {};
@@ -56,8 +53,10 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     }
   }
 
-  // ✅ تطبيق نظام شاشة المبيعات (التخطي الفوري إذا توفرت البيانات)
-  Future<void> _loadData({bool forceRefresh = false}) async {
+  // Load the report from the warehouse-scoped stock snapshot. The generic
+  // inventory provider uses a separate product-by-product path and can hide
+  // provider errors as an empty report.
+  Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
       _error = null;
@@ -66,97 +65,70 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     try {
       final authService = context.read<AuthService>();
       final companyId = await authService.getCurrentCompanyId();
-
       if (!mounted) return;
-
-      if (companyId != null) {
-        final displayCurrency =
-            context.read<SettingsProvider>().displayCurrencyCode;
-        final warehouseProvider = context.read<WarehouseProvider>();
-        final inventoryProvider = context.read<InventoryReportProvider>();
-
-        // ✅ 1. تحميل المخازن فقط إذا لم تكن موجودة أو طلبنا التحديث
-        if (forceRefresh || !warehouseProvider.hasWarehouses) {
-          await warehouseProvider.loadWarehouses(
-            companyId: companyId,
-            forceRefresh: true,
-          );
-        }
-        if (!mounted) return;
-
-        // Always reload the report when this screen is entered.
-        // The provider cache is shared across companies and survives settings
-        // transactions; reusing it here can hide newly posted stock balances.
-        await inventoryProvider.loadInventoryReport(
-          companyId: companyId,
-          warehouseId: _selectedWarehouseId,
-          targetCurrencyCode: displayCurrency,
-          forceRefresh: true,
-        );
-        if (!mounted) return;
-
-        // ✅ 3. جلب البيانات من الذاكرة ومعالجتها فورا (بدون أي تأخير)
-        final warehouses = warehouseProvider.warehouses;
-        final reportData = inventoryProvider.inventoryReport;
-
-        setState(() {
-          _warehouses = warehouses
-              .map((w) => {'id': w.id, 'name': w.name, 'code': w.code})
-              .toList();
-
-          if (reportData != null && reportData['items'] != null) {
-            _warehouseData =
-                List<Map<String, dynamic>>.from(reportData['items']);
-            _summary = reportData['summary'] ?? {};
-          }
-          _isLoading = false; // سينفذ فوراً في نفس اللحظة إذا لم يكن هناك await
-        });
+      if (companyId == null || companyId.isEmpty) {
+        throw StateError('تعذر تحديد الشركة الحالية لتحميل تقرير الجرد');
       }
-    } catch (e) {
-      debugPrint('❌ Provider method failed, trying direct method: $e');
-      if (mounted) await _loadDataDirectFallback();
-    }
-  }
-
-  Future<void> _refreshData() async {
-    await _loadData(forceRefresh: true);
-  }
-
-  Future<void> _loadDataDirectFallback() async {
-    try {
-      final authService = context.read<AuthService>();
-      final companyId = await authService.getCurrentCompanyId();
-      if (companyId == null || !mounted) return;
 
       final displayCurrency =
           context.read<SettingsProvider>().displayCurrencyCode;
-      final warehouses = await _warehouseService.getWarehouses(companyId);
+      final warehouseProvider = context.read<WarehouseProvider>();
+
+      // WarehouseProvider is shared by the app; refresh it to avoid showing
+      // another company's cached warehouse list after a company switch.
+      await warehouseProvider.loadWarehouses(
+        companyId: companyId,
+        forceRefresh: true,
+      );
+      if (!mounted) return;
+
       final valuation = await _reportService.getWarehouseStockValuation(
         companyId: companyId,
         warehouseId: _selectedWarehouseId,
         targetCurrency: displayCurrency,
+        rethrowOnError: true,
       );
+      if (!mounted) return;
 
-      if (mounted) {
-        setState(() {
-          _warehouses = warehouses
-              .map((w) => {'id': w.id, 'name': w.name, 'code': w.code})
-              .toList();
-          _warehouseData =
-              (valuation['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-          _summary = (valuation['summary'] as Map<String, dynamic>?) ?? {};
-          _isLoading = false;
-          _error = null;
-        });
-      }
+      final warehouses = warehouseProvider.warehouses;
+      final rawItems = valuation['items'];
+      final items = rawItems is List
+          ? rawItems
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false)
+          : <Map<String, dynamic>>[];
+      final rawSummary = valuation['summary'];
+      final summary = rawSummary is Map
+          ? Map<String, dynamic>.from(rawSummary)
+          : <String, dynamic>{};
+
+      setState(() {
+        _warehouses = warehouses
+            .map((w) => {'id': w.id, 'name': w.name, 'code': w.code})
+            .toList(growable: false);
+        if (_selectedWarehouseId != null &&
+            !_warehouses.any((w) => w['id'] == _selectedWarehouseId)) {
+          _selectedWarehouseId = null;
+        }
+        _warehouseData = items;
+        _summary = summary;
+        _isLoading = false;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _warehouseData = [];
+        _summary = {};
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
+  }
+
+  Future<void> _refreshData() async {
+    await _loadData();
   }
 
   Future<void> _printReport() async {
@@ -220,7 +192,6 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     final pc = ThemeHelper.primaryColor;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final inventoryProvider = context.watch<InventoryReportProvider>();
     final warehouseProvider = context.watch<WarehouseProvider>();
 
     final isArabic = context.locale.languageCode == 'ar';
@@ -282,9 +253,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
           ],
         ),
         // ✅ استخدام نفس طريقة شاشة المبيعات تماماً في عرض التحميل
-        body: _isLoading ||
-                inventoryProvider.isLoadingInventory ||
-                warehouseProvider.isLoadingWarehouses
+        body: _isLoading || warehouseProvider.isLoadingWarehouses
             ? Center(child: CircularProgressIndicator(color: pc))
             : _error != null
                 ? _buildErrorWidget(pc, isDark)
@@ -436,7 +405,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
             ],
             onChanged: (v) {
               setState(() => _selectedWarehouseId = v);
-              _loadData(forceRefresh: true);
+              _loadData();
             },
           ),
         ),
