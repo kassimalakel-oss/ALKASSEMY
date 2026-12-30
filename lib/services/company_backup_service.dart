@@ -8,8 +8,9 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/offline/offline_database.dart';
 import 'auth_service.dart';
+import 'company_backup_crypto.dart';
 
-/// Company-scoped archive for durable local Offline-First state.
+/// Company-scoped, encrypted archive for durable local Offline-First state.
 /// This does not replace a server-side PostgreSQL backup.
 class CompanyBackupService {
   CompanyBackupService({
@@ -39,9 +40,12 @@ class CompanyBackupService {
     return companyId;
   }
 
-  Future<File> createBackup({String? backupName}) async {
+  Future<File> createBackup({String? backupName, required String passphrase}) async {
     if (kIsWeb) {
       throw UnsupportedError('نسخ قاعدة SQLite للويب يحتاج آلية تصدير IndexedDB مستقلة.');
+    }
+    if (!_auth.hasPermission('backup.manage')) {
+      throw StateError('ليست لديك صلاحية إنشاء النسخ الاحتياطية.');
     }
     final companyId = await _requireCompanyId();
     final db = await _offlineDatabase.database;
@@ -72,6 +76,10 @@ class CompanyBackupService {
       'checksumAlgorithm': 'sha256',
       'checksum': checksum,
     });
+    final encrypted = CompanyBackupCrypto.encryptBytes(
+      utf8.encode(archive),
+      passphrase: passphrase,
+    );
 
     final backupDirectory = Directory(
       p.join(await getDatabasesPath(), 'company_backups', companyId),
@@ -80,10 +88,14 @@ class CompanyBackupService {
     final safeName = (backupName ??
             'company_backup_${DateTime.now().toUtc().millisecondsSinceEpoch}')
         .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    final destination = File(p.join(backupDirectory.path, '$safeName.json'));
+    final destination = File(p.join(backupDirectory.path, '$safeName.enc'));
     final temporary = File('${destination.path}.tmp');
-    await temporary.writeAsString(archive, flush: true);
-    await verifyBackupFile(temporary.path, expectedCompanyId: companyId);
+    await temporary.writeAsBytes(encrypted, flush: true);
+    await verifyBackupFile(
+      temporary.path,
+      passphrase: passphrase,
+      expectedCompanyId: companyId,
+    );
     if (await destination.exists()) {
       await temporary.delete();
       throw FileSystemException('نسخة بهذا الاسم موجودة مسبقًا.', destination.path);
@@ -93,11 +105,21 @@ class CompanyBackupService {
 
   Future<Map<String, Object?>> verifyBackupFile(
     String filePath, {
+    required String passphrase,
     String? expectedCompanyId,
   }) async {
     final file = File(filePath);
     if (!await file.exists()) throw const FormatException('ملف النسخة غير موجود.');
-    final decoded = jsonDecode(await file.readAsString());
+    final plaintext = CompanyBackupCrypto.decryptBytes(
+      await file.readAsBytes(),
+      passphrase: passphrase,
+    );
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(plaintext));
+    } on FormatException {
+      throw const FormatException('محتوى النسخة بعد فك التشفير غير صالح.');
+    }
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('بنية ملف النسخة غير صالحة.');
     }
@@ -138,12 +160,23 @@ class CompanyBackupService {
     return payload.cast<String, Object?>();
   }
 
-  Future<void> restoreBackup(String filePath) async {
+  Future<void> restoreBackup(
+    String filePath, {
+    required String passphrase,
+  }) async {
     if (kIsWeb) {
       throw UnsupportedError('استعادة النسخ المحلية على الويب غير مفعّلة بعد.');
     }
+    if (!_auth.hasPermission('backup.restore') &&
+        !_auth.hasPermission('backup.manage')) {
+      throw StateError('ليست لديك صلاحية استعادة النسخ الاحتياطية.');
+    }
     final companyId = await _requireCompanyId();
-    final payload = await verifyBackupFile(filePath, expectedCompanyId: companyId);
+    final payload = await verifyBackupFile(
+      filePath,
+      passphrase: passphrase,
+      expectedCompanyId: companyId,
+    );
     final tables = payload['tables'] as Map<String, dynamic>;
     final db = await _offlineDatabase.database;
 
@@ -175,7 +208,7 @@ class CompanyBackupService {
     final files = directory
         .listSync(followLinks: false)
         .whereType<File>()
-        .where((file) => file.path.endsWith('.json'))
+        .where((file) => file.path.endsWith('.enc'))
         .toList();
     files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
     return files;
