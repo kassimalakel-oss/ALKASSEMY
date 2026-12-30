@@ -342,6 +342,10 @@ class OfflineSyncService with WidgetsBindingObserver {
           ),
           'journal_entry.create': ('journal_entry', 'post_journal_entry_v3'),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
+          'product_uom.upsert': (
+            'product_uom',
+            'sync_product_uom_upsert_v1'
+          ),
         };
         final operationContract = supportedOperations[operation.operationType];
         if (operationContract == null) {
@@ -446,15 +450,33 @@ class OfflineSyncService with WidgetsBindingObserver {
                   operation.operationType.startsWith('purchase_return.');
           final isInvoicePayment =
               operation.operationType == 'invoice_payment.create';
+          final isProductUom =
+              operation.operationType == 'product_uom.upsert';
           final isVoucher =
               operation.operationType.endsWith('_voucher.create') ||
                   isInvoicePayment;
-          final serverId = isJournalEntry ? result['entry_id'] : isVoucher
-              ? result['voucher_id'] : isReturn ? result['return_id']
-              : isPurchase ? result['purchase_id'] : result['invoice_id'];
-          final serverNumber = isJournalEntry ? result['entry_number'] : isVoucher
-              ? result['voucher_number'] : isReturn ? result['return_number']
-              : isPurchase ? result['purchase_number'] : result['invoice_number'];
+          final serverId = isJournalEntry
+              ? result['entry_id']
+              : isVoucher
+                  ? result['voucher_id']
+                  : isReturn
+                      ? result['return_id']
+                      : isProductUom
+                          ? result['product_uom_id']
+                          : isPurchase
+                              ? result['purchase_id']
+                              : result['invoice_id'];
+          final serverNumber = isJournalEntry
+              ? result['entry_number']
+              : isVoucher
+                  ? result['voucher_number']
+                  : isReturn
+                      ? result['return_number']
+                      : isProductUom
+                          ? result['name']
+                          : isPurchase
+                              ? result['purchase_number']
+                              : result['invoice_number'];
           final isStockAdjustment =
               operation.operationType == 'stock_adjustment.apply';
           final isStockTransfer =
@@ -485,7 +507,9 @@ class OfflineSyncService with WidgetsBindingObserver {
                                   ? 'لم يؤكد الخادم اعتماد فاتورة الشراء'
                                   : isJournalEntry
                                       ? 'لم يؤكد الخادم ترحيل القيد اليومي'
-                                      : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+                                      : isProductUom
+                                          ? 'لم يؤكد الخادم حفظ وحدة القياس'
+                                          : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
             );
           }
 
