@@ -190,7 +190,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
     );
   }
 
-  String _formatUsd(num amount) => r'
+  String _formatUsd(num amount) => String.fromCharCode(36) + amount.toStringAsFixed(0);
 
   Widget _detailRow(String label, String value, Color color) {
     return Padding(
