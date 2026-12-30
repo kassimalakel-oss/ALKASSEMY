@@ -55,9 +55,19 @@ BEGIN
   v_end := v_end + length('END LOOP;') - 1;
 
   v_loop := substr(v_definition, v_start, v_end - v_start + 1);
-  -- Rename only the loop variable token; do not alter names such as
-  -- v_item_discount_percent or v_item_tax_rate in the function body.
-  v_loop := regexp_replace(v_loop, '\mv_item\M', 'v_line_item', 'g');
+  -- Rename only the standalone JSON variable. The trailing character class
+  -- prevents names such as v_item_discount_percent from being rewritten.
+  v_loop := regexp_replace(
+    v_loop,
+    '(^|[^[:alnum:]_])v_item([^[:alnum:]_]|$)',
+    E'\\1v_line_item\\2',
+    'g'
+  );
+  IF position('FOR v_line_item IN' IN v_loop) = 0
+     OR position('v_line_item->>' IN v_loop) = 0
+     OR position('v_line_item)' IN v_loop) = 0 THEN
+    RAISE EXCEPTION 'Could not rename the purchase revision line JSON variable';
+  END IF;
   v_patched := overlay(
     v_definition PLACING v_loop FROM v_start FOR (v_end - v_start + 1)
   );
