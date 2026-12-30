@@ -16,7 +16,7 @@ import '../../providers/settings_provider.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class InvoicePdfGenerator extends BasePdfGenerator {
-  final SupabaseService _supabaseService = SupabaseService();
+  SupabaseService? _supabaseService;
 
   String _formatDateValue(DateTime value) {
     final year = value.year.toString().padLeft(4, '0');
@@ -31,7 +31,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   Future<Map<String, dynamic>?> fetchPartyData(String partyId) async {
     try {
       final data =
-          await _supabaseService.getById(table: 'parties', id: partyId);
+          await (_supabaseService ??= SupabaseService()).getById(table: 'parties', id: partyId);
       return data;
     } catch (e) {
       debugPrint('❌ fetchPartyData: $e');
