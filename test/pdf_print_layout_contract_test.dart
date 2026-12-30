@@ -75,8 +75,10 @@ void main() {
   test('journal entry print is compact and uses Arabic right-to-left column order', () {
     final journal = File('lib/services/pdf/journal_pdf_generator.dart')
         .readAsStringSync();
-    expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
+    expect(journal, contains("final headers = ['رقم الحساب', 'اسم الحساب', 'الوصف', 'مدين', 'دائن'];"));
     expect(journal, contains('_buildCell(accountCode),'));
+    expect(journal, contains('buildDirectionalTable('));
+    expect(journal, isNot(contains('pw.Table(')));
     expect(journal, isNot(contains('_buildTotalsSummary(')));
     expect(journal, isNot(contains("'_pdf_dynamic_label_0050'.tr()")));
     expect(journal, isNot(contains('القيد متوازن')));
@@ -106,7 +108,7 @@ void main() {
       expect(source, contains('BasePdfGenerator.pdfPageMargin'), reason: path);
     }
     final journal = File('lib/services/pdf/journal_pdf_generator.dart').readAsStringSync();
-    expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
+    expect(journal, contains("final headers = ['رقم الحساب', 'اسم الحساب', 'الوصف', 'مدين', 'دائن'];"));
   });
 
   test('all PDF generators use MlText instead of unshaped pw.Text', () {
