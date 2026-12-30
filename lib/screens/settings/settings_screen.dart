@@ -20,6 +20,7 @@ import 'payment_transactions_screen.dart';
 import 'opening_balances/opening_balances_screen.dart';
 import 'appearance_screen.dart';
 import 'offline_sync_status_screen.dart';
+import 'app_info_screen.dart';
 import '../zakat/zakat_settings_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
@@ -473,6 +474,25 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                     const SizedBox(height: 12),
                   ],
+
+                  // معلومات التطبيق والمطوّر متاحة من إعدادات المستخدم.
+                  _buildSection(
+                    title: 'app_information'.tr(),
+                    icon: Icons.info_outline,
+                    color: Colors.blueGrey,
+                    items: [
+                      _buildMenuItem(
+                        title: 'app_information'.tr(),
+                        subtitle: 'app_information_subtitle'.tr(),
+                        icon: Icons.info_outline,
+                        onTap: () => _navigateTo(
+                          context,
+                          const AppInfoScreen(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
                   // الحساب.
                   _buildSection(
