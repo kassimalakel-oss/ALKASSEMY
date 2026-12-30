@@ -164,7 +164,9 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         textAlign: pdfTextAlign,
       ),
           MlText(formatCurrencyDynamic(amount, currency),
-              style: getNumberStyle(fontSize: 12, bold: true, color: color)),
+              style: getNumberStyle(fontSize: 12, bold: true, color: color),
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
