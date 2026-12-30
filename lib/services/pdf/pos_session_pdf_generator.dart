@@ -63,16 +63,18 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0176'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 15),
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Row(crossAxisAlignment: pdfCrossAxisAlignment, children: [
           pw.Expanded(
               child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                 buildInfoRow('_pdf_dynamic_label_0235'.tr(), s.sessionNumber),
                 buildInfoRow('_pdf_dynamic_label_0167'.tr(), formatDateTime(s.openedAt)),
@@ -80,7 +82,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
               ])),
           pw.Expanded(
               child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                 buildInfoRow('_pdf_dynamic_label_0079'.tr(),
                     formatCurrencyDynamic(s.openingBalance, currency)),
@@ -105,16 +107,20 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         color: PdfColors.green50,
       ),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0189'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.green900),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 15),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
           MlText('_pdf_fragment_0014'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           MlText(formatCurrencyDynamic(s.totalSales, currency),
               style: getNumberStyle(
                   fontSize: 14, bold: true, color: PdfColors.green900)),
@@ -123,7 +129,9 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
           MlText('_pdf_fragment_0146'.tr(),
               style: getTextStyle(fontSize: 12),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           MlText('${s.totalTransactions}',
               style: getNumberStyle(fontSize: 12)),
         ]),
@@ -142,11 +150,13 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0104'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 15),
         _buildPaymentRow('_pdf_dynamic_label_0365'.tr(), s.totalCash, currency, PdfColors.green),
         _buildPaymentRow('_pdf_fragment_0078'.tr(), s.totalCard, currency, PdfColors.blue),
@@ -169,13 +179,17 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
           children: [
             MlText(label,
                 style: getTextStyle(fontSize: isTotal ? 12 : 11, bold: isTotal),
-                textDirection: pdfTextDirection),
+                textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
             MlText(
                 amount > 0 || isTotal
                     ? formatCurrencyDynamic(amount, currency)
                     : '-',
                 style: getNumberStyle(
-                    fontSize: isTotal ? 14 : 11, bold: isTotal, color: color)),
+                    fontSize: isTotal ? 14 : 11, bold: isTotal, color: color),
+        textAlign: pdfTextAlign,
+      ),
           ]),
     );
   }
@@ -197,13 +211,15 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         color: isBalanced ? PdfColors.green50 : PdfColors.red50,
       ),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0085'.tr(),
             style: getTextStyle(
                 fontSize: 14,
                 bold: true,
                 color: isBalanced ? PdfColors.green900 : PdfColors.red900),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 15),
         _buildReconciliationRow('_pdf_dynamic_label_0151'.tr(), s.expectedCash, currency),
         _buildReconciliationRow('_pdf_dynamic_label_0150'.tr(), s.actualCash, currency),
@@ -224,7 +240,9 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
                     fontSize: 12,
                     bold: true,
                     color: isBalanced ? PdfColors.green900 : PdfColors.red900),
-                textDirection: pdfTextDirection),
+                textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           ]),
         ),
       ]),
@@ -241,12 +259,16 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
           children: [
             MlText(label,
                 style: getTextStyle(fontSize: isTotal ? 12 : 11, bold: isTotal),
-                textDirection: pdfTextDirection),
+                textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
             MlText(formatCurrencyDynamic(amount, currency),
                 style: getNumberStyle(
                     fontSize: isTotal ? 14 : 11,
                     bold: isTotal,
-                    color: color ?? PdfColors.black)),
+                    color: color ?? PdfColors.black),
+        textAlign: pdfTextAlign,
+      ),
           ]),
     );
   }
@@ -274,9 +296,13 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
     return pw.Column(children: [
       MlText(title,
           style: getTextStyle(fontSize: 11, bold: true),
-          textDirection: pdfTextDirection),
+          textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       pw.SizedBox(height: 25),
-      MlText('_________________'.tr(), style: getTextStyle(fontSize: 10)),
+      MlText('_________________'.tr(), style: getTextStyle(fontSize: 10),
+        textAlign: pdfTextAlign,
+      ),
     ]);
   }
 }
