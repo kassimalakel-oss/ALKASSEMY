@@ -654,7 +654,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
           );
           return;
         }
-        final matchedProduct = fullProduct;
+        final matchedProduct = fullProduct!;
         final factor = unit.factorToBase;
         final available = _availableQty(unit.productId);
         if (available + 0.000001 < factor) {
