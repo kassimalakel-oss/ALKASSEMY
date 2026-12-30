@@ -162,6 +162,18 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230210000_product_uom_offline_master_sync.sql
 
+      - name: Apply cross-table product and packaging barcode migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230220000_product_uom_cross_barcode_integrity.sql
+
+      - name: Verify cross-table product and packaging barcode integrity
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_cross_barcode_contract.sql
+
       - name: Repair idempotent product base-unit trigger behavior in isolated database
         env:
           PGPASSWORD: postgres
