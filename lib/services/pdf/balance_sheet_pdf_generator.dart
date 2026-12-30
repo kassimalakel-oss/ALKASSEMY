@@ -334,7 +334,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
               ((color.blue * 255).toInt() << 8) |
               30,
         ),
-        borderRadius: pw.BorderRadius.circular(6),
         border: pw.Border(
           bottom: pw.BorderSide(color: color, width: 2),
         ),
