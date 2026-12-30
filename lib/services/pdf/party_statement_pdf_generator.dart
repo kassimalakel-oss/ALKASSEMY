@@ -34,7 +34,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(20),
+        margin: pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_dynamic_label_0295'.tr(),
@@ -255,7 +255,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
       '_pdf_dynamic_label_0078'.tr()
     ];
 
-    return pw.Table(
+    return buildDirectionalTable(
       columnWidths: {
         0: const pw.FlexColumnWidth(1),
         1: const pw.FlexColumnWidth(1.2),
