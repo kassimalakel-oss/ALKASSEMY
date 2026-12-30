@@ -241,6 +241,10 @@ class SalesService {
         costCurrencyCode: item.costCurrencyCode,
         createdAt: now,
         expiryDate: item.expiryDate,
+        selectedUnitId: item.selectedUnitId,
+        selectedUnitName: item.selectedUnitName,
+        selectedQuantity: item.selectedQuantity,
+        unitFactorToBase: item.unitFactorToBase,
       ).toJson());
     }
 
@@ -1010,6 +1014,10 @@ class SalesService {
         'total': lineSubtotal - lineDiscount + lineTax,
         'cost_per_unit_base': item.costPerUnitBase,
         'cost_currency_code': item.costCurrencyCode,
+        if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
+        if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
+        if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
+        if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
         if (item.expiryDate != null)
           'expiry_date': item.expiryDate!.toIso8601String().split('T').first,
       };
