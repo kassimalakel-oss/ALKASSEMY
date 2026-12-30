@@ -36,7 +36,8 @@ class JournalPdfGenerator extends BasePdfGenerator {
     final userName = user?['full_name'] as String?;
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
       header: (ctx) => buildHeader(
