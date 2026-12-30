@@ -1,7 +1,11 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/widgets.dart' show Locale;
+// ignore: implementation_imports
+import 'package:easy_localization/src/localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
 import '../lib/models/financial_report_model.dart';
@@ -75,22 +79,14 @@ class _WarehousePreviewGenerator extends WarehouseReportPdfGenerator {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('generate four Arabic PDF files for manual visual inspection', (tester) async {
-    await EasyLocalization.ensureInitialized();
-    await tester.pumpWidget(
-      EasyLocalization(
-        supportedLocales: const [Locale('ar')],
-        path: 'assets/translations',
-        fallbackLocale: const Locale('ar'),
-        useFallbackTranslations: true,
-        startLocale: const Locale('ar'),
-        saveLocale: false,
-        child: const MaterialApp(home: SizedBox()),
-      ),
+  test('generate four Arabic PDF files for manual visual inspection', () async {
+    final translationData = jsonDecode(
+      await File('assets/translations/ar.json').readAsString(),
+    ) as Map<String, dynamic>;
+    Localization.load(
+      const Locale('ar'),
+      translations: Translations(translationData),
     );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(() async {
     BasePdfGenerator.setPdfLocale('ar');
     await BasePdfGenerator.loadArabicFonts();
     final output = Directory('build/pdf-preview');
@@ -226,7 +222,6 @@ void main() {
       expect(bytes.length, greaterThan(1000), reason: file.path);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-', reason: file.path);
     }
-    });
   });
 }
 
