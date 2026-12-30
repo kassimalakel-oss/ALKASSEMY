@@ -222,7 +222,6 @@ class _AddSalesReturnScreenState extends State<AddSalesReturnScreen>
     if (index < 0 || index >= _returnItems.length) return;
     final current = _returnItems[index];
     final source = _invoiceItems.firstWhere((item) => item.id == current.sourceItemId);
-    final source = _invoiceItems.firstWhere((item) => item.id == current.sourceItemId);
     final factor = current.unitFactorToBase ?? 1;
     final maximum = source.selectedQuantity ?? source.quantity / factor;
     final controller = TextEditingController(
