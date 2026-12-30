@@ -162,6 +162,33 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
         margin: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 12),
         textDirection: direction,
         theme: pw.ThemeData.withFont(base: regular, bold: bold),
+        footer: (context) => pw.Container(
+          alignment: pw.Alignment.center,
+          padding: const pw.EdgeInsets.only(top: 5),
+          child: pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              MlText(
+                'generated_by_system'.tr(),
+                style: pw.TextStyle(font: regular, fontSize: 6),
+                textAlign: pw.TextAlign.center,
+                textDirection: direction,
+              ),
+              MlText(
+                'ALQASEMYSOFT | 773902584 | alakelalakel341@gmail.com',
+                style: pw.TextStyle(font: regular, fontSize: 5),
+                textAlign: pw.TextAlign.center,
+                textDirection: pw.TextDirection.ltr,
+              ),
+              MlText(
+                '(C) 2026 ALQASEMYSOFT - جميع الحقوق محفوظة',
+                style: pw.TextStyle(font: regular, fontSize: 5),
+                textAlign: pw.TextAlign.center,
+                textDirection: direction,
+              ),
+            ],
+          ),
+        ),
         build: (context) => [
           pw.Center(
             child: MlText(
@@ -227,14 +254,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
             pw.SizedBox(height: 8),
             MlText('${'notes'.tr()}: ${transaction.notes}', style: pw.TextStyle(font: regular, fontSize: 8)),
           ],
-          pw.SizedBox(height: 12),
-          pw.Center(
-            child: MlText(
-              'generated_by_system'.tr(),
-              style: pw.TextStyle(font: regular, fontSize: 7),
-              textAlign: pw.TextAlign.center,
-            ),
-          ),
+          pw.SizedBox(height: 8),
         ],
       ),
     );
