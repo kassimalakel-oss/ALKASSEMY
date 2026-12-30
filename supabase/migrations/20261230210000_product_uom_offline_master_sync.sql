@@ -51,6 +51,7 @@ DECLARE
   v_company_id uuid;
   v_product_id uuid;
   v_unit_id uuid;
+  v_expected_last_sync_operation_id uuid;
   v_name text;
   v_barcode text;
   v_kind text;
@@ -80,6 +81,8 @@ BEGIN
   v_company_id := NULLIF(p_payload->>'company_id', '')::uuid;
   v_product_id := NULLIF(p_payload->>'product_id', '')::uuid;
   v_unit_id := NULLIF(p_payload->>'id', '')::uuid;
+  v_expected_last_sync_operation_id :=
+    NULLIF(p_payload->>'expected_last_sync_operation_id', '')::uuid;
   v_name := NULLIF(btrim(p_payload->>'name'), '');
   v_barcode := NULLIF(btrim(p_payload->>'barcode'), '');
   v_kind := COALESCE(NULLIF(p_payload->>'kind', ''), 'unit');
@@ -158,6 +161,12 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = '23503',
         MESSAGE = 'معرّف وحدة القياس مرتبط بصنف أو شركة أخرى';
     END IF;
+    IF v_existing.last_sync_operation_id
+         IS DISTINCT FROM v_expected_last_sync_operation_id THEN
+      RAISE EXCEPTION USING ERRCODE = '23505',
+        MESSAGE = 'STALE_PRODUCT_UOM_VERSION: تم تعديل وحدة القياس من جهاز آخر؛ أعد تحميلها قبل الحفظ';
+    END IF;
+
     IF v_existing.is_base
        AND (NOT v_is_base OR v_factor <> 1 OR NOT v_is_active) THEN
       RAISE EXCEPTION USING ERRCODE = '23514',
