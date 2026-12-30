@@ -9,16 +9,6 @@ import '../../utils/responsive_helper.dart';
 import '../../widgets/reports/report_card_widget.dart';
 import '../../widgets/reports/financial_chart_widget.dart';
 import '../../widgets/reports/period_selector_widget.dart';
-import 'trial_balance_screen.dart';
-import 'income_statement_screen.dart';
-import 'balance_sheet_screen.dart';
-import 'cash_flow_screen.dart';
-import 'general_ledger_screen.dart';
-import 'account_statement_screen.dart';
-// ✅ تقارير المخازن
-import 'warehouse_inventory_screen.dart';
-import 'warehouse_stock_card_screen.dart';
-import 'warehouse_valuation_screen.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'reports_hub_screen.dart';
