@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/currency_service.dart';
+import 'backup_restore_screen';
 import '../../models/company_settings_model.dart';
 import '../../models/currency_model.dart';
 import '../../utils/theme_helper.dart';
@@ -519,6 +520,31 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                       ),
                     ),
                   ],
+                ],
+              ),
+              const SizedBox(height: 24),
+              _buildSectionCard(
+                title: 'النسخ الاحتياطي',
+                icon: Icons.backup_outlined,
+                color: Colors.teal,
+                isDark: isDark,
+                children: [
+                  const SizedBox(height: 12),
+                  const Text(
+                    'إنشاء نسخة محلية لبيانات Offline-First للشركة واستعادتها أو تصديرها.',
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const BackupRestoreScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.backup),
+                    label: const Text('إدارة النسخ الاحتياطية'),
+                  ),
                 ],
               ),
               const SizedBox(height: 32),
