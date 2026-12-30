@@ -198,7 +198,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
@@ -255,7 +254,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 15),
@@ -307,7 +305,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 15),
@@ -363,7 +360,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             isPayment ? 'المبلغ المدفوع:' : '_pdf_fragment_0063'.tr(),
             style: getTextStyle(fontSize: 16, bold: true, color: darkColor),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(width: 20),
@@ -371,7 +367,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             formatCurrencyDynamic(amount, currency),
             style: getNumberStyle(fontSize: 22, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
@@ -413,7 +408,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 15),
@@ -460,7 +454,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 10),
@@ -471,7 +464,6 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             softWrap: true,
             maxLines: 30,
             overflow: pw.TextOverflow.visible,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
