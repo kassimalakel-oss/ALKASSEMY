@@ -51,9 +51,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
         _buildEntryInfo(entry),
         pw.SizedBox(height: 20),
         _buildDetailsTable(entry, currencySymbol),
-        pw.SizedBox(height: 20),
-        _buildTotalsSummary(entry, currencySymbol),
-        pw.SizedBox(height: 30),
+        pw.SizedBox(height: 10),
         _buildSignature(userName),
       ],
     ));
@@ -89,7 +87,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _buildEntryInfo(CompleteJournalEntry e) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(16),
+      padding: const pw.EdgeInsets.all(10),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey300),
         borderRadius: pw.BorderRadius.circular(8),
@@ -101,7 +99,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
               style: getTextStyle(
                   fontSize: 14, bold: true, color: PdfColors.blue900),
               textDirection: pdfTextDirection),
-          pw.SizedBox(height: 15),
+          pw.SizedBox(height: 8),
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
@@ -130,7 +128,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
               ),
             ],
           ),
-          pw.SizedBox(height: 10),
+          pw.SizedBox(height: 6),
           _buildDescriptionRow('_pdf_dynamic_label_0155'.tr(), e.entry.description),
           if (e.entry.isPosted && e.entry.postedAt != null)
             buildInfoRow('_pdf_fragment_0080'.tr(), formatDate(e.entry.postedAt!)),
@@ -144,7 +142,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _buildDescriptionRow(String label, String value) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 8),
+      padding: const pw.EdgeInsets.only(bottom: 4),
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
@@ -183,7 +181,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   // ✅ جدول التفاصيل - مصحح RTL + ترويسة متكررة + نصوص غير مقصوصة
   // ============================================================
   pw.Widget _buildDetailsTable(CompleteJournalEntry e, String currency) {
-    final headers = ['رقم الحساب', 'اسم الحساب', 'الوصف', 'مدين', 'دائن'];
+    final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];
 
     final List<pw.TableRow> rows = [];
 
@@ -194,7 +192,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
         decoration: const pw.BoxDecoration(color: PdfColors.blue900),
         children: headers.map((header) {
           return pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
             child: MlText(
               header,
               style:
@@ -221,18 +219,20 @@ class JournalPdfGenerator extends BasePdfGenerator {
           decoration: pw.BoxDecoration(
             color: i.isEven ? PdfColors.white : PdfColors.grey50,
           ),
+          // Table children are laid out physically left-to-right.
+          // Reverse the Arabic reading order so account number is at the far right.
           children: [
-            _buildCell(accountCode),
-            _buildFlexCell(accountName),
-            _buildFlexCell(desc),
-            _buildNumCell(
-              d.debit > 0 ? formatCurrencyDynamic(d.debit, currency) : '',
-              color: PdfColors.red,
-            ),
             _buildNumCell(
               d.credit > 0 ? formatCurrencyDynamic(d.credit, currency) : '',
               color: PdfColors.green,
             ),
+            _buildNumCell(
+              d.debit > 0 ? formatCurrencyDynamic(d.debit, currency) : '',
+              color: PdfColors.red,
+            ),
+            _buildFlexCell(desc),
+            _buildFlexCell(accountName),
+            _buildCell(accountCode),
           ],
         ),
       );
@@ -243,13 +243,13 @@ class JournalPdfGenerator extends BasePdfGenerator {
       pw.TableRow(
         decoration: const pw.BoxDecoration(color: PdfColors.grey200),
         children: [
-          _buildCell(''),
-          _buildCell(''),
-          _buildCell('_pdf_dynamic_label_0050'.tr(), bold: true),
-          _buildNumCell(formatCurrencyDynamic(e.totalDebit, currency),
-              bold: true, color: PdfColors.red),
           _buildNumCell(formatCurrencyDynamic(e.totalCredit, currency),
               bold: true, color: PdfColors.green),
+          _buildNumCell(formatCurrencyDynamic(e.totalDebit, currency),
+              bold: true, color: PdfColors.red),
+          _buildCell('_pdf_dynamic_label_0050'.tr(), bold: true),
+          _buildCell(''),
+          _buildCell(''),
         ],
       ),
     );
@@ -270,11 +270,12 @@ class JournalPdfGenerator extends BasePdfGenerator {
           child: pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey400),
             columnWidths: {
-              0: const pw.FixedColumnWidth(60),
-              1: const pw.FlexColumnWidth(2),
-              2: const pw.FlexColumnWidth(3), // ✅ عمود الوصف أعرض
-              3: const pw.FixedColumnWidth(85),
-              4: const pw.FixedColumnWidth(85),
+              0: const pw.FixedColumnWidth(85), // credit
+              1: const pw.FixedColumnWidth(85), // debit
+              2: const pw.FlexColumnWidth(3), // description
+              3: const pw.FlexColumnWidth(2), // account name
+              4: const pw.FixedColumnWidth(60), // account code at right in RTL
+
             },
             children: rows,
           ),
@@ -332,71 +333,13 @@ class JournalPdfGenerator extends BasePdfGenerator {
   }
 
   // ============================================================
-  // ✅ ملخص المبالغ
-  // ============================================================
-  pw.Widget _buildTotalsSummary(CompleteJournalEntry e, String currency) {
-    return pw.Container(
-      alignment: pw.Alignment.centerLeft,
-      child: pw.SizedBox(
-        width: 350,
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Divider(color: PdfColors.grey400),
-            pw.SizedBox(height: 10),
-            buildAmountRow(
-                '_pdf_fragment_0020'.tr(), formatCurrencyDynamic(e.totalDebit, currency),
-                color: PdfColors.red),
-            pw.SizedBox(height: 5),
-            buildAmountRow(
-                '_pdf_fragment_0017'.tr(), formatCurrencyDynamic(e.totalCredit, currency),
-                color: PdfColors.green),
-            pw.SizedBox(height: 5),
-            if (!e.isBalanced)
-              buildAmountRow(
-                  '_pdf_fragment_0059'.tr(), formatCurrencyDynamic(e.difference, currency),
-                  color: PdfColors.red),
-            pw.SizedBox(height: 10),
-            pw.Container(
-              padding: const pw.EdgeInsets.all(12),
-              decoration: pw.BoxDecoration(
-                color: e.isBalanced ? PdfColors.green50 : PdfColors.red50,
-                borderRadius: pw.BorderRadius.circular(8),
-                border: pw.Border.all(
-                  color: e.isBalanced ? PdfColors.green : PdfColors.red,
-                  width: 1,
-                ),
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.center,
-                children: [
-                  MlText(
-                    e.isBalanced ? '✅ القيد متوازن' : '_pdf_fragment_0207'.tr(),
-                    style: getTextStyle(
-                      fontSize: 13,
-                      bold: true,
-                      color:
-                          e.isBalanced ? PdfColors.green900 : PdfColors.red900,
-                    ),
-                    textDirection: pdfTextDirection,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
   // ✅ توقيع
   // ============================================================
   pw.Widget _buildSignature(String? userName) {
     return pw.Column(
       children: [
         pw.Divider(color: PdfColors.grey400),
-        pw.SizedBox(height: 20),
+        pw.SizedBox(height: 8),
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
@@ -404,7 +347,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
             buildSignatureItem('_pdf_fragment_0070'.tr(), null),
           ],
         ),
-        pw.SizedBox(height: 15),
+        pw.SizedBox(height: 6),
         MlText(
           '_pdf_fragment_0202'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
