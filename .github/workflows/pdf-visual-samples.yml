@@ -1,0 +1,41 @@
+name: PDF Visual Samples
+
+on:
+  push:
+    branches:
+      - offline-first-payments-release-2026-12-27
+    paths:
+      - 'test/pdf_visual_samples_test.dart'
+      - 'lib/services/pdf/**'
+      - '.github/workflows/pdf-visual-samples.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdf-visual-samples-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Generate Arabic PDF samples
+        run: flutter test --no-pub test/pdf_visual_samples_test.dart --reporter expanded
+      - name: Upload PDF samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: arabic-pdf-visual-samples
+          path: build/pdf-preview/*.pdf
+          if-no-files-found: error
+          retention-days: 7
