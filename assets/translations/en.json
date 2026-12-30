@@ -5670,5 +5670,6 @@
   "open_full_statement": "Open full statement",
   "device_id": "Device ID",
   "operation_id": "Operation ID",
-  "user_agent": "App and device details"
+  "user_agent": "App and device details",
+  "sales_invoices": "Sales invoices"
 }
