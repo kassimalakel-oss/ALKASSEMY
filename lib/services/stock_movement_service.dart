@@ -820,12 +820,12 @@ class StockMovementService {
           .order('created_at', ascending: false)
           .range(page * pageSize, (page + 1) * pageSize - 1);
       final rows = List<Map<String, dynamic>>.from(response);
-      final cacheKey = 'stock_movements_page_${page}_$pageSize_${branchId ?? 'all'}';
+      final cacheKey = 'stock_movements_page_${page}_$${pageSize}_${branchId ?? 'all'}';
       await _cacheMovementRows(companyId, cacheKey, rows, branchId: branchId);
       return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching movements: $e');
-      final cacheKey = 'stock_movements_page_${page}_$pageSize_${branchId ?? 'all'}';
+      final cacheKey = 'stock_movements_page_${page}_$${pageSize}_${branchId ?? 'all'}';
       return _readCachedMovements(companyId, cacheKey, branchId: branchId);
     }
   }
