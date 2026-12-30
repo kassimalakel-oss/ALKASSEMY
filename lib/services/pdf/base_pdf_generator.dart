@@ -73,12 +73,12 @@ class BasePdfGenerator {
   pw.CrossAxisAlignment get pdfCrossAxisAlignment =>
       pdfTextDirection == pw.TextDirection.rtl
           ? pw.CrossAxisAlignment.end
-          : pw.CrossAxisAlignment.start;
+          : pdfCrossAxisAlignment;
 
   pw.Alignment get pdfAlignmentCenterStart =>
       pdfTextDirection == pw.TextDirection.rtl
           ? pw.Alignment.centerRight
-          : pw.Alignment.centerLeft;
+          : pdfAlignmentCenterStart;
 
   // ============================================================
   // ✅ إدارة السياق والكاش
@@ -630,10 +630,10 @@ class BasePdfGenerator {
                     ),
                   );
     final titleCell = pw.Container(
-                    alignment: pw.Alignment.centerLeft,
+                    alignment: pdfAlignmentCenterStart,
                     padding: const pw.EdgeInsets.only(left: 8),
                     child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      crossAxisAlignment: pdfCrossAxisAlignment,
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
                         MlText(
@@ -644,7 +644,7 @@ class BasePdfGenerator {
                             color: PdfColors.blue900,
                             lineSpacing: 1.2,
                           ),
-                          textAlign: pw.TextAlign.left,
+                          textAlign: pdfTextAlign,
                           textDirection: pdfTextDirection,
                           maxLines: 2,
                         ),
@@ -685,7 +685,9 @@ class BasePdfGenerator {
                                 color: PdfColors.grey700,
                               ),
                               textDirection: pdfTextDirection,
-                            ),
+                            ,
+        textAlign: pdfTextAlign,
+      ),
                             MlText(
                               formatDate(DateTime.now()),
                               style: getTextStyle(
@@ -694,7 +696,9 @@ class BasePdfGenerator {
                                 color: PdfColors.grey800,
                               ),
                               textDirection: pw.TextDirection.ltr,
-                            ),
+                            ,
+        textAlign: pdfTextAlign,
+      ),
                           ],
                         ),
                         if (!showSystemNameUnderLogo && logo != null) ...[
@@ -707,7 +711,9 @@ class BasePdfGenerator {
                               bold: true,
                             ),
                             textDirection: pw.TextDirection.ltr,
-                          ),
+                          ,
+        textAlign: pdfTextAlign,
+      ),
                         ],
                       ],
                     ),
@@ -787,7 +793,9 @@ class BasePdfGenerator {
                             color: PdfColors.grey700,
                           ),
                           textDirection: pdfTextDirection,
-                        ),
+                        ,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                           formatDateTime(DateTime.now()),
                           style: getTextStyle(
@@ -796,7 +804,9 @@ class BasePdfGenerator {
                             color: PdfColors.blueGrey800,
                           ),
                           textDirection: pw.TextDirection.ltr,
-                        ),
+                        ,
+        textAlign: pdfTextAlign,
+      ),
                       ],
                     ),
                   ),
@@ -814,7 +824,9 @@ class BasePdfGenerator {
                                   color: PdfColors.grey600,
                                 ),
                                 textDirection: pdfTextDirection,
-                              ),
+                              ,
+        textAlign: pdfTextAlign,
+      ),
                               pw.Flexible(
                                 child: MlText(
                                   userName,
@@ -825,14 +837,16 @@ class BasePdfGenerator {
                                   ),
                                   textDirection: pdfTextDirection,
                                   maxLines: 1,
-                                ),
+                                ,
+        textAlign: pdfTextAlign,
+      ),
                               ),
                             ],
                           )
                         : pw.SizedBox(),
                   ),
                   pw.Container(
-                    alignment: pw.Alignment.centerLeft,
+                    alignment: pdfAlignmentCenterStart,
                     child: pw.Container(
                       padding: const pw.EdgeInsets.symmetric(
                         horizontal: 8,
@@ -854,7 +868,9 @@ class BasePdfGenerator {
                           color: PdfColors.blue900,
                         ),
                         textDirection: pdfTextDirection,
-                      ),
+                      ,
+        textAlign: pdfTextAlign,
+      ),
                     ),
                   ),
                 ],
@@ -909,7 +925,9 @@ class BasePdfGenerator {
                         color: PdfColors.grey500,
                       ),
                       textDirection: pdfTextDirection,
-                    ),
+                    ,
+        textAlign: pdfTextAlign,
+      ),
                     MlText(
                         copyright,
                         style: getTextStyle(
@@ -918,7 +936,9 @@ class BasePdfGenerator {
                           color: PdfColors.grey600,
                         ),
                         textDirection: pdfTextDirection,
-                      ),
+                      ,
+        textAlign: pdfTextAlign,
+      ),
                   ],
                 ),
               ],
@@ -942,16 +962,18 @@ class BasePdfGenerator {
             border: pw.Border.all(color: PdfColors.grey300),
             borderRadius: pw.BorderRadius.circular(5)),
         child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          crossAxisAlignment: pdfCrossAxisAlignment,
           children: [
             pw.Expanded(
               flex: 2,
               child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   MlText('_pdf_dynamic_label_0335'.tr(),
                       style: getTextStyle(fontSize: 12, bold: true),
-                      textDirection: pdfTextDirection),
+                      textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   pw.SizedBox(height: 5),
                   if (company['name']?.isNotEmpty == true)
                     buildInfoRow('الاسم', company['name']!),
@@ -963,7 +985,7 @@ class BasePdfGenerator {
             pw.Expanded(
               flex: 2,
               child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   pw.SizedBox(height: 22),
                   if (company['phone']?.isNotEmpty == true)
@@ -997,7 +1019,7 @@ class BasePdfGenerator {
             border: pw.Border.all(color: PdfColors.grey300),
             borderRadius: pw.BorderRadius.circular(8)),
         child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          crossAxisAlignment: pdfCrossAxisAlignment,
           children: [
             pw.Expanded(
               child: pw.Container(
@@ -1006,12 +1028,14 @@ class BasePdfGenerator {
                     border: pw.Border(
                         left: pw.BorderSide(color: PdfColors.grey300))),
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     MlText(rightTitle,
                         style: getTextStyle(
                             fontSize: 12, bold: true, color: PdfColors.blue900),
-                        textDirection: pdfTextDirection),
+                        textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                     pw.SizedBox(height: 8),
                     buildInfoRow('الاسم', rightData['name'] ?? '---'),
                     if (rightData['tax_number'] != null)
@@ -1026,12 +1050,14 @@ class BasePdfGenerator {
               child: pw.Container(
                 padding: const pw.EdgeInsets.all(8),
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     MlText(leftTitle,
                         style: getTextStyle(
                             fontSize: 12, bold: true, color: PdfColors.blue900),
-                        textDirection: pdfTextDirection),
+                        textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                     pw.SizedBox(height: 8),
                     ...leftData.entries
                         .map((e) => buildInfoRow(e.key, e.value)),
@@ -1055,19 +1081,23 @@ class BasePdfGenerator {
       child: pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 6),
         child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          crossAxisAlignment: pdfCrossAxisAlignment,
           children: [
             pw.SizedBox(
                 width: 84,
                 child: MlText('$label:',
                     style: getTextStyle(
                         fontSize: 10, bold: true, color: PdfColors.blueGrey800),
-                    textDirection: pdfTextDirection)),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      )),
             pw.Expanded(
                 child: MlText(sanitizePdfText(value),
                     style: getTextStyle(fontSize: 10),
                     textDirection: pdfTextDirection,
-                    softWrap: true)),
+                    softWrap: true,
+        textAlign: pdfTextAlign,
+      )),
           ],
         ),
       ),
@@ -1092,13 +1122,17 @@ class BasePdfGenerator {
                 child: MlText(label,
                     style: getTextStyle(
                         fontSize: isTotal ? 13 : 11, bold: isTotal),
-                    textDirection: pdfTextDirection)),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      )),
             MlText(sanitizePdfText(amount),
                 style: getNumberStyle(
                     fontSize: isTotal ? 13 : 11,
                     bold: isTotal,
                     color: color ?? PdfColors.black),
-                textDirection: pdfTextDirection),
+                textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           ],
         ),
       ),
@@ -1117,11 +1151,11 @@ class BasePdfGenerator {
     return pw.Directionality(
       textDirection: pdfTextDirection,
       child: pw.Container(
-        alignment: pw.Alignment.centerLeft,
+        alignment: pdfAlignmentCenterStart,
         child: pw.SizedBox(
           width: tableWidth,
           child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: rows.map((row) {
               final isTotal = row['isTotal'] == 'true';
               final colorStr = row['color'];
@@ -1138,13 +1172,17 @@ class BasePdfGenerator {
                     MlText(row['label']!,
                         style: getTextStyle(
                             fontSize: isTotal ? 13 : 11, bold: isTotal),
-                        textDirection: pdfTextDirection),
+                        textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                     MlText(sanitizePdfText(row['value']!),
                         style: getNumberStyle(
                             fontSize: isTotal ? 13 : 11,
                             bold: isTotal,
                             color: color ?? PdfColors.black),
-                        textDirection: pdfTextDirection),
+                        textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   ],
                 ),
               );
