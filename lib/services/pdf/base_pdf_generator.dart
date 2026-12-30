@@ -38,12 +38,12 @@ class BasePdfGenerator {
   String? _currentCompanyId;
   String? _currentBranchId;
 
-  static pw.Font? _cairoRegular;
-  static pw.Font? _cairoBold;
-  static pw.Font? _amiriRegular;
-  static pw.Font? _amiriBold;
-  static pw.Font? _notoSansRegular;
-  static pw.Font? _notoSansBold;
+  static MultilingualFont? _cairoRegular;
+  static MultilingualFont? _cairoBold;
+  static MultilingualFont? _amiriRegular;
+  static MultilingualFont? _amiriBold;
+  static MultilingualFont? _notoSansRegular;
+  static MultilingualFont? _notoSansBold;
   static bool _fontsLoaded = false;
 
   /// Direction follows the active EasyLocalization locale for every PDF.
@@ -122,7 +122,7 @@ class BasePdfGenerator {
     }
   }
 
-  pw.Font _getFont(
+  MultilingualFont _getFont(
       {PdfFontFamily family = PdfFontFamily.cairo, bool bold = false}) {
     if (!_fontsLoaded) {
       throw StateError('يجب تحميل خطوط PDF قبل إنشاء المستند.');
