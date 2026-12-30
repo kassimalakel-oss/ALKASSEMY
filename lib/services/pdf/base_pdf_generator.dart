@@ -1114,7 +1114,7 @@ class BasePdfGenerator {
   pw.Widget buildTableHeaderCell(String text,
       {pw.TextAlign align = pw.TextAlign.center}) {
     return pw.Container(
-        padding: const pw.EdgeInsets.all(8),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         color: PdfColors.grey300,
         child: MlText(sanitizePdfText(text),
             style: getTextStyle(fontSize: 10, bold: true),
@@ -1128,7 +1128,7 @@ class BasePdfGenerator {
       PdfColor textColor = PdfColors.black,
       pw.TextAlign align = pw.TextAlign.center}) {
     return pw.Container(
-        padding: const pw.EdgeInsets.all(8),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: MlText(sanitizePdfText(text),
             style: getTextStyle(
                 fontSize: isHeader ? 11 : 9, bold: isHeader, color: textColor),
@@ -1143,7 +1143,7 @@ class BasePdfGenerator {
     // إذا كان النص يحتوي على حروف عربية (مثل ر.ي) نستخدم RTL ليُشكَّل النص العربي بشكل صحيح
     final hasArabic = RegExp(r'[\u0600-\u06FF]').hasMatch(cleaned);
     return pw.Container(
-        padding: const pw.EdgeInsets.all(8),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: MlText(cleaned,
             style: getNumberStyle(
                 fontSize: 9, bold: bold, color: color ?? PdfColors.black),
@@ -1159,15 +1159,15 @@ class BasePdfGenerator {
       pw.TextAlign align = pw.TextAlign.right,
       int maxLines = 4}) {
     return pw.Container(
-        padding: const pw.EdgeInsets.all(8),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: pw.ConstrainedBox(
-            constraints: const pw.BoxConstraints(minHeight: 20),
+            constraints: const pw.BoxConstraints(minHeight: 16),
             child: MlText(sanitizePdfText(text),
                 style: getTextStyle(
                     fontSize: isHeader ? 11 : 9,
                     bold: isHeader,
                     color: textColor,
-                    lineSpacing: 1.4),
+                    lineSpacing: 1.2),
                 textAlign: align,
                 textDirection: pdfTextDirection,
                 softWrap: true,
