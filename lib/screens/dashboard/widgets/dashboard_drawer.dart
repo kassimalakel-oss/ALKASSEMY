@@ -780,7 +780,7 @@ class DashboardDrawer extends StatelessWidget {
     items.add(const SizedBox(height: 20));
     items.add(Divider(color: Colors.white.withValues(alpha: 0.2)));
     items.add(
-        _buildDrawerItem(context, Icons.person_outline, 'profile'.tr(), 13));
+        _buildDrawerItem(context, Icons.person_outline, 'profile'.tr(), 14));
     items.add(_buildDrawerItem(context, Icons.logout, 'logout'.tr(), null,
         isLogout: true));
     items.add(const SizedBox(height: 30));
