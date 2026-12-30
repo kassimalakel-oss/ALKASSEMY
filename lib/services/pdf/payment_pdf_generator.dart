@@ -40,6 +40,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: PdfPageFormat.a4,
         margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
