@@ -62,7 +62,6 @@ BEGIN
  END LOOP;
  UPDATE public.pos_returns SET total_amount=round(total,2),discount_amount=round(discount_total,2),tax_amount=round(tax_total,2) WHERE id=return_id;
  RETURN jsonb_build_object('success',true,'duplicate',false,'return_id',return_id,'return_number',p_return_number,'total_amount',round(total,2),'discount_amount',round(discount_total,2),'tax_amount',round(tax_total,2));
-END; $function$
-
+END; $function$;
 
 COMMIT;
