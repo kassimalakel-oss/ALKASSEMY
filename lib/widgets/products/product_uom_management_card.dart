@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../models/product_uom_model.dart';
@@ -90,7 +90,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
-                    value: kind,
+                    initialValue: kind,
                     decoration: InputDecoration(labelText: 'uom_kind'.tr()),
                     items: [
                       DropdownMenuItem(
