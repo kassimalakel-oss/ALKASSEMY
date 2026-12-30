@@ -82,6 +82,12 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
       );
       if (!mounted) return;
 
+      final warehouses = warehouseProvider.warehouses;
+      if (_selectedWarehouseId != null &&
+          !warehouses.any((w) => w.id == _selectedWarehouseId)) {
+        _selectedWarehouseId = null;
+      }
+
       final valuation = await _reportService.getWarehouseStockValuation(
         companyId: companyId,
         warehouseId: _selectedWarehouseId,
@@ -90,7 +96,6 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
       );
       if (!mounted) return;
 
-      final warehouses = warehouseProvider.warehouses;
       final rawItems = valuation['items'];
       final items = rawItems is List
           ? rawItems
