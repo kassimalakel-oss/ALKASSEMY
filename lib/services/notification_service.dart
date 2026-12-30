@@ -202,17 +202,21 @@ class NotificationService extends ChangeNotifier {
           .toList();
 
       if (companyId != null && companyId.isNotEmpty) {
-        await offlineCache.replaceScope(
-          companyId: companyId,
-          entityType: 'global_search_notifications',
-          records: _notifications.where((notification) => notification.id != null).map((notification) => OfflineCacheRecord(
+        try {
+          await offlineCache.replaceScope(
             companyId: companyId,
             entityType: 'global_search_notifications',
-            entityId: notification.id!,
-            payload: notification.toJson(),
-            fetchedAt: DateTime.now().toUtc(),
-          )),
-        );
+            records: _notifications.where((notification) => notification.id != null).map((notification) => OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'global_search_notifications',
+              entityId: notification.id!,
+              payload: notification.toJson(),
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+          );
+        } catch (cacheError) {
+          debugPrint('Unable to refresh encrypted notification search cache: $cacheError');
+        }
       }
       _updateUnreadCount();
       _setLoading(false);
@@ -220,16 +224,20 @@ class NotificationService extends ChangeNotifier {
       return _notifications;
     } catch (e) {
       if (companyId != null && companyId.isNotEmpty) {
-        final cached = await offlineCache.getAll(
-          companyId: companyId,
-          entityType: 'global_search_notifications',
-        );
-        if (cached.isNotEmpty) {
-          _notifications = cached.map((record) =>
-            AppNotification.fromJson(record.payload)).toList();
-          _updateUnreadCount();
-          _setLoading(false);
-          return _notifications;
+        try {
+          final cached = await offlineCache.getAll(
+            companyId: companyId,
+            entityType: 'global_search_notifications',
+          );
+          if (cached.isNotEmpty) {
+            _notifications = cached.map((record) =>
+              AppNotification.fromJson(record.payload)).toList();
+            _updateUnreadCount();
+            _setLoading(false);
+            return _notifications;
+          }
+        } catch (cacheError) {
+          debugPrint('Unable to read encrypted notification search cache: $cacheError');
         }
       }
       _handleError('tr_local_1285c2'.tr(), e);
