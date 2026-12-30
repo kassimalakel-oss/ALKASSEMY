@@ -312,25 +312,9 @@ class CompanyBackupService {
   bool _isSafeObjectName(String name) =>
       name.endsWith('.enc') &&
       !name.contains('/') &&
-      !name.contains('\\\\') &&
+      !name.contains(r'\\') &&
       !name.contains('..') &&
-      RegExp(r'^[A-Za-z0-9_.-]+
-    if (kIsWeb) return const [];
-    final companyId = await _requireCompanyId();
-    final directory = Directory(
-      p.join(await getDatabasesPath(), 'company_backups', companyId),
-    );
-    if (!await directory.exists()) return const [];
-    final files = directory
-        .listSync(followLinks: false)
-        .whereType<File>()
-        .where((file) => file.path.endsWith('.enc'))
-        .toList();
-    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-    return files;
-  }
-}
-).hasMatch(name);
+      RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(name);
 
   Future<List<File>> listBackups() async {
     if (!_auth.hasPermission('backup.manage') &&
