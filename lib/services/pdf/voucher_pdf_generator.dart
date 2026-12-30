@@ -189,14 +189,18 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          MlText('💰', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💰', style: const pw.TextStyle(fontSize: 12),
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 6),
           MlText(
             'العملة: $currencyDisplay',
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -244,21 +248,23 @@ class VoucherPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_dynamic_label_0334'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 15),
           pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0237'.tr(), v.voucherNumber),
                     buildInfoRow('_pdf_dynamic_label_0060'.tr(), formatDate(v.date)),
@@ -268,7 +274,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
               ),
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0063'.tr(), getStatusName(v.status)),
                     buildInfoRow('_pdf_dynamic_label_0241'.tr(), v.referenceNumber ?? '---'),
@@ -294,21 +300,23 @@ class VoucherPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_dynamic_label_0334'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 15),
           pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0237'.tr(), v.voucherNumber),
                     buildInfoRow('_pdf_dynamic_label_0060'.tr(), formatDate(v.date)),
@@ -318,7 +326,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
               ),
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0063'.tr(), getStatusName(v.status)),
                     buildInfoRow('_pdf_dynamic_label_0241'.tr(), v.referenceNumber ?? '---'),
@@ -355,13 +363,17 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             isPayment ? 'المبلغ المدفوع:' : '_pdf_fragment_0063'.tr(),
             style: getTextStyle(fontSize: 16, bold: true, color: darkColor),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 20),
           MlText(
             formatCurrencyDynamic(amount, currency),
             style: getNumberStyle(fontSize: 22, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -394,14 +406,16 @@ class VoucherPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_fragment_0089'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 15),
           pw.Row(
             children: [
@@ -439,14 +453,16 @@ class VoucherPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_dynamic_label_0344'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 10),
           MlText(
             notes,
@@ -455,7 +471,9 @@ class VoucherPdfGenerator extends BasePdfGenerator {
             softWrap: true,
             maxLines: 30,
             overflow: pw.TextOverflow.visible,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
