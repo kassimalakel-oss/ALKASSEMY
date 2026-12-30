@@ -357,6 +357,51 @@ class BasePdfGenerator {
   // ✅ رأس التقرير (مضمون هندسياً 100% وبدون مشكلة المربعات)
   // ============================================================
 
+
+  /// Builds every report table with a locale-aware physical column order.
+  /// PDF Table lays cells out in their supplied order, so Arabic rows and their
+  /// width definitions must both be reversed to put the first logical column
+  /// at the right edge of the page.
+  pw.Widget buildDirectionalTable({
+    required List<pw.TableRow> children,
+    Map<int, pw.TableColumnWidth>? columnWidths,
+    pw.TableBorder? border,
+    pw.TableCellVerticalAlignment defaultVerticalAlignment =
+        pw.TableCellVerticalAlignment.top,
+    pw.TableColumnWidth defaultColumnWidth = const pw.FlexColumnWidth(),
+  }) {
+    final isRtl = pdfTextDirection == pw.TextDirection.rtl;
+    final columnCount = children.fold<int>(
+      0,
+      (count, row) => row.children.length > count ? row.children.length : count,
+    );
+    final directionalWidths = <int, pw.TableColumnWidth>{};
+    for (final entry in (columnWidths ?? const <int, pw.TableColumnWidth>{}).entries) {
+      final index = isRtl ? columnCount - 1 - entry.key : entry.key;
+      if (index >= 0) directionalWidths[index] = entry.value;
+    }
+    final directionalRows = isRtl
+        ? children
+            .map((row) => pw.TableRow(
+                  decoration: row.decoration,
+                  repeat: row.repeat,
+                  children: row.children.reversed.toList(),
+                ))
+            .toList()
+        : children;
+
+    return pw.Directionality(
+      textDirection: pdfTextDirection,
+      child: pw.Table(
+        border: border,
+        defaultVerticalAlignment: defaultVerticalAlignment,
+        defaultColumnWidth: defaultColumnWidth,
+        columnWidths: directionalWidths,
+        children: directionalRows,
+      ),
+    );
+  }
+
   pw.Widget buildHeader({
     required String title,
     String? subtitle,
@@ -383,19 +428,19 @@ class BasePdfGenerator {
           pw.Table(
             defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
             columnWidths: const {
-              0: pw.FlexColumnWidth(1), // يمين (مساحة متناظرة مع اليسار)
-              1: pw.FixedColumnWidth(120), // وسط ثابت (الشعار في المركز تماماً)
-              2: pw.FlexColumnWidth(1), // يسار (مساحة متناظرة مع اليمين)
+              0: pw.FlexColumnWidth(2), // بيانات الشركة على اليمين
+              1: pw.FixedColumnWidth(92), // مساحة شعار أصغر
+              2: pw.FlexColumnWidth(2), // عنوان التقرير على اليسار
             },
             children: [
               pw.TableRow(
                 children: [
                   // ============ 1. الخلية اليمنى: بيانات الشركة ============
                   pw.Container(
-                    alignment: pw.Alignment.centerLeft,
-                    padding: const pw.EdgeInsets.only(left: 6),
+                    alignment: pw.Alignment.centerRight,
+                    padding: const pw.EdgeInsets.only(right: 8),
                     child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
                         if (showCompanyName &&
@@ -546,10 +591,10 @@ class BasePdfGenerator {
 
                   // ============ 3. الخلية اليسرى: عنوان التقرير والتاريخ ============
                   pw.Container(
-                    alignment: pw.Alignment.centerRight,
-                    padding: const pw.EdgeInsets.only(right: 6),
+                    alignment: pw.Alignment.centerLeft,
+                    padding: const pw.EdgeInsets.only(left: 8),
                     child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
                         MlText(
@@ -632,11 +677,11 @@ class BasePdfGenerator {
               ),
             ],
           ),
-          pw.SizedBox(height: 5),
-          pw.Container(height: 2, color: PdfColors.blue900),
-          pw.SizedBox(height: 1.5),
-          pw.Container(height: 0.7, color: PdfColors.grey400),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: 3),
+          pw.Container(height: 1.5, color: PdfColors.blue900),
+          pw.SizedBox(height: 1),
+          pw.Container(height: 0.6, color: PdfColors.grey400),
+          pw.SizedBox(height: 4),
         ],
       ),
     );
