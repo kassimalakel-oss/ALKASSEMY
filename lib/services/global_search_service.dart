@@ -13,6 +13,13 @@ import '../models/cash_box_model.dart';
 import '../models/cost_center_model.dart';
 import '../models/stock_movement_model.dart';
 import '../models/warehouse_model.dart';
+import '../models/pos_session_model.dart';
+import '../models/pos_transaction_model.dart';
+import '../models/cash_box_transaction_model.dart';
+import '../models/branch_model.dart';
+import '../models/fiscal_period_model.dart';
+import '../models/notification_model.dart';
+import '../models/audit_log_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -27,8 +34,14 @@ import '../services/cost_center_service.dart';
 import '../services/cash_box_service.dart';
 import '../services/stock_movement_service.dart';
 import '../services/warehouse_service.dart';
+import '../services/pos_service.dart';
+import '../services/pos_transaction_service.dart';
+import '../services/cash_box_transaction_service.dart';
+import '../services/period_service.dart';
+import '../services/notification_service.dart';
+import '../services/audit_log_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
+enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, posSession, posTransaction, cashBoxTransaction, branch, fiscalPeriod, notification, auditLog, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -92,6 +105,12 @@ class GlobalSearchService {
   final CashBoxService _cashBoxes = CashBoxService();
   final StockMovementService _stockMovements = StockMovementService();
   final WarehouseService _warehouses = WarehouseService();
+  final PosService _pos = PosService();
+  final PosTransactionService _posTransactions = PosTransactionService();
+  final CashBoxTransactionService _cashBoxTransactions = CashBoxTransactionService();
+  final PeriodService _periods = PeriodService();
+  final NotificationService _notifications = NotificationService();
+  final AuditLogService _auditLogs = AuditLogService();
   List<Object>? _cachedData;
   String? _cachedDataScope;
   DateTime? _cachedDataAt;
@@ -176,6 +195,27 @@ class GlobalSearchService {
       authService.hasPermission('purchase_returns.view')
           ? (branchId == null ? _purchaseReturns.getPurchaseReturns(companyId) : _purchaseReturns.getPurchaseReturnsByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<PurchaseReturnModel>[]),
+      authService.hasPermission('pos.view')
+          ? _pos.getSessions(companyId: companyId, limit: 100, offset: 0, branchId: branchId)
+          : Future.value(<PosSessionModel>[]),
+      authService.hasPermission('pos.view')
+          ? _posTransactions.getRecentTransactions(companyId, limit: 100)
+          : Future.value(<PosTransactionModel>[]),
+      authService.hasPermission('cash_boxes.view')
+          ? _cashBoxTransactions.getTransactions(companyId: companyId, limit: 100)
+          : Future.value(<CashBoxTransactionModel>[]),
+      Future.value(<BranchModel>[
+        if (authService.hasPermission('settings.manage_company')) ...authService.userBranches,
+        if (authService.hasPermission('settings.manage_company') && authService.currentBranch != null &&
+            !authService.userBranches.any((b) => b.id == authService.currentBranch!.id)) authService.currentBranch!,
+      ]),
+      authService.hasPermission('accounts.view')
+          ? _periods.getPeriods(companyId)
+          : Future.value(<FiscalPeriodModel>[]),
+      _notifications.getUserNotifications(limit: 100),
+      authService.hasPermission('settings.view_audit_logs')
+          ? _auditLogs.getAuditLogs(companyId)
+          : Future.value(<AuditLogModel>[]),
       ]);
       _cachedData = data;
       _cachedDataScope = scopeKey;
@@ -293,6 +333,51 @@ class GlobalSearchService {
       add(GlobalSearchKind.purchaseReturn, x.id, x.returnNumber,
           '${x.party?.fullName ?? ''} • ${x.returnDate.toIso8601String().split('T').first}',
           x, [x.returnNumber, x.party?.fullName, x.reason]);
+    }
+    final cashBoxesById = <String, CashBoxModel>{
+      for (final box in data[10] as List<CashBoxModel>) if (box.id != null) box.id!: box,
+    };
+    for (final x in data[16] as List<PosSessionModel>) {
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
+      add(GlobalSearchKind.posSession, x.id, x.sessionNumber,
+          '${x.cashierName ?? ''} • ${x.warehouseName ?? ''} • ${x.status}', x,
+          [x.sessionNumber, x.cashierName, x.warehouseName, x.branchName, x.status, x.notes, x.closingNotes, x.cashBoxName]);
+    }
+    for (final x in data[17] as List<PosTransactionModel>) {
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
+      add(GlobalSearchKind.posTransaction, x.id, x.transactionNumber,
+          '${x.customerName ?? ''} • ${x.totalAmount}', x,
+          [x.transactionNumber, x.customerName, x.notes, x.paymentMethod, x.paymentStatus, x.invoiceId, ...x.items.map((item) => item.productName)]);
+    }
+    for (final x in data[18] as List<CashBoxTransactionModel>) {
+      final box = cashBoxesById[x.cashBoxId];
+      if (box == null || box.companyId != companyId) continue;
+      if (branchId != null && box.branchId != branchId) continue;
+      add(GlobalSearchKind.cashBoxTransaction, x.id, x.referenceNumberDisplay ?? x.referenceNumber ?? x.id ?? '',
+          '${x.cashBoxName ?? box.displayName} • ${x.transactionTypeName} • ${x.amount}', x,
+          [x.referenceNumber, x.referenceNumberDisplay, x.description, x.notes, x.transactionType, x.transactionSource, x.createdByName, x.cashBoxName, x.cashBoxCode, x.journalEntryId]);
+    }
+    for (final x in data[19] as List<BranchModel>) {
+      if (x.companyId != companyId || (branchId != null && x.id != branchId)) continue;
+      add(GlobalSearchKind.branch, x.id, x.displayName, '${x.code} • ${x.city ?? ''}', x,
+          [x.code, x.name, x.nameAr, x.address, x.city, x.phone, x.email, x.managerName]);
+    }
+    for (final x in data[20] as List<FiscalPeriodModel>) {
+      if (x.companyId != companyId) continue;
+      add(GlobalSearchKind.fiscalPeriod, x.id, x.periodName,
+          '${x.year} • ${x.isClosed ? 'closed' : 'open'}', x,
+          [x.periodName, x.year.toString(), x.periodNumber.toString(), x.periodType, x.isClosed ? 'closed مغلقة' : 'open مفتوحة']);
+    }
+    for (final x in data[21] as List<AppNotification>) {
+      if (x.userId != authService.currentUserId || x.companyId != companyId) continue;
+      add(GlobalSearchKind.notification, x.id, x.title, '${x.type} • ${x.message}', x,
+          [x.title, x.message, x.type, x.data?.toString()]);
+    }
+    for (final x in data[22] as List<AuditLogModel>) {
+      if (x.companyId != companyId) continue;
+      add(GlobalSearchKind.auditLog, x.id, '${x.action} • ${x.tableName}',
+          '${x.actorName ?? x.changedBy ?? ''} • ${x.changedAt.toIso8601String()}', x,
+          [x.action, x.tableName, x.tableNameAr, x.recordId, x.actorName, x.changedBy, x.operationId, x.oldData?.toString(), x.newData?.toString()]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
