@@ -5670,5 +5670,6 @@
   "open_full_statement": "Abrir extracto completo",
   "device_id": "ID del dispositivo",
   "operation_id": "ID de la operación",
-  "user_agent": "Información de la aplicación y del dispositivo"
+  "user_agent": "Información de la aplicación y del dispositivo",
+  "sales_invoices": "Facturas de venta"
 }
