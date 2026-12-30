@@ -5673,5 +5673,11 @@
   "user_agent": "معلومات التطبيق والجهاز",
   "sales_invoices": "فواتير البيع",
   "backup_restore": "النسخ الاحتياطي والاستعادة",
-  "backup_restore_desc": "إنشاء نسخ احتياطية لبيانات الشركة واستعادتها"
+  "backup_restore_desc": "إنشاء نسخ احتياطية لبيانات الشركة واستعادتها",
+  "app_information": "معلومات التطبيق",
+  "app_information_subtitle": "معلومات النظام وبيانات المطوّر",
+  "app_information_description": "نظام متكامل لإدارة المنشآت والعمليات المحاسبية",
+  "developer_information": "معلومات المطوّر",
+  "developer_email": "البريد الإلكتروني",
+  "developer_phone": "رقم المطوّر"
 }
