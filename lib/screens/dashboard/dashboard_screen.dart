@@ -416,7 +416,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _closeWorkspaceTab(int index) {
-    if (index <= 0 || index >= _navigationItems.length) return;
+    if (index <= 0 ||
+        index >= _navigationItems.length ||
+        !WorkspaceTabIndexes.isClosable(
+          index: index,
+          module: _navigationItems[index].module,
+        )) return;
     final onClosed = _navigationItems[index].onClosed;
     final nextState = WorkspaceTabIndexes.close(
       openedIndexes: _openedWorkspaceIndexes,
@@ -498,7 +503,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ? ThemeHelper.primaryColor
                               : (isDark ? Colors.white70 : Colors.black87),
                         )),
-                    if (index != 0) ...[
+                    if (WorkspaceTabIndexes.isClosable(
+                      index: index,
+                      module: item.module,
+                    )) ...[
                       const SizedBox(width: 5),
                       InkWell(
                         borderRadius: BorderRadius.circular(12),
