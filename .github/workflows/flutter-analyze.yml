@@ -75,6 +75,13 @@ jobs:
           fi
       - name: Run unit tests
         run: flutter test --no-pub --reporter expanded
+      - name: Upload Arabic PDF visual samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: arabic-pdf-visual-samples
+          path: build/pdf-preview/*.pdf
+          if-no-files-found: error
+          retention-days: 7
       - name: Commit verified Dart fixes
         if: github.event_name != 'pull_request'
         shell: bash
