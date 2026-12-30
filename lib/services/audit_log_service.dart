@@ -62,27 +62,29 @@ class AuditLogService {
           .toSet()
           .toList();
       final names = <String, String>{};
-      try {
-        final profiles = await _supabase
-            .from('user_profiles')
-            .select('id, full_name, email, job_title')
-            .eq('company_id', companyId)
-            .inFilter('id', actorIds);
-        for (final profile in profiles) {
-          final id = profile['id']?.toString();
-          if (id == null) continue;
-          final name = (profile['full_name'] ?? '').toString().trim();
-          final job = (profile['job_title'] ?? '').toString().trim();
-          final email = (profile['email'] ?? '').toString().trim();
-          names[id] = [
-            if (name.isNotEmpty) name,
-            if (job.isNotEmpty) job,
-            if (name.isEmpty && email.isNotEmpty) email,
-          ].join(' — ');
-        }
-      } catch (profileError) {
-        if (kDebugMode) {
-          print('Could not resolve audit employee names: $profileError');
+      if (actorIds.isNotEmpty) {
+        try {
+          final profiles = await _supabase
+              .from('user_profiles')
+              .select('id, full_name, email, job_title')
+              .eq('company_id', companyId)
+              .inFilter('id', actorIds);
+          for (final profile in profiles) {
+            final id = profile['id']?.toString();
+            if (id == null) continue;
+            final name = (profile['full_name'] ?? '').toString().trim();
+            final job = (profile['job_title'] ?? '').toString().trim();
+            final email = (profile['email'] ?? '').toString().trim();
+            names[id] = [
+              if (name.isNotEmpty) name,
+              if (job.isNotEmpty) job,
+              if (name.isEmpty && email.isNotEmpty) email,
+            ].join(' — ');
+          }
+        } catch (profileError) {
+          if (kDebugMode) {
+            print('Could not resolve audit employee names: $profileError');
+          }
         }
       }
       final enrichedLogs = logs.map((log) => AuditLogModel(
