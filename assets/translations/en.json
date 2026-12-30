@@ -5704,6 +5704,7 @@
   "uom_empty": "No additional units are defined for this product",
   "uom_deactivate_title": "Deactivate unit",
   "uom_deactivate_confirm": "Deactivate %s? Existing transaction history will be preserved.",
-  "uom_offline_note": "Unit definitions are currently saved online. Once cached, saved units can be used offline.",
-  "uom_selected_unit": "Transaction unit"
+  "uom_offline_note": "Unit changes are saved locally first and sync automatically when connectivity returns.",
+  "uom_selected_unit": "Transaction unit",
+  "uom_pending_sync": "Saved locally — waiting to sync."
 }
