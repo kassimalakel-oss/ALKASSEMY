@@ -5,10 +5,15 @@
 -- the application when a user chooses a non-base unit.
 begin;
 
+-- A composite key lets the unit row prove that its product belongs to the
+-- same tenant/company, not merely that both UUIDs independently exist.
+create unique index if not exists products_company_id_id_unique
+  on public.products(company_id, id);
+
 create table if not exists public.product_uoms (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
-  product_id uuid not null references public.products(id) on delete cascade,
+  product_id uuid not null,
   name text not null check (length(btrim(name)) > 0),
   barcode text,
   kind text not null default 'unit'
@@ -23,6 +28,9 @@ create table if not exists public.product_uoms (
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint product_uoms_company_product_fk
+    foreign key (company_id, product_id)
+    references public.products(company_id, id) on delete cascade,
   constraint product_uoms_company_product_name_unique
     unique (company_id, product_id, name),
   constraint product_uoms_base_factor_guard
