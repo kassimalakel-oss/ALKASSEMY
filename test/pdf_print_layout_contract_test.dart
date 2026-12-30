@@ -84,6 +84,27 @@ void main() {
     expect(journal, contains('_buildSignature(userName)'));
   });
 
+  test('shared PDF tables reverse Arabic columns and widths together', () {
+    final base = File('lib/services/pdf/base_pdf_generator.dart').readAsStringSync();
+    expect(base, contains('buildDirectionalTable({'));
+    expect(base, contains('row.children.reversed.toList()'));
+    expect(base, contains('columnCount - 1 - entry.key'));
+    expect(base, contains('static const pw.EdgeInsets pdfPageMargin'));
+    expect(base, contains('pw.FlexColumnWidth(2)'));
+    expect(base, contains('pw.FixedColumnWidth(92)'));
+
+    for (final path in generatorPaths.where(
+      (p) => p.startsWith('lib/services/pdf/') &&
+          !p.endsWith('base_pdf_generator.dart') &&
+          !p.endsWith('journal_pdf_generator.dart'),
+    )) {
+      final source = File(path).readAsStringSync();
+      expect(source, isNot(contains('pw.Table(')), reason: path);
+    }
+    final journal = File('lib/services/pdf/journal_pdf_generator.dart').readAsStringSync();
+    expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
+  });
+
   test('all PDF generators use MlText instead of unshaped pw.Text', () {
     for (final path in generatorPaths) {
       final source = File(path).readAsStringSync();
