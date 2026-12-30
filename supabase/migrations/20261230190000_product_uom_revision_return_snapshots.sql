@@ -579,8 +579,7 @@ BEGIN
    WHERE operation_id=p_operation_id;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_return_create_core_v1(p_operation_id uuid, p_payload jsonb, p_return_kind text)
  RETURNS jsonb
@@ -1105,7 +1104,6 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 COMMIT;
