@@ -787,14 +787,14 @@ class BasePdfGenerator {
                 ),
                 pw.SizedBox(height: 1),
                 MlText(
-                  systemDescription,
-                  style: getTextStyle(
-                    fontSize: 7,
-                    color: PdfColors.grey600,
+                    systemDescription,
+                    style: getTextStyle(
+                      fontSize: 7,
+                      color: PdfColors.grey600,
+                    ),
+                    textDirection: pdfTextDirection,
+                    textAlign: pw.TextAlign.center,
                   ),
-                  textDirection: pw.TextDirection.rtl,
-                  textAlign: pw.TextAlign.center,
-                ),
                 pw.SizedBox(height: 1.5),
                 pw.Row(
                   mainAxisSize: pw.MainAxisSize.min,
@@ -809,14 +809,14 @@ class BasePdfGenerator {
                       textDirection: pdfTextDirection,
                     ),
                     MlText(
-                      copyright,
-                      style: getTextStyle(
-                        fontSize: 7,
-                        bold: true,
-                        color: PdfColors.grey600,
+                        copyright,
+                        style: getTextStyle(
+                          fontSize: 7,
+                          bold: true,
+                          color: PdfColors.grey600,
+                        ),
+                        textDirection: pdfTextDirection,
                       ),
-                      textDirection: pw.TextDirection.ltr,
-                    ),
                   ],
                 ),
               ],
