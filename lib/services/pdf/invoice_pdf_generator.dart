@@ -99,9 +99,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         _buildItemsTable(items, currencySymbol),
         pw.SizedBox(height: 12),
         _buildTotals(purchase, currencySymbol),
-        pw.SizedBox(height: 12),
-        _buildPaymentDetails(purchase),
-        pw.SizedBox(height: 12),
+        if ((purchase.bankName?.trim().isNotEmpty ?? false) ||
+            (purchase.checkNumber?.trim().isNotEmpty ?? false)) ...[
+          pw.SizedBox(height: 8),
+          _buildPaymentDetails(purchase),
+        ],
+        pw.SizedBox(height: 8),
         _buildNotesAndSignature(purchase.notes, userName),
       ],
     ));
@@ -169,9 +172,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         _buildSalesItemsTable(items, currencySymbol),
         pw.SizedBox(height: 12),
         _buildSalesTotals(invoice, currencySymbol),
-        pw.SizedBox(height: 12),
-        _buildSalesPaymentDetails(invoice),
-        pw.SizedBox(height: 12),
+        if ((invoice.bankName?.trim().isNotEmpty ?? false) ||
+            (invoice.checkNumber?.trim().isNotEmpty ?? false)) ...[
+          pw.SizedBox(height: 8),
+          _buildSalesPaymentDetails(invoice),
+        ],
+        pw.SizedBox(height: 8),
         _buildNotesAndSignature(invoice.notes, userName),
       ],
     ));
