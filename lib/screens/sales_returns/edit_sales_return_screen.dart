@@ -210,12 +210,17 @@ class _EditSalesReturnScreenState extends State<EditSalesReturnScreen>
     setState(() => _returnItems.add(SalesReturnItemModel(
         returnId: widget.salesReturn.id!,
         productId: ii.productId,
+        sourceItemId: ii.id,
         productName: ii.productName,
         quantity: ii.quantity,
         unitPrice: ii.unitPrice,
         discountAmount: ii.discountAmount,
         taxAmount: ii.taxAmount,
         total: ii.total,
+        selectedUnitId: ii.selectedUnitId,
+        selectedUnitName: ii.selectedUnitName,
+        selectedQuantity: ii.selectedQuantity,
+        unitFactorToBase: ii.unitFactorToBase,
         createdAt: DateTime.now())));
   }
 
@@ -604,7 +609,7 @@ class _EditSalesReturnScreenState extends State<EditSalesReturnScreen>
                                               color: isDark
                                                   ? Colors.white
                                                   : Colors.black87)),
-                                      subtitle: Text('${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${settings.formatMoney(item.unitPrice)}',
+                                      subtitle: Text('${'quantity'.tr()}: ${item.displayQuantityLabel} × ${settings.formatMoney(item.displayUnitPrice)}',
                                           style: TextStyle(
                                               color: isDark
                                                   ? Colors.grey[400]
@@ -651,7 +656,7 @@ class _EditSalesReturnScreenState extends State<EditSalesReturnScreen>
                                                       ? Colors.white
                                                       : Colors.black87)),
                                       subtitle: Text(
-                                          '${'quantity'.tr()}: ${e.value.quantity.toStringAsFixed(0)} × ${settings.formatMoney(e.value.unitPrice)}',
+                                          '${'quantity'.tr()}: ${e.value.displayQuantityLabel} × ${settings.formatMoney(e.value.displayUnitPrice)}',
                                           style: TextStyle(
                                               color: isDark
                                                   ? Colors.grey[400]
