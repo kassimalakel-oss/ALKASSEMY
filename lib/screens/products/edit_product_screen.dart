@@ -14,6 +14,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../services/product_service.dart';
 import '../../models/product_model.dart';
 import '../../utils/theme_helper.dart';
+import '../../widgets/products/product_uom_management_card.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
 class EditProductScreen extends StatefulWidget {
@@ -306,7 +307,15 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       icon: Icons.scale,
                       isDark: isDark,
                       primaryColor: primaryColor),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+                  ProductUomManagementCard(
+                    companyId: widget.product.companyId,
+                    productId: widget.product.id!,
+                    baseUnitName: widget.product.unit,
+                    basePurchasePrice: widget.product.purchasePrice,
+                    baseSellingPrice: widget.product.sellingPrice,
+                  ),
+                  const SizedBox(height: 8),
                   Row(children: [
                     Expanded(
                         child: _buildTextField(
