@@ -224,7 +224,7 @@ class CompanyBackupService {
     );
     final fileSize = await file.length();
     if (fileSize == 0 || fileSize > maxCloudBackupBytes) {
-      throw FormatException(
+      throw const FormatException(
         'حجم النسخة السحابية يجب أن يكون بين 1 بايت و${maxCloudBackupBytes ~/ (1024 * 1024)} ميجابايت.',
       );
     }
