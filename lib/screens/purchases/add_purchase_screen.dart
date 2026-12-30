@@ -1296,8 +1296,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                                           ConnectionState.done) {
                                         return const LinearProgressIndicator();
                                       }
-                                      if (units.isEmpty)
+                                      if (units.isEmpty) {
                                         return const SizedBox.shrink();
+                                      }
                                       ProductUomModel? baseUnit;
                                       for (final unit in units) {
                                         if (unit.isBase) {
