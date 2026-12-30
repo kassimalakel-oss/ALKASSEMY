@@ -150,6 +150,24 @@ class BasePdfGenerator {
     ];
   }
 
+  /// Creates every PDF with a multilingual theme so widgets that inherit
+  /// the document's default style never fall back to Helvetica.
+  pw.Document createPdfDocument() {
+    if (!_fontsLoaded) {
+      throw StateError('يجب تحميل خطوط PDF قبل إنشاء المستند.');
+    }
+    return pw.Document(
+      theme: MultilingualTheme.withFonts(
+        base: _getFont(),
+        bold: _getFont(bold: true),
+        fallback: [
+          _getFont(family: PdfFontFamily.notoSans),
+          _getFont(family: PdfFontFamily.amiri),
+        ],
+      ),
+    );
+  }
+
   pw.TextStyle getTextStyle({
     double fontSize = 11,
     bool bold = false,
