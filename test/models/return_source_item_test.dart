@@ -10,8 +10,12 @@ void main() {
         returnId: 'return-id',
         sourceItemId: 'purchase-item-id',
         productId: 'product-id',
-        quantity: 2,
-        unitPrice: 15,
+        quantity: 24,
+        unitPrice: 0.625,
+        selectedUnitId: 'purchase-uom-id',
+        selectedUnitName: 'carton',
+        selectedQuantity: 2,
+        unitFactorToBase: 12,
         createdAt: now,
       );
 
@@ -21,6 +25,11 @@ void main() {
       });
 
       expect(restored.sourceItemId, 'purchase-item-id');
+      expect(restored.selectedUnitId, 'purchase-uom-id');
+      expect(restored.selectedUnitName, 'carton');
+      expect(restored.selectedQuantity, 2);
+      expect(restored.unitFactorToBase, 12);
+      expect(restored.quantity, 24);
     });
 
     test('sales return line preserves its original invoice item id', () {
@@ -29,8 +38,12 @@ void main() {
         returnId: 'return-id',
         sourceItemId: 'sales-item-id',
         productId: 'product-id',
-        quantity: 1,
-        unitPrice: 20,
+        quantity: 30,
+        unitPrice: 0.8,
+        selectedUnitId: 'sales-uom-id',
+        selectedUnitName: 'box',
+        selectedQuantity: 1,
+        unitFactorToBase: 30,
         createdAt: now,
       );
 
@@ -40,6 +53,11 @@ void main() {
       });
 
       expect(restored.sourceItemId, 'sales-item-id');
+      expect(restored.selectedUnitId, 'sales-uom-id');
+      expect(restored.selectedUnitName, 'box');
+      expect(restored.selectedQuantity, 1);
+      expect(restored.unitFactorToBase, 30);
+      expect(restored.quantity, 30);
     });
   });
 }
