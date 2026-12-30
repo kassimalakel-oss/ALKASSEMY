@@ -908,7 +908,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${settings.formatMoney(item.unitPrice)}',
+                      '${'quantity'.tr()}: ${item.displayQuantityLabel} × ${settings.formatMoney(item.displayUnitPrice)}',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],

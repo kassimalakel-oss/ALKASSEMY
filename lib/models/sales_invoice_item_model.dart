@@ -1,4 +1,5 @@
 // lib/models/sales_invoice_item_model.dart
+import 'product_uom_model.dart';
 import 'product_model.dart';
 
 class SalesInvoiceItemModel {
@@ -104,6 +105,17 @@ class SalesInvoiceItemModel {
       // ✅ حفظ تاريخ الانتهاء في JSON (إذا لم يكن فارغاً)
       if (expiryDate != null) 'expiry_date': expiryDate!.toIso8601String(),
     };
+  }
+
+  /// User-facing quantity and price in the selected UoM.
+  double get displayQuantity => selectedQuantity ?? quantity;
+  double get displayUnitPrice => unitPrice * (unitFactorToBase ?? 1);
+  String get displayQuantityLabel {
+    final unitName = selectedUnitName ?? product?.unit;
+    final formatted = formatProductUomQuantity(displayQuantity);
+    return unitName == null || unitName.trim().isEmpty
+        ? formatted
+        : '$formatted $unitName';
   }
 
   double get subtotal => quantity * unitPrice;

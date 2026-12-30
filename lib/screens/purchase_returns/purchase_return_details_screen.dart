@@ -387,7 +387,7 @@ class _PurchaseReturnDetailsScreenState
                                             : Colors.black87)),
                                 // ✅ استخدام s.formatMoney
                                 Text(
-                                    '${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${s.formatMoney(item.unitPrice)}',
+                                    '${'quantity'.tr()}: ${item.displayQuantityLabel} × ${s.formatMoney(item.displayUnitPrice)}',
                                     style: TextStyle(
                                         fontSize: 12,
                                         color: isDark

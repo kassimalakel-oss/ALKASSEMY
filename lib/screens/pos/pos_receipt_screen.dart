@@ -227,7 +227,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Expanded(flex: 5, child: MlText(item.productName, style: pw.TextStyle(font: regular, fontSize: 8))),
-                    pw.Expanded(flex: 2, child: MlText(item.quantity.toStringAsFixed(2), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: regular, fontSize: 8))),
+                    pw.Expanded(flex: 2, child: MlText(item.displayQuantityLabel, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: regular, fontSize: 8))),
                     pw.Expanded(flex: 3, child: MlText('${item.total.toStringAsFixed(2)} $currency', textAlign: pw.TextAlign.left, style: pw.TextStyle(font: regular, fontSize: 8))),
                   ],
                 ),
@@ -554,7 +554,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                               SizedBox(
                                 width: 60,
                                 child: Text(
-                                  item.quantity.toStringAsFixed(0),
+                                  item.displayQuantityLabel,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                       color: isDark
@@ -566,7 +566,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                               SizedBox(
                                 width: 80,
                                 child: Text(
-                                  settings.formatMoney(item.unitPrice),
+                                  settings.formatMoney(item.displayUnitPrice),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                       color: isDark

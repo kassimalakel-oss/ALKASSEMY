@@ -487,8 +487,8 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         _cell('${i + 1}'),
         _cell(e.product?.code ?? '---'),
         _flex(e.productName ?? e.product?.name ?? '---'),
-        _cell(e.quantity.toStringAsFixed(0)),
-        _num(formatCurrencyDynamic(e.unitPrice, currency)),
+        _cell(e.displayQuantityLabel),
+        _num(formatCurrencyDynamic(e.displayUnitPrice, currency)),
       ];
 
       if (hasAnyExpiry) {
@@ -510,7 +510,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             0: const pw.FixedColumnWidth(26),
             1: const pw.FixedColumnWidth(55),
             2: const pw.FlexColumnWidth(3),
-            3: const pw.FixedColumnWidth(45),
+            3: const pw.FixedColumnWidth(75),
             4: const pw.FixedColumnWidth(70),
             5: const pw.FixedColumnWidth(75),
             6: const pw.FixedColumnWidth(75),
@@ -519,7 +519,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             0: const pw.FixedColumnWidth(30),
             1: const pw.FixedColumnWidth(65),
             2: const pw.FlexColumnWidth(3),
-            3: const pw.FixedColumnWidth(55),
+            3: const pw.FixedColumnWidth(75),
             4: const pw.FixedColumnWidth(80),
             5: const pw.FixedColumnWidth(80),
           };

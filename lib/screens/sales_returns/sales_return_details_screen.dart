@@ -404,7 +404,7 @@ class _SalesReturnDetailsScreenState extends State<SalesReturnDetailsScreen>
                                 ),
                               ),
                               Text(
-                                '${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${item.unitPrice.toStringAsFixed(2)} ${_salesReturn!.currencySymbol}',
+                                '${'quantity'.tr()}: ${item.displayQuantityLabel} × ${(item.displayUnitPrice).toStringAsFixed(2)} ${_salesReturn!.currencySymbol}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color:

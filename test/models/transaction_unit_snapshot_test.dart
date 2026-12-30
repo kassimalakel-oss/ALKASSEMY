@@ -34,6 +34,8 @@ void main() {
       expect(restored.selectedUnitName, unitName);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
+      expect(restored.displayQuantityLabel, '2.5 Carton');
+      expect(restored.displayUnitPrice, 120);
     });
 
     test('purchase line retains selected unit in JSON', () {
@@ -57,6 +59,8 @@ void main() {
       expect(restored.selectedUnitName, unitName);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
+      expect(restored.displayQuantityLabel, '2.5 Carton');
+      expect(restored.displayUnitPrice, 120);
     });
 
     test('sales return line retains its source unit snapshot', () {
@@ -80,6 +84,8 @@ void main() {
       expect(restored.selectedUnitId, unitId);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
+      expect(restored.displayQuantityLabel, '2.5 Carton');
+      expect(restored.displayUnitPrice, 120);
     });
 
     test('purchase return line retains its source unit snapshot', () {
@@ -103,6 +109,8 @@ void main() {
       expect(restored.selectedUnitId, unitId);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
+      expect(restored.displayQuantityLabel, '2.5 Carton');
+      expect(restored.displayUnitPrice, 120);
     });
 
     test('POS line retains selected unit in JSON', () {
@@ -125,6 +133,8 @@ void main() {
       expect(restored.selectedUnitName, unitName);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
+      expect(restored.displayQuantityLabel, '2.5 Carton');
+      expect(restored.displayUnitPrice, 120);
     });
   });
 }

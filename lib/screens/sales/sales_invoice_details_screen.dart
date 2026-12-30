@@ -786,7 +786,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
                 itemCount: _items.length,
                 itemBuilder: (_, i) {
                   final item = _items[i];
-                  final convertedPrice = _convertAmount(item.unitPrice);
+                  final convertedPrice = _convertAmount(item.displayUnitPrice);
                   final convertedTotal = _convertAmount(item.total);
                   final symbol = _displaySymbol;
 
@@ -823,7 +823,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
                                       size: 12, color: isDark ? Colors.grey[400] : Colors.grey),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${item.quantity.toStringAsFixed(0)} × ${convertedPrice.toStringAsFixed(2)} $symbol',
+                                    '${item.displayQuantityLabel} × ${convertedPrice.toStringAsFixed(2)} $symbol',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark ? Colors.grey[400] : Colors.grey,

@@ -1,4 +1,5 @@
 // lib/models/purchase_return_item_model.dart
+import 'product_uom_model.dart';
 import 'product_model.dart';
 
 class PurchaseReturnItemModel {
@@ -85,6 +86,17 @@ class PurchaseReturnItemModel {
       if (selectedQuantity != null) 'selected_quantity': selectedQuantity,
       if (unitFactorToBase != null) 'unit_factor_to_base': unitFactorToBase,
     };
+  }
+
+  /// User-facing quantity and price in the selected UoM.
+  double get displayQuantity => selectedQuantity ?? quantity;
+  double get displayUnitPrice => unitPrice * (unitFactorToBase ?? 1);
+  String get displayQuantityLabel {
+    final unitName = selectedUnitName ?? product?.unit;
+    final formatted = formatProductUomQuantity(displayQuantity);
+    return unitName == null || unitName.trim().isEmpty
+        ? formatted
+        : '$formatted $unitName';
   }
 
   double get subtotal => quantity * unitPrice;

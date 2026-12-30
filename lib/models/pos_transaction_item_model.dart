@@ -1,4 +1,5 @@
 // lib/models/pos_transaction_item_model.dart
+import 'product_uom_model.dart';
 // ============================================================
 // 📦 نموذج عناصر فاتورة نقطة البيع
 // ============================================================
@@ -45,6 +46,16 @@ class PosTransactionItemModel {
     this.unitFactorToBase,
     this.createdAt,
   });
+
+  /// User-facing quantity and price in the selected UoM.
+  double get displayQuantity => selectedQuantity ?? quantity;
+  double get displayUnitPrice => unitPrice * (unitFactorToBase ?? 1);
+  String get displayQuantityLabel {
+    final formatted = formatProductUomQuantity(displayQuantity);
+    return selectedUnitName == null || selectedUnitName!.trim().isEmpty
+        ? formatted
+        : '$formatted $selectedUnitName';
+  }
 
   /// حساب السعر الإجمالي للعنصر
   double get subtotal => quantity * unitPrice;
