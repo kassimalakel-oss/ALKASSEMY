@@ -167,4 +167,11 @@ void main() {
     }
   });
 
+  test('thermal POS receipt repeats the complete system and developer footer', () {
+    final receipt = File('lib/screens/pos/pos_receipt_screen.dart').readAsStringSync();
+    expect(receipt, contains('footer: (context) => pw.Container('));
+    expect(receipt, contains('ALQASEMYSOFT | 773902584 | alakelalakel341@gmail.com'));
+    expect(receipt, contains('(C) 2026 ALQASEMYSOFT - جميع الحقوق محفوظة'));
+  });
+
 }
