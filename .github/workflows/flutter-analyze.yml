@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: flutter-analyze-${{ github.ref }}
+  group: flutter-analyze-pdf-samples-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
