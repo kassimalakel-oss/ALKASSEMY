@@ -180,6 +180,18 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231100000_fix_purchase_revision_uom_snapshot_loop.sql
 
+      - name: Reassert purchase revision UoM line binding in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231103000_reassert_purchase_revision_uom_line_binding.sql
+
+      - name: Persist validated purchase revision UoM payload snapshot in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231110000_persist_purchase_revision_uom_payload_snapshot.sql
+
       - name: Apply cross-table product and packaging barcode migration in isolated database
         env:
           PGPASSWORD: postgres
