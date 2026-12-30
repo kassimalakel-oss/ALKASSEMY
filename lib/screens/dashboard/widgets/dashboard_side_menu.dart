@@ -366,7 +366,7 @@ class DashboardSideMenu extends StatelessWidget {
                       icon: Icons.settings_outlined,
                       selectedIcon: Icons.settings,
                       title: 'all_settings'.tr(),
-                      index: 12),
+                      index: 13),
                   _buildSubMenuItem(
                       context: context,
                       icon: isDark ? Icons.light_mode : Icons.dark_mode,
@@ -417,7 +417,7 @@ class DashboardSideMenu extends StatelessWidget {
                     icon: Icons.person_outline,
                     selectedIcon: Icons.person,
                     title: 'profile'.tr(),
-                    index: 13),
+                    index: 14),
                 _buildLogoutItem(context, isDark),
                 const SizedBox(height: 20),
               ]),
