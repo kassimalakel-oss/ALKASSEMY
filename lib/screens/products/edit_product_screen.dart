@@ -312,8 +312,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
                     companyId: widget.product.companyId,
                     productId: widget.product.id!,
                     baseUnitName: widget.product.unit,
-                    basePurchasePrice: widget.product.purchasePrice,
-                    baseSellingPrice: widget.product.sellingPrice,
                   ),
                   const SizedBox(height: 8),
                   Row(children: [
