@@ -201,7 +201,7 @@ class GlobalSearchService {
     }
     for (final x in data[5] as List<ReceiptVoucherModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.receiptVoucher, x.id, x.voucherNumber, '${x.partyName ?? x.party?.fullName ?? ''} • ${x.amount}', x, [x.voucherNumber, x.partyName, x.party?.fullName, x.referenceNumber, x.notes]);
     }
     for (final x in data[6] as List<PaymentVoucherModel>) {
