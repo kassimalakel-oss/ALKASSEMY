@@ -57,7 +57,7 @@
   "company_settings": "Paramètres de l'entreprise",
   "currency_settings": "Paramètres de devise",
   "tax_settings": "Paramètres fiscaux",
-  "audit_logs": "Journaux d'audit",
+  "audit_logs": "Journal d’audit",
   "remaining_amount": "Montant restant",
   "paid_amount": "Montant payé",
   "payment_method": "Mode de paiement",
@@ -1306,7 +1306,7 @@
   "bonus_label": "Prime",
   "branchCode": "Code succursale",
   "branchName": "Nom de la succursale",
-  "branches": "Succursales",
+  "branches": "Agences",
   "changeRole": "Changer de rôle",
   "changedAt": "Date",
   "changedBy": "Utilisateur",
@@ -5679,5 +5679,9 @@
   "app_information_description": "Un système intégré de gestion d’entreprise et des opérations comptables",
   "developer_information": "Informations du développeur",
   "developer_email": "E-mail",
-  "developer_phone": "Téléphone du développeur"
+  "developer_phone": "Téléphone du développeur",
+  "pos_sessions": "Sessions de point de vente",
+  "pos_transactions": "Transactions de point de vente",
+  "cash_box_transactions": "Mouvements de caisse",
+  "fiscal_periods": "Périodes fiscales"
 }
