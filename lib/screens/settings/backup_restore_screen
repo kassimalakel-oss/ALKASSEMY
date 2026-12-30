@@ -20,6 +20,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   late final CompanyBackupService _service =
       CompanyBackupService(authService: _auth);
   List<File> _files = [];
+  List<String> _cloudFiles = [];
   bool _loading = true;
   bool _working = false;
 
@@ -39,6 +40,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     try {
       final files = await _service.listBackups();
       if (mounted) setState(() => _files = files);
+      try {
+        final cloudFiles = await _service.listCloudBackups();
+        if (mounted) setState(() => _cloudFiles = cloudFiles);
+      } catch (error) {
+        _message('تعذر تحميل النسخ السحابية: $error', error: true);
+      }
     } catch (error) {
       _message('تعذر تحميل سجل النسخ: $error', error: true);
     } finally {
@@ -170,6 +177,100 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       await _reload();
     } catch (error) {
       _message('فشلت الاستعادة ولم تُعتمد تغييرات جزئية: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _uploadCloud(File file) async {
+    if (!_canManage || _working) return;
+    final passphrase = await _requestPassphrase();
+    if (passphrase == null || !mounted) return;
+    setState(() => _working = true);
+    try {
+      final name = await _service.uploadCloudBackup(
+        file,
+        passphrase: passphrase,
+      );
+      _message('تم رفع النسخة المشفرة إلى التخزين السحابي: $name');
+      await _reload();
+    } catch (error) {
+      _message('فشل رفع النسخة السحابية: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _downloadCloud(String name) async {
+    if (!_canRestore || _working) return;
+    final passphrase = await _requestPassphrase();
+    if (passphrase == null || !mounted) return;
+    setState(() => _working = true);
+    try {
+      final file = await _service.downloadCloudBackup(
+        name,
+        passphrase: passphrase,
+      );
+      _message('تم تنزيل النسخة المشفرة والتحقق منها محليًا.');
+      await _reload();
+      if (mounted) {
+        final restoreNow = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('اكتمل التنزيل'),
+            content: const Text('هل تريد استعادة بيانات هذه النسخة الآن؟'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('لاحقًا'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('استعادة الآن'),
+              ),
+            ],
+          ),
+        );
+        if (restoreNow == true) {
+          await _service.restoreBackup(file.path, passphrase: passphrase);
+          _message('اكتملت استعادة بيانات الشركة من النسخة السحابية.');
+          await _reload();
+        }
+      }
+    } catch (error) {
+      _message('فشل تنزيل أو استعادة النسخة السحابية: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _deleteCloud(String name) async {
+    if (!_canManage || _working) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف النسخة السحابية'),
+        content: Text('هل تريد حذف النسخة $name نهائيًا من التخزين السحابي؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _working = true);
+    try {
+      await _service.deleteCloudBackup(name);
+      _message('تم حذف النسخة السحابية.');
+      await _reload();
+    } catch (error) {
+      _message('تعذر حذف النسخة السحابية: $error', error: true);
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -315,6 +416,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     onSelected: (action) {
                       if (action == 'restore') _restore(file.path);
                       if (action == 'share') _share(file);
+                      if (action == 'upload') _uploadCloud(file);
                       if (action == 'delete') _delete(file);
                     },
                     itemBuilder: (context) => [
@@ -323,12 +425,55 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       if (_canManage)
                         const PopupMenuItem(value: 'share', child: Text('مشاركة النسخة المشفرة')),
                       if (_canManage)
+                        const PopupMenuItem(value: 'upload', child: Text('رفع نسخة مشفرة للسحابة')),
+                      if (_canManage)
                         const PopupMenuItem(value: 'delete', child: Text('حذف')),
                     ],
                   ),
                 ),
               );
             }),
+          const SizedBox(height: 24),
+          const Text(
+            'النسخ الاحتياطية السحابية المشفرة',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          if (_cloudFiles.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('لا توجد نسخ سحابية متاحة لهذه الشركة.'),
+              ),
+            )
+          else
+            ..._cloudFiles.map(
+              (name) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_done_outlined),
+                  title: Text(name),
+                  subtitle: const Text('ملف مشفر محفوظ في مساحة الشركة الخاصة'),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (action) {
+                      if (action == 'download') _downloadCloud(name);
+                      if (action == 'delete') _deleteCloud(name);
+                    },
+                    itemBuilder: (context) => [
+                      if (_canRestore)
+                        const PopupMenuItem(
+                          value: 'download',
+                          child: Text('تنزيل والتحقق / الاستعادة'),
+                        ),
+                      if (_canManage)
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('حذف من السحابة'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
