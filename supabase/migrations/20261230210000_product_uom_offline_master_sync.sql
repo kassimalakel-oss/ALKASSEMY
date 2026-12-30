@@ -5,37 +5,6 @@ BEGIN;
 ALTER TABLE public.product_uoms
   ADD COLUMN IF NOT EXISTS last_sync_operation_id uuid;
 
-CREATE OR REPLACE FUNCTION public.ensure_product_base_uom_v1()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'pg_catalog', 'public'
-AS $function$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM public.product_uoms u
-    WHERE u.product_id = NEW.id AND u.is_base = true
-  ) THEN
-    INSERT INTO public.product_uoms (
-      company_id, product_id, name, kind, factor_to_base, is_base, is_active
-    )
-    VALUES (
-      NEW.company_id, NEW.id,
-      COALESCE(NULLIF(btrim(NEW.unit), ''), 'piece'),
-      'unit', 1, true, true
-    )
-    ON CONFLICT (company_id, product_id, name) DO NOTHING;
-  END IF;
-  RETURN NEW;
-END;
-$function$;
-
-DROP TRIGGER IF EXISTS products_seed_base_uom_after_insert ON public.products;
-CREATE TRIGGER products_seed_base_uom_after_insert
-AFTER INSERT ON public.products
-FOR EACH ROW
-EXECUTE FUNCTION public.ensure_product_base_uom_v1();
-
 CREATE OR REPLACE FUNCTION public.sync_product_uom_upsert_v1(
   p_operation_id uuid,
   p_payload jsonb

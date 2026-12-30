@@ -15,7 +15,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='public.products'::regclass
-      AND tgname='products_seed_base_uom_after_insert'
+      AND tgname='products_sync_base_uom'
       AND NOT tgisinternal
   ) THEN
     RAISE EXCEPTION 'PRODUCT_UOM_OFFLINE_SYNC_FAILED: new-product base unit trigger missing';
