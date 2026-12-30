@@ -32,6 +32,16 @@ INSERT INTO public.stock_movements(
 
 DO $assert$
 BEGIN
+ IF (SELECT count(*) FROM public.product_uoms
+     WHERE company_id='f2222222-2222-4222-8222-222222222222'
+       AND product_id='f7777777-7777-4777-8777-777777777703'
+       AND is_base=true) <> 1
+    OR (SELECT name FROM public.product_uoms
+        WHERE company_id='f2222222-2222-4222-8222-222222222222'
+          AND product_id='f7777777-7777-4777-8777-777777777703'
+          AND is_base=true) <> 'piece' THEN
+  RAISE EXCEPTION 'PRODUCT_UOM_BASE_TRIGGER_FAILED: a new product must receive exactly one correctly named base UoM';
+ END IF;
  IF (SELECT quantity FROM public.product_stock WHERE company_id='f2222222-2222-4222-8222-222222222222' AND product_id='f7777777-7777-4777-8777-777777777703' AND warehouse_id='f7777777-7777-4777-8777-777777777701')<>10
  OR (SELECT quantity FROM public.item_warehouse_stock WHERE product_id='f7777777-7777-4777-8777-777777777703' AND warehouse_id='f7777777-7777-4777-8777-777777777701')<>10
  OR (SELECT quantity FROM public.branch_inventory WHERE branch_id='f3333333-3333-4333-8333-333333333333' AND product_id='f7777777-7777-4777-8777-777777777703' AND warehouse_id='f7777777-7777-4777-8777-777777777701')<>10 THEN
