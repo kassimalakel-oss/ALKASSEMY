@@ -219,7 +219,7 @@ class GlobalSearchService {
       authService.hasPermission('accounts.view')
           ? _periods.getPeriods(companyId)
           : Future.value(<FiscalPeriodModel>[]),
-      _notifications.getUserNotifications(limit: 100),
+      _notifications.getUserNotifications(limit: 100, companyId: companyId),
       authService.hasPermission('settings.view_audit_logs')
           ? _auditLogs.getAuditLogs(companyId)
           : Future.value(<AuditLogModel>[]),
