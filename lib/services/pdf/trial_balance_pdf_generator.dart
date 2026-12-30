@@ -166,7 +166,7 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
           style: getTextStyle(fontSize: 12, bold: true),
           textDirection: pdfTextDirection),
       pw.SizedBox(height: 8),
-      pw.Table(
+      buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
           columnWidths: const {
             0: pw.FixedColumnWidth(70),
