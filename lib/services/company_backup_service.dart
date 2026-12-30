@@ -5,6 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
+
+import '../config/supabase_config.dart';
 
 import '../data/offline/offline_database.dart';
 import 'auth_service.dart';
@@ -198,7 +201,142 @@ class CompanyBackupService {
     });
   }
 
+  /// Uploads only a verified encrypted archive. Plaintext is never sent to Storage.
+  Future<String> uploadCloudBackup(
+    File file, {
+    required String passphrase,
+  }) async {
+    if (!_auth.hasPermission('backup.manage')) {
+      throw StateError('ليست لديك صلاحية رفع النسخ الاحتياطية.');
+    }
+    if (kIsWeb) {
+      throw UnsupportedError('رفع نسخ SQLite من الويب غير مدعوم في هذه المرحلة.');
+    }
+    final companyId = await _requireCompanyId();
+    if (!file.path.endsWith('.enc')) {
+      throw const FormatException('يُسمح برفع ملفات النسخ المشفرة فقط.');
+    }
+    await verifyBackupFile(
+      file.path,
+      passphrase: passphrase,
+      expectedCompanyId: companyId,
+    );
+    final objectName = 'backup_${DateTime.now().toUtc().millisecondsSinceEpoch}_${const Uuid().v4()}.enc';
+    final objectPath = '$companyId/$objectName';
+    await SupabaseConfig.client.storage
+        .from(SupabaseConfig.bucketCompanyBackups)
+        .uploadBinary(
+          objectPath,
+          await file.readAsBytes(),
+          fileOptions: const FileOptions(
+            upsert: false,
+            contentType: 'application/octet-stream',
+          ),
+        );
+    return objectName;
+  }
+
+  Future<List<String>> listCloudBackups() async {
+    if (!_auth.hasPermission('backup.manage') &&
+        !_auth.hasPermission('backup.restore')) {
+      throw StateError('ليست لديك صلاحية عرض النسخ الاحتياطية السحابية.');
+    }
+    final companyId = await _requireCompanyId();
+    final objects = await SupabaseConfig.client.storage
+        .from(SupabaseConfig.bucketCompanyBackups)
+        .list(path: companyId);
+    final names = objects
+        .map((object) => object.name)
+        .where((name) => name.endsWith('.enc') && !name.contains('/'))
+        .toList();
+    names.sort((a, b) => b.compareTo(a));
+    return names;
+  }
+
+  /// Downloads an encrypted object, validates its MAC and company scope, then
+  /// stores the still-encrypted bytes in the local company backup directory.
+  Future<File> downloadCloudBackup(
+    String objectName, {
+    required String passphrase,
+  }) async {
+    if (!_auth.hasPermission('backup.restore') &&
+        !_auth.hasPermission('backup.manage')) {
+      throw StateError('ليست لديك صلاحية تنزيل النسخ الاحتياطية.');
+    }
+    if (kIsWeb) {
+      throw UnsupportedError('تنزيل نسخ SQLite للويب غير مدعوم في هذه المرحلة.');
+    }
+    if (!_isSafeObjectName(objectName)) {
+      throw const FormatException('اسم النسخة السحابية غير صالح.');
+    }
+    final companyId = await _requireCompanyId();
+    final bytes = await SupabaseConfig.client.storage
+        .from(SupabaseConfig.bucketCompanyBackups)
+        .download('$companyId/$objectName');
+    final directory = Directory(
+      p.join(await getDatabasesPath(), 'company_backups', companyId),
+    );
+    await directory.create(recursive: true);
+    final destination = File(p.join(directory.path, objectName));
+    if (await destination.exists()) {
+      throw FileSystemException('هذه النسخة موجودة محليًا بالفعل.', destination.path);
+    }
+    final temporary = File('${destination.path}.tmp');
+    try {
+      await temporary.writeAsBytes(bytes, flush: true);
+      await verifyBackupFile(
+        temporary.path,
+        passphrase: passphrase,
+        expectedCompanyId: companyId,
+      );
+      return await temporary.rename(destination.path);
+    } catch (_) {
+      if (await temporary.exists()) await temporary.delete();
+      rethrow;
+    }
+  }
+
+  Future<void> deleteCloudBackup(String objectName) async {
+    if (!_auth.hasPermission('backup.manage')) {
+      throw StateError('ليست لديك صلاحية حذف النسخ الاحتياطية السحابية.');
+    }
+    if (!_isSafeObjectName(objectName)) {
+      throw const FormatException('اسم النسخة السحابية غير صالح.');
+    }
+    final companyId = await _requireCompanyId();
+    await SupabaseConfig.client.storage
+        .from(SupabaseConfig.bucketCompanyBackups)
+        .remove(['$companyId/$objectName']);
+  }
+
+  bool _isSafeObjectName(String name) =>
+      name.endsWith('.enc') &&
+      !name.contains('/') &&
+      !name.contains('\\\\') &&
+      !name.contains('..') &&
+      RegExp(r'^[A-Za-z0-9_.-]+
+    if (kIsWeb) return const [];
+    final companyId = await _requireCompanyId();
+    final directory = Directory(
+      p.join(await getDatabasesPath(), 'company_backups', companyId),
+    );
+    if (!await directory.exists()) return const [];
+    final files = directory
+        .listSync(followLinks: false)
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.enc'))
+        .toList();
+    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+    return files;
+  }
+}
+).hasMatch(name);
+
   Future<List<File>> listBackups() async {
+    if (!_auth.hasPermission('backup.manage') &&
+        !_auth.hasPermission('backup.restore')) {
+      throw StateError('ليست لديك صلاحية عرض النسخ الاحتياطية.');
+    }
     if (kIsWeb) return const [];
     final companyId = await _requireCompanyId();
     final directory = Directory(
