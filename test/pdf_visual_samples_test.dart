@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
 import '../lib/models/financial_report_model.dart';
@@ -73,7 +75,19 @@ class _WarehousePreviewGenerator extends WarehouseReportPdfGenerator {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('generate four Arabic PDF files for manual visual inspection', () async {
+  testWidgets('generate four Arabic PDF files for manual visual inspection', (tester) async {
+    await EasyLocalization.ensureInitialized();
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('ar')],
+        path: 'assets/translations',
+        fallbackLocale: const Locale('ar'),
+        useFallbackTranslations: true,
+        startLocale: const Locale('ar'),
+        child: const MaterialApp(home: SizedBox()),
+      ),
+    );
+    await tester.pumpAndSettle();
     BasePdfGenerator.setPdfLocale('ar');
     await BasePdfGenerator.loadArabicFonts();
     final output = Directory('build/pdf-preview');
