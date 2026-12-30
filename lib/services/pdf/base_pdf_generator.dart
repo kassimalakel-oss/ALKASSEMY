@@ -46,11 +46,39 @@ class BasePdfGenerator {
   static MultilingualFont? _notoSansBold;
   static bool _fontsLoaded = false;
 
-  /// Direction follows the active EasyLocalization locale for every PDF.
+  static String? _activePdfLocaleCode;
+
+  /// Set from MaterialApp's active EasyLocalization locale before any print.
+  static void setPdfLocale(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase().split(RegExp(r'[-_]')).first;
+    if (normalized.isNotEmpty) _activePdfLocaleCode = normalized;
+  }
+
+  String get _pdfLanguageCode =>
+      (_activePdfLocaleCode ?? intl.Intl.getCurrentLocale())
+          .trim()
+          .toLowerCase()
+          .split(RegExp(r'[-_]'))
+          .first;
+
+  /// Direction follows the actual app locale, not the device locale.
   pw.TextDirection get pdfTextDirection =>
-      intl.Intl.getCurrentLocale().toLowerCase().startsWith('ar')
-          ? pw.TextDirection.rtl
-          : pw.TextDirection.ltr;
+      _pdfLanguageCode == 'ar' ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+
+  pw.TextAlign get pdfTextAlign =>
+      pdfTextDirection == pw.TextDirection.rtl
+          ? pw.TextAlign.right
+          : pw.TextAlign.left;
+
+  pw.CrossAxisAlignment get pdfCrossAxisAlignment =>
+      pdfTextDirection == pw.TextDirection.rtl
+          ? pw.CrossAxisAlignment.end
+          : pw.CrossAxisAlignment.start;
+
+  pw.Alignment get pdfAlignmentCenterStart =>
+      pdfTextDirection == pw.TextDirection.rtl
+          ? pw.Alignment.centerRight
+          : pw.Alignment.centerLeft;
 
   // ============================================================
   // ✅ إدارة السياق والكاش
