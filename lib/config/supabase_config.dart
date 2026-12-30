@@ -58,6 +58,7 @@ class SupabaseConfig {
   // ✅ جداول المخزون
   static const String tableWarehouses = 'warehouses';
   static const String tableProducts = 'products';
+  static const String tableProductUoms = 'product_uoms';
   static const String tableUnits =
       'units'; // TODO_MISSING: لا يوجد public.units
   static const String tableStockMovements = 'stock_movements';
