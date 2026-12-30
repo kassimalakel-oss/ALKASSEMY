@@ -553,6 +553,60 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     );
     if (!mounted) return;
     if (product == null) {
+      final unit = await _productUomService.findByBarcode(
+        companyId: _companyId!,
+        barcode: cleanBarcode,
+      );
+      if (!mounted) return;
+      if (unit != null) {
+        ProductModel? fullProduct;
+        for (final candidate in _products) {
+          if (candidate.id == unit.productId) {
+            fullProduct = candidate;
+            break;
+          }
+        }
+        if (fullProduct == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('barcode_not_found'.tr()), backgroundColor: Colors.red),
+          );
+          return;
+        }
+        final factor = unit.factorToBase;
+        final selectedPrice = _convertPrice(
+          unit.purchasePrice ?? (fullProduct.purchasePrice * factor),
+        );
+        final basePrice = selectedPrice / factor;
+        final expiry = fullProduct.expiryDate;
+        setState(() {
+          _items.add(PurchaseItemModel(
+            purchaseId: '',
+            productId: fullProduct!.id,
+            productName: fullProduct.displayName,
+            quantity: factor,
+            unitPrice: basePrice,
+            discountPercent: 0,
+            taxRate: _taxRate,
+            createdAt: DateTime.now(),
+            expiryDate: expiry,
+            selectedUnitId: unit.id,
+            selectedUnitName: unit.name,
+            selectedQuantity: 1,
+            unitFactorToBase: factor,
+          ));
+          _quantityControllers.add(TextEditingController(text: '1'));
+          _priceControllers.add(TextEditingController(text: selectedPrice.toStringAsFixed(4)));
+          _expiryDateControllers.add(TextEditingController(text: expiry != null ? _formatDate(expiry) : ''));
+          _expiryDates.add(expiry);
+          _expiryDateFocusNodes.add(FocusNode());
+          _barcodeSearchController.clear();
+          _syncPaymentValues();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('product_added'.tr() + ': ${fullProduct.displayName}'), backgroundColor: Colors.green),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('barcode_not_found'.tr()),
