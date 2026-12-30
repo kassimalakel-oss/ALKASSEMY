@@ -14,7 +14,8 @@ import 'package:easy_localization/easy_localization.dart';
 enum PdfFontFamily { cairo, amiri, notoSans }
 
 class BasePdfGenerator {
-  final SupabaseService _supabaseService = SupabaseService();
+  SupabaseService? _supabaseService;
+  SupabaseService get _service => _supabaseService ??= SupabaseService();
 
   static const String systemName = 'ALQASEMYSOFT';
   static const String systemDescription = 'نظام إدارة الموارد المتكامل';
@@ -262,7 +263,7 @@ class BasePdfGenerator {
     if (_cachedCompanyData != null) return _cachedCompanyData!;
     if (_currentCompanyId == null) return {};
     try {
-      final data = await _supabaseService.getById(
+      final data = await _service.getById(
           table: SupabaseConfig.tableCompanies, id: _currentCompanyId!);
       if (data != null) {
         _cachedCompanyData = data;
@@ -278,7 +279,7 @@ class BasePdfGenerator {
     if (_cachedBranchData != null) return _cachedBranchData;
     if (_currentBranchId == null) return null;
     try {
-      final data = await _supabaseService.getById(
+      final data = await _service.getById(
           table: SupabaseConfig.tableBranches, id: _currentBranchId!);
       if (data != null) {
         _cachedBranchData = data;
@@ -294,7 +295,7 @@ class BasePdfGenerator {
     if (_cachedUserData != null) return _cachedUserData;
     if (_currentUserId == null) return null;
     try {
-      final data = await _supabaseService.getById(
+      final data = await _service.getById(
           table: SupabaseConfig.tableUserProfiles, id: _currentUserId!);
       if (data != null) {
         _cachedUserData = data;
