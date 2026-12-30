@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -143,7 +145,7 @@ class _InfoRow extends StatelessWidget {
               const SizedBox(height: 4),
               SelectableText(
                 value,
-                textDirection: TextDirection.ltr,
+                textDirection: ui.TextDirection.ltr,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
