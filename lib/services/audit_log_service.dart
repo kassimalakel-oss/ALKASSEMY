@@ -61,8 +61,6 @@ class AuditLogService {
           .where((id) => id.isNotEmpty)
           .toSet()
           .toList();
-      if (actorIds.isEmpty) return logs;
-
       final names = <String, String>{};
       try {
         final profiles = await _supabase
@@ -103,25 +101,34 @@ class AuditLogService {
         deviceId: log.deviceId,
         operationId: log.operationId,
       )).toList();
-      await cache.replaceScope(
-        companyId: companyId,
-        entityType: 'global_search_audit_logs',
-        records: enrichedLogs.where((log) => log.id != null).map((log) => OfflineCacheRecord(
+      try {
+        await cache.replaceScope(
           companyId: companyId,
           entityType: 'global_search_audit_logs',
-          entityId: log.id!,
-          payload: {...log.toJson(), 'actor_name': log.actorName},
-          fetchedAt: DateTime.now().toUtc(),
-        )),
-      );
+          records: enrichedLogs.where((log) => log.id != null).map((log) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'global_search_audit_logs',
+            entityId: log.id!,
+            payload: {...log.toJson(), 'actor_name': log.actorName},
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      } catch (cacheError) {
+        if (kDebugMode) print('Unable to refresh encrypted audit search cache: $cacheError');
+      }
       return enrichedLogs;
     } catch (e) {
       if (kDebugMode) print('Error fetching audit logs: $e');
-      final cached = await cache.getAll(
-        companyId: companyId,
-        entityType: 'global_search_audit_logs',
-      );
-      return cached.map((record) => AuditLogModel.fromJson(record.payload)).toList();
+      try {
+        final cached = await cache.getAll(
+          companyId: companyId,
+          entityType: 'global_search_audit_logs',
+        );
+        return cached.map((record) => AuditLogModel.fromJson(record.payload)).toList();
+      } catch (cacheError) {
+        if (kDebugMode) print('Unable to read encrypted audit search cache: $cacheError');
+        return [];
+      }
     }
   }
 
