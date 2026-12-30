@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
 import '../../services/global_search_service.dart';
 import '../employees/employee_details_screen.dart';
+import '../employees/employee_advances_screen.dart';
 import '../accounts/account_details_screen.dart';
 import '../cash_boxes/cash_box_details_screen.dart';
 import '../cost_centers/cost_center_details_screen.dart';
@@ -120,6 +121,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.auditLog: return 'audit_logs'.tr();
       case GlobalSearchKind.user: return 'users'.tr();
       case GlobalSearchKind.role: return 'roles'.tr();
+      case GlobalSearchKind.employeeAdvance: return 'employee_advances'.tr();
       case GlobalSearchKind.report: return 'reports_hub'.tr();
     }
   }
@@ -151,6 +153,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.auditLog: return Icons.history;
       case GlobalSearchKind.user: return Icons.manage_accounts_outlined;
       case GlobalSearchKind.role: return Icons.admin_panel_settings_outlined;
+      case GlobalSearchKind.employeeAdvance: return Icons.payments_outlined;
       case GlobalSearchKind.report: return Icons.assessment_outlined;
     }
   }
@@ -235,6 +238,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.role:
         screen = const RolesListScreen();
+        break;
+      case GlobalSearchKind.employeeAdvance:
+        screen = EmployeeAdvancesScreen(employee: result.value as dynamic);
         break;
       case GlobalSearchKind.report:
         switch (result.routeKey ?? result.id) {
