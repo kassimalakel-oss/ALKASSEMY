@@ -72,6 +72,19 @@ void main() {
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
   });
 
+  test('payment vouchers use the shared multilingual PDF document theme', () {
+    final payment = File('lib/services/pdf/payment_pdf_generator.dart')
+        .readAsStringSync();
+    final base = File('lib/services/pdf/base_pdf_generator.dart')
+        .readAsStringSync();
+    expect(payment, contains('final pdf = createPdfDocument();'));
+    expect(payment, isNot(contains('final pdf = pw.Document();')));
+    expect(base, contains('pw.Document createPdfDocument()'));
+    expect(base, contains('MultilingualTheme.withFonts('));
+    expect(base, contains('base: _getFont()'));
+    expect(base, contains('bold: _getFont(bold: true)'));
+  });
+
   test('journal entry print is compact and uses Arabic right-to-left column order', () {
     final journal = File('lib/services/pdf/journal_pdf_generator.dart')
         .readAsStringSync();
