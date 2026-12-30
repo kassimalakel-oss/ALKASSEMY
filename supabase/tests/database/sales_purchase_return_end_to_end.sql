@@ -357,14 +357,27 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Purchase revision did not atomically update the header, revision or journal link';
   END IF;
-  IF (SELECT count(*) FROM public.purchase_items WHERE purchase_id=v_purchase_id)<>1
-     OR NOT EXISTS (
-       SELECT 1 FROM public.purchase_items
-        WHERE purchase_id=v_purchase_id AND product_id=v_product AND quantity=8
-          AND selected_unit_id=v_uom AND selected_unit_name='Carton'
-          AND selected_quantity=0.8 AND unit_factor_to_base=10
-     ) THEN
-    RAISE EXCEPTION 'Purchase revision did not remove omitted old item lines';
+  IF (SELECT count(*) FROM public.purchase_items WHERE purchase_id=v_purchase_id)<>1 THEN
+    RAISE EXCEPTION 'Purchase revision line count mismatch: count=%, rows=%',
+      (SELECT count(*) FROM public.purchase_items WHERE purchase_id=v_purchase_id),
+      (SELECT jsonb_agg(jsonb_build_object(
+        'quantity',quantity,'selected_unit_id',selected_unit_id,
+        'selected_unit_name',selected_unit_name,'selected_quantity',selected_quantity,
+        'unit_factor_to_base',unit_factor_to_base
+      )) FROM public.purchase_items WHERE purchase_id=v_purchase_id);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.purchase_items
+     WHERE purchase_id=v_purchase_id AND product_id=v_product AND quantity=8
+       AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+       AND selected_quantity=0.8 AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Purchase revision UoM snapshot mismatch: rows=%',
+      (SELECT jsonb_agg(jsonb_build_object(
+        'quantity',quantity,'selected_unit_id',selected_unit_id,
+        'selected_unit_name',selected_unit_name,'selected_quantity',selected_quantity,
+        'unit_factor_to_base',unit_factor_to_base
+      )) FROM public.purchase_items WHERE purchase_id=v_purchase_id);
   END IF;
   IF (SELECT quantity FROM public.product_stock
        WHERE company_id=v_company AND product_id=v_product AND warehouse_id=v_warehouse)<>8 THEN
