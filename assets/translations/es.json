@@ -5704,6 +5704,7 @@
   "uom_empty": "No hay unidades adicionales definidas para este producto",
   "uom_deactivate_title": "Desactivar unidad",
   "uom_deactivate_confirm": "¿Desactivar %s? Se conservará el historial de transacciones.",
-  "uom_offline_note": "Las definiciones de unidades se guardan actualmente en línea. Una vez almacenadas en caché, podrán utilizarse sin conexión.",
-  "uom_selected_unit": "Unidad utilizada en la línea"
+  "uom_offline_note": "Los cambios de unidades se guardan primero localmente y se sincronizan al recuperar la conexión.",
+  "uom_selected_unit": "Unidad utilizada en la línea",
+  "uom_pending_sync": "Guardado localmente — pendiente de sincronización."
 }
