@@ -104,7 +104,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_fragment_0184'.tr(),
@@ -114,15 +114,17 @@ class LedgerPdfGenerator extends BasePdfGenerator {
               color: PdfColors.blue900,
             ),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 15),
           pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               // العمود الأول
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow(
                         '_pdf_dynamic_label_0066'.tr(),
@@ -138,7 +140,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
               // العمود الثاني
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow(
                       '_pdf_dynamic_label_0114'.tr(),
@@ -180,13 +182,15 @@ class LedgerPdfGenerator extends BasePdfGenerator {
     }
 
     return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      crossAxisAlignment: pdfCrossAxisAlignment,
       children: [
         MlText(
           '_pdf_fragment_0110'.tr(),
           style: getTextStyle(fontSize: 12, bold: true),
           textDirection: pdfTextDirection,
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 8),
         buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
@@ -275,11 +279,11 @@ class LedgerPdfGenerator extends BasePdfGenerator {
     required String currencySymbol,
   }) {
     return pw.Container(
-      alignment: pw.Alignment.centerLeft,
+      alignment: pdfAlignmentCenterStart,
       child: pw.SizedBox(
         width: 300,
         child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          crossAxisAlignment: pdfCrossAxisAlignment,
           children: [
             pw.Divider(color: PdfColors.grey400),
             pw.SizedBox(height: 10),
