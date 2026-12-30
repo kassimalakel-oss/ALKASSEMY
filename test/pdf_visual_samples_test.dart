@@ -10,11 +10,16 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:alqasemysoft/models/financial_report_model.dart';
 import 'package:alqasemysoft/models/payment_model.dart';
+import 'package:alqasemysoft/models/sales_invoice_model.dart';
+import 'package:alqasemysoft/models/sales_invoice_item_model.dart';
+import 'package:alqasemysoft/models/purchase_model.dart';
+import 'package:alqasemysoft/models/purchase_item_model.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
 import 'package:alqasemysoft/services/pdf/balance_sheet_pdf_generator.dart';
 import 'package:alqasemysoft/services/pdf/base_pdf_generator.dart';
 import 'package:alqasemysoft/services/pdf/party_statement_pdf_generator.dart';
 import 'package:alqasemysoft/services/pdf/payment_pdf_generator.dart';
+import 'package:alqasemysoft/services/pdf/invoice_pdf_generator.dart';
 import 'package:alqasemysoft/services/pdf/warehouse_report_pdf_generator.dart';
 
 const _company = <String, dynamic>{
@@ -46,6 +51,18 @@ class _PaymentPreviewGenerator extends PaymentPdfGenerator {
   @override
   Future<pw.MemoryImage?> loadCompanyLogo({bool forceRefresh = false}) async => null;
 }
+
+class _InvoicePreviewGenerator extends InvoicePdfGenerator {
+  @override
+  Future<Map<String, dynamic>> fetchCompanyData() async => _company;
+  @override
+  Future<Map<String, dynamic>?> fetchBranchData() async => _branch;
+  @override
+  Future<Map<String, dynamic>?> fetchUserData() async => _user;
+  @override
+  Future<pw.MemoryImage?> loadCompanyLogo({bool forceRefresh = false}) async => null;
+}
+
 class _PartyPreviewGenerator extends PartyStatementPdfGenerator {
   @override
   Future<Map<String, dynamic>> fetchCompanyData() async => _company;
@@ -114,6 +131,70 @@ void main() {
     );
     _writePdf(output, '01-payment-voucher-ar.pdf', paymentBytes);
 
+    // Invoice previews include selected packaging quantities and prices.
+    // Three cartons × 24 base units must display as 3 cartons, not 72 cartons.
+    final salesInvoice = SalesInvoiceModel(
+      invoiceNumber: 'INV-UOM-TEST-001',
+      date: now,
+      subtotal: 360,
+      totalAmount: 360,
+      currency: 'YER',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final salesInvoiceItems = [
+      SalesInvoiceItemModel(
+        invoiceId: 'invoice-uom-test',
+        productId: 'product-uom-test',
+        productName: 'منتج تجريبي - عبوة كرتون',
+        quantity: 72,
+        unitPrice: 5,
+        total: 360,
+        selectedUnitId: 'uom-carton-24',
+        selectedUnitName: 'كرتون',
+        selectedQuantity: 3,
+        unitFactorToBase: 24,
+        createdAt: now,
+      ),
+    ];
+    final salesInvoiceBytes = await _InvoicePreviewGenerator().generateSalesInvoice(
+      invoice: salesInvoice,
+      items: salesInvoiceItems,
+      settingsProvider: settings,
+    );
+    _writePdf(output, '02-sales-invoice-uom-ar.pdf', salesInvoiceBytes);
+
+    final purchase = PurchaseModel(
+      purchaseNumber: 'PUR-UOM-TEST-001',
+      date: now,
+      subtotal: 360,
+      totalAmount: 360,
+      currency: 'YER',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final purchaseItems = [
+      PurchaseItemModel(
+        purchaseId: 'purchase-uom-test',
+        productId: 'product-uom-test',
+        productName: 'منتج تجريبي - عبوة كرتون',
+        quantity: 72,
+        unitPrice: 5,
+        total: 360,
+        selectedUnitId: 'uom-carton-24',
+        selectedUnitName: 'كرتون',
+        selectedQuantity: 3,
+        unitFactorToBase: 24,
+        createdAt: now,
+      ),
+    ];
+    final purchaseBytes = await _InvoicePreviewGenerator().generatePurchaseInvoice(
+      purchase: purchase,
+      items: purchaseItems,
+      settingsProvider: settings,
+    );
+    _writePdf(output, '03-purchase-invoice-uom-ar.pdf', purchaseBytes);
+
     final partyBytes = await _PartyPreviewGenerator().generatePartyStatement(
       statement: {
         'party': {
@@ -146,7 +227,7 @@ void main() {
       },
       settingsProvider: settings,
     );
-    _writePdf(output, '02-party-statement-ar.pdf', partyBytes);
+    _writePdf(output, '04-party-statement-ar.pdf', partyBytes);
 
     final assets = FinancialReportRaw(
       companyId: 'demo-company', companyName: _company['name'] as String,
@@ -181,7 +262,7 @@ void main() {
       ),
       asOfDate: now,
     );
-    _writePdf(output, '03-balance-sheet-ar.pdf', balanceBytes);
+    _writePdf(output, '05-balance-sheet-ar.pdf', balanceBytes);
 
     final warehouseBytes = await _WarehousePreviewGenerator().generateWarehouseInventoryReport(
       warehouseData: [
@@ -212,11 +293,11 @@ void main() {
       groupProducts: false,
       currencyCode: 'YER',
     );
-    _writePdf(output, '04-warehouse-inventory-ar.pdf', warehouseBytes);
+    _writePdf(output, '06-warehouse-inventory-ar.pdf', warehouseBytes);
 
     final files = output.listSync().whereType<File>()
       .where((file) => file.path.toLowerCase().endsWith('.pdf')).toList();
-    expect(files, hasLength(4));
+    expect(files, hasLength(6));
     for (final file in files) {
       final bytes = file.readAsBytesSync();
       expect(bytes.length, greaterThan(1000), reason: file.path);
