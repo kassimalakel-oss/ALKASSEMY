@@ -4,7 +4,7 @@ import '../config/supabase_config.dart';
 import '../data/offline/offline_cache_repository.dart';
 import '../data/offline/offline_database.dart';
 import '../data/offline/offline_document_repository.dart';
-import '../data/offline/sync_outbox_repository.dart';
+import '../data/offline/offline_operation_id.dart';
 import '../models/product_uom_model.dart';
 import 'offline_sync_service.dart';
 
