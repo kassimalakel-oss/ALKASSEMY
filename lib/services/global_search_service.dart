@@ -11,7 +11,7 @@ import '../services/party_service.dart';
 import '../services/sales_service.dart';
 import '../services/purchase_service.dart';
 import '../services/voucher_service.dart';
-import '../services/journal_service.dart';
+import '../services/accounting_service.dart';
 
 enum GlobalSearchKind { product, customer, supplier, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal }
 
@@ -31,7 +31,7 @@ class GlobalSearchService {
   final SalesService _sales = SalesService();
   final PurchaseService _purchases = PurchaseService();
   final VoucherService _vouchers = VoucherService();
-  final JournalService _journals = JournalService();
+  final AccountingService _journals = AccountingService();
 
   GlobalSearchService(this.authService) {
     _products.setAuthService(authService);
