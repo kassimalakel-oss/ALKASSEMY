@@ -13,15 +13,16 @@ import '../services/purchase_service.dart';
 import '../services/voucher_service.dart';
 import '../services/accounting_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal }
+enum GlobalSearchKind { product, customer, supplier, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
 
 class GlobalSearchResult {
-  const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value});
+  const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
   final GlobalSearchKind kind;
   final String id;
   final String title;
   final String subtitle;
   final Object value;
+  final String? routeKey;
 }
 
 class GlobalSearchService {
@@ -39,11 +40,23 @@ class GlobalSearchService {
     _vouchers.setAuthService(authService);
   }
 
-  String _norm(String value) => value.trim().toLowerCase();
+  String _norm(String value) {
+    var text = value.toLowerCase().trim();
+    text = text.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '');
+    text = text.replaceAll(RegExp('[أإآٱ]'), 'ا')
+        .replaceAll('ى', 'ي').replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي').replaceAll('ة', 'ه')
+        .replaceAll('ـ', '');
+    const digits = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+    digits.forEach((from, to) { text = text.replaceAll(from, to); });
+    return text.replaceAll(RegExp(r'\s+'), ' ');
+  }
 
   bool _matches(String query, Iterable<String?> fields) {
     final q = _norm(query);
-    return fields.any((field) => field != null && _norm(field).contains(q));
+    final tokens = q.split(' ').where((part) => part.isNotEmpty);
+    final searchable = fields.whereType<String>().map(_norm).join(' ');
+    return tokens.isNotEmpty && tokens.every(searchable.contains);
   }
 
   Future<List<GlobalSearchResult>> search(String rawQuery) async {
@@ -88,6 +101,29 @@ class GlobalSearchService {
     ]);
 
     final results = <GlobalSearchResult>[];
+    // Reports are discoverable by name and common Arabic/English aliases.
+    const reports = <({String key, String title, String description, List<String> terms})>[
+      (key:'trial_balance',title:'ميزان المراجعة',description:'الأرصدة المدينة والدائنة',terms:['trial balance','ميزان','مراجعة']),
+      (key:'general_ledger',title:'دفتر الأستاذ العام',description:'حركة الحسابات ودفتر الأستاذ',terms:['general ledger','دفتر الاستاذ','ledger']),
+      (key:'account_statement',title:'كشف حساب',description:'كشف حساب الحسابات',terms:['account statement','كشف الحساب']),
+      (key:'balance_sheet',title:'الميزانية العمومية',description:'الأصول والالتزامات وحقوق الملكية',terms:['balance sheet','الميزانيه']),
+      (key:'income_statement',title:'قائمة الدخل',description:'الإيرادات والمصروفات وصافي الربح',terms:['income statement','الارباح والخسائر']),
+      (key:'cash_flow',title:'التدفقات النقدية',description:'حركة التدفقات النقدية',terms:['cash flow','التدفق النقدي']),
+      (key:'retained_earnings',title:'الأرباح المحتجزة',description:'تقرير الأرباح المحتجزة',terms:['retained earnings']),
+      (key:'sales_report',title:'تقرير المبيعات',description:'تحليل فواتير المبيعات',terms:['sales report','المبيعات']),
+      (key:'purchase_report',title:'تقرير المشتريات',description:'تحليل فواتير المشتريات',terms:['purchase report','المشتريات']),
+      (key:'sales_returns',title:'تقرير مرتجعات المبيعات',description:'حركة مرتجعات المبيعات',terms:['sales returns','مردودات المبيعات']),
+      (key:'party_statements',title:'كشوف حسابات الأطراف',description:'كشوف العملاء والموردين',terms:['party statements','كشوف الاطراف','كشف عميل','كشف مورد']),
+      (key:'warehouse_inventory',title:'جرد المخازن',description:'أرصدة الأصناف حسب المخزن',terms:['warehouse inventory','جرد المخزن','رصيد المخزون']),
+      (key:'stock_card',title:'بطاقة حركة الصنف',description:'تفاصيل حركة الصنف بالمخزن',terms:['stock card','بطاقة المخزون','حركة صنف']),
+      (key:'warehouse_valuation',title:'تقييم المخزون',description:'القيمة المالية للمخزون',terms:['warehouse valuation','قيمة المخزون']),
+    ];
+    for (final report in reports) {
+      if (_matches(query, [report.title, report.description, ...report.terms])) {
+        results.add(GlobalSearchResult(kind: GlobalSearchKind.report, id: report.key,
+          title: report.title, subtitle: report.description, value: report.key, routeKey: report.key));
+      }
+    }
     void add(GlobalSearchKind kind, String? id, String title, String subtitle, Object value, Iterable<String?> fields) {
       if (id != null && id.isNotEmpty && _matches(query, fields)) {
         results.add(GlobalSearchResult(kind: kind, id: id, title: title, subtitle: subtitle, value: value));
@@ -131,6 +167,6 @@ class GlobalSearchService {
       if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.journal, x.id, 'قيد #${x.entryNumber ?? ''}', x.description, x, [x.entryNumber?.toString(), x.description, x.reference]);
     }
-    return results;
+    return results.take(100).toList(growable: false);
   }
 }
