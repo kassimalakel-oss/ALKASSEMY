@@ -8,6 +8,7 @@ import '../../models/purchase_model.dart';
 import '../../models/purchase_item_model.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
+import '../../models/product_uom_model.dart';
 import '../../models/party_model.dart';
 import '../../services/supabase_service.dart';
 import '../../config/supabase_config.dart';
@@ -438,6 +439,21 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     );
   }
 
+  String _formatInvoiceLineQuantity({
+    required String displayQuantity,
+    required double baseQuantity,
+    String? selectedUnitName,
+    String? baseUnitName,
+  }) {
+    if (selectedUnitName == null ||
+        baseUnitName == null ||
+        baseUnitName.trim().isEmpty ||
+        selectedUnitName == baseUnitName) {
+      return displayQuantity;
+    }
+    return '$displayQuantity\\n(${formatProductUomQuantity(baseQuantity)} $baseUnitName)';
+  }
+
   // ============================================================
   // ✅ جدول الأصناف (شراء + بيع) — لم يُغيَّر
   // ============================================================
@@ -487,7 +503,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         _cell('${i + 1}'),
         _cell(e.product?.code ?? '---'),
         _flex(e.productName ?? e.product?.name ?? '---'),
-        _cell(e.displayQuantityLabel),
+        _cell(_formatInvoiceLineQuantity(
+          displayQuantity: e.displayQuantityLabel,
+          baseQuantity: e.quantity,
+          selectedUnitName: e.selectedUnitName,
+          baseUnitName: e.product?.unit,
+        )),
         _num(formatCurrencyDynamic(e.displayUnitPrice, currency)),
       ];
 
@@ -591,8 +612,13 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         _cell('${i + 1}'),
         _cell(e.product?.code ?? '---'),
         _flex(e.productName ?? e.product?.name ?? '---'),
-        _cell(e.quantity.toStringAsFixed(0)),
-        _num(formatCurrencyDynamic(e.unitPrice, currency)),
+        _cell(_formatInvoiceLineQuantity(
+          displayQuantity: e.displayQuantityLabel,
+          baseQuantity: e.quantity,
+          selectedUnitName: e.selectedUnitName,
+          baseUnitName: e.product?.unit,
+        )),
+        _num(formatCurrencyDynamic(e.displayUnitPrice, currency)),
       ];
 
       if (hasAnyExpiry) {
