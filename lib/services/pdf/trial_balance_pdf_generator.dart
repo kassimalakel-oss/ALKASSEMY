@@ -41,7 +41,7 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
-      margin: pdfPageMargin,
+      margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0359'.tr(),
