@@ -385,8 +385,9 @@ class SyncOutboxRepository {
     required Map<String, dynamic> serverResult,
   }) async {
     final userId = await _currentUserId();
-    if (userId == null)
+    if (userId == null) {
       throw StateError('No authenticated user for outbox completion.');
+    }
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
