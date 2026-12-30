@@ -572,17 +572,18 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           );
           return;
         }
+        final matchedProduct = fullProduct;
         final factor = unit.factorToBase;
         final selectedPrice = _convertPrice(
-          unit.purchasePrice ?? (fullProduct.purchasePrice * factor),
+          unit.purchasePrice ?? (matchedProduct.purchasePrice * factor),
         );
         final basePrice = selectedPrice / factor;
-        final expiry = fullProduct.expiryDate;
+        final expiry = matchedProduct.expiryDate
         setState(() {
           _items.add(PurchaseItemModel(
             purchaseId: '',
-            productId: fullProduct!.id,
-            productName: fullProduct.displayName,
+            productId: matchedProduct.id,
+            productName: matchedProduct.displayName,
             quantity: factor,
             unitPrice: basePrice,
             discountPercent: 0,
@@ -603,7 +604,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           _syncPaymentValues();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('product_added'.tr() + ': ${fullProduct.displayName}'), backgroundColor: Colors.green),
+          SnackBar(content: Text('product_added'.tr() + ': ${matchedProduct.displayName}'), backgroundColor: Colors.green),
         );
         return;
       }
