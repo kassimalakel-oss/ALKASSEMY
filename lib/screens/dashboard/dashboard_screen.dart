@@ -421,7 +421,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         !WorkspaceTabIndexes.isClosable(
           index: index,
           module: _navigationItems[index].module,
-        )) return;
+        )) {
+      return;
+    }
     final onClosed = _navigationItems[index].onClosed;
     final nextState = WorkspaceTabIndexes.close(
       openedIndexes: _openedWorkspaceIndexes,
