@@ -64,7 +64,10 @@ BEGIN
   END IF;
 
   RETURN QUERY SELECT
-    v_unit.id, v_unit.name, v_selected_quantity, v_unit.factor_to_base;
+    v_unit.id,
+    COALESCE(NULLIF(btrim(p_item->>'selected_unit_name'), ''), v_unit.name),
+    v_selected_quantity,
+    v_unit.factor_to_base;
 END;
 $function$;
 
