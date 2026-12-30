@@ -601,6 +601,18 @@ class DashboardDrawer extends StatelessWidget {
     }
     if (inv.isNotEmpty) items.add(_buildDrawerSection('inventory'.tr(), inv));
 
+    // Keep the cash-box entry beside inventory so it is easy to discover.
+    if (pp.hasPermission('cash_boxes.view')) {
+      items.add(_buildDrawerSection('cash_boxes'.tr(), [
+        _buildDrawerItem(
+          context,
+          Icons.account_balance_wallet_outlined,
+          'cash_boxes'.tr(),
+          () => _navigateTo(context, const CashBoxesListScreen()),
+        ),
+      ]));
+    }
+
     final hr = <Widget>[];
     if (pp.hasPermission('employees.view')) {
       hr.add(
@@ -736,45 +748,6 @@ class DashboardDrawer extends StatelessWidget {
     }
     if (setts.isNotEmpty) {
       items.add(_buildDrawerSection('settings'.tr(), setts));
-    }
-
-    // ✅ إضافة قسم الصناديق
-    final cashBoxes = <Widget>[];
-    if (pp.hasPermission('cash_boxes.view')) {
-      cashBoxes.add(_buildDrawerItem(
-        context,
-        Icons.account_balance_wallet,
-        'cash_boxes'.tr(),
-        () => _navigateTo(context, const CashBoxesListScreen()),
-      ));
-    }
-    if (pp.hasPermission('cash_boxes.create')) {
-      cashBoxes.add(_buildDrawerItem(
-        context,
-        Icons.add_circle_outline,
-        'add_cash_box'.tr(),
-        () => _navigateTo(context, const AddCashBoxScreen()),
-      ));
-    }
-    // استخدام الشاشات الوسيطة
-    if (pp.hasPermission('cash_boxes.edit')) {
-      cashBoxes.add(_buildDrawerItem(
-        context,
-        Icons.edit_outlined,
-        'edit_cash_box'.tr(),
-        () => _navigateTo(context, const EditCashBoxByIdScreen()),
-      ));
-    }
-    if (pp.hasPermission('cash_boxes.view')) {
-      cashBoxes.add(_buildDrawerItem(
-        context,
-        Icons.info_outline,
-        'cash_box_details'.tr(),
-        () => _navigateTo(context, const CashBoxDetailsByIdScreen()),
-      ));
-    }
-    if (cashBoxes.isNotEmpty) {
-      items.add(_buildDrawerSection('cash_boxes'.tr(), cashBoxes));
     }
 
     items.add(const SizedBox(height: 20));
@@ -1271,6 +1244,18 @@ class DashboardDrawer extends StatelessWidget {
       items.add(_buildDrawerSectionPermanent('inventory'.tr(), inv));
     }
 
+    // Keep the cash-box entry beside inventory so it is easy to discover.
+    if (pp.hasPermission('cash_boxes.view')) {
+      items.add(_buildDrawerSectionPermanent('cash_boxes'.tr(), [
+        _buildDrawerItemPermanent(
+          context,
+          Icons.account_balance_wallet_outlined,
+          'cash_boxes'.tr(),
+          () => _navigatePermanent(context, const CashBoxesListScreen()),
+        ),
+      ]));
+    }
+
     final hr = <Widget>[];
     if (pp.hasPermission('employees.view')) {
       hr.add(_buildDrawerItemPermanent(
@@ -1430,45 +1415,6 @@ class DashboardDrawer extends StatelessWidget {
     }
     if (setts.isNotEmpty) {
       items.add(_buildDrawerSectionPermanent('settings'.tr(), setts));
-    }
-
-    // ✅ إضافة قسم الصناديق (القائمة الثابتة)
-    final cashBoxesPermanent = <Widget>[];
-    if (pp.hasPermission('cash_boxes.view')) {
-      cashBoxesPermanent.add(_buildDrawerItemPermanent(
-        context,
-        Icons.account_balance_wallet,
-        'cash_boxes'.tr(),
-        () => _navigatePermanent(context, const CashBoxesListScreen()),
-      ));
-    }
-    if (pp.hasPermission('cash_boxes.create')) {
-      cashBoxesPermanent.add(_buildDrawerItemPermanent(
-        context,
-        Icons.add_circle_outline,
-        'add_cash_box'.tr(),
-        () => _navigatePermanent(context, const AddCashBoxScreen()),
-      ));
-    }
-    if (pp.hasPermission('cash_boxes.edit')) {
-      cashBoxesPermanent.add(_buildDrawerItemPermanent(
-        context,
-        Icons.edit_outlined,
-        'edit_cash_box'.tr(),
-        () => _navigatePermanent(context, const EditCashBoxByIdScreen()),
-      ));
-    }
-    if (pp.hasPermission('cash_boxes.view')) {
-      cashBoxesPermanent.add(_buildDrawerItemPermanent(
-        context,
-        Icons.info_outline,
-        'cash_box_details'.tr(),
-        () => _navigatePermanent(context, const CashBoxDetailsByIdScreen()),
-      ));
-    }
-    if (cashBoxesPermanent.isNotEmpty) {
-      items.add(
-          _buildDrawerSectionPermanent('cash_boxes'.tr(), cashBoxesPermanent));
     }
 
     items.add(const SizedBox(height: 20));
