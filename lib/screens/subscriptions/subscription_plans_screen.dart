@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/subscription_provider.dart';
-import '../../providers/settings_provider.dart';
 import '../../models/subscription_plan_model.dart';
 import '../../utils/theme_helper.dart';
 import '../../widgets/wallet_payment_dialog.dart';
@@ -51,8 +50,6 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
       Future.microtask(() => setState(() {}));
     }
   }
-
-  SettingsProvider get _settings => context.settingsProvider;
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
@@ -149,7 +146,6 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
         statusIcon = Icons.info;
     }
 
-    final settings = _settings;
 
     showDialog(
       context: context,
@@ -167,8 +163,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
           children: [
             _detailRow('status'.tr(), statusText, statusColor),
             const Divider(),
-            _detailRow('amount'.tr(), settings.formatMoney(amount.toDouble()),
-                Colors.black),
+            _detailRow('amount'.tr(), _formatUsd(amount), Colors.black),
             _detailRow('transaction_number'.tr(), transactionRef, Colors.black),
             _detailRow(
                 'request_date'.tr(),
@@ -194,6 +189,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
       ),
     );
   }
+
+  String _formatUsd(num amount) => '\${amount.toStringAsFixed(0)}';
 
   Widget _detailRow(String label, String value, Color color) {
     return Padding(
@@ -307,7 +304,6 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
   void _showPendingPaymentsList() {
     final provider = Provider.of<SubscriptionProvider>(context, listen: false);
     final pendingPayments = provider.pendingPayments;
-    final settings = _settings;
 
     showModalBottomSheet(
       context: context,
@@ -369,7 +365,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                    '${'amount'.tr()}: ${settings.formatMoney(amount.toDouble())}'),
+                                    '${'amount'.tr()}: ${_formatUsd(amount)}'),
                                 Text(
                                   '${'date'.tr()}: ${createdAt.toLocal().toString().substring(0, 16)}',
                                   style: const TextStyle(fontSize: 12),
@@ -395,7 +391,6 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
 
   @override
   Widget build(BuildContext context) {
-    final settings = _settings;
     final primaryColor = ThemeHelper.primaryColor;
     final provider = Provider.of<SubscriptionProvider>(context);
 
@@ -412,19 +407,6 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          if (settings.currencyCode.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(right: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
-              ),
-            ),
           if (pendingPayments.isNotEmpty)
             Stack(
               children: [
@@ -546,7 +528,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
                             Row(
                               children: [
                                 Text(
-                                  settings.formatMoney(plan.price.toDouble()),
+                                  plan.formattedPrice,
                                   style: TextStyle(
                                       fontSize: 36,
                                       fontWeight: FontWeight.bold,
