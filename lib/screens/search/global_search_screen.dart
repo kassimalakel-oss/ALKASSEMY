@@ -150,7 +150,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           Padding(padding: const EdgeInsets.all(16), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         Expanded(
           child: _controller.text.trim().length < 2
-              ? Center(child: Text('اكتب حرفين على الأقل لبدء البحث'))
+              ? const Center(child: Text('اكتب حرفين على الأقل لبدء البحث'))
               : _results.isEmpty && !_loading
                   ? Center(child: Text('no_results_found'.tr()))
                   : ListView.separated(
