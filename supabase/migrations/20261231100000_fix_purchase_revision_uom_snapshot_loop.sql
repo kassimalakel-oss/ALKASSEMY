@@ -30,10 +30,11 @@ BEGIN
     RAISE EXCEPTION 'Could not locate the purchase revision item loop';
   END IF;
 
-  v_end := strpos(v_definition, 'END LOOP;', v_start);
+  v_end := strpos(substr(v_definition, v_start), 'END LOOP;');
   IF v_end = 0 THEN
     RAISE EXCEPTION 'Could not locate the end of the purchase revision item loop';
   END IF;
+  v_end := v_start + v_end - 1;
   v_end := v_end + length('END LOOP;') - 1;
 
   v_loop := substr(v_definition, v_start, v_end - v_start + 1);
