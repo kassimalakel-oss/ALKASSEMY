@@ -60,20 +60,20 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     }
   }
 
-  Future<void> _addUnit() async {
+  Future<void> _editOrAddUnit({ProductUomModel? existing}) async {
     final formKey = GlobalKey<FormState>();
-    final name = TextEditingController();
-    final factor = TextEditingController(text: '1');
-    final barcode = TextEditingController();
-    final purchasePrice = TextEditingController();
-    final sellingPrice = TextEditingController();
-    var kind = 'packaging';
+    final name = TextEditingController(text: existing?.name ?? '');
+    final factor = TextEditingController(text: (existing?.factorToBase ?? 1).toString());
+    final barcode = TextEditingController(text: existing?.barcode ?? '');
+    final purchasePrice = TextEditingController(text: existing?.purchasePrice?.toString() ?? '');
+    final sellingPrice = TextEditingController(text: existing?.sellingPrice?.toString() ?? '');
+    var kind = existing?.kind ?? 'packaging';
 
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('uom_add_title'.tr()),
+          title: Text(existing == null ? 'uom_add_title'.tr() : 'edit'.tr()),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -180,6 +180,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
         setState(() => _saving = true);
         try {
           final saved = await _service.saveProductUom(ProductUomModel(
+            id: existing?.id,
             companyId: widget.companyId,
             productId: widget.productId,
             name: name.text.trim(),
@@ -188,6 +189,8 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
             factorToBase: parsedFactor,
             purchasePrice: parsedPurchase,
             sellingPrice: parsedSelling,
+            isBase: existing?.isBase ?? false,
+            lastSyncOperationId: existing?.lastSyncOperationId,
           ));
           if (mounted && saved.isPendingSync) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -270,7 +273,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                 ),
                 IconButton(
                   tooltip: 'uom_add_title'.tr(),
-                  onPressed: _saving ? null : _addUnit,
+                  onPressed: _saving ? null : () => _editOrAddUnit(),
                   icon: const Icon(Icons.add_circle_outline),
                 ),
               ],
@@ -305,10 +308,20 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                   ),
                   trailing: unit.isBase
                       ? Chip(label: Text('uom_base_label'.tr()))
-                      : IconButton(
-                          tooltip: 'uom_deactivate_title'.tr(),
-                          onPressed: _saving ? null : () => _deactivate(unit),
-                          icon: const Icon(Icons.remove_circle_outline),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'edit'.tr(),
+                              onPressed: _saving ? null : () => _editOrAddUnit(existing: unit),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'uom_deactivate_title'.tr(),
+                              onPressed: _saving ? null : () => _deactivate(unit),
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                          ],
                         ),
                 ),
               ),
