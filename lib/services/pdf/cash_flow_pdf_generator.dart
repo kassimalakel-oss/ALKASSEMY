@@ -32,7 +32,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0290'.tr(),
@@ -156,7 +156,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
               ),
             )
           else
-            pw.Table(
+            buildDirectionalTable(
               border: pw.TableBorder.all(color: PdfColors.grey300),
               columnWidths: {
                 0: const pw.FlexColumnWidth(4),
