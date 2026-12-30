@@ -66,7 +66,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: pdfPageMargin,
+        margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_fragment_0136'.tr(),
@@ -137,7 +137,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: pdfPageMargin,
+        margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_dynamic_label_0251'.tr(),
@@ -340,7 +340,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
     final darkColor = isPayment ? PdfColors.red900 : PdfColors.green900;
 
     return pw.Container(
-      padding: pdfPageMargin,
+      padding: BasePdfGenerator.pdfPageMargin,
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: color, width: 2),
         borderRadius: pw.BorderRadius.circular(8),
