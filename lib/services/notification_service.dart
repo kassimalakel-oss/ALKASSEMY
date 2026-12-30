@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/notification_model.dart';
-import 'local_storage_service.dart';
+import '../data/offline/offline_cache_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class NotificationService extends ChangeNotifier {
@@ -169,7 +169,9 @@ class NotificationService extends ChangeNotifier {
   Future<List<AppNotification>> getUserNotifications({
     int limit = 50,
     bool unreadOnly = false,
+    String? companyId,
   }) async {
+    final offlineCache = OfflineCacheRepository();
     _setLoading(true);
 
     try {
@@ -185,6 +187,9 @@ class NotificationService extends ChangeNotifier {
           .eq('user_id', userId)
           .order('created_at', ascending: false)
           .limit(limit);
+      if (companyId != null && companyId.isNotEmpty) {
+        query = query.eq('company_id', companyId);
+      }
 
       if (unreadOnly) {
         query = query.eq('is_read', false);
@@ -196,23 +201,32 @@ class NotificationService extends ChangeNotifier {
           .map((json) => AppNotification.fromJson(json))
           .toList();
 
-      await LocalStorageService.cacheData(
-        'global_search_notifications_$userId',
-        _notifications.map((notification) => notification.toJson()).toList(),
-      );
+      if (companyId != null && companyId.isNotEmpty) {
+        await offlineCache.replaceScope(
+          companyId: companyId,
+          entityType: 'global_search_notifications',
+          records: _notifications.where((notification) => notification.id != null).map((notification) => OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'global_search_notifications',
+            entityId: notification.id!,
+            payload: notification.toJson(),
+            fetchedAt: DateTime.now().toUtc(),
+          )),
+        );
+      }
       _updateUnreadCount();
       _setLoading(false);
 
       return _notifications;
     } catch (e) {
-      final userId = _supabase.auth.currentUser?.id;
-      if (userId != null) {
-        final cached = await LocalStorageService.getCachedData(
-          'global_search_notifications_$userId',
+      if (companyId != null && companyId.isNotEmpty) {
+        final cached = await offlineCache.getAll(
+          companyId: companyId,
+          entityType: 'global_search_notifications',
         );
-        if (cached is List) {
-          _notifications = cached.whereType<Map>().map((row) =>
-            AppNotification.fromJson(Map<String, dynamic>.from(row))).toList();
+        if (cached.isNotEmpty) {
+          _notifications = cached.map((record) =>
+            AppNotification.fromJson(record.payload)).toList();
           _updateUnreadCount();
           _setLoading(false);
           return _notifications;
