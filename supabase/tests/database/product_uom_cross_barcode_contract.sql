@@ -32,18 +32,15 @@ BEGIN
 END;
 $contract$;
 
--- Behavioral proof using disposable company/product rows.
+-- Behavioral proof using the company fixture from voucher_test_fixture.sql.
 BEGIN;
 SET LOCAL ROLE postgres;
-
-INSERT INTO public.companies(id, name)
-VALUES ('f8888888-8888-4888-8888-888888888801', 'UoM barcode contract company');
 
 INSERT INTO public.products(
   id, company_id, code, name, barcode, unit, purchase_price, selling_price, is_active
 ) VALUES (
   'f8888888-8888-4888-8888-888888888802',
-  'f8888888-8888-4888-8888-888888888801',
+  'f2222222-2222-4222-8222-222222222222',
   'UOM-BAR-1', 'Barcode contract product one', 'BASE-001', 'piece', 1, 2, true
 );
 
@@ -51,7 +48,7 @@ INSERT INTO public.product_uoms(
   company_id, product_id, name, barcode, kind, factor_to_base,
   purchase_price, selling_price, is_base, is_active
 ) VALUES (
-  'f8888888-8888-4888-8888-888888888801',
+  'f2222222-2222-4222-8222-222222222222',
   'f8888888-8888-4888-8888-888888888802',
   'Carton', 'PACK-001', 'packaging', 12, 10, 20, false, true
 );
@@ -76,7 +73,7 @@ BEGIN
     id, company_id, code, name, barcode, unit, purchase_price, selling_price, is_active
   ) VALUES (
     'f8888888-8888-4888-8888-888888888803',
-    'f8888888-8888-4888-8888-888888888801',
+    'f2222222-2222-4222-8222-222222222222',
     'UOM-BAR-2', 'Barcode contract product two', 'BASE-002', 'piece', 1, 2, true
   );
 
@@ -85,7 +82,7 @@ BEGIN
     INSERT INTO public.product_uoms(
       company_id, product_id, name, barcode, kind, factor_to_base, is_base, is_active
     ) VALUES (
-      'f8888888-8888-4888-8888-888888888801',
+      'f2222222-2222-4222-8222-222222222222',
       'f8888888-8888-4888-8888-888888888803',
       'Box', 'BASE-002', 'packaging', 6, false, true
     );
