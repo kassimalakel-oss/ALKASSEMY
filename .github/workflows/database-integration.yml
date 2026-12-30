@@ -138,6 +138,18 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_schema_contract.sql
 
+      - name: Apply atomic product unit snapshot RPC migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230183000_product_uom_atomic_create_snapshots.sql
+
+      - name: Verify atomic product unit snapshot behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_atomic_snapshot_contract.sql
+
       - name: Prepare isolated Supabase Storage schema for backup policy tests
         env:
           PGPASSWORD: postgres
