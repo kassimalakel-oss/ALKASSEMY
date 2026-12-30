@@ -198,10 +198,12 @@ class GlobalSearchService {
       (key:'stock_card',title:'بطاقة حركة الصنف',description:'تفاصيل حركة الصنف بالمخزن',terms:['stock card','بطاقة المخزون','حركة صنف']),
       (key:'warehouse_valuation',title:'تقييم المخزون',description:'القيمة المالية للمخزون',terms:['warehouse valuation','قيمة المخزون']),
     ];
-    if (authService.hasPermission('reports.view')) for (final report in reports) {
-      if (_matches(query, [report.title, report.description, ...report.terms])) {
-        results.add(GlobalSearchResult(kind: GlobalSearchKind.report, id: report.key,
-          title: report.title, subtitle: report.description, value: report.key, routeKey: report.key));
+    if (authService.hasPermission('reports.view')) {
+      for (final report in reports) {
+        if (_matches(query, [report.title, report.description, ...report.terms])) {
+          results.add(GlobalSearchResult(kind: GlobalSearchKind.report, id: report.key,
+            title: report.title, subtitle: report.description, value: report.key, routeKey: report.key));
+        }
       }
     }
     void add(GlobalSearchKind kind, String? id, String title, String subtitle, Object value, Iterable<String?> fields) {
