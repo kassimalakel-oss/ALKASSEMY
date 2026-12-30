@@ -73,6 +73,23 @@ BEGIN
     RAISE EXCEPTION 'PRODUCT_UOM_SCHEMA_FAILED: company-scoped policies are incomplete';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.products'::regclass
+      AND tgname='products_sync_base_uom'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'PRODUCT_UOM_SCHEMA_FAILED: new products do not receive a base UoM';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.product_uoms'::regclass
+      AND conname='product_uoms_base_active_guard'
+  ) THEN
+    RAISE EXCEPTION 'PRODUCT_UOM_SCHEMA_FAILED: base UoM can be deactivated';
+  END IF;
+
   RAISE NOTICE 'PRODUCT_UOM_SCHEMA_CONTRACT: PASS';
 END;
 $contract$;

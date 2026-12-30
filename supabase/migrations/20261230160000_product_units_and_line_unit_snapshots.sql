@@ -34,7 +34,9 @@ create table if not exists public.product_uoms (
   constraint product_uoms_company_product_name_unique
     unique (company_id, product_id, name),
   constraint product_uoms_base_factor_guard
-    check (not is_base or factor_to_base = 1)
+    check (not is_base or factor_to_base = 1),
+  constraint product_uoms_base_active_guard
+    check (not is_base or is_active)
 );
 
 create unique index if not exists product_uoms_one_base_per_product
@@ -60,6 +62,64 @@ where not exists (
   where u.product_id = p.id and u.is_base
 )
 on conflict (company_id, product_id, name) do nothing;
+
+-- Base-unit prices and labels mirror the product master for newly created
+-- products and remain synchronized when the product's base unit or prices change.
+update public.product_uoms u
+set purchase_price = p.purchase_price,
+    selling_price = p.selling_price,
+    updated_at = now()
+from public.products p
+where u.company_id = p.company_id
+  and u.product_id = p.id
+  and u.is_base = true;
+
+create or replace function public.sync_product_base_uom()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public'
+as $function$
+declare
+  v_unit_name text;
+begin
+  v_unit_name := coalesce(nullif(btrim(new.unit), ''), 'piece');
+
+  if tg_op = 'UPDATE' then
+    update public.product_uoms
+    set name = v_unit_name,
+        purchase_price = new.purchase_price,
+        selling_price = new.selling_price,
+        updated_at = now()
+    where company_id = new.company_id
+      and product_id = new.id
+      and is_base = true;
+
+    if found then
+      return new;
+    end if;
+  end if;
+
+  insert into public.product_uoms (
+    company_id, product_id, name, kind, factor_to_base,
+    purchase_price, selling_price, is_base, is_active
+  ) values (
+    new.company_id, new.id, v_unit_name, 'unit', 1,
+    new.purchase_price, new.selling_price, true, true
+  );
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.sync_product_base_uom()
+  from public, anon, authenticated;
+
+drop trigger if exists products_sync_base_uom on public.products;
+create trigger products_sync_base_uom
+after insert or update of unit, purchase_price, selling_price
+on public.products
+for each row execute function public.sync_product_base_uom();
 
 -- Selected unit and conversion are retained as a transaction-time snapshot.
 -- quantity continues to mean base-stock units for compatibility with existing
