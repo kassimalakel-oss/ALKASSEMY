@@ -632,6 +632,72 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
 
     if (!mounted) return;
 
+    // A packaging barcode resolves to one selected selling unit, while the
+    // line quantity and price remain normalized to the stock base unit.
+    if (product == null) {
+      final unit = await _productUomService.findByBarcode(
+        companyId: _companyId!,
+        barcode: cleanBarcode,
+      );
+      if (!mounted) return;
+      if (unit != null) {
+        ProductModel? fullProduct;
+        for (final candidate in _products) {
+          if (candidate.id == unit.productId) {
+            fullProduct = candidate;
+            break;
+          }
+        }
+        if (fullProduct == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('barcode_not_found'.tr()), backgroundColor: Colors.red),
+          );
+          return;
+        }
+        final factor = unit.factorToBase;
+        final available = _availableQty(unit.productId);
+        if (available + 0.000001 < factor) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ ${fullProduct.displayName} — ${'tr_local_a9b1af'.tr()}'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+          return;
+        }
+        final selectedPrice = _convertPrice(
+          unit.sellingPrice ?? (fullProduct.sellingPrice * factor),
+        );
+        final basePrice = selectedPrice / factor;
+        setState(() {
+          _items.add(SalesInvoiceItemModel(
+            invoiceId: '',
+            productId: fullProduct!.id,
+            productName: fullProduct.displayName,
+            quantity: factor,
+            unitPrice: basePrice,
+            discountPercent: 0,
+            taxRate: _taxRate,
+            createdAt: DateTime.now(),
+            expiryDate: fullProduct.expiryDate,
+            selectedUnitId: unit.id,
+            selectedUnitName: unit.name,
+            selectedQuantity: 1,
+            unitFactorToBase: factor,
+          ));
+          _quantityControllers.add(TextEditingController(text: '1'));
+          _priceControllers.add(TextEditingController(text: selectedPrice.toStringAsFixed(4)));
+          _discountControllers.add(TextEditingController(text: '0'));
+          _barcodeSearchController.clear();
+          _syncPaymentValues();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('product_added'.tr() + ': ${fullProduct.displayName}'), backgroundColor: Colors.green),
+        );
+        return;
+      }
+    }
+
     if (product != null) {
       final available = _availableQty(product.productId);
       if (available <= 0) {
