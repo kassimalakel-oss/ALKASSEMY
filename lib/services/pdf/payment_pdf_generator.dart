@@ -36,7 +36,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
         settingsProvider.convertToDisplayCurrency(payment.amount);
 
     // إنشاء PDF
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
 
     pdf.addPage(
       pw.MultiPage(
