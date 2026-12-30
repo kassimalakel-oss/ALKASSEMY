@@ -179,7 +179,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
       } else {
         setState(() => _saving = true);
         try {
-          await _service.saveProductUom(ProductUomModel(
+          final saved = await _service.saveProductUom(ProductUomModel(
             companyId: widget.companyId,
             productId: widget.productId,
             name: name.text.trim(),
@@ -189,6 +189,11 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
             purchasePrice: parsedPurchase,
             sellingPrice: parsedSelling,
           ));
+          if (mounted && saved.isPendingSync) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('uom_pending_sync'.tr())),
+            );
+          }
           await _load();
         } catch (error) {
           if (mounted) setState(() => _error = error.toString());
@@ -227,10 +232,15 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     if (confirm != true) return;
     setState(() => _saving = true);
     try {
-      await _service.deactivateProductUom(
+      final saved = await _service.deactivateProductUom(
         companyId: widget.companyId,
         unitId: unit.id!,
       );
+      if (mounted && saved.isPendingSync) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('uom_pending_sync'.tr())),
+        );
+      }
       await _load();
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -283,12 +293,15 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                   ),
                   title: Text(unit.name),
                   subtitle: Text(
-                    unit.isBase
-                        ? 'uom_base_label'.tr()
-                        : 'uom_conversion_label'.tr(args: [
-                            unit.factorToBase.toString(),
-                            widget.baseUnitName,
-                          ]),
+                    [
+                      unit.isBase
+                          ? 'uom_base_label'.tr()
+                          : 'uom_conversion_label'.tr(args: [
+                              unit.factorToBase.toString(),
+                              widget.baseUnitName,
+                            ]),
+                      if (unit.isPendingSync) 'uom_pending_sync'.tr(),
+                    ].join(' · '),
                   ),
                   trailing: unit.isBase
                       ? Chip(label: Text('uom_base_label'.tr()))
