@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf_multilingual/pdf_multilingual.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const generatorPaths = [
     'lib/services/pdf/balance_sheet_pdf_generator.dart',
     'lib/services/pdf/base_pdf_generator.dart',
