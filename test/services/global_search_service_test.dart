@@ -26,6 +26,10 @@ void main() {
       expect(GlobalSearchText.normalize('فاتورة ١٢٣٤۵۶'), 'فاتوره 123456');
     });
 
+    test('normalizes French and Spanish accents for multilingual search', () {
+      expect(GlobalSearchText.normalize('État de résultat, valoración, niño'), 'etat de resultat, valoracion, nino');
+    });
+
     test('matches every query token across searchable fields', () {
       expect(
         GlobalSearchText.matches('فاتوره 123', ['رقم الفاتورة', '123']),
