@@ -58,7 +58,7 @@
   "company_settings": "Configuración de la empresa",
   "currency_settings": "Configuración de moneda",
   "tax_settings": "Configuración de impuestos",
-  "audit_logs": "Registros de auditoría",
+  "audit_logs": "Registro de auditoría",
   "remaining_amount": "Monto restante",
   "paid_amount": "Monto pagado",
   "payment_method": "Método de pago",
@@ -5679,5 +5679,9 @@
   "app_information_description": "Un sistema integrado para la gestión empresarial y las operaciones contables",
   "developer_information": "Información del desarrollador",
   "developer_email": "Correo electrónico",
-  "developer_phone": "Teléfono del desarrollador"
+  "developer_phone": "Teléfono del desarrollador",
+  "pos_sessions": "Sesiones de punto de venta",
+  "pos_transactions": "Operaciones de punto de venta",
+  "cash_box_transactions": "Movimientos de caja",
+  "fiscal_periods": "Periodos fiscales"
 }
