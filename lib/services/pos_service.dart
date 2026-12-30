@@ -612,6 +612,12 @@ class PosService {
                   'cost_per_unit_base': item.costPerUnit,
                   'discount_amount': item.discountAmount,
                   'tax_amount': item.taxAmount,
+                  if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
+                  if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
+                  if (item.unitFactorToBase != null) ...{
+                    'unit_factor_to_base': item.unitFactorToBase,
+                    'selected_quantity': item.quantity / item.unitFactorToBase!,
+                  },
                 })
             .toList(),
         'p_reason': reason,
