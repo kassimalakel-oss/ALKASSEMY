@@ -5671,5 +5671,7 @@
   "device_id": "ID del dispositivo",
   "operation_id": "ID de la operación",
   "user_agent": "Información de la aplicación y del dispositivo",
-  "sales_invoices": "Facturas de venta"
+  "sales_invoices": "Facturas de venta",
+  "backup_restore": "Copia de seguridad y restauración",
+  "backup_restore_desc": "Crear y restaurar copias de seguridad de los datos de la empresa"
 }
