@@ -315,6 +315,16 @@ BEGIN
       'selected_quantity',0.8,'unit_factor_to_base',10
     ))
   );
+  RAISE NOTICE 'PURCHASE UPDATE ITEM JSON: %',v_purchase_update_payload->'items'->0;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.resolve_product_uom_snapshot(
+      v_company,v_product,8,v_purchase_update_payload->'items'->0
+    )
+    WHERE selected_unit_id=v_uom AND selected_unit_name='Carton'
+      AND selected_quantity=0.8 AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Direct purchase UoM snapshot resolver did not accept the revision payload';
+  END IF;
   v_purchase_update := public.sync_purchase_invoice_create_v1(v_purchase_update_op,v_purchase_update_payload);
   IF COALESCE((v_purchase_update->>'success')::boolean,false) IS NOT TRUE
      OR (v_purchase_update->>'document_version')::integer<>3 THEN
