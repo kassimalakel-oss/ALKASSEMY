@@ -128,7 +128,9 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
                       borderRadius: pw.BorderRadius.circular(16)),
                   child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
                     MlText(summary.isBalanced ? '✅' : '❌',
-                        style: getTextStyle(fontSize: 12)),
+                        style: getTextStyle(fontSize: 12),
+        textAlign: pdfTextAlign,
+      ),
                     pw.SizedBox(width: 4),
                     MlText(summary.isBalanced ? 'pdf_balanced'.tr() : '_pdf_fragment_0150'.tr(),
                         style: getTextStyle(
@@ -137,7 +139,9 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
                             color: summary.isBalanced
                                 ? PdfColors.green900
                                 : PdfColors.red900),
-                        textDirection: pdfTextDirection),
+                        textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   ])),
             ]));
   }
@@ -146,12 +150,16 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
     return pw.Column(children: [
       MlText(label,
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
-          textDirection: pdfTextDirection),
+          textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       pw.SizedBox(height: 4),
       MlText(value,
           style:
               getTextStyle(fontSize: 14, bold: true, color: PdfColors.blue900),
-          textDirection: pw.TextDirection.ltr),
+          textDirection: pw.TextDirection.ltr,
+        textAlign: pdfTextAlign,
+      ),
     ]);
   }
 
@@ -162,10 +170,12 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
       List<TrialBalanceModel> items, String? currencySymbol) {
     final currency = currencySymbol ?? '_pdf_fragment_0130'.tr();
     return pw
-        .Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        .Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
       MlText('_pdf_fragment_0090'.tr(),
           style: getTextStyle(fontSize: 12, bold: true),
-          textDirection: pdfTextDirection),
+          textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       pw.SizedBox(height: 8),
       buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
@@ -296,90 +306,120 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
       TrialBalanceSummary summary, String? currencySymbol) {
     final currency = currencySymbol ?? '_pdf_fragment_0130'.tr();
     return pw.Container(
-        alignment: pw.Alignment.centerLeft,
+        alignment: pdfAlignmentCenterStart,
         child: pw.SizedBox(
             width: 400,
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   pw.Divider(color: PdfColors.grey400),
                   pw.SizedBox(height: 10),
                   MlText('_pdf_fragment_0024'.tr(),
                       style: getTextStyle(fontSize: 11, bold: true),
-                      textDirection: pdfTextDirection),
+                      textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   pw.SizedBox(height: 5),
                   pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
                         MlText('_pdf_fragment_0168'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalOpeningDebit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.red)),
+                                fontSize: 10, color: PdfColors.red),
+        textAlign: pdfTextAlign,
+      ),
                         pw.SizedBox(width: 30),
                         MlText('_pdf_fragment_0128'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalOpeningCredit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.green)),
+                                fontSize: 10, color: PdfColors.green),
+        textAlign: pdfTextAlign,
+      ),
                       ]),
                   pw.SizedBox(height: 8),
                   MlText('_pdf_fragment_0111'.tr(),
                       style: getTextStyle(fontSize: 11, bold: true),
-                      textDirection: pdfTextDirection),
+                      textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   pw.SizedBox(height: 5),
                   pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
                         MlText('_pdf_fragment_0168'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalPeriodDebit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.red)),
+                                fontSize: 10, color: PdfColors.red),
+        textAlign: pdfTextAlign,
+      ),
                         pw.SizedBox(width: 30),
                         MlText('_pdf_fragment_0128'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalPeriodCredit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.green)),
+                                fontSize: 10, color: PdfColors.green),
+        textAlign: pdfTextAlign,
+      ),
                       ]),
                   pw.SizedBox(height: 8),
                   MlText('_pdf_fragment_0025'.tr(),
                       style: getTextStyle(fontSize: 11, bold: true),
-                      textDirection: pdfTextDirection),
+                      textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   pw.SizedBox(height: 5),
                   pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
                         MlText('_pdf_fragment_0168'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalClosingDebit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.red)),
+                                fontSize: 10, color: PdfColors.red),
+        textAlign: pdfTextAlign,
+      ),
                         pw.SizedBox(width: 30),
                         MlText('_pdf_fragment_0128'.tr(),
                             style: getTextStyle(fontSize: 10),
-                            textDirection: pdfTextDirection),
+                            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                         MlText(
                             formatCurrencyDynamic(
                                 summary.totalClosingCredit, currency),
                             style: getNumberStyle(
-                                fontSize: 10, color: PdfColors.green)),
+                                fontSize: 10, color: PdfColors.green),
+        textAlign: pdfTextAlign,
+      ),
                       ]),
                   if (!summary.isBalanced) ...[
                     pw.SizedBox(height: 10),
@@ -391,14 +431,18 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
                                   fontSize: 10,
                                   bold: true,
                                   color: PdfColors.red),
-                              textDirection: pdfTextDirection),
+                              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                           MlText(
                               formatCurrencyDynamic(
                                   summary.difference, currency),
                               style: getNumberStyle(
                                   fontSize: 10,
                                   bold: true,
-                                  color: PdfColors.red)),
+                                  color: PdfColors.red),
+        textAlign: pdfTextAlign,
+      ),
                         ])
                   ],
                   pw.SizedBox(height: 10),
@@ -427,7 +471,9 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
                                     color: summary.isBalanced
                                         ? PdfColors.green900
                                         : PdfColors.red900),
-                                textDirection: pdfTextDirection),
+                                textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                           ])),
                 ])));
   }
@@ -521,14 +567,18 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
               style:
                   getTextStyle(fontSize: 7.5, color: color ?? PdfColors.black),
               textDirection: pdfTextDirection,
-            ),
+            ,
+        textAlign: pdfTextAlign,
+      ),
             pw.SizedBox(width: 2),
           ],
           MlText(
             numberPart,
             style: getNumberStyle(fontSize: 8, color: color ?? PdfColors.black),
             textDirection: pw.TextDirection.ltr,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
