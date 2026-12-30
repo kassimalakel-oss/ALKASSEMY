@@ -18,6 +18,12 @@ void main() {
           isBase: isBase,
         );
 
+    test('formats selected-unit quantities without trailing zeroes', () {
+      expect(formatProductUomQuantity(3), '3');
+      expect(formatProductUomQuantity(3.125), '3.125');
+      expect(formatProductUomQuantity(0.0001), '0.0001');
+    });
+
     test('pharmacy box, strip and tablet quantities convert to stock units', () {
       final box = unit(name: 'box', factor: 30);
       final strip = unit(name: 'strip', factor: 10);
