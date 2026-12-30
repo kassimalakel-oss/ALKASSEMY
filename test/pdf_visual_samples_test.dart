@@ -2,8 +2,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../lib/models/financial_report_model.dart';
 import '../lib/models/payment_model.dart';
 import '../lib/providers/settings_provider.dart';
@@ -76,11 +74,6 @@ class _WarehousePreviewGenerator extends WarehouseReportPdfGenerator {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('generate four Arabic PDF files for manual visual inspection', () async {
-    SharedPreferences.setMockInitialValues({});
-    await Supabase.initialize(
-      url: 'http://127.0.0.1:54321',
-      anonKey: 'pdf-preview-test-key',
-    );
     BasePdfGenerator.setPdfLocale('ar');
     await BasePdfGenerator.loadArabicFonts();
     final output = Directory('build/pdf-preview');
