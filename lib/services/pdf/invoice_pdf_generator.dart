@@ -351,10 +351,10 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   // ============================================================
   Future<Map<String, dynamic>?> fetchFullPurchaseInvoice(String id) async {
     try {
-      final purchaseData = await _supabaseService.getById(
+      final purchaseData = await (_supabaseService ??= SupabaseService()).getById(
           table: SupabaseConfig.tablePurchases, id: id);
       if (purchaseData == null) return null;
-      final itemsData = await _supabaseService.query(
+      final itemsData = await (_supabaseService ??= SupabaseService()).query(
           table: SupabaseConfig.tablePurchaseItems,
           filterColumn: 'purchase_id',
           filterValue: id);
@@ -369,10 +369,10 @@ class InvoicePdfGenerator extends BasePdfGenerator {
 
   Future<Map<String, dynamic>?> fetchFullSalesInvoice(String id) async {
     try {
-      final invoiceData = await _supabaseService.getById(
+      final invoiceData = await (_supabaseService ??= SupabaseService()).getById(
           table: SupabaseConfig.tableSalesInvoices, id: id);
       if (invoiceData == null) return null;
-      final itemsData = await _supabaseService.query(
+      final itemsData = await (_supabaseService ??= SupabaseService()).query(
           table: SupabaseConfig.tableSalesInvoiceItems,
           filterColumn: 'invoice_id',
           filterValue: id);
