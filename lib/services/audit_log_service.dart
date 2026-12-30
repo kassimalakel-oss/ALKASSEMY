@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/audit_log_model.dart';
-import 'local_storage_service.dart';
+import '../data/offline/offline_cache_repository.dart';
 
 class AuditLogService {
   final SupabaseClient _supabase = SupabaseConfig.client;
@@ -46,7 +46,7 @@ class AuditLogService {
   // جلب جميع سجلات التدقيق لشركة معينة
   Future<List<AuditLogModel>> getAuditLogs(String companyId) async {
     final userId = _supabase.auth.currentUser?.id ?? 'anonymous';
-    final cacheKey = 'global_search_audit_${userId}_$companyId';
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('audit_logs')
@@ -104,19 +104,25 @@ class AuditLogService {
         deviceId: log.deviceId,
         operationId: log.operationId,
       )).toList();
-      await LocalStorageService.cacheData(cacheKey, enrichedLogs.map((log) => {
-        ...log.toJson(),
-        'actor_name': log.actorName,
-      }).toList());
+      await cache.replaceScope(
+        companyId: companyId,
+        entityType: 'global_search_audit_logs',
+        records: enrichedLogs.where((log) => log.id != null).map((log) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'global_search_audit_logs',
+          entityId: log.id!,
+          payload: {...log.toJson(), 'actor_name': log.actorName},
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
       return enrichedLogs;
     } catch (e) {
       if (kDebugMode) print('Error fetching audit logs: $e');
-      final cached = await LocalStorageService.getCachedData(cacheKey);
-      if (cached is List) {
-        return cached.whereType<Map>().map((row) =>
-          AuditLogModel.fromJson(Map<String, dynamic>.from(row))).toList();
-      }
-      return [];
+      final cached = await cache.getAll(
+        companyId: companyId,
+        entityType: 'global_search_audit_logs',
+      );
+      return cached.map((record) => AuditLogModel.fromJson(record.payload)).toList();
     }
   }
 
