@@ -89,7 +89,6 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(() async {
     BasePdfGenerator.setPdfLocale('ar');
     await BasePdfGenerator.loadArabicFonts();
     final output = Directory('build/pdf-preview');
@@ -225,7 +224,6 @@ void main() {
       expect(bytes.length, greaterThan(1000), reason: file.path);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-', reason: file.path);
     }
-    });
   });
 }
 
