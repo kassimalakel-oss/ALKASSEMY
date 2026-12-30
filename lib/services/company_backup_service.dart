@@ -228,10 +228,6 @@ class CompanyBackupService {
         .uploadBinary(
           objectPath,
           await file.readAsBytes(),
-          fileOptions: const FileOptions(
-            upsert: false,
-            contentType: 'application/octet-stream',
-          ),
         );
     return objectName;
   }
