@@ -211,6 +211,10 @@ class _AddSalesReturnScreenState extends State<AddSalesReturnScreen>
         discountAmount: ii.discountAmount,
         taxAmount: ii.taxAmount,
         total: ii.total,
+        selectedUnitId: ii.selectedUnitId,
+        selectedUnitName: ii.selectedUnitName,
+        selectedQuantity: ii.selectedQuantity,
+        unitFactorToBase: ii.unitFactorToBase,
         createdAt: DateTime.now())));
   }
 
