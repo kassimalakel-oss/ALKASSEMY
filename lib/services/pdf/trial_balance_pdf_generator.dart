@@ -567,7 +567,6 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
               style:
                   getTextStyle(fontSize: 7.5, color: color ?? PdfColors.black),
               textDirection: pdfTextDirection,
-            ,
         textAlign: pdfTextAlign,
       ),
             pw.SizedBox(width: 2),
@@ -576,7 +575,6 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
             numberPart,
             style: getNumberStyle(fontSize: 8, color: color ?? PdfColors.black),
             textDirection: pw.TextDirection.ltr,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
