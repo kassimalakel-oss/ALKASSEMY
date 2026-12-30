@@ -1,4 +1,5 @@
 // lib/screens/reports/reports_hub_screen.dart
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../widgets/common/responsive_page_content.dart';
 import 'package:provider/provider.dart';
@@ -487,7 +488,7 @@ class ReportsHubScreen extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                Directionality.of(context) == TextDirection.rtl
+                Directionality.of(context) == ui.TextDirection.rtl
                     ? Icons.arrow_back_ios_new_rounded
                     : Icons.arrow_forward_ios_rounded,
                 size: 16,
