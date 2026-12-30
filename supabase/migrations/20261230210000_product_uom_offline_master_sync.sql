@@ -161,10 +161,22 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = '23503',
         MESSAGE = 'معرّف وحدة القياس مرتبط بصنف أو شركة أخرى';
     END IF;
+
     IF v_existing.last_sync_operation_id
          IS DISTINCT FROM v_expected_last_sync_operation_id THEN
-      RAISE EXCEPTION USING ERRCODE = '23505',
-        MESSAGE = 'STALE_PRODUCT_UOM_VERSION: تم تعديل وحدة القياس من جهاز آخر؛ أعد تحميلها قبل الحفظ';
+      IF v_expected_last_sync_operation_id IS NOT NULL
+         AND EXISTS (
+           SELECT 1 FROM public.offline_operation_inbox previous_operation
+           WHERE previous_operation.operation_id = v_expected_last_sync_operation_id
+             AND previous_operation.company_id = v_company_id
+             AND previous_operation.operation_type = 'product_uom.upsert'
+             AND previous_operation.status = 'completed'
+         ) THEN
+        RAISE EXCEPTION USING ERRCODE = '23505',
+          MESSAGE = 'STALE_PRODUCT_UOM_VERSION: تم تعديل وحدة القياس من جهاز آخر؛ أعد تحميلها قبل الحفظ';
+      END IF;
+      RAISE EXCEPTION USING ERRCODE = '40001',
+        MESSAGE = 'PENDING_PRODUCT_UOM_VERSION: عملية الوحدة السابقة لم تكتمل بعد؛ أعد المحاولة';
     END IF;
 
     IF v_existing.is_base
@@ -172,6 +184,9 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = '23514',
         MESSAGE = 'لا يمكن تعطيل وحدة المخزون الأساسية أو تغيير معاملها';
     END IF;
+  ELSIF v_expected_last_sync_operation_id IS NOT NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '40001',
+      MESSAGE = 'PENDING_PRODUCT_UOM_VERSION: إنشاء وحدة القياس السابقة لم يكتمل بعد؛ أعد المحاولة';
   END IF;
 
   IF v_is_base AND EXISTS (
