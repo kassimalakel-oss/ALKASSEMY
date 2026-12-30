@@ -572,7 +572,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           );
           return;
         }
-        final matchedProduct = fullProduct;
+        final matchedProduct = fullProduct!;
         final factor = unit.factorToBase;
         final selectedPrice = _convertPrice(
           unit.purchasePrice ?? (matchedProduct.purchasePrice * factor),
