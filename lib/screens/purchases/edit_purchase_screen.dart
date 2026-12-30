@@ -20,6 +20,8 @@ import '../../models/branch_model.dart';
 import '../../models/purchase_item_model.dart';
 import '../../models/tax_setting_model.dart';
 import '../../models/purchase_model.dart';
+import '../../models/product_uom_model.dart';
+import '../../services/product_uom_service.dart';
 import '../products/barcode_scanner_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
@@ -86,6 +88,8 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
   final BarcodeService _barcodeService = BarcodeService();
+  final ProductUomService _productUomService = ProductUomService();
+  final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
 
   List<Map<String, dynamic>> _currencies = [];
@@ -176,9 +180,9 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
         _items = items;
         for (var item in _items) {
           _quantityControllers
-              .add(TextEditingController(text: item.quantity.toString()));
+              .add(TextEditingController(text: (item.selectedQuantity ?? item.quantity).toString()));
           _priceControllers
-              .add(TextEditingController(text: item.unitPrice.toString()));
+              .add(TextEditingController(text: (item.unitPrice * (item.unitFactorToBase ?? 1)).toString()));
           // ✅ جديد: تحميل تاريخ الانتهاء
           final expiry = item.expiryDate;
           _expiryDateControllers.add(TextEditingController(
@@ -285,17 +289,28 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
     _updateAllProductPrices();
   }
 
-  void _updateAllProductPrices() {
+  Future<void> _updateAllProductPrices() async {
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
-      if (item.productId != null) {
-        try {
-          final product = _products.firstWhere((p) => p.id == item.productId);
-          final convertedPrice = _convertPrice(product.purchasePrice);
-          _priceControllers[i].text = convertedPrice.toStringAsFixed(2);
-          _updateItem(i, unitPrice: convertedPrice);
-        } catch (_) {}
-      }
+      if (item.productId == null) continue;
+      try {
+        final product = _products.firstWhere((p) => p.id == item.productId);
+        final units = await _getProductUoms(item.productId!);
+        ProductUomModel? selectedUnit;
+        for (final unit in units) {
+          if (unit.id == item.selectedUnitId) {
+            selectedUnit = unit;
+            break;
+          }
+        }
+        final factor = item.unitFactorToBase ?? 1;
+        final selectedPrice = selectedUnit?.purchasePrice != null
+            ? _convertPrice(selectedUnit!.purchasePrice!)
+            : _convertPrice(product.purchasePrice) * factor;
+        if (!mounted || i >= _items.length || _items[i].productId != item.productId) continue;
+        _priceControllers[i].text = selectedPrice.toStringAsFixed(4);
+        _updateItem(i, unitPrice: selectedPrice);
+      } catch (_) {}
     }
   }
 
@@ -304,6 +319,55 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       return priceInBaseCurrency;
     }
     return priceInBaseCurrency * _exchangeRate;
+  }
+
+  Future<List<ProductUomModel>> _getProductUoms(String productId) {
+    final companyId = widget.purchase.companyId;
+    if (companyId == null || companyId.isEmpty) return Future.value(const []);
+    return _productUomFutures.putIfAbsent(
+      productId,
+      () => _productUomService.getProductUoms(
+        companyId: companyId,
+        productId: productId,
+        activeOnly: true,
+      ),
+    );
+  }
+
+  void _changeItemUnit(int index, ProductUomModel unit) {
+    if (index < 0 || index >= _items.length || unit.factorToBase <= 0) return;
+    final old = _items[index];
+    final factor = unit.factorToBase;
+    final selectedQuantity = old.quantity / factor;
+    final selectedPrice = unit.purchasePrice != null
+        ? _convertPrice(unit.purchasePrice!)
+        : old.unitPrice * factor;
+    final basePrice = selectedPrice / factor;
+    setState(() {
+      _items[index] = PurchaseItemModel(
+        id: old.id,
+        purchaseId: old.purchaseId,
+        productId: old.productId,
+        productName: old.productName,
+        quantity: old.quantity,
+        unitPrice: basePrice,
+        discountPercent: old.discountPercent,
+        discountAmount: old.discountAmount,
+        taxRate: old.taxRate,
+        taxAmount: old.taxAmount,
+        total: old.total,
+        createdAt: old.createdAt,
+        expiryDate: old.expiryDate,
+        product: old.product,
+        selectedUnitId: unit.id,
+        selectedUnitName: unit.name,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factor,
+      );
+      _quantityControllers[index].text = selectedQuantity.toStringAsFixed(4);
+      _priceControllers[index].text = selectedPrice.toStringAsFixed(4);
+      _updatePaymentStatus();
+    });
   }
 
   String _formatDate(DateTime d) {
@@ -875,6 +939,41 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
                 ),
               ],
             ),
+            if (_items[i].productId != null)
+              FutureBuilder<List<ProductUomModel>>(
+                future: _getProductUoms(_items[i].productId!),
+                builder: (context, snapshot) {
+                  final units = snapshot.data ?? const <ProductUomModel>[];
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (units.isEmpty) return const SizedBox.shrink();
+                  ProductUomModel? baseUnit;
+                  for (final unit in units) {
+                    if (unit.isBase) { baseUnit = unit; break; }
+                  }
+                  final selectedId = _items[i].selectedUnitId ?? baseUnit?.id;
+                  return DropdownButtonFormField<String>(
+                    key: ValueKey(_items[i].productId),
+                    initialValue: units.any((u) => u.id == selectedId) ? selectedId : null,
+                    decoration: InputDecoration(
+                      labelText: 'uom_selected_unit'.tr(),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: units.where((unit) => unit.id != null).map((unit) =>
+                      DropdownMenuItem<String>(
+                        value: unit.id!,
+                        child: Text('${unit.name} · ×${unit.factorToBase}'),
+                      ),
+                    ).toList(),
+                    onChanged: (id) {
+                      for (final unit in units) {
+                        if (unit.id == id) { _changeItemUnit(i, unit); break; }
+                      }
+                    },
+                  );
+                },
+              ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -1640,6 +1739,11 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       String? pid = old.productId;
       String? pn = old.productName;
       double up = old.unitPrice;
+      double qty = old.quantity;
+      double factor = old.unitFactorToBase ?? 1;
+      double selectedQty = old.selectedQuantity ?? old.quantity;
+      String? selectedUnitId = old.selectedUnitId;
+      String? selectedUnitName = old.selectedUnitName;
       DateTime? expiry = old.expiryDate;
 
       if (productId != null) {
@@ -1647,10 +1751,14 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
         pid = productId;
         pn = p.displayName;
         up = _convertPrice(p.purchasePrice);
-        // ✅ جديد: استخدم تاريخ انتهاء المنتج من قاعدة البيانات إن وُجد
+        qty = old.quantity;
+        factor = 1;
+        selectedQty = qty;
+        selectedUnitId = null;
+        selectedUnitName = null;
         expiry = p.expiryDate ?? expiry;
         _priceControllers[i].text = up.toStringAsFixed(2);
-        // ✅ جديد: عرض تاريخ الانتهاء في الحقل
+        _quantityControllers[i].text = selectedQty.toStringAsFixed(0);
         if (expiry != null) {
           _expiryDateControllers[i].text = _formatDate(expiry);
           _expiryDates[i] = expiry;
@@ -1658,15 +1766,16 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       }
 
       if (unitPrice != null) {
-        up = unitPrice;
-        _priceControllers[i].text = up.toStringAsFixed(2);
+        up = unitPrice / factor;
+        _priceControllers[i].text = unitPrice.toStringAsFixed(4);
       }
 
       if (quantity != null) {
-        _quantityControllers[i].text = quantity.toStringAsFixed(0);
+        selectedQty = quantity;
+        qty = quantity * factor;
+        _quantityControllers[i].text = quantity.toStringAsFixed(4);
       }
 
-      // ✅ جديد: تحديث تاريخ الانتهاء يدوياً
       if (expiryDate != null) {
         expiry = expiryDate;
         _expiryDateControllers[i].text = _formatDate(expiryDate);
@@ -1674,10 +1783,11 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       }
 
       _items[i] = PurchaseItemModel(
+        id: old.id,
         purchaseId: old.purchaseId,
         productId: pid,
         productName: pn,
-        quantity: quantity ?? old.quantity,
+        quantity: qty,
         unitPrice: up,
         discountPercent: discountPercent ?? old.discountPercent,
         taxRate: taxRate ?? old.taxRate,
@@ -1686,6 +1796,11 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
         total: old.total,
         createdAt: old.createdAt,
         expiryDate: expiry,
+        product: old.product,
+        selectedUnitId: selectedUnitId,
+        selectedUnitName: selectedUnitName,
+        selectedQuantity: selectedQty,
+        unitFactorToBase: factor,
       );
     });
   }
