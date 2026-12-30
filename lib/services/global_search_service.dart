@@ -51,6 +51,8 @@ class GlobalSearchText {
         .replaceAll('ـ', '');
     const digits = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
     digits.forEach((from, to) { text = text.replaceAll(from, to); });
+    const latinMarks = {'á':'a','à':'a','â':'a','ä':'a','ã':'a','å':'a','é':'e','è':'e','ê':'e','ë':'e','í':'i','ì':'i','î':'i','ï':'i','ó':'o','ò':'o','ô':'o','ö':'o','õ':'o','ú':'u','ù':'u','û':'u','ü':'u','ç':'c','ñ':'n','œ':'oe','æ':'ae'};
+    latinMarks.forEach((from, to) { text = text.replaceAll(from, to); });
     return text.replaceAll(RegExp(r'\s+'), ' ');
   }
 
@@ -103,7 +105,7 @@ class GlobalSearchService {
   bool _matches(String query, Iterable<String?> fields) =>
       GlobalSearchText.matches(query, fields);
 
-  Future<List<GlobalSearchResult>> search(String rawQuery) async {
+  Future<List<GlobalSearchResult>> search(String rawQuery, {String localeCode = 'ar'}) async {
     final query = rawQuery.trim();
     if (query.length < 2) return const [];
     final companyId = await authService.getCurrentCompanyId();
@@ -182,27 +184,34 @@ class GlobalSearchService {
 
     final results = <GlobalSearchResult>[];
     // Reports are discoverable by name and common Arabic/English aliases.
-    const reports = <({String key, String title, String description, List<String> terms})>[
-      (key:'trial_balance',title:'ميزان المراجعة',description:'الأرصدة المدينة والدائنة',terms:['trial balance','ميزان','مراجعة']),
-      (key:'general_ledger',title:'دفتر الأستاذ العام',description:'حركة الحسابات ودفتر الأستاذ',terms:['general ledger','دفتر الاستاذ','ledger']),
-      (key:'account_statement',title:'كشف حساب',description:'كشف حساب الحسابات',terms:['account statement','كشف الحساب']),
-      (key:'balance_sheet',title:'الميزانية العمومية',description:'الأصول والالتزامات وحقوق الملكية',terms:['balance sheet','الميزانيه']),
-      (key:'income_statement',title:'قائمة الدخل',description:'الإيرادات والمصروفات وصافي الربح',terms:['income statement','الارباح والخسائر']),
-      (key:'cash_flow',title:'التدفقات النقدية',description:'حركة التدفقات النقدية',terms:['cash flow','التدفق النقدي']),
-      (key:'retained_earnings',title:'الأرباح المحتجزة',description:'تقرير الأرباح المحتجزة',terms:['retained earnings']),
-      (key:'sales_report',title:'تقرير المبيعات',description:'تحليل فواتير المبيعات',terms:['sales report','المبيعات']),
-      (key:'purchase_report',title:'تقرير المشتريات',description:'تحليل فواتير المشتريات',terms:['purchase report','المشتريات']),
-      (key:'sales_returns',title:'تقرير مرتجعات المبيعات',description:'حركة مرتجعات المبيعات',terms:['sales returns','مردودات المبيعات']),
-      (key:'party_statements',title:'كشوف حسابات الأطراف',description:'كشوف العملاء والموردين',terms:['party statements','كشوف الاطراف','كشف عميل','كشف مورد']),
-      (key:'warehouse_inventory',title:'جرد المخازن',description:'أرصدة الأصناف حسب المخزن',terms:['warehouse inventory','جرد المخزن','رصيد المخزون']),
-      (key:'stock_card',title:'بطاقة حركة الصنف',description:'تفاصيل حركة الصنف بالمخزن',terms:['stock card','بطاقة المخزون','حركة صنف']),
-      (key:'warehouse_valuation',title:'تقييم المخزون',description:'القيمة المالية للمخزون',terms:['warehouse valuation','قيمة المخزون']),
+    const reports = <({
+      String key,
+      Map<String, String> titles,
+      Map<String, String> descriptions,
+      List<String> terms,
+    })>[
+      (key:'trial_balance',titles:{'ar':'ميزان المراجعة','en':'Trial Balance','fr':'Balance de vérification','es':'Balance de comprobación'},descriptions:{'ar':'الأرصدة المدينة والدائنة','en':'Debit and credit balances','fr':'Soldes débiteurs et créditeurs','es':'Saldos deudores y acreedores'},terms:['trial balance','ميزان','مراجعة']),
+      (key:'general_ledger',titles:{'ar':'دفتر الأستاذ العام','en':'General Ledger','fr':'Grand livre','es':'Libro mayor'},descriptions:{'ar':'حركة الحسابات ودفتر الأستاذ','en':'Account transactions and ledger','fr':'Mouvements des comptes et grand livre','es':'Movimientos de cuentas y libro mayor'},terms:['general ledger','دفتر الاستاذ','ledger']),
+      (key:'account_statement',titles:{'ar':'كشف حساب','en':'Account Statement','fr':'Relevé de compte','es':'Estado de cuenta'},descriptions:{'ar':'كشف حساب الحسابات','en':'Detailed account activity','fr':'Détail des mouvements du compte','es':'Detalle de movimientos de la cuenta'},terms:['account statement','كشف الحساب']),
+      (key:'balance_sheet',titles:{'ar':'الميزانية العمومية','en':'Balance Sheet','fr':'Bilan','es':'Balance general'},descriptions:{'ar':'الأصول والالتزامات وحقوق الملكية','en':'Assets, liabilities and equity','fr':'Actifs, passifs et capitaux propres','es':'Activos, pasivos y patrimonio'},terms:['balance sheet','الميزانيه']),
+      (key:'income_statement',titles:{'ar':'قائمة الدخل','en':'Income Statement','fr':'Compte de résultat','es':'Estado de resultados'},descriptions:{'ar':'الإيرادات والمصروفات وصافي الربح','en':'Revenue, expenses and net profit','fr':'Produits, charges et résultat net','es':'Ingresos, gastos y beneficio neto'},terms:['income statement','الارباح والخسائر']),
+      (key:'cash_flow',titles:{'ar':'التدفقات النقدية','en':'Cash Flow Statement','fr':'Tableau des flux de trésorerie','es':'Estado de flujo de efectivo'},descriptions:{'ar':'حركة التدفقات النقدية','en':'Cash inflows and outflows','fr':'Entrées et sorties de trésorerie','es':'Entradas y salidas de efectivo'},terms:['cash flow','التدفق النقدي']),
+      (key:'retained_earnings',titles:{'ar':'الأرباح المحتجزة','en':'Retained Earnings','fr':'Bénéfices non distribués','es':'Ganancias retenidas'},descriptions:{'ar':'تقرير الأرباح المحتجزة','en':'Retained earnings report','fr':'Rapport sur les bénéfices non distribués','es':'Informe de ganancias retenidas'},terms:['retained earnings']),
+      (key:'sales_report',titles:{'ar':'تقرير المبيعات','en':'Sales Report','fr':'Rapport des ventes','es':'Informe de ventas'},descriptions:{'ar':'تحليل فواتير المبيعات','en':'Sales invoice analysis','fr':'Analyse des factures de vente','es':'Análisis de facturas de venta'},terms:['sales report','المبيعات']),
+      (key:'purchase_report',titles:{'ar':'تقرير المشتريات','en':'Purchase Report','fr':'Rapport des achats','es':'Informe de compras'},descriptions:{'ar':'تحليل فواتير المشتريات','en':'Purchase invoice analysis','fr':'Analyse des factures d’achat','es':'Análisis de facturas de compra'},terms:['purchase report','المشتريات']),
+      (key:'sales_returns',titles:{'ar':'تقرير مرتجعات المبيعات','en':'Sales Returns Report','fr':'Rapport des retours de vente','es':'Informe de devoluciones de ventas'},descriptions:{'ar':'حركة مرتجعات المبيعات','en':'Sales return activity','fr':'Mouvements des retours de vente','es':'Movimientos de devoluciones de venta'},terms:['sales returns','مردودات المبيعات']),
+      (key:'party_statements',titles:{'ar':'كشوف حسابات الأطراف','en':'Party Statements','fr':'Relevés des tiers','es':'Estados de terceros'},descriptions:{'ar':'كشوف العملاء والموردين','en':'Customer and supplier statements','fr':'Relevés clients et fournisseurs','es':'Estados de clientes y proveedores'},terms:['party statements','كشوف الاطراف','كشف عميل','كشف مورد']),
+      (key:'warehouse_inventory',titles:{'ar':'جرد المخازن','en':'Warehouse Inventory','fr':'Inventaire des entrepôts','es':'Inventario de almacenes'},descriptions:{'ar':'أرصدة الأصناف حسب المخزن','en':'Product balances by warehouse','fr':'Soldes des articles par entrepôt','es':'Existencias por almacén'},terms:['warehouse inventory','جرد المخزن','رصيد المخزون']),
+      (key:'stock_card',titles:{'ar':'بطاقة حركة الصنف','en':'Stock Card','fr':'Fiche de stock','es':'Tarjeta de existencias'},descriptions:{'ar':'تفاصيل حركة الصنف بالمخزن','en':'Item movement history','fr':'Historique des mouvements d’article','es':'Historial de movimientos del artículo'},terms:['stock card','بطاقة المخزون','حركة صنف']),
+      (key:'warehouse_valuation',titles:{'ar':'تقييم المخزون','en':'Warehouse Valuation','fr':'Valorisation des stocks','es':'Valoración de inventario'},descriptions:{'ar':'القيمة المالية للمخزون','en':'Financial value of inventory','fr':'Valeur financière des stocks','es':'Valor financiero del inventario'},terms:['warehouse valuation','قيمة المخزون']),
     ];
     if (authService.hasPermission('reports.view')) {
       for (final report in reports) {
-        if (_matches(query, [report.title, report.description, ...report.terms])) {
+        if (_matches(query, [...report.titles.values, ...report.descriptions.values, ...report.terms])) {
           results.add(GlobalSearchResult(kind: GlobalSearchKind.report, id: report.key,
-            title: report.title, subtitle: report.description, value: report.key, routeKey: report.key));
+            title: report.titles[localeCode] ?? report.titles['en']!,
+            subtitle: report.descriptions[localeCode] ?? report.descriptions['en']!,
+            value: report.key, routeKey: report.key));
         }
       }
     }
