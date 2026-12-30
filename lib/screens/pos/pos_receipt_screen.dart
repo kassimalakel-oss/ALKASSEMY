@@ -12,6 +12,7 @@ import '../../services/pos_transaction_service.dart';
 import '../../models/pos_transaction_model.dart';
 import '../../models/pos_transaction_item_model.dart';
 import '../../utils/theme_helper.dart';
+import '../../services/pdf/base_pdf_generator.dart';
 import 'package:printing/printing.dart';
 
 class PosReceiptScreen extends StatefulWidget {
@@ -158,6 +159,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
 
     pdf.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: const PdfPageFormat(80 * PdfPageFormat.mm, 297 * PdfPageFormat.mm),
         margin: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 12),
         textDirection: direction,
