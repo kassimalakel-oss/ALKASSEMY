@@ -91,6 +91,8 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         title,
         style: getTextStyle(fontSize: 14, bold: true, color: color),
         textDirection: pdfTextDirection,
+      ,
+        textAlign: pdfTextAlign,
       ),
     );
   }
@@ -118,14 +120,18 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
               textDirection: pdfTextDirection,
               softWrap: true,
               maxLines: 2,
-            ),
+            ,
+        textAlign: pdfTextAlign,
+      ),
           ),
           pw.SizedBox(width: 20),
           MlText(
             formatCurrencyDynamic(item.amount, currency),
             style: getNumberStyle(fontSize: 10),
             textDirection: pw.TextDirection.ltr,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -154,7 +160,9 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         children: [
           MlText(label,
               style: getTextStyle(fontSize: 12, bold: true, color: color),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           MlText(formatCurrencyDynamic(amount, currency),
               style: getNumberStyle(fontSize: 12, bold: true, color: color)),
         ],
@@ -182,13 +190,17 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
           isProfit ? 'صافي الربح' : '_pdf_fragment_0141'.tr(),
           style: getTextStyle(fontSize: 14, bold: true, color: color),
           textDirection: pdfTextDirection,
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 8),
         MlText(
           formatCurrencyDynamic(s.netIncome.abs(), currency),
           style: getNumberStyle(fontSize: 22, bold: true, color: color),
           textDirection: pw.TextDirection.ltr,
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
       ]),
     );
   }
