@@ -447,7 +447,6 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
