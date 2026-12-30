@@ -5,6 +5,11 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
 import '../../services/global_search_service.dart';
 import '../employees/employee_details_screen.dart';
+import '../accounts/account_details_screen.dart';
+import '../cash_boxes/cash_box_details_screen.dart';
+import '../cost_centers/cost_center_details_screen.dart';
+import '../sales_returns/sales_return_details_screen.dart';
+import '../purchase_returns/purchase_return_details_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import '../products/product_details_screen.dart';
 import '../customers/customer_details_screen.dart';
@@ -84,6 +89,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.customer: return 'customers'.tr();
       case GlobalSearchKind.supplier: return 'suppliers'.tr();
       case GlobalSearchKind.employee: return 'employees'.tr();
+      case GlobalSearchKind.account: return 'accounts'.tr();
+      case GlobalSearchKind.cashBox: return 'cashBoxes'.tr();
+      case GlobalSearchKind.costCenter: return 'costCenters'.tr();
+      case GlobalSearchKind.salesReturn: return 'sales_returns'.tr();
+      case GlobalSearchKind.purchaseReturn: return 'purchase_returns'.tr();
       case GlobalSearchKind.salesInvoice: return 'sales_invoices'.tr();
       case GlobalSearchKind.purchase: return 'purchases'.tr();
       case GlobalSearchKind.receiptVoucher: return 'receipt_vouchers'.tr();
@@ -99,6 +109,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.customer: return Icons.person_outline;
       case GlobalSearchKind.supplier: return Icons.business_outlined;
       case GlobalSearchKind.employee: return Icons.badge_outlined;
+      case GlobalSearchKind.account: return Icons.account_balance_outlined;
+      case GlobalSearchKind.cashBox: return Icons.point_of_sale_outlined;
+      case GlobalSearchKind.costCenter: return Icons.account_tree_outlined;
+      case GlobalSearchKind.salesReturn: return Icons.assignment_return_outlined;
+      case GlobalSearchKind.purchaseReturn: return Icons.keyboard_return_outlined;
       case GlobalSearchKind.salesInvoice: return Icons.receipt_long_outlined;
       case GlobalSearchKind.purchase: return Icons.shopping_cart_outlined;
       case GlobalSearchKind.receiptVoucher: return Icons.call_received_outlined;
@@ -122,6 +137,21 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.employee:
         screen = EmployeeDetailsScreen(employee: result.value as dynamic);
+        break;
+      case GlobalSearchKind.account:
+        screen = AccountDetailsScreen(account: result.value as dynamic);
+        break;
+      case GlobalSearchKind.cashBox:
+        screen = CashBoxDetailsScreen(cashBoxId: result.id);
+        break;
+      case GlobalSearchKind.costCenter:
+        screen = CostCenterDetailsScreen(costCenter: result.value as dynamic);
+        break;
+      case GlobalSearchKind.salesReturn:
+        screen = SalesReturnDetailsScreen(returnId: result.id);
+        break;
+      case GlobalSearchKind.purchaseReturn:
+        screen = PurchaseReturnDetailsScreen(returnId: result.id);
         break;
       case GlobalSearchKind.salesInvoice:
         screen = SalesInvoiceDetailsScreen(invoiceId: result.id);
