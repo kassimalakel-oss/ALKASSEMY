@@ -36,6 +36,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: PdfPageFormat.a4.landscape,
         margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
@@ -158,6 +159,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: PdfPageFormat.a4.landscape,
         margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
@@ -302,6 +304,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: PdfPageFormat.a4.landscape,
         margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection,
