@@ -9,6 +9,7 @@ DECLARE
   v_start integer;
   v_end integer;
   v_marker_pos integer;
+  v_loop_pos integer;
   v_loop text;
 BEGIN
   SELECT pg_get_functiondef(
@@ -32,15 +33,19 @@ BEGIN
   IF v_marker_pos = 0 THEN
     RAISE EXCEPTION 'Could not locate the purchase revision line replacement';
   END IF;
-  v_start := v_marker_pos
-    + length('DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;');
-  v_start := v_start + strpos(
-    substr(v_definition, v_start),
+  v_loop_pos := strpos(
+    substr(
+      v_definition,
+      v_marker_pos + length('DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;')
+    ),
     'FOR v_item IN SELECT value FROM jsonb_array_elements(p_payload->''items'') LOOP'
-  ) - 1;
-  IF v_start <= v_marker_pos THEN
+  );
+  IF v_loop_pos = 0 THEN
     RAISE EXCEPTION 'Could not locate the purchase revision item persistence loop';
   END IF;
+  v_start := v_marker_pos
+    + length('DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;')
+    + v_loop_pos - 1;
 
   v_end := strpos(substr(v_definition, v_start), 'END LOOP;');
   IF v_end = 0 THEN
