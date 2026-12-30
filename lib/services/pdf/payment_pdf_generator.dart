@@ -39,57 +39,37 @@ class PaymentPdfGenerator extends BasePdfGenerator {
     final pdf = pw.Document();
 
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: BasePdfGenerator.pdfPageMargin,
-        textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              // ✅ رأس التقرير مع الشعار
-              buildHeader(
-                title: payment.isReceipt ? 'سند قبض' : '_pdf_dynamic_label_0250'.tr(),
-                subtitle: payment.paymentNumber,
-                company: companyData,
-                branch: branchData,
-                logo: logo, // ✅ تمرير الشعار
-              ),
-              pw.SizedBox(height: 16),
-
-              // ✅ معلومات السند
-              _buildVoucherInfo(payment, settingsProvider, displayCurrency),
-              pw.SizedBox(height: 16),
-
-              // ✅ معلومات الجهة
-              _buildPartyInfo(payment),
-              pw.SizedBox(height: 16),
-
-              // ✅ تفاصيل الدفع
-              _buildPaymentDetails(
-                  payment, settingsProvider, displayCurrency, displayAmount),
-              pw.SizedBox(height: 16),
-
-              // ✅ المبالغ والملخص
-              _buildAmountSummary(
-                  payment, settingsProvider, displayCurrency, displayAmount),
-              pw.SizedBox(height: 16),
-
-              // ✅ الملاحظات
-              if (payment.notes != null && payment.notes!.isNotEmpty)
-                _buildNotes(payment.notes!),
-              pw.SizedBox(height: 16),
-
-              // ✅ التوقيعات
-              _buildSignatureSection(),
-
-              pw.Spacer(),
-
-              // ✅ تذييل التقرير
-              buildFooter(context, user: userData),
-            ],
-          );
-        },
+        textDirection: pdfTextDirection,
+        header: (_) => buildHeader(
+          title: payment.isReceipt ? 'سند قبض' : '_pdf_dynamic_label_0250'.tr(),
+          subtitle: payment.paymentNumber,
+          company: companyData,
+          branch: branchData,
+          logo: logo,
+        ),
+        footer: (context) => buildFooter(context, user: userData),
+        build: (_) => [
+          _buildVoucherInfo(payment, settingsProvider, displayCurrency),
+          pw.SizedBox(height: 12),
+          _buildPartyInfo(payment),
+          pw.SizedBox(height: 12),
+          _buildPaymentDetails(
+            payment, settingsProvider, displayCurrency, displayAmount,
+          ),
+          pw.SizedBox(height: 12),
+          _buildAmountSummary(
+            payment, settingsProvider, displayCurrency, displayAmount,
+          ),
+          if (payment.notes != null && payment.notes!.trim().isNotEmpty) ...[
+            pw.SizedBox(height: 12),
+            _buildNotes(payment.notes!),
+          ],
+          pw.SizedBox(height: 12),
+          _buildSignatureSection(),
+        ],
       ),
     );
 
