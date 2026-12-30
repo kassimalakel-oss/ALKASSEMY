@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:alqasemy_soft/screens/dashboard/workspace_tab_indexes.dart';
+import 'package:alqasemysoft/screens/dashboard/workspace_tab_indexes.dart';
 
 void main() {
   group('WorkspaceTabIndexes.isClosable', () {
