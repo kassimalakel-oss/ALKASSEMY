@@ -21,6 +21,8 @@ class BasePdfGenerator {
   static const String developerPhone = '773902584';
   static const String developerEmail = 'alakelalakel341@gmail.com';
   static const String copyright = '(C) 2026 ALQASEMYSOFT - جميع الحقوق محفوظة';
+  static const pw.EdgeInsets pdfPageMargin =
+      pw.EdgeInsets.symmetric(horizontal: 16, vertical: 12);
 
   Map<String, dynamic>? _cachedCompanyData;
   Map<String, dynamic>? _cachedBranchData;
