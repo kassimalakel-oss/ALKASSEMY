@@ -182,11 +182,11 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
               borderRadius: pw.BorderRadius.circular(6),
             ),
             child: pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pdfCrossAxisAlignment,
               children: [
                 pw.Expanded(
                   child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    crossAxisAlignment: pdfCrossAxisAlignment,
                     children: [
                       buildInfoRow('_pdf_dynamic_label_0147'.tr(),
                           '${_safeString(product?['code'])} - ${_safeString(product?['name'])}'),
@@ -204,7 +204,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
                 pw.SizedBox(width: 20),
                 pw.Expanded(
                   child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    crossAxisAlignment: pdfCrossAxisAlignment,
                     children: [
                       buildInfoRow('pdf_warehouse'.tr(), _safeString(warehouse?['name'])),
                       buildInfoRow('_pdf_dynamic_label_0122'.tr(),
@@ -438,14 +438,18 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          MlText('💱', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💱', style: const pw.TextStyle(fontSize: 12),
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 8),
           MlText(
             'pdf_display_currency'.tr().tr(namedArgs: {'code': currencyCode, 'symbol': currencySymbol}),
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -516,7 +520,9 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
         padding: BasePdfGenerator.pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       );
     }
 
@@ -656,11 +662,15 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
       children: [
         MlText(label,
             style: getTextStyle(fontSize: 8, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 2),
         MlText(value,
             style: getTextStyle(fontSize: 11, bold: true, color: color),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       ],
     );
   }
