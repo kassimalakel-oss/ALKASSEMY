@@ -28,18 +28,17 @@ class OfflineCacheRecord {
   Map<String, Object?> toRow({
     required String encryptedPayload,
     required String userId,
-  }) =>
-      {
-        'user_id': userId,
-        'company_id': companyId,
-        'branch_id': branchId,
-        'entity_type': entityType,
-        'entity_id': entityId,
-        'payload_json': encryptedPayload,
-        'server_version': serverVersion,
-        'fetched_at': fetchedAt.toUtc().toIso8601String(),
-        'is_deleted': isDeleted ? 1 : 0,
-      };
+  }) => {
+    'user_id': userId,
+    'company_id': companyId,
+    'branch_id': branchId,
+    'entity_type': entityType,
+    'entity_id': entityId,
+    'payload_json': encryptedPayload,
+    'server_version': serverVersion,
+    'fetched_at': fetchedAt.toUtc().toIso8601String(),
+    'is_deleted': isDeleted ? 1 : 0,
+  };
 
   static Future<OfflineCacheRecord> fromRow(
     Map<String, Object?> row, {
@@ -80,11 +79,10 @@ class OfflineCacheDatasetFreshness {
 class OfflineCacheRepository {
   OfflineCacheRepository({
     OfflineDatabase? database,
-    Future<String?> Function()? userIdResolver,
+    this._userIdResolver,
     OfflinePayloadCipher? cipher,
-  })  : _offlineDatabase = database ?? OfflineDatabase.instance,
-        _userIdResolver = userIdResolver,
-        _cipher = cipher ?? OfflinePayloadCipher.instance;
+  }) : _offlineDatabase = database ?? OfflineDatabase.instance,
+       _cipher = cipher ?? OfflinePayloadCipher.instance;
 
   final OfflineDatabase _offlineDatabase;
   final Future<String?> Function()? _userIdResolver;
@@ -150,10 +148,9 @@ class OfflineCacheRepository {
       whereArgs: [userId, companyId, branchId, entityType],
       orderBy: 'entity_id ASC',
     );
-    return Future.wait(rows.map((row) => OfflineCacheRecord.fromRow(
-          row,
-          cipher: _cipher,
-        )));
+    return Future.wait(
+      rows.map((row) => OfflineCacheRecord.fromRow(row, cipher: _cipher)),
+    );
   }
 
   /// Retrieves one cached entity by its globally unique identifier.
@@ -192,8 +189,9 @@ class OfflineCacheRepository {
       'SELECT MAX(fetched_at) AS latest_fetched_at FROM offline_cache WHERE $where',
       args,
     );
-    final value =
-        rows.isEmpty ? null : rows.first['latest_fetched_at']?.toString();
+    final value = rows.isEmpty
+        ? null
+        : rows.first['latest_fetched_at']?.toString();
     return value == null ? null : DateTime.tryParse(value)?.toUtc();
   }
 
@@ -227,7 +225,8 @@ class OfflineCacheRepository {
       );
       if (fetchedAt == null) {
         throw const FormatException(
-            'Invalid offline cache timestamp for dataset');
+          'Invalid offline cache timestamp for dataset',
+        );
       }
       return OfflineCacheDatasetFreshness(
         companyId: row['company_id']! as String,
@@ -251,8 +250,9 @@ class OfflineCacheRepository {
     final encryptedRows = <Map<String, Object?>>[];
     for (final record in records) {
       final encrypted = await _cipher.encryptMap(record.payload);
-      encryptedRows
-          .add(record.toRow(encryptedPayload: encrypted, userId: userId));
+      encryptedRows.add(
+        record.toRow(encryptedPayload: encrypted, userId: userId),
+      );
     }
     await db.transaction((transaction) async {
       await transaction.delete(

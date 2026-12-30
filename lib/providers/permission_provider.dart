@@ -30,8 +30,7 @@ class PermissionProvider extends ChangeNotifier {
 
   // The platform account is identified by the trusted profile classification,
   // never by the company role name "admin".
-  bool get isSuperAdmin =>
-      _authService.isSuperAdmin || _authService.isOwner;
+  bool get isSuperAdmin => _authService.isSuperAdmin || _authService.isOwner;
 
   bool hasPermission(String permissionKey) {
     if (isSuperAdmin) return true;
@@ -292,12 +291,11 @@ class PermissionProvider extends ChangeNotifier {
   bool get canViewNotifications => hasPermission('notifications.view');
   bool get canDeleteNotifications => hasPermission('notifications.delete');
 
-
   PermissionProvider({
-    required AuthService authService,
+    required this._authService,
     required PermissionService permissionService,
     required RoleService roleService,
-  }) : _authService = authService;
+  });
 
   Future<void> loadUserPermissions(String userId) async {
     // Wait for AuthService to finish network revalidation or restore the
@@ -320,8 +318,9 @@ class PermissionProvider extends ChangeNotifier {
           cachedCompanyId.isNotEmpty &&
           cachedProfile?['is_active'] == true &&
           cachedProfile?['company_id']?.toString() == cachedCompanyId) {
-        _userPermissions =
-            List<String>.from(_authService.userPermissions ?? const []);
+        _userPermissions = List<String>.from(
+          _authService.userPermissions ?? const [],
+        );
         _userRole = _authService.userRole;
         _companyId = cachedCompanyId;
         final cachedRoleId = cachedProfile?['role_id'];
@@ -383,7 +382,9 @@ class PermissionProvider extends ChangeNotifier {
       }
 
       _userPermissions = permissions.toList()..sort();
-      debugPrint('Loaded database-authorized permissions: ${_userPermissions.length}');
+      debugPrint(
+        'Loaded database-authorized permissions: ${_userPermissions.length}',
+      );
     } catch (e) {
       debugPrint('❌ Error loading database-authorized permissions: $e');
       _userPermissions = [];
@@ -392,6 +393,7 @@ class PermissionProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   Future<void> refreshPermissions() async {
     if (_currentUserId != null) {
       await _authService.refreshPermissions();

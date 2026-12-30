@@ -4,9 +4,8 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-typedef GeminiGatewayRequest = Future<Map<String, dynamic>> Function(
-  Map<String, dynamic> body,
-);
+typedef GeminiGatewayRequest =
+    Future<Map<String, dynamic>> Function(Map<String, dynamic> body);
 
 /// Gemini is called only through the authenticated Supabase Edge Function.
 /// The API key must never be embedded in or shipped with the Flutter client.
@@ -18,15 +17,15 @@ class GenerativeModel {
   GenerativeModel({
     this.model = 'gemini-3.8-flash',
     Map<String, dynamic>? generationConfig,
-    GeminiGatewayRequest? request,
-  })  : generationConfig = generationConfig ??
-            {
-              'temperature': 0.1,
-              'topP': 0.95,
-              'maxOutputTokens': 2048,
-              'responseMimeType': 'application/json',
-            },
-        _request = request;
+    this._request,
+  }) : generationConfig =
+           generationConfig ??
+           {
+             'temperature': 0.1,
+             'topP': 0.95,
+             'maxOutputTokens': 2048,
+             'responseMimeType': 'application/json',
+           };
 
   static GMChatContent text(String text) {
     return GMChatContent(parts: [GMChatPart.text(text)]);
@@ -49,8 +48,9 @@ class GenerativeModel {
     // after an ambiguous client timeout. The client therefore makes one
     // authenticated gateway request and reports failures without replaying it.
     try {
-      final data = await _sendToGateway(requestBody)
-          .timeout(const Duration(seconds: 35));
+      final data = await _sendToGateway(
+        requestBody,
+      ).timeout(const Duration(seconds: 35));
       final response = GMGenerateContentResponse.fromJson(data);
       final generatedText = response.text?.trim();
 
@@ -65,18 +65,14 @@ class GenerativeModel {
 
       return response;
     } on FunctionException catch (error) {
-      throw StateError(
-        'AI gateway request failed with HTTP ${error.status}.',
-      );
+      throw StateError('AI gateway request failed with HTTP ${error.status}.');
     } on TimeoutException {
       // Do not replay a request whose upstream completion is unknown.
       rethrow;
     }
   }
 
-  Future<Map<String, dynamic>> _sendToGateway(
-    Map<String, dynamic> body,
-  ) async {
+  Future<Map<String, dynamic>> _sendToGateway(Map<String, dynamic> body) async {
     final request = _request;
     if (request != null) return request(body);
 
@@ -97,16 +93,10 @@ class GMChatContent {
   final List<GMChatPart> parts;
   final String? role;
 
-  GMChatContent({
-    required this.parts,
-    this.role,
-  });
+  GMChatContent({required this.parts, this.role});
 
   factory GMChatContent.text(String text, {String? role}) {
-    return GMChatContent(
-      parts: [GMChatPart.text(text)],
-      role: role,
-    );
+    return GMChatContent(parts: [GMChatPart.text(text)], role: role);
   }
 
   Map<String, dynamic> toJson() {
@@ -139,10 +129,8 @@ class GMChatPart {
   final String? text;
   final String? inlineData;
 
-  GMChatPart({
-    this.text,
-    this.inlineData,
-  }) : assert(text != null || inlineData != null);
+  GMChatPart({this.text, this.inlineData})
+    : assert(text != null || inlineData != null);
 
   factory GMChatPart.text(String text) {
     return GMChatPart(text: text);
@@ -153,7 +141,7 @@ class GMChatPart {
       return {'text': text};
     } else if (inlineData != null) {
       return {
-        'inlineData': {'data': inlineData, 'mimeType': 'image/png'}
+        'inlineData': {'data': inlineData, 'mimeType': 'image/png'},
       };
     }
     return {};
@@ -180,10 +168,7 @@ class GMGenerateContentResponse {
   final List<GMCandidate> candidates;
   final GMPromptFeedback? promptFeedback;
 
-  GMGenerateContentResponse({
-    required this.candidates,
-    this.promptFeedback,
-  });
+  GMGenerateContentResponse({required this.candidates, this.promptFeedback});
 
   String? get text {
     try {
@@ -206,13 +191,15 @@ class GMGenerateContentResponse {
 
   factory GMGenerateContentResponse.fromJson(Map<String, dynamic> json) {
     return GMGenerateContentResponse(
-      candidates: (json['candidates'] as List?)
+      candidates:
+          (json['candidates'] as List?)
               ?.map((c) => GMCandidate.fromJson(c as Map<String, dynamic>))
               .toList() ??
           [],
       promptFeedback: json['promptFeedback'] != null
           ? GMPromptFeedback.fromJson(
-              json['promptFeedback'] as Map<String, dynamic>)
+              json['promptFeedback'] as Map<String, dynamic>,
+            )
           : null,
     );
   }
@@ -249,10 +236,7 @@ class GMSafetyRating {
   final String category;
   final String probability;
 
-  GMSafetyRating({
-    required this.category,
-    required this.probability,
-  });
+  GMSafetyRating({required this.category, required this.probability});
 
   factory GMSafetyRating.fromJson(Map<String, dynamic> json) {
     return GMSafetyRating(

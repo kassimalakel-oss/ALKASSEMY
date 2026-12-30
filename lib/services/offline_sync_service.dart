@@ -103,16 +103,14 @@ Map<String, dynamic> _payloadWithOutboxActor(
 /// The server is authoritative: local "synced" is set only after the RPC commits.
 class OfflineSyncService with WidgetsBindingObserver {
   OfflineSyncService._({
-    SupabaseClient? supabase,
+    this._supabase,
     SyncOutboxRepository? outbox,
     OfflineDocumentRepository? documents,
     this.currentUserId,
     this.companyIdResolver,
     this.rpc,
-    bool allowUnauthenticatedTesting = false,
-  })  : _supabase = supabase,
-        _allowUnauthenticatedTesting = allowUnauthenticatedTesting,
-        _outbox = outbox ?? SyncOutboxRepository(),
+    this._allowUnauthenticatedTesting = false,
+  })  : _outbox = outbox ?? SyncOutboxRepository(),
         _documents = documents ?? OfflineDocumentRepository();
 
   /// Runs the production sync worker against isolated repositories and a fake

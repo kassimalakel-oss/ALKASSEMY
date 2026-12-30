@@ -51,13 +51,7 @@ Duration syncRetryDelayForAttempt(int attempts) {
   return Duration(seconds: seconds);
 }
 
-enum SyncOperationStatus {
-  pending,
-  syncing,
-  synced,
-  conflict,
-  failed,
-}
+enum SyncOperationStatus { pending, syncing, synced, conflict, failed }
 
 class SyncOutboxOperation {
   const SyncOutboxOperation({
@@ -91,21 +85,21 @@ class SyncOutboxOperation {
   final String? lastError;
 
   Map<String, Object?> toRow({required String encryptedPayload}) => {
-        'operation_id': operationId,
-        'operation_type': operationType,
-        'company_id': companyId,
-        'branch_id': branchId,
-        'user_id': userId,
-        'device_id': deviceId,
-        'schema_version': schemaVersion,
-        'payload_json': encryptedPayload,
-        'status': status.name,
-        'attempts': attempts,
-        'created_at': createdAt.toUtc().toIso8601String(),
-        'updated_at': createdAt.toUtc().toIso8601String(),
-        'next_attempt_at': nextAttemptAt?.toUtc().toIso8601String(),
-        'last_error': lastError,
-      };
+    'operation_id': operationId,
+    'operation_type': operationType,
+    'company_id': companyId,
+    'branch_id': branchId,
+    'user_id': userId,
+    'device_id': deviceId,
+    'schema_version': schemaVersion,
+    'payload_json': encryptedPayload,
+    'status': status.name,
+    'attempts': attempts,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': createdAt.toUtc().toIso8601String(),
+    'next_attempt_at': nextAttemptAt?.toUtc().toIso8601String(),
+    'last_error': lastError,
+  };
 
   static Future<SyncOutboxOperation> fromRow(Map<String, Object?> row) async {
     return SyncOutboxOperation(
@@ -117,8 +111,8 @@ class SyncOutboxOperation {
       deviceId: row['device_id']! as String,
       schemaVersion: row['schema_version']! as int,
       payload: await OfflinePayloadCipher.instance.decryptMap(
-          row['payload_json']! as String,
-        ),
+        row['payload_json']! as String,
+      ),
       createdAt: DateTime.parse(row['created_at']! as String).toUtc(),
       status: SyncOperationStatus.values.byName(row['status']! as String),
       attempts: row['attempts']! as int,
@@ -135,13 +129,12 @@ class SyncOutboxOperation {
 class SyncOutboxRepository {
   SyncOutboxRepository({
     OfflineDatabase? database,
-    Future<String?> Function()? userIdResolver,
+    this._userIdResolver,
     OfflinePayloadCipher? cipher,
     Future<String> Function()? deviceIdResolver,
-  })  : _offlineDatabase = database ?? OfflineDatabase.instance,
-        _userIdResolver = userIdResolver,
-        _cipher = cipher ?? OfflinePayloadCipher.instance,
-        _deviceIdResolver = deviceIdResolver ?? (() => OfflineDeviceIdentity.id);
+  }) : _offlineDatabase = database ?? OfflineDatabase.instance,
+       _cipher = cipher ?? OfflinePayloadCipher.instance,
+       _deviceIdResolver = deviceIdResolver ?? (() => OfflineDeviceIdentity.id);
 
   final OfflineDatabase _offlineDatabase;
   final Future<String?> Function()? _userIdResolver;
@@ -157,15 +150,18 @@ class SyncOutboxRepository {
   }) async {
     final activeUserId = await _currentUserId();
     if (activeUserId == null || activeUserId != operation.userId) {
-      throw StateError('Cannot enqueue an operation outside the authenticated user scope.');
+      throw StateError(
+        'Cannot enqueue an operation outside the authenticated user scope.',
+      );
     }
     final executor = transaction ?? await _offlineDatabase.database;
     final deviceId = await _deviceIdResolver();
     if (deviceId.trim().isEmpty) {
-      throw StateError('Cannot enqueue an operation without a stable device identity.');
+      throw StateError(
+        'Cannot enqueue an operation without a stable device identity.',
+      );
     }
-    final encryptedPayload =
-        await _cipher.encryptMap(operation.payload);
+    final encryptedPayload = await _cipher.encryptMap(operation.payload);
     final row = operation.toRow(encryptedPayload: encryptedPayload);
     // The installation identity is stable across all operations and survives
     // offline restarts; caller-provided per-operation IDs must not replace it.
@@ -257,11 +253,7 @@ class SyncOutboxRepository {
       for (final row in interrupted) {
         await transaction.update(
           'offline_documents',
-          {
-            'status': 'pending',
-            'last_error': null,
-            'updated_at': now,
-          },
+          {'status': 'pending', 'last_error': null, 'updated_at': now},
           where: 'operation_id = ? AND user_id = ? AND status = ?',
           whereArgs: [row['operation_id'], userId, 'syncing'],
         );
@@ -314,7 +306,8 @@ class SyncOutboxRepository {
             'updated_at': timestamp,
             'last_error': null,
           },
-          where: "operation_id = ? AND user_id = ? AND status IN ('pending', 'failed')",
+          where:
+              "operation_id = ? AND user_id = ? AND status IN ('pending', 'failed')",
           whereArgs: [operationId, resolvedUserId],
         );
         if (changed == 1) {
@@ -325,18 +318,9 @@ class SyncOutboxRepository {
             ..['last_error'] = null;
           final documentChanged = await transaction.update(
             'offline_documents',
-            {
-              'status': 'syncing',
-              'last_error': null,
-              'updated_at': timestamp,
-            },
+            {'status': 'syncing', 'last_error': null, 'updated_at': timestamp},
             where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
-            whereArgs: [
-              operationId,
-              resolvedUserId,
-              'pending',
-              'failed',
-            ],
+            whereArgs: [operationId, resolvedUserId, 'pending', 'failed'],
           );
           if (documentChanged != 1) {
             throw StateError(
@@ -388,11 +372,7 @@ class SyncOutboxRepository {
       if (changed == 1) {
         await transaction.update(
           'offline_documents',
-          {
-            'status': 'syncing',
-            'last_error': null,
-            'updated_at': now,
-          },
+          {'status': 'syncing', 'last_error': null, 'updated_at': now},
           where: 'operation_id = ? AND user_id = ? AND status IN (?, ?)',
           whereArgs: [operationId, userId, 'pending', 'failed'],
         );
@@ -405,7 +385,8 @@ class SyncOutboxRepository {
     required Map<String, dynamic> serverResult,
   }) async {
     final userId = await _currentUserId();
-    if (userId == null) throw StateError('No authenticated user for outbox completion.');
+    if (userId == null)
+      throw StateError('No authenticated user for outbox completion.');
     final db = await _offlineDatabase.database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((transaction) async {
@@ -488,24 +469,19 @@ class SyncOutboxRepository {
       if (changed != 1) return;
       final documentChanged = await transaction.update(
         'offline_documents',
-        {
-          'status': 'failed',
-          'last_error': error,
-          'updated_at': timestamp,
-        },
+        {'status': 'failed', 'last_error': error, 'updated_at': timestamp},
         where: 'operation_id = ? AND user_id = ?',
         whereArgs: [operationId, userId],
       );
       if (documentChanged != 1) {
-        throw StateError('Cannot fail operation $operationId: local document is missing.');
+        throw StateError(
+          'Cannot fail operation $operationId: local document is missing.',
+        );
       }
     });
   }
 
-  Future<void> markConflict(
-    String operationId, {
-    required String error,
-  }) async {
+  Future<void> markConflict(String operationId, {required String error}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
     final db = await _offlineDatabase.database;
@@ -551,16 +527,14 @@ class SyncOutboxRepository {
 
       final documentChanged = await transaction.update(
         'offline_documents',
-        {
-          'status': 'conflict',
-          'last_error': error,
-          'updated_at': now,
-        },
+        {'status': 'conflict', 'last_error': error, 'updated_at': now},
         where: 'operation_id = ? AND user_id = ?',
         whereArgs: [operationId, userId],
       );
       if (documentChanged != 1) {
-        throw StateError('Cannot record conflict $operationId: local document is missing.');
+        throw StateError(
+          'Cannot record conflict $operationId: local document is missing.',
+        );
       }
 
       final existing = await transaction.query(
@@ -571,24 +545,20 @@ class SyncOutboxRepository {
         limit: 1,
       );
       if (existing.isEmpty) {
-        await transaction.insert(
-          'sync_conflicts',
-          {
-            'conflict_id': newOfflineOperationId(),
-            'operation_id': operationId,
-            'company_id': operation['company_id'],
-            'entity_type': localDocument['document_type'] as String,
-            'entity_id': localDocument['document_id'] as String,
-            // Preserve the complete encrypted business document for conflict
-            // review and resolution. The outbox payload only contains the
-            // local document reference and is not sufficient to resolve it.
-            'local_payload_json': localDocument['payload_json'],
-            'conflict_reason': error,
-            'status': 'open',
-            'created_at': now,
-          },
-          conflictAlgorithm: ConflictAlgorithm.abort,
-        );
+        await transaction.insert('sync_conflicts', {
+          'conflict_id': newOfflineOperationId(),
+          'operation_id': operationId,
+          'company_id': operation['company_id'],
+          'entity_type': localDocument['document_type'] as String,
+          'entity_id': localDocument['document_id'] as String,
+          // Preserve the complete encrypted business document for conflict
+          // review and resolution. The outbox payload only contains the
+          // local document reference and is not sufficient to resolve it.
+          'local_payload_json': localDocument['payload_json'],
+          'conflict_reason': error,
+          'status': 'open',
+          'created_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.abort);
       }
     });
   }

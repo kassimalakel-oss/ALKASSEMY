@@ -28,11 +28,7 @@ class ChatMessage {
   }
 
   factory ChatMessage.ai(String text) {
-    return ChatMessage(
-      text: text,
-      isUser: false,
-      timestamp: DateTime.now(),
-    );
+    return ChatMessage(text: text, isUser: false, timestamp: DateTime.now());
   }
 
   ChatMessage copyWith({
@@ -64,14 +60,7 @@ class ChatProvider extends ChangeNotifier {
   bool _isOwner = false;
   List<String> _permissions = const [];
 
-  ChatProvider(
-    this._ai, {
-    String companyId = '',
-    String? branchId,
-    String? userId,
-  })  : _companyId = companyId,
-        _branchId = branchId,
-        _userId = userId;
+  ChatProvider(this._ai, {this._companyId = '', this._branchId, this._userId});
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get isLoading => _isLoading;
@@ -107,10 +96,7 @@ class ChatProvider extends ChangeNotifier {
   void updateUserId(String? newUserId) {
     if (_userId != newUserId) {
       _userId = newUserId;
-      _ai.updateContext(
-        userId: newUserId,
-        clearUserId: newUserId == null,
-      );
+      _ai.updateContext(userId: newUserId, clearUserId: newUserId == null);
       notifyListeners();
     }
   }
@@ -231,7 +217,9 @@ class ChatProvider extends ChangeNotifier {
     if (trimmedText.isEmpty || _isLoading) return;
     if (_companyId.trim().isEmpty) {
       addUserMessage(trimmedText, isVoice: isVoice);
-      addAIMessage('تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.');
+      addAIMessage(
+        'تعذر تنفيذ الطلب: لا توجد شركة نشطة مرتبطة بجلسة المستخدم.',
+      );
       clearInputText();
       return;
     }

@@ -31,6 +31,7 @@ import '../adapters/sales_report_adapter.dart';
 import '../adapters/purchase_report_adapter.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 /// محرك تنفيذ الأوامر
 class CommandEngine {
   final CommandRegistry _registry;
@@ -44,10 +45,7 @@ class CommandEngine {
   // الحد الأقصى لسجل التنفيذ
   static const int maxLogSize = 100;
 
-  CommandEngine({
-    required CommandRegistry registry,
-    Map<String, dynamic>? adapters,
-  })  : _registry = registry {
+  CommandEngine({required this._registry, Map<String, dynamic>? adapters}) {
     if (adapters != null) {
       _adapters = adapters;
     } else {
@@ -335,18 +333,16 @@ class CommandEngine {
         executionTimeMs: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      final failedCommand =
-          command['command'] is String ? command['command'] as String : 'unknown';
+      final failedCommand = command['command'] is String
+          ? command['command'] as String
+          : 'unknown';
       final rawParameters = command['parameters'];
       final failedParameters = rawParameters is Map<String, dynamic>
           ? rawParameters
           : <String, dynamic>{};
-      _logExecution(
-        failedCommand,
-        failedParameters,
-        const {'success': false},
-        stopwatch.elapsedMilliseconds,
-      );
+      _logExecution(failedCommand, failedParameters, const {
+        'success': false,
+      }, stopwatch.elapsedMilliseconds);
       return AIResponse.error(
         'خطأ في التنفيذ: $e',
         command: failedCommand,
@@ -375,7 +371,8 @@ class CommandEngine {
 
   /// تنفيذ مجموعة أوامر
   Future<List<AIResponse>> executeBatch(
-      List<Map<String, dynamic>> commands) async {
+    List<Map<String, dynamic>> commands,
+  ) async {
     final results = <AIResponse>[];
 
     for (final command in commands) {
@@ -429,7 +426,9 @@ class CommandEngine {
   }
 
   String? _validateParameters(
-      AICapability capability, Map<String, dynamic> params) {
+    AICapability capability,
+    Map<String, dynamic> params,
+  ) {
     for (final requiredName in capability.requiredParameterNames) {
       if (!params.containsKey(requiredName) || params[requiredName] == null) {
         return capability.getMissingParameterMessage(requiredName) ??
@@ -439,8 +438,8 @@ class CommandEngine {
 
     // التحقق من جميع المعاملات، بما فيها الاختيارية عند إرسالها.
     for (final param in capability.parameters) {
-      final hasValue = params.containsKey(param.name) &&
-          params[param.name] != null;
+      final hasValue =
+          params.containsKey(param.name) && params[param.name] != null;
       if (!hasValue) {
         if (param.required) {
           return 'المعطى "${param.name}" مطلوب (${param.description})';
@@ -505,8 +504,7 @@ class CommandEngine {
         break;
 
       case ParameterType.date:
-        if (value is! DateTime &&
-            (value is! String || !_isValidDate(value))) {
+        if (value is! DateTime && (value is! String || !_isValidDate(value))) {
           return 'المعطى "${param.name}" يجب أن يكون تاريخاً (YYYY-MM-DD)';
         }
         break;
@@ -585,8 +583,8 @@ class CommandEngine {
       'success': result is AIResponse
           ? result.success
           : result is Map
-              ? result['success'] == true
-              : true,
+          ? result['success'] == true
+          : true,
       'durationMs': durationMs,
     });
 
@@ -625,8 +623,9 @@ class CommandEngine {
     }
 
     final total = _executionLog.length;
-    final successCount =
-        _executionLog.where((e) => e['success'] == true).length;
+    final successCount = _executionLog
+        .where((e) => e['success'] == true)
+        .length;
     final failureCount = total - successCount;
     final totalDuration = _executionLog.fold<int>(
       0,
@@ -647,10 +646,12 @@ class CommandEngine {
       'totalExecutions': total,
       'successCount': successCount,
       'failureCount': failureCount,
-      'successRate':
-          total > 0 ? (successCount / total * 100).toStringAsFixed(1) : '0',
-      'averageDurationMs':
-          total > 0 ? (totalDuration / total).toStringAsFixed(0) : '0',
+      'successRate': total > 0
+          ? (successCount / total * 100).toStringAsFixed(1)
+          : '0',
+      'averageDurationMs': total > 0
+          ? (totalDuration / total).toStringAsFixed(0)
+          : '0',
       'mostUsedCommands': sortedCommands.take(5).toList(),
     };
   }

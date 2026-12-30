@@ -5,6 +5,7 @@ import '../services/branch_service.dart';
 import '../models/branch_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class BranchProvider extends ChangeNotifier {
   final AuthService _authService;
   final BranchService _branchService;
@@ -25,7 +26,8 @@ class BranchProvider extends ChangeNotifier {
   bool get hasMultipleBranches => _userBranches.length > 1;
   bool get hasSingleBranch => _userBranches.length == 1;
   bool get hasAnyBranch => _userBranches.isNotEmpty;
-  String get currentBranchName => _currentBranch?.displayName ?? 'not_specified'.tr();
+  String get currentBranchName =>
+      _currentBranch?.displayName ?? 'not_specified'.tr();
   String? get currentBranchId => _currentBranch?.id;
 
   // الحصول على الفرع الافتراضي (المقر الرئيسي أو الأول)
@@ -39,11 +41,7 @@ class BranchProvider extends ChangeNotifier {
     return headquarters;
   }
 
-  BranchProvider({
-    required AuthService authService,
-    required BranchService branchService,
-  })  : _authService = authService,
-        _branchService = branchService {
+  BranchProvider({required this._authService, required this._branchService}) {
     _loadInitialData();
   }
 
