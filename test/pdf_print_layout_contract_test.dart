@@ -91,4 +91,41 @@ void main() {
       );
     }
   });
+  test('every PDF report keeps the complete system and developer footer', () {
+    final base = File('lib/services/pdf/base_pdf_generator.dart')
+        .readAsStringSync();
+    expect(base, contains("static const String systemName = 'ALQASEMYSOFT';"));
+    expect(base, contains(
+      "static const String systemDescription = 'نظام إدارة الموارد المتكامل';",
+    ));
+    expect(base, contains("static const String developerPhone = '773902584';"));
+    expect(base, contains(
+      "static const String developerEmail = 'alakelalakel341@gmail.com';",
+    ));
+    expect(base, contains(
+      "static const String copyright = '(C) 2026 ALQASEMYSOFT - جميع الحقوق محفوظة';",
+    ));
+
+    final footerStart = base.indexOf('pw.Widget buildFooter(');
+    final footerEnd = base.indexOf('pw.Widget buildCompanyInfoCard(', footerStart);
+    expect(footerStart, isNonNegative);
+    expect(footerEnd, greaterThan(footerStart));
+    final footer = base.substring(footerStart, footerEnd);
+    expect(footer, contains('systemName'));
+    expect(footer, contains('developerPhone'));
+    expect(footer, contains('developerEmail'));
+    expect(footer, contains('MlText(\n                    systemDescription'));
+    expect(footer, contains('MlText(\n                        copyright,'));
+    expect(footer, isNot(contains('showDeveloperFooter')));
+
+    for (final path in generatorPaths.where(
+      (path) => path.startsWith('lib/services/pdf/') &&
+          !path.endsWith('base_pdf_generator.dart') &&
+          !path.endsWith('warehouse_report_exporter.dart'),
+    )) {
+      final source = File(path).readAsStringSync();
+      expect(source, contains('buildFooter('), reason: path);
+    }
+  });
+
 }
