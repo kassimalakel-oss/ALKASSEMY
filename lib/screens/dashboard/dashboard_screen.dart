@@ -33,6 +33,7 @@ import '../payments/payments_list_screen.dart';
 import '../pos/pos_screen.dart';
 import '../settings/settings_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../search/global_search_screen.dart';
 // ✅ إضافة import للـ FilterDialog
 import '../../widgets/filters/filter_dialog.dart';
 
@@ -1077,6 +1078,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: const Icon(Icons.point_of_sale_outlined),
           ),
         _buildDisplayCurrencySwitcher(),
+        _buildGlobalSearchIcon(),
         _buildNotificationIcon(),
         _buildLanguageSwitcher(isDark),
         IconButton(
@@ -1213,6 +1215,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 leading: const Icon(Icons.logout, size: 20, color: Colors.red),
                 title: Text('logout'.tr(), style: const TextStyle(color: Colors.red)))),
       ],
+    );
+  }
+
+  Widget _buildGlobalSearchIcon() {
+    return IconButton(
+      tooltip: 'search'.tr(),
+      icon: const Icon(Icons.search),
+      onPressed: () => _openWorkspacePage(
+        const GlobalSearchScreen(),
+        'search'.tr(),
+      ),
     );
   }
 
