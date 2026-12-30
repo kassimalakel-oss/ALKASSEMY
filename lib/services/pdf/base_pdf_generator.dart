@@ -658,25 +658,20 @@ class BasePdfGenerator {
         mainAxisSize: pw.MainAxisSize.min,
         children: [
           pw.SizedBox(height: 4),
-
-          // 1. الخط الفاصل المزدوج
           pw.Container(height: 0.7, color: PdfColors.grey400),
           pw.SizedBox(height: 1.5),
           pw.Container(height: 1.5, color: PdfColors.blue900),
           pw.SizedBox(height: 6),
-
-          // 2. جدول التذييل (3 أعمدة متناظرة تماماً)
           pw.Table(
             defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
             columnWidths: const {
-              0: pw.FlexColumnWidth(1), // يمين: تاريخ ووقت الطباعة
-              1: pw.FixedColumnWidth(160), // وسط: اسم المستخدم في المركز تماماً
-              2: pw.FlexColumnWidth(1), // يسار: رقم الصفحة
+              0: pw.FlexColumnWidth(1),
+              1: pw.FixedColumnWidth(160),
+              2: pw.FlexColumnWidth(1),
             },
             children: [
               pw.TableRow(
                 children: [
-                  // أ. اليمين: تاريخ ووقت الطباعة
                   pw.Container(
                     alignment: pw.Alignment.centerRight,
                     child: pw.Row(
@@ -703,11 +698,9 @@ class BasePdfGenerator {
                       ],
                     ),
                   ),
-
-                  // ب. المنتصف: طُبع بواسطة
                   pw.Container(
                     alignment: pw.Alignment.center,
-                    child: (userName != null && userName.isNotEmpty)
+                    child: userName != null && userName.isNotEmpty
                         ? pw.Row(
                             mainAxisSize: pw.MainAxisSize.min,
                             mainAxisAlignment: pw.MainAxisAlignment.center,
@@ -736,8 +729,6 @@ class BasePdfGenerator {
                           )
                         : pw.SizedBox(),
                   ),
-
-                  // ج. اليسار: ترقيم الصفحات
                   pw.Container(
                     alignment: pw.Alignment.centerLeft,
                     child: pw.Container(
@@ -768,71 +759,69 @@ class BasePdfGenerator {
               ),
             ],
           ),
-
-          // 3. تذييل المطور وحقوق الملكية
           pw.SizedBox(height: 5),
           pw.Container(
-              width: double.infinity,
-              padding: const pw.EdgeInsets.only(top: 4),
-              decoration: const pw.BoxDecoration(
-                border: pw.Border(
-                  top: pw.BorderSide(
-                    color: PdfColors.grey300,
-                    width: 0.5,
-                  ),
+            width: double.infinity,
+            padding: const pw.EdgeInsets.only(top: 4),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                top: pw.BorderSide(
+                  color: PdfColors.grey300,
+                  width: 0.5,
                 ),
               ),
-              child: pw.Column(
-                mainAxisSize: pw.MainAxisSize.min,
-                crossAxisAlignment: pw.CrossAxisAlignment.center,
-                children: [
-                  MlText(
-                    'Powered by $systemName  -  $developerPhone  -  $developerEmail',
-                    style: getTextStyle(
-                      fontSize: 7.5,
-                      bold: true,
-                      color: PdfColors.blueGrey700,
-                    ),
-                    textDirection: pw.TextDirection.ltr,
-                    textAlign: pw.TextAlign.center,
-                  ),
-                  pw.SizedBox(height: 1),
-                  MlText(
-                    systemDescription,
-                    style: getTextStyle(
-                      fontSize: 7,
-                      color: PdfColors.grey600,
-                    ),
-                    textDirection: pw.TextDirection.rtl,
-                    textAlign: pw.TextAlign.center,
-                  ),
-                  pw.SizedBox(height: 1.5),
-                  pw.Row(
-                    mainAxisSize: pw.MainAxisSize.min,
-                    mainAxisAlignment: pw.MainAxisAlignment.center,
-                    children: [
-                      MlText(
-                        '_pdf_fragment_0107'.tr(),
-                        style: getTextStyle(
-                          fontSize: 7,
-                          color: PdfColors.grey500,
-                        ),
-                        textDirection: pdfTextDirection,
-                      ),
-                      MlText(
-                        copyright,
-                        style: getTextStyle(
-                          fontSize: 7,
-                          bold: true,
-                          color: PdfColors.grey600,
-                        ),
-                        textDirection: pw.TextDirection.ltr,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
+            child: pw.Column(
+              mainAxisSize: pw.MainAxisSize.min,
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                MlText(
+                  'Powered by $systemName  -  $developerPhone  -  $developerEmail',
+                  style: getTextStyle(
+                    fontSize: 7.5,
+                    bold: true,
+                    color: PdfColors.blueGrey700,
+                  ),
+                  textDirection: pw.TextDirection.ltr,
+                  textAlign: pw.TextAlign.center,
+                ),
+                pw.SizedBox(height: 1),
+                MlText(
+                  systemDescription,
+                  style: getTextStyle(
+                    fontSize: 7,
+                    color: PdfColors.grey600,
+                  ),
+                  textDirection: pw.TextDirection.rtl,
+                  textAlign: pw.TextAlign.center,
+                ),
+                pw.SizedBox(height: 1.5),
+                pw.Row(
+                  mainAxisSize: pw.MainAxisSize.min,
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  children: [
+                    MlText(
+                      '_pdf_fragment_0107'.tr(),
+                      style: getTextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey500,
+                      ),
+                      textDirection: pdfTextDirection,
+                    ),
+                    MlText(
+                      copyright,
+                      style: getTextStyle(
+                        fontSize: 7,
+                        bold: true,
+                        color: PdfColors.grey600,
+                      ),
+                      textDirection: pw.TextDirection.ltr,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
