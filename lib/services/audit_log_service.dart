@@ -45,7 +45,6 @@ class AuditLogService {
 
   // جلب جميع سجلات التدقيق لشركة معينة
   Future<List<AuditLogModel>> getAuditLogs(String companyId) async {
-    final userId = _supabase.auth.currentUser?.id ?? 'anonymous';
     final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
