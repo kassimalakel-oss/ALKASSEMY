@@ -41,7 +41,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: pdfPageMargin,
+        margin: BasePdfGenerator.pdfPageMargin,
         textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
         build: (pw.Context context) {
           return pw.Column(
