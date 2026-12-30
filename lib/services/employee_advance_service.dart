@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/employee_advance_model.dart';
 import '../models/journal_detail_model.dart';
+import '../data/offline/offline_cache_repository.dart';
 import 'accounting_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -232,6 +233,54 @@ class EmployeeAdvanceService extends ChangeNotifier {
           .toList();
     } catch (e) {
       return [];
+    }
+  }
+
+  /// Company-scoped employee advances for global search. The encrypted
+  /// offline cache is isolated by the authenticated user and company.
+  Future<List<EmployeeAdvanceModel>> getCompanyEmployeeAdvances(
+    String companyId, {
+    int limit = 500,
+  }) async {
+    final cache = OfflineCacheRepository();
+    try {
+      final response = await _supabase
+          .from('employee_advances')
+          .select()
+          .eq('company_id', companyId)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      final rows = List<Map<String, dynamic>>.from(response);
+      try {
+        await cache.replaceScope(
+          companyId: companyId,
+          entityType: 'employee_advances',
+          records: rows.where((row) => row['id'] != null).map((row) =>
+            OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'employee_advances',
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+        );
+      } catch (cacheError) {
+        debugPrint('Unable to refresh encrypted employee advance cache: $cacheError');
+      }
+      return rows.map(EmployeeAdvanceModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Error fetching company employee advances: $e');
+      try {
+        final cached = await cache.getAll(
+          companyId: companyId,
+          entityType: 'employee_advances',
+        );
+        return cached.map((record) =>
+          EmployeeAdvanceModel.fromJson(record.payload)).toList();
+      } catch (cacheError) {
+        debugPrint('Unable to read encrypted employee advance cache: $cacheError');
+        return [];
+      }
     }
   }
 
