@@ -40,8 +40,8 @@ void main() {
 
     test('selected price and base price preserve line extension', () {
       final carton = unit(name: 'carton', factor: 24, sellingPrice: 120);
-      final selectedQuantity = 3.0;
-      final selectedPrice = 120.0;
+      const selectedQuantity = 3.0;
+      const selectedPrice = 120.0;
 
       final baseQuantity = carton.toBaseQuantity(selectedQuantity);
       final baseUnitPrice = carton.toBaseUnitPrice(selectedPrice);
