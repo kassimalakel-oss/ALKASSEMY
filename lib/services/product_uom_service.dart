@@ -168,6 +168,16 @@ class ProductUomService {
       throw StateError('An authenticated user is required to save product units.');
     }
 
+    final cachedCurrent = unit.id == null
+        ? null
+        : await _cache.getByEntityId(
+            entityType: _entityType,
+            entityId: unit.id!,
+          );
+    final expectedSyncOperationId =
+        cachedCurrent?.payload['_offline_pending_sync'] == true
+            ? cachedCurrent?.payload['_offline_operation_id']?.toString()
+            : unit.lastSyncOperationId;
     final stableUnitId = unit.id ?? newOfflineOperationId();
     final queuedUnit = ProductUomModel(
       id: stableUnitId,
@@ -182,6 +192,7 @@ class ProductUomService {
       isBase: unit.isBase,
       isActive: unit.isActive,
       isPendingSync: true,
+      lastSyncOperationId: unit.lastSyncOperationId,
     );
     final deviceId = await OfflineDatabase.instance.getOrCreateDeviceId();
     final document = await OfflineDocumentRepository().saveQueuedDocument(
@@ -191,13 +202,17 @@ class ProductUomService {
       userId: userId,
       deviceId: deviceId,
       localNumber: queuedUnit.name,
-      payload: queuedUnit.toJson(),
+      payload: {
+        ...queuedUnit.toJson(),
+        'expected_last_sync_operation_id': expectedSyncOperationId,
+      },
     );
 
     final localPayload = <String, dynamic>{
       ...queuedUnit.toJson(),
       '_offline_pending_sync': true,
       '_offline_operation_id': document.operationId,
+      'expected_last_sync_operation_id': expectedSyncOperationId,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
     await _cache.put(OfflineCacheRecord(
@@ -279,6 +294,7 @@ class ProductUomService {
       sellingPrice: unit.sellingPrice,
       isBase: unit.isBase,
       isActive: false,
+      lastSyncOperationId: unit.lastSyncOperationId,
     ));
   }
 }
