@@ -5,7 +5,7 @@
 //    (وكانت مسمومة في النظام القديم: 10+10=20 — رقم التضاعف الذي
 //    رأيته!) + fallback لproduct.quantity لكل مخزن (مضاعفة أفقية:
 //    نفس كمية الشركة تظهر في كل مخزن) + N+1 (استعلام لكل صنف×مخزن).
-//    الآن: قراءة item_warehouse_stock (كاش المحرك) بحلقة واحدة.
+//    الآن: لقطة get_inventory_valuation مع fallback إلى product_stock.
 // 2. getWarehouseStockCard: current_quantity كانت product.quantity
 //    (إجمالي الشركة!) — الآن رصيد هذا المخزن من الكاش.
 // 3. reversal_in كانت تُحسب خارجة — إضافة كل الأنواع الجديدة.
