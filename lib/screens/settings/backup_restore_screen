@@ -124,7 +124,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('حذف النسخة'),
-        content: Text('هل تريد حذف \${file.uri.pathSegments.last}؟'),
+        content: Text('هل تريد حذف ${file.uri.pathSegments.last}؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -234,7 +234,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   leading: const Icon(Icons.archive_outlined),
                   title: Text(file.uri.pathSegments.last),
                   subtitle: Text(
-                    '\${modified.toString()} • \${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
+                    '${modified.toString()} • ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
                   ),
                   trailing: PopupMenuButton<String>(
                     onSelected: (action) {
