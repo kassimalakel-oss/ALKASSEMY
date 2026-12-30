@@ -12,6 +12,20 @@ import '../sales/sales_invoice_details_screen.dart';
 import '../purchases/purchase_details_screen.dart';
 import '../vouchers/voucher_details_screen.dart';
 import '../journal/journal_entry_details_screen.dart';
+import '../reports/trial_balance_screen.dart';
+import '../reports/general_ledger_screen.dart';
+import '../reports/account_statement_screen.dart';
+import '../reports/balance_sheet_screen.dart';
+import '../reports/income_statement_screen.dart';
+import '../reports/cash_flow_screen.dart';
+import '../reports/retained_earnings_screen.dart';
+import '../reports/sales_report_screen.dart';
+import '../reports/purchase_report_screen.dart';
+import '../reports/sales_return_report_screen.dart';
+import '../reports/statement_reports_screen.dart';
+import '../reports/warehouse_inventory_screen.dart';
+import '../reports/warehouse_stock_card_screen.dart';
+import '../reports/warehouse_valuation_screen.dart';
 
 class GlobalSearchScreen extends StatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -73,6 +87,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.receiptVoucher: return 'receipt_vouchers'.tr();
       case GlobalSearchKind.paymentVoucher: return 'payment_vouchers'.tr();
       case GlobalSearchKind.journal: return 'journal_entries'.tr();
+      case GlobalSearchKind.report: return 'reports_hub'.tr();
     }
   }
 
@@ -86,6 +101,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.receiptVoucher: return Icons.call_received_outlined;
       case GlobalSearchKind.paymentVoucher: return Icons.call_made_outlined;
       case GlobalSearchKind.journal: return Icons.menu_book_outlined;
+      case GlobalSearchKind.report: return Icons.assessment_outlined;
     }
   }
 
