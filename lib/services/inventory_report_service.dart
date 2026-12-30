@@ -694,34 +694,11 @@ class InventoryReportService {
     required String warehouseId,
     String? periodId,
   }) async {
-    try {
-      // item_warehouse_stock is the canonical per-warehouse quantity cache.
-      // A missing warehouse row means zero, never the company-wide product quantity.
-      final response = await _supabase
-          .from('item_warehouse_stock')
-          .select('quantity, updated_at')
-          .eq('product_id', productId)
-          .eq('warehouse_id', warehouseId)
-          .maybeSingle();
-
-      final product = await _productService.getProductById(productId);
-      final rawCost = await _supabase.rpc(
-        'get_product_warehouse_average_cost',
-        params: {
-          'p_company_id': product?.companyId,
-          'p_product_id': productId,
-          'p_warehouse_id': warehouseId,
-        },
-      );
-      final costIsReliable = rawCost is num && rawCost.isFinite && rawCost >= 0;
-      return {
-        'quantity': (response?['quantity'] as num?)?.toDouble() ?? 0.0,
-        'unitCost': costIsReliable ? rawCost.toDouble() : 0.0,
-        'costReliable': costIsReliable,
-        'salePrice': product?.sellingPrice ?? 0.0,
-        'lastUpdated': response?['updated_at'],
-      };
-    } catch (e) {
+    // Read the company-scoped canonical projection. Do not read the legacy
+    // item_warehouse_stock mirror: RLS enables it but intentionally exposes
+    // no authenticated SELECT policy, which made valid stock look like zero.
+    final product = await _productService.getProductById(productId);
+    if (product == null || product.companyId.isEmpty) {
       return {
         'quantity': 0.0,
         'unitCost': 0.0,
@@ -730,5 +707,30 @@ class InventoryReportService {
         'lastUpdated': null,
       };
     }
+
+    final response = await _supabase
+        .from('product_stock')
+        .select('quantity, updated_at')
+        .eq('company_id', product.companyId)
+        .eq('product_id', productId)
+        .eq('warehouse_id', warehouseId)
+        .maybeSingle();
+
+    final rawCost = await _supabase.rpc(
+      'get_product_warehouse_average_cost',
+      params: {
+        'p_company_id': product.companyId,
+        'p_product_id': productId,
+        'p_warehouse_id': warehouseId,
+      },
+    );
+    final costIsReliable = rawCost is num && rawCost.isFinite && rawCost >= 0;
+    return {
+      'quantity': (response?['quantity'] as num?)?.toDouble() ?? 0.0,
+      'unitCost': costIsReliable ? rawCost.toDouble() : 0.0,
+      'costReliable': costIsReliable,
+      'salePrice': product.sellingPrice,
+      'lastUpdated': response?['updated_at'],
+    };
   }
 }

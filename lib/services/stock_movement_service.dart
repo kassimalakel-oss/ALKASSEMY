@@ -992,24 +992,26 @@ class StockMovementService {
   Future<double> getWarehouseBalance({
     required String productId,
     required String warehouseId,
+    String? companyId,
   }) async {
-    // Use the same canonical per-warehouse balance projection as inventory
-    // reports. It is maintained atomically by the stock-movement database
-    // trigger, so sales and warehouse reports cannot calculate different
-    // balances from separate movement-history reads.
-    final rows = await _supabase
-        .from('item_warehouse_stock')
+    // product_stock is the company-scoped canonical projection with an
+    // authenticated SELECT policy. item_warehouse_stock is a legacy mirror
+    // whose RLS intentionally has no client SELECT policy.
+    var query = _supabase
+        .from('product_stock')
         .select('quantity')
         .eq('product_id', productId)
-        .eq('warehouse_id', warehouseId)
-        .limit(1);
-
-    if (rows.isEmpty) return 0.0;
-    final value = rows.first['quantity'];
+        .eq('warehouse_id', warehouseId);
+    if (companyId != null && companyId.isNotEmpty) {
+      query = query.eq('company_id', companyId);
+    }
+    final row = await query.maybeSingle();
+    if (row == null) return 0.0;
+    final value = row['quantity'];
     if (value is num && value.isFinite) return value.toDouble();
     final parsed = double.tryParse(value?.toString() ?? '');
     if (parsed == null || !parsed.isFinite) {
-      throw StateError('Invalid warehouse stock quantity for product $productId');
+      throw StateError('Invalid company-scoped warehouse stock quantity for product $productId');
     }
     return parsed;
   }

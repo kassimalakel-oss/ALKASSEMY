@@ -11,6 +11,14 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='products_company_barcode_uidx') THEN
   RAISE EXCEPTION 'ITEM_CONTRACT_FAILED: company barcode uniqueness missing';
  END IF;
+ IF NOT EXISTS(
+   SELECT 1 FROM pg_policies
+   WHERE schemaname='public' AND tablename='product_stock'
+     AND cmd='SELECT' AND 'authenticated'::name=ANY(roles)
+     AND qual LIKE '%user_profiles.company_id%'
+ ) THEN
+  RAISE EXCEPTION 'ITEM_CONTRACT_FAILED: canonical product_stock company-scoped SELECT policy missing';
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.pos_transaction_items'::regclass AND tgname='trg_pos_transaction_items_stock' AND NOT tgisinternal) THEN
   RAISE EXCEPTION 'ITEM_CONTRACT_FAILED: POS sale stock trigger missing';
  END IF;

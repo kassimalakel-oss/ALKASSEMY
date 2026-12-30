@@ -231,7 +231,11 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
   // جلب أرصدة المخزن المختار
   // ============================================================
   Future<void> _loadStockBalances() async {
-    if (_selectedWarehouseId == null || _products.isEmpty) return;
+    if (_companyId == null ||
+        _selectedWarehouseId == null ||
+        _products.isEmpty) {
+      return;
+    }
     final Map<String, double> tmp = {};
     for (final p in _products) {
       if (p.id == null) continue;
@@ -239,6 +243,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
         tmp[p.id!] = await _stockMovementService.getWarehouseBalance(
           productId: p.id!,
           warehouseId: _selectedWarehouseId!,
+          companyId: _companyId!,
         );
       } catch (_) {
         tmp[p.id!] = 0;
