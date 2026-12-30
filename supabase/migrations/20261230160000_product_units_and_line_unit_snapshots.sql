@@ -1,0 +1,137 @@
+-- Product-specific units of measure and retail packaging.
+-- Existing quantity columns remain the canonical base-stock quantity so
+-- current stock, costing, FIFO/FEFO and accounting RPCs remain compatible.
+-- New selected-unit fields are immutable transaction snapshots populated by
+-- the application when a user chooses a non-base unit.
+begin;
+
+create table if not exists public.product_uoms (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies(id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete cascade,
+  name text not null check (length(btrim(name)) > 0),
+  barcode text,
+  kind text not null default 'unit'
+    check (kind in ('unit', 'packaging')),
+  factor_to_base numeric(20, 8) not null
+    check (factor_to_base > 0 and factor_to_base < 1000000000000),
+  purchase_price numeric(20, 8)
+    check (purchase_price is null or purchase_price >= 0),
+  selling_price numeric(20, 8)
+    check (selling_price is null or selling_price >= 0),
+  is_base boolean not null default false,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint product_uoms_company_product_name_unique
+    unique (company_id, product_id, name),
+  constraint product_uoms_base_factor_guard
+    check (not is_base or factor_to_base = 1)
+);
+
+create unique index if not exists product_uoms_one_base_per_product
+  on public.product_uoms(product_id)
+  where is_base;
+
+create unique index if not exists product_uoms_company_barcode_unique
+  on public.product_uoms(company_id, barcode)
+  where barcode is not null and btrim(barcode) <> '';
+
+create index if not exists product_uoms_product_active_idx
+  on public.product_uoms(company_id, product_id, is_active);
+
+-- Selected unit and conversion are retained as a transaction-time snapshot.
+-- quantity continues to mean base-stock units for compatibility with existing
+-- posting functions and inventory movement triggers.
+do $migration$
+declare
+  v_table text;
+begin
+  foreach v_table in array array[
+    'sales_invoice_items',
+    'purchase_items',
+    'pos_transaction_items',
+    'sales_return_items',
+    'purchase_return_items'
+  ]
+  loop
+    if to_regclass(format('public.%I', v_table)) is not null then
+      execute format(
+        'alter table public.%I
+           add column if not exists selected_unit_id uuid,
+           add column if not exists selected_unit_name text,
+           add column if not exists selected_quantity numeric(20, 8),
+           add column if not exists unit_factor_to_base numeric(20, 8)',
+        v_table
+      );
+      execute format(
+        'alter table public.%I
+           add constraint %I check (
+             (selected_quantity is null or selected_quantity > 0)
+             and (unit_factor_to_base is null or unit_factor_to_base > 0)
+           )',
+        v_table,
+        v_table || '_selected_unit_snapshot_check'
+      );
+    end if;
+  end loop;
+end
+$migration$;
+
+alter table public.product_uoms enable row level security;
+
+drop policy if exists product_uoms_select_company on public.product_uoms;
+create policy product_uoms_select_company
+  on public.product_uoms for select to authenticated
+  using (
+    company_id in (
+      select up.company_id
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+    )
+  );
+
+drop policy if exists product_uoms_insert_company on public.product_uoms;
+create policy product_uoms_insert_company
+  on public.product_uoms for insert to authenticated
+  with check (
+    company_id in (
+      select up.company_id
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+    )
+  );
+
+drop policy if exists product_uoms_update_company on public.product_uoms;
+create policy product_uoms_update_company
+  on public.product_uoms for update to authenticated
+  using (
+    company_id in (
+      select up.company_id
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+    )
+  )
+  with check (
+    company_id in (
+      select up.company_id
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+    )
+  );
+
+drop policy if exists product_uoms_delete_company on public.product_uoms;
+create policy product_uoms_delete_company
+  on public.product_uoms for delete to authenticated
+  using (
+    company_id in (
+      select up.company_id
+      from public.user_profiles up
+      where up.id = (select auth.uid())
+    )
+  );
+
+revoke all on public.product_uoms from anon;
+grant select, insert, update, delete on public.product_uoms to authenticated;
+
+commit;
