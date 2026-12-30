@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pdf-visual-samples-translated-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
