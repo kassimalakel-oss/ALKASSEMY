@@ -25,7 +25,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     final branch = await fetchBranchData();
     final user = await fetchUserData();
     final logo = await loadCompanyLogo(); // ✅ جلب الشعار
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
 
     // ✅ استخدام العملة المحددة
     final displayCurrency = currencyCode ?? settingsProvider.currencyCode;
@@ -146,7 +146,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     final branch = await fetchBranchData();
     final user = await fetchUserData();
     final logo = await loadCompanyLogo(); // ✅ جلب الشعار
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
     final product = stockCard['product'] as Map<String, dynamic>?;
     final warehouse = stockCard['warehouse'] as Map<String, dynamic>?;
     final movements =
@@ -291,7 +291,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     final branch = await fetchBranchData();
     final user = await fetchUserData();
     final logo = await loadCompanyLogo(); // ✅ جلب الشعار
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
     final summary = valuation['summary'] as Map<String, dynamic>? ?? {};
     final items =
         (valuation['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
