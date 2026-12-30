@@ -45,7 +45,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_fragment_0158'.tr(),
@@ -232,7 +232,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       children: [
         _buildSectionTitle('_pdf_fragment_0081'.tr(), PdfColors.blue),
         pw.SizedBox(height: 8),
-        pw.Table(
+        buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey300),
           columnWidths: {
             0: const pw.FixedColumnWidth(100),
@@ -347,7 +347,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection),
                   pw.SizedBox(height: 4),
-                  pw.Table(
+                  buildDirectionalTable(
                     border: pw.TableBorder.all(color: PdfColors.grey200),
                     columnWidths: {
                       0: const pw.FixedColumnWidth(40),
@@ -408,7 +408,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       children: [
         _buildSectionTitle('_pdf_fragment_0041'.tr(), PdfColors.red),
         pw.SizedBox(height: 8),
-        pw.Table(
+        buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey300),
           columnWidths: {
             0: const pw.FlexColumnWidth(3),
