@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/models/sales_invoice_item_model.dart';
 import 'package:alqasemysoft/models/purchase_item_model.dart';
 import 'package:alqasemysoft/models/pos_transaction_item_model.dart';
+import 'package:alqasemysoft/models/sales_return_item_model.dart';
+import 'package:alqasemysoft/models/purchase_return_item_model.dart';
 
 void main() {
   group('transaction unit snapshots', () {
@@ -53,6 +55,52 @@ void main() {
       expect(restored.quantity, 60);
       expect(restored.selectedUnitId, unitId);
       expect(restored.selectedUnitName, unitName);
+      expect(restored.selectedQuantity, selectedQuantity);
+      expect(restored.unitFactorToBase, factorToBase);
+    });
+
+    test('sales return line retains its source unit snapshot', () {
+      final line = SalesReturnItemModel(
+        returnId: 'return-1',
+        productId: 'product-1',
+        sourceItemId: 'source-sales-line-1',
+        productName: 'Item',
+        quantity: selectedQuantity * factorToBase,
+        unitPrice: 5,
+        selectedUnitId: unitId,
+        selectedUnitName: unitName,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factorToBase,
+        createdAt: DateTime.utc(2026, 12, 30),
+      );
+
+      final restored = SalesReturnItemModel.fromJson(line.toJson());
+
+      expect(restored.quantity, 60);
+      expect(restored.selectedUnitId, unitId);
+      expect(restored.selectedQuantity, selectedQuantity);
+      expect(restored.unitFactorToBase, factorToBase);
+    });
+
+    test('purchase return line retains its source unit snapshot', () {
+      final line = PurchaseReturnItemModel(
+        returnId: 'return-2',
+        productId: 'product-1',
+        sourceItemId: 'source-purchase-line-1',
+        productName: 'Item',
+        quantity: selectedQuantity * factorToBase,
+        unitPrice: 5,
+        selectedUnitId: unitId,
+        selectedUnitName: unitName,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factorToBase,
+        createdAt: DateTime.utc(2026, 12, 30),
+      );
+
+      final restored = PurchaseReturnItemModel.fromJson(line.toJson());
+
+      expect(restored.quantity, 60);
+      expect(restored.selectedUnitId, unitId);
       expect(restored.selectedQuantity, selectedQuantity);
       expect(restored.unitFactorToBase, factorToBase);
     });
