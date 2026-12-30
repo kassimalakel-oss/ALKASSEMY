@@ -38,7 +38,8 @@ class LedgerPdfGenerator extends BasePdfGenerator {
     final currencySymbol = settingsProvider?.currencySymbol ?? '_pdf_fragment_0130'.tr();
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
