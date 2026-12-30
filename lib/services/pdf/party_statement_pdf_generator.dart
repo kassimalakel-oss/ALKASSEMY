@@ -29,7 +29,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
     final summary = statement['summary'] as Map<String, dynamic>? ?? {};
     final partyRoles = statement['party_roles'] as List? ?? [];
 
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
 
     pdf.addPage(
       pw.MultiPage(
