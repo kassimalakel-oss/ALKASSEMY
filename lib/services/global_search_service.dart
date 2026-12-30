@@ -141,7 +141,8 @@ class GlobalSearchService {
     // Search never broadens a user's module permissions. A category is
     // queried only when its corresponding view permission is present.
     final permissionFingerprint = (authService.userPermissions ?? const <String>[]).toList()..sort();
-    final scopeKey = '${authService.currentUserId ?? ''}|$companyId|${branchId ?? ''}|${permissionFingerprint.join(',')}';
+    final branchFingerprint = authService.userBranches.map((branch) => branch.id ?? '').where((id) => id.isNotEmpty).toList()..sort();
+    final scopeKey = '${authService.currentUserId ?? ''}|$companyId|${branchId ?? ''}|${branchFingerprint.join(',')}|${permissionFingerprint.join(',')}';
     final cachedAt = _cachedDataAt;
     late final List<Object> data;
     if (_cachedData != null && _cachedDataScope == scopeKey && cachedAt != null &&
