@@ -73,7 +73,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_fragment_0152'.tr(),
@@ -142,7 +142,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0282'.tr(),
@@ -522,7 +522,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pdfTextDirection,
-            child: pw.Table(
+            child: buildDirectionalTable(
               border: pw.TableBorder.all(color: PdfColors.grey400),
               columnWidths: columnWidths,
               children: rows,
@@ -624,7 +624,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pdfTextDirection,
-            child: pw.Table(
+            child: buildDirectionalTable(
               border: pw.TableBorder.all(color: PdfColors.grey400),
               columnWidths: columnWidths,
               children: rows,
