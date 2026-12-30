@@ -40,7 +40,7 @@ BEGIN
   v_loop := substr(v_definition, v_start, v_end - v_start + 1);
   -- Rename only the loop variable token; do not alter names such as
   -- v_item_discount_percent or v_item_tax_rate in the function body.
-  v_loop := regexp_replace(v_loop, '\\mv_item\\M', 'v_line_item', 'g');
+  v_loop := regexp_replace(v_loop, '\mv_item\M', 'v_line_item', 'g');
   v_patched := overlay(
     v_definition PLACING v_loop FROM v_start FOR (v_end - v_start + 1)
   );
