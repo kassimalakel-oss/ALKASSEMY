@@ -76,7 +76,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     if (query.length < 2 || !mounted) return;
     setState(() { _loading = true; _error = null; });
     try {
-      final found = await _service.search(query);
+      final found = await _service.search(query, localeCode: context.locale.languageCode);
       if (!mounted || query != _controller.text.trim()) return;
       setState(() { _results = found; _loading = false; });
     } catch (e) {
