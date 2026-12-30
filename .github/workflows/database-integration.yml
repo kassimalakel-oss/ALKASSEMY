@@ -126,6 +126,18 @@ jobs:
             -h 127.0.0.1 -U postgres -d alqasemy_test \
             -f /tmp/alqasemy-schema.sql
 
+      - name: Apply product units and retail packaging migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230160000_product_units_and_line_unit_snapshots.sql
+
+      - name: Verify product units and retail packaging schema contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_schema_contract.sql
+
       - name: Prepare isolated Supabase Storage schema for backup policy tests
         env:
           PGPASSWORD: postgres
