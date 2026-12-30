@@ -158,6 +158,6 @@ create policy product_uoms_delete_company
   );
 
 revoke all on public.product_uoms from anon;
-grant select, insert, update, delete on public.product_uoms to authenticated;
+grant select, insert, update, delete on public.product_uoms to authenticated, service_role;
 
 commit;

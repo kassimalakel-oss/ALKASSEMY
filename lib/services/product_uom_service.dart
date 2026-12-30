@@ -110,6 +110,7 @@ class ProductUomService {
   /// Supabase RLS remains the authority for company membership.
   Future<ProductUomModel> saveProductUom(ProductUomModel unit) async {
     final payload = unit.toJson()..remove('id');
+    payload['updated_at'] = DateTime.now().toUtc().toIso8601String();
     final row = await _client
         .from(SupabaseConfig.tableProductUoms)
         .upsert(
@@ -134,6 +135,13 @@ class ProductUomService {
     required String companyId,
     required String unitId,
   }) async {
+    final cached = await _cache.getByEntityId(
+      entityType: _entityType,
+      entityId: unitId,
+    );
+    if (cached != null && cached.payload['is_base'] == true) {
+      throw StateError('The base stock unit cannot be deactivated.');
+    }
     final row = await _client
         .from(SupabaseConfig.tableProductUoms)
         .update({'is_active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
