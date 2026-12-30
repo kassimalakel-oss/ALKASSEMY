@@ -3,8 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/period_service.dart';
 import '../services/accounting_service.dart';
-import '../../models/journal_entry_model.dart';
-import '../../models/journal_detail_model.dart';
+import '../models/journal_entry_model.dart';
+import '../models/journal_detail_model.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class ClosingEngineService {
