@@ -40,7 +40,8 @@ class TrialBalancePdfGenerator extends BasePdfGenerator {
             .toList();
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4.landscape,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4.landscape,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
