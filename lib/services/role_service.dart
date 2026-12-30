@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/role_model.dart';
 import '../models/permission_model.dart';
+import '../data/offline/offline_cache_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class RoleService extends ChangeNotifier {
@@ -78,6 +79,17 @@ class RoleService extends ChangeNotifier {
     _isLoading = true;
     _error = null;
     notifyListeners();
+    final cache = OfflineCacheRepository();
+
+    List<RoleModel> parseRows(Iterable<Map<String, dynamic>> rows) =>
+        rows.map((json) {
+          final permissions = json['role_permissions'] as List? ?? [];
+          final role = RoleModel.fromJson(json);
+          role.permissionIds = permissions.map((permission) =>
+            (permission is Map ? permission['permission_id'] : null).toString()).toList()
+            ..removeWhere((id) => id == 'null');
+          return role;
+        }).toList();
 
     try {
       final response = await _supabase
@@ -87,21 +99,37 @@ class RoleService extends ChangeNotifier {
           .eq('is_active', true)
           .order('name');
 
+      final rows = List<Map<String, dynamic>>.from(response);
+      try {
+        await cache.replaceScope(
+          companyId: companyId,
+          entityType: 'roles',
+          records: rows.where((row) => row['id'] != null).map((row) =>
+            OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'roles',
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+        );
+      } catch (cacheError) {
+        debugPrint('Unable to refresh encrypted role search cache: $cacheError');
+      }
       _isLoading = false;
       notifyListeners();
-
-      return (response as List).map((json) {
-        final permissions = json['role_permissions'] as List? ?? [];
-        final role = RoleModel.fromJson(json);
-        role.permissionIds =
-            permissions.map((p) => p['permission_id'].toString()).toList();
-        return role;
-      }).toList();
+      return parseRows(rows);
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
-      return [];
+      try {
+        final cached = await cache.getAll(companyId: companyId, entityType: 'roles');
+        return parseRows(cached.map((record) => record.payload));
+      } catch (cacheError) {
+        debugPrint('Unable to read encrypted role search cache: $cacheError');
+        return [];
+      }
     }
   }
 
