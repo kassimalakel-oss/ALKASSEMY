@@ -1,13 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:file_picker/file_picker.dart';
+import 'dart:io';
 
-import '../../services/backup_service.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+
 import '../../services/auth_service.dart';
-import '../../models/backup_model.dart';
-import '../../utils/app_colors.dart';
-import '../../widgets/common/custom_button.dart';
-import '../../widgets/backup/backup_card.dart';
+import '../../services/company_backup_service.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -17,330 +15,246 @@ class BackupRestoreScreen extends StatefulWidget {
 }
 
 class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
-  final BackupService _backupService = BackupService.instance;
-  final AuthService _authService = AuthService.instance;
+  final AuthService _auth = AuthService.instance;
+  late final CompanyBackupService _service =
+      CompanyBackupService(authService: _auth);
+  List<File> _files = [];
+  bool _loading = true;
+  bool _working = false;
 
-  List<Backup> _backups = [];
-  bool _isLoading = true;
-  bool _isCreatingBackup = false;
-  String? _selectedCloudProvider;
+  bool get _canManage => _auth.hasPermission('manage_backup');
+  bool get _canRestore =>
+      _canManage || _auth.hasPermission('restore_backup');
 
   @override
   void initState() {
     super.initState();
-    _loadBackups();
+    _reload();
   }
 
-  Future<void> _loadBackups() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    _backups = _backupService.getAllBackups();
-
-    setState(() {
-      _isLoading = false;
-    });
-  }
-
-  void _createBackup() async {
-    // ✅ تغيير إلى void
-    final backupName = 'Backup_${DateTime.now().millisecondsSinceEpoch}';
-
-    setState(() {
-      _isCreatingBackup = true;
-    });
-
-    final backup = await _backupService.createBackup(
-      backupName: backupName,
-      cloudProvider: _selectedCloudProvider,
-    );
-
-    setState(() {
-      _isCreatingBackup = false;
-    });
-
-    if (backup != null && mounted) {
-      await _loadBackups();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تم إنشاء النسخة الاحتياطية بنجاح'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('فشل إنشاء النسخة الاحتياطية'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+  Future<void> _reload() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final files = await _service.listBackups();
+      if (mounted) setState(() => _files = files);
+    } catch (error) {
+      _message('تعذر تحميل سجل النسخ: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _restoreBackup(Backup backup) async {
+  Future<void> _create() async {
+    if (!_canManage || _working) return;
+    setState(() => _working = true);
+    try {
+      final file = await _service.createBackup();
+      await Share.shareXFiles([XFile(file.path)], text: 'نسخة احتياطية محلية للشركة');
+      _message('تم إنشاء النسخة والتحقق من سلامتها.');
+      await _reload();
+    } catch (error) {
+      _message('فشل إنشاء النسخة: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _pickRestore() async {
+    if (!_canRestore || _working) return;
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      withData: false,
+    );
+    final path = picked?.files.single.path;
+    if (path != null) await _restore(path);
+  }
+
+  Future<void> _restore(String path) async {
+    if (!_canRestore || _working) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('استعادة البيانات'),
-        content: Text(
-          'هل أنت متأكد من استعادة البيانات من النسخة "${backup.backupName}"؟\n\nملاحظة: سيتم استبدال جميع البيانات الحالية.',
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تأكيد الاستعادة'),
+        content: const Text(
+          'ستُستبدل بيانات Offline-First المحلية لهذه الشركة فقط، بما فيها العمليات غير المتزامنة. '
+          'سيتم التحقق من الملف أولًا، ثم تنفيذ الاستعادة داخل معاملة SQLite قابلة للتراجع. '
+          'هذه العملية لا تستعيد بيانات الخادم.',
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.warning),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('استعادة'),
           ),
         ],
       ),
     );
-
-    if (confirmed == true) {
-      setState(() {
-        _isLoading = true;
-      });
-
-      final success = await _backupService.restoreBackup(backup.filePath);
-
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم استعادة البيانات بنجاح'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('فشل استعادة البيانات'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+    if (confirmed != true) return;
+    setState(() => _working = true);
+    try {
+      await _service.restoreBackup(path);
+      _message('اكتملت استعادة البيانات المحلية للشركة.');
+      await _reload();
+    } catch (error) {
+      _message('فشلت الاستعادة ولم تُعتمد تغييرات جزئية: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
-  Future<void> _deleteBackup(Backup backup) async {
+  Future<void> _share(File file) async {
+    try {
+      await _service.verifyBackupFile(
+        file.path,
+        expectedCompanyId: await _auth.getCurrentCompanyId(),
+      );
+      await Share.shareXFiles([XFile(file.path)]);
+    } catch (error) {
+      _message('تعذر مشاركة النسخة: $error', error: true);
+    }
+  }
+
+  Future<void> _delete(File file) async {
+    if (!_canManage || _working) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف نسخة احتياطية'),
-        content: Text('هل أنت متأكد من حذف النسخة "${backup.backupName}"؟'),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف النسخة'),
+        content: Text('هل تريد حذف \${file.uri.pathSegments.last}؟'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('إلغاء')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('حذف'),
           ),
         ],
       ),
     );
-
-    if (confirmed == true) {
-      await _backupService.deleteBackup(backup.id!);
-      await _loadBackups();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم حذف النسخة الاحتياطية'),
-          backgroundColor: AppColors.success,
-        ),
-      );
+    if (confirmed != true) return;
+    try {
+      await file.delete();
+      await _reload();
+    } catch (error) {
+      _message('تعذر حذف النسخة: $error', error: true);
     }
   }
 
-  void _importBackupFile() async {
-    // ✅ تغيير إلى void
-    var platform = FilePicker.platform;
-    final result = await platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+  void _message(String value, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(value),
+        backgroundColor: error ? Colors.red : Colors.green,
+      ),
     );
-
-    if (result != null && result.files.single.path != null) {
-      setState(() {
-        _isLoading = true;
-      });
-
-      final success =
-          await _backupService.restoreBackup(result.files.single.path!);
-
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم استعادة البيانات بنجاح'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-        await _loadBackups();
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('فشل استعادة البيانات'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final canManage = _authService.hasPermission('manage_backup');
-
+    if (!_canManage && !_canRestore) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('النسخ الاحتياطي')),
+        body: const Center(child: Text('ليست لديك صلاحية إدارة النسخ الاحتياطية.')),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('النسخ الاحتياطي'),
-        centerTitle: true,
+        title: const Text('النسخ الاحتياطي للشركة'),
+        actions: [
+          IconButton(
+            onPressed: _working ? null : _reload,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // إنشاء نسخة احتياطية جديدة
-            Container(
-              padding: EdgeInsets.all(16.w),
-              decoration: _cardDecoration(),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'إنشاء نسخة احتياطية جديدة',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
+                  const Icon(Icons.backup_outlined, size: 42),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'نسخة بيانات العمل المحلية',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(height: 12.h),
-                  DropdownButtonFormField<String>(
-                    value: _selectedCloudProvider,
-                    decoration: const InputDecoration(
-                      labelText: 'مزود الخدمة السحابية',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                          value: null, child: Text('محلي فقط')),
-                      ...CloudProvider.values.map((provider) {
-                        return DropdownMenuItem(
-                          value: provider.value,
-                          child: Row(
-                            children: [
-                              Icon(provider.icon, size: 20),
-                              SizedBox(width: 8.w),
-                              Text(provider.arabicName),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedCloudProvider = value;
-                      });
+                  const SizedBox(height: 8),
+                  const Text(
+                    'تشمل ذاكرة Offline-First والعمليات المعلقة والتعارضات والمستندات المحلية. '
+                    'لا تشمل هذه المرحلة نسخة PostgreSQL الكاملة أو النسخ التلقائي المجدول.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _canManage && !_working ? _create : null,
+                    icon: const Icon(Icons.backup),
+                    label: Text(_working ? 'جارٍ التنفيذ...' : 'إنشاء ومشاركة نسخة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _canRestore && !_working ? _pickRestore : null,
+                    icon: const Icon(Icons.restore),
+                    label: const Text('استعادة من ملف'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'سجل النسخ المحلية لهذه الشركة',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else if (_files.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('لا توجد نسخ احتياطية محلية بعد.'),
+              ),
+            )
+          else
+            ..._files.map((file) {
+              final modified = file.lastModifiedSync().toLocal();
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.archive_outlined),
+                  title: Text(file.uri.pathSegments.last),
+                  subtitle: Text(
+                    '\${modified.toString()} • \${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
+                  ),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (action) {
+                      if (action == 'restore') _restore(file.path);
+                      if (action == 'share') _share(file);
+                      if (action == 'delete') _delete(file);
                     },
+                    itemBuilder: (context) => [
+                      if (_canRestore)
+                        const PopupMenuItem(value: 'restore', child: Text('استعادة')),
+                      const PopupMenuItem(value: 'share', child: Text('مشاركة / تصدير')),
+                      if (_canManage)
+                        const PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    ],
                   ),
-                  SizedBox(height: 16.h),
-                  CustomButton(
-                    text: 'إنشاء نسخة احتياطية',
-                    onPressed: canManage ? _createBackup : null,
-                    isLoading: _isCreatingBackup,
-                    icon: Icons.backup,
-                  ),
-                ],
-              ),
-            ),
-
-            SizedBox(height: 16.h),
-
-            // استعادة من ملف
-            Container(
-              padding: EdgeInsets.all(16.w),
-              decoration: _cardDecoration(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'استعادة من ملف',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  CustomButton(
-                    text: 'اختيار ملف للاستعادة',
-                    onPressed: canManage ? _importBackupFile : null,
-                    isOutlined: true,
-                    icon: Icons.restore,
-                  ),
-                ],
-              ),
-            ),
-
-            SizedBox(height: 16.h),
-
-            // قائمة النسخ الاحتياطية
-            if (_backups.isNotEmpty) ...[
-              Text(
-                'النسخ الاحتياطية السابقة',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
                 ),
-              ),
-              SizedBox(height: 12.h),
-              _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _backups.length,
-                      itemBuilder: (context, index) {
-                        final backup = _backups[index];
-                        return BackupCard(
-                          backup: backup,
-                          onRestore: () => _restoreBackup(backup),
-                          onDelete: () => _deleteBackup(backup),
-                        );
-                      },
-                    ),
-            ],
-          ],
-        ),
+              );
+            }),
+        ],
       ),
-    );
-  }
-
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(16.r),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.grey.withOpacity(0.1),
-          blurRadius: 10,
-          offset: const Offset(0, 2),
-        ),
-      ],
     );
   }
 }
