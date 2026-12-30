@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/audit_log_model.dart';
+import 'local_storage_service.dart';
 
 class AuditLogService {
   final SupabaseClient _supabase = SupabaseConfig.client;
@@ -44,6 +45,8 @@ class AuditLogService {
 
   // جلب جميع سجلات التدقيق لشركة معينة
   Future<List<AuditLogModel>> getAuditLogs(String companyId) async {
+    final userId = _supabase.auth.currentUser?.id ?? 'anonymous';
+    final cacheKey = 'global_search_audit_${userId}_$companyId';
     try {
       final response = await _supabase
           .from('audit_logs')
@@ -85,7 +88,7 @@ class AuditLogService {
           print('Could not resolve audit employee names: $profileError');
         }
       }
-      return logs.map((log) => AuditLogModel(
+      final enrichedLogs = logs.map((log) => AuditLogModel(
         id: log.id,
         companyId: log.companyId,
         tableName: log.tableName,
@@ -101,8 +104,18 @@ class AuditLogService {
         deviceId: log.deviceId,
         operationId: log.operationId,
       )).toList();
+      await LocalStorageService.cacheData(cacheKey, enrichedLogs.map((log) => {
+        ...log.toJson(),
+        'actor_name': log.actorName,
+      }).toList());
+      return enrichedLogs;
     } catch (e) {
       if (kDebugMode) print('Error fetching audit logs: $e');
+      final cached = await LocalStorageService.getCachedData(cacheKey);
+      if (cached is List) {
+        return cached.whereType<Map>().map((row) =>
+          AuditLogModel.fromJson(Map<String, dynamic>.from(row))).toList();
+      }
       return [];
     }
   }
