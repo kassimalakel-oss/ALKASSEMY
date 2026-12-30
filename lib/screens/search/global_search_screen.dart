@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
 import '../../services/global_search_service.dart';
+import '../employees/employee_details_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import '../products/product_details_screen.dart';
 import '../customers/customer_details_screen.dart';
@@ -82,6 +83,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.product: return 'products'.tr();
       case GlobalSearchKind.customer: return 'customers'.tr();
       case GlobalSearchKind.supplier: return 'suppliers'.tr();
+      case GlobalSearchKind.employee: return 'employees'.tr();
       case GlobalSearchKind.salesInvoice: return 'sales_invoices'.tr();
       case GlobalSearchKind.purchase: return 'purchases'.tr();
       case GlobalSearchKind.receiptVoucher: return 'receipt_vouchers'.tr();
@@ -96,6 +98,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.product: return Icons.inventory_2_outlined;
       case GlobalSearchKind.customer: return Icons.person_outline;
       case GlobalSearchKind.supplier: return Icons.business_outlined;
+      case GlobalSearchKind.employee: return Icons.badge_outlined;
       case GlobalSearchKind.salesInvoice: return Icons.receipt_long_outlined;
       case GlobalSearchKind.purchase: return Icons.shopping_cart_outlined;
       case GlobalSearchKind.receiptVoucher: return Icons.call_received_outlined;
@@ -116,6 +119,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.supplier:
         screen = SupplierDetailsScreen(supplier: result.value as dynamic);
+        break;
+      case GlobalSearchKind.employee:
+        screen = EmployeeDetailsScreen(employee: result.value as dynamic);
         break;
       case GlobalSearchKind.salesInvoice:
         screen = SalesInvoiceDetailsScreen(invoiceId: result.id);
