@@ -1,7 +1,15 @@
 /// Formats quantities without insignificant trailing zeroes.
 String formatProductUomQuantity(double value) {
-  final formatted = value.toStringAsFixed(4);
-  return formatted.replaceFirst(RegExp(r'\.?0+///
+  var formatted = value.toStringAsFixed(4);
+  while (formatted.contains('.') && formatted.endsWith('0')) {
+    formatted = formatted.substring(0, formatted.length - 1);
+  }
+  if (formatted.endsWith('.')) {
+    formatted = formatted.substring(0, formatted.length - 1);
+  }
+  return formatted;
+}
+
 /// The factor is always expressed as the number of base-stock units in one
 /// selected unit (for example, one box = 30 tablets).
 class ProductUomModel {
