@@ -149,21 +149,29 @@ void main() {
       expect(requestHeaders.single['apikey'], 'test-anon-key');
       expect(requestHeaders.single['authorization'], isNotNull);
       expect(requests.single['p_operation_id'], intent.operationId);
-      expect(
-        requests.single['p_payload'],
-        {
-          'company_id': 'company-1',
-          'product_id': 'product-1',
-          'from_warehouse_id': 'warehouse-a',
-          'to_warehouse_id': 'warehouse-b',
-          'quantity': 2.5,
-          'period_id': 'period-2026',
-          'notes': 'memo',
-          'created_by': 'user-1',
-          'updated_by': 'user-1',
-          'changed_by': 'user-1',
-        },
-      );
+      final sentPayload =
+          requests.single['p_payload'] as Map<String, dynamic>;
+      final auditContext =
+          sentPayload['_audit_context'] as Map<String, dynamic>;
+      expect(sentPayload, {
+        'company_id': 'company-1',
+        'product_id': 'product-1',
+        'from_warehouse_id': 'warehouse-a',
+        'to_warehouse_id': 'warehouse-b',
+        'quantity': 2.5,
+        'period_id': 'period-2026',
+        'notes': 'memo',
+        '_audit_context': auditContext,
+        'device_id': sentPayload['device_id'],
+        'operation_id': intent.operationId,
+        'created_by': 'user-1',
+        'updated_by': 'user-1',
+        'changed_by': 'user-1',
+      });
+      expect(auditContext['actor_id'], 'user-1');
+      expect(auditContext['device_id'], sentPayload['device_id']);
+      expect(auditContext['operation_id'], intent.operationId);
+      expect(sentPayload['device_id'], isNotEmpty);
 
       var outboxRows = await connection.query('sync_outbox');
       var documentRows = await connection.query('offline_documents');
