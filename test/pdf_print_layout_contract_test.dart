@@ -92,6 +92,7 @@ void main() {
     expect(base, contains('static const pw.EdgeInsets pdfPageMargin'));
     expect(base, contains('pw.FlexColumnWidth(2)'));
     expect(base, contains('pw.FixedColumnWidth(92)'));
+    expect(base, contains('headerCells.reversed.toList()'));
 
     for (final path in generatorPaths.where(
       (p) => p.startsWith('lib/services/pdf/') &&
@@ -100,6 +101,7 @@ void main() {
     )) {
       final source = File(path).readAsStringSync();
       expect(source, isNot(contains('pw.Table(')), reason: path);
+      expect(source, contains('BasePdfGenerator.pdfPageMargin'), reason: path);
     }
     final journal = File('lib/services/pdf/journal_pdf_generator.dart').readAsStringSync();
     expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
