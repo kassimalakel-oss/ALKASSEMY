@@ -2,6 +2,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/services/global_search_service.dart';
 
 void main() {
+  group('GlobalSearchScope', () {
+    test('rejects records from another company', () {
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-b', selectedBranchId: null, recordBranchId: null), isFalse);
+    });
+
+    test('rejects records from another branch and unassigned records in a branch scope', () {
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: 'branch-a', recordBranchId: 'branch-b'), isFalse);
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: 'branch-a', recordBranchId: null), isFalse);
+    });
+
+    test('allows company-wide records only when no branch is selected', () {
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: null, recordBranchId: null), isTrue);
+    });
+  });
+
   group('GlobalSearchText', () {
     test('normalizes Arabic hamza, ta marbuta, diacritics and tatweel', () {
       expect(GlobalSearchText.normalize('إِدارةُ الشّـركة'), 'اداره الشركه');
