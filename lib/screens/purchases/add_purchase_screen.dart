@@ -578,7 +578,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           unit.purchasePrice ?? (matchedProduct.purchasePrice * factor),
         );
         final basePrice = selectedPrice / factor;
-        final expiry = matchedProduct.expiryDate
+        final expiry = matchedProduct.expiryDate;
         setState(() {
           _items.add(PurchaseItemModel(
             purchaseId: '',
