@@ -104,7 +104,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           pw.SizedBox(height: 8),
           _buildPaymentDetails(purchase),
         ],
-        pw.SizedBox(height: 8),
+        pw.SizedBox(height: 2),
         _buildNotesAndSignature(purchase.notes, userName),
       ],
     ));
@@ -177,7 +177,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           pw.SizedBox(height: 8),
           _buildSalesPaymentDetails(invoice),
         ],
-        pw.SizedBox(height: 8),
+        pw.SizedBox(height: 2),
         _buildNotesAndSignature(invoice.notes, userName),
       ],
     ));
@@ -885,7 +885,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
               ]),
         ),
-      pw.SizedBox(height: 8),
+      pw.SizedBox(height: 2),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         buildSignatureItem('_pdf_fragment_0073'.tr(), null),
         buildSignatureItem('_pdf_fragment_0071'.tr(), userName),
