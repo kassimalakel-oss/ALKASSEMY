@@ -115,7 +115,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           // عنوان القسم
           pw.Container(
@@ -132,7 +132,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                   title,
                   style: getTextStyle(fontSize: 14, bold: true, color: color),
                   textDirection: pdfTextDirection,
-                ),
+                ,
+        textAlign: pdfTextAlign,
+      ),
                 MlText(
                   '${netAmount >= 0 ? '+' : ''}${formatCurrencyDynamic(netAmount, currencySymbol)}',
                   style: getNumberStyle(
@@ -140,7 +142,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                     bold: true,
                     color: netAmount >= 0 ? PdfColors.green : PdfColors.red,
                   ),
-                ),
+                ,
+        textAlign: pdfTextAlign,
+      ),
               ],
             ),
           ),
@@ -154,7 +158,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                 '_pdf_dynamic_label_0305'.tr(),
                 style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
                 textDirection: pdfTextDirection,
-              ),
+              ,
+        textAlign: pdfTextAlign,
+      ),
             )
           else
             buildDirectionalTable(
@@ -213,7 +219,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           // عنوان الملخص
           MlText(
@@ -224,7 +230,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
               color: PdfColors.blue900,
             ),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 15),
 
           // الرصيد النقدي أول الفترة
@@ -317,7 +325,9 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
             bold: isBold,
           ),
           textDirection: pdfTextDirection,
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
         MlText(
           value,
           style: getNumberStyle(
