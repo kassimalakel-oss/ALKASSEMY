@@ -938,10 +938,10 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         children: [
           MlText(
             text,
-            style: pw.TextStyle(
+            style: getNumberStyle(
               fontSize: 7,
               color: textColor,
-              fontWeight: pw.FontWeight.bold,
+              bold: true,
             ),
             textAlign: pw.TextAlign.center,
             textDirection: pw.TextDirection.ltr,
@@ -950,7 +950,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             pw.SizedBox(height: 2),
             MlText(
               statusText,
-              style: pw.TextStyle(
+              style: getTextStyle(
                 fontSize: 6,
                 color: textColor,
               ),
