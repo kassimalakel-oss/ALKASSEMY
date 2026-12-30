@@ -214,12 +214,17 @@ class _EditPurchaseReturnScreenState extends State<EditPurchaseReturnScreen>
     setState(() => _returnItems.add(PurchaseReturnItemModel(
           returnId: widget.purchaseReturn.id!,
           productId: pi.productId,
+          sourceItemId: pi.id,
           productName: pi.productName,
           quantity: pi.quantity,
           unitPrice: pi.unitPrice,
           discountAmount: pi.discountAmount,
           taxAmount: pi.taxAmount,
           total: pi.total,
+          selectedUnitId: pi.selectedUnitId,
+          selectedUnitName: pi.selectedUnitName,
+          selectedQuantity: pi.selectedQuantity,
+          unitFactorToBase: pi.unitFactorToBase,
           createdAt: DateTime.now(),
         )));
   }
@@ -713,7 +718,7 @@ class _EditPurchaseReturnScreenState extends State<EditPurchaseReturnScreen>
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${settings.formatMoneyWithDisplayCurrency(item.unitPrice)}',
+                                  '${'quantity'.tr()}: ${item.displayQuantityLabel} × ${settings.formatMoneyWithDisplayCurrency(item.displayUnitPrice)}',
                                   style: TextStyle(
                                     color: isDark
                                         ? Colors.grey[400]
@@ -774,7 +779,7 @@ class _EditPurchaseReturnScreenState extends State<EditPurchaseReturnScreen>
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${'quantity'.tr()}: ${e.value.quantity.toStringAsFixed(0)} × ${settings.formatMoneyWithDisplayCurrency(e.value.unitPrice)}',
+                                  '${'quantity'.tr()}: ${e.value.displayQuantityLabel} × ${settings.formatMoneyWithDisplayCurrency(e.value.displayUnitPrice)}',
                                   style: TextStyle(
                                     color: isDark
                                         ? Colors.grey[400]
