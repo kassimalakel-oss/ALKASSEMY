@@ -132,7 +132,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                   title,
                   style: getTextStyle(fontSize: 14, bold: true, color: color),
                   textDirection: pdfTextDirection,
-                ,
         textAlign: pdfTextAlign,
       ),
                 MlText(
@@ -142,7 +141,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                     bold: true,
                     color: netAmount >= 0 ? PdfColors.green : PdfColors.red,
                   ),
-                ,
         textAlign: pdfTextAlign,
       ),
               ],
@@ -158,7 +156,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
                 '_pdf_dynamic_label_0305'.tr(),
                 style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
                 textDirection: pdfTextDirection,
-              ,
         textAlign: pdfTextAlign,
       ),
             )
@@ -230,7 +227,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
               color: PdfColors.blue900,
             ),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 15),
@@ -325,7 +321,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
             bold: isBold,
           ),
           textDirection: pdfTextDirection,
-        ,
         textAlign: pdfTextAlign,
       ),
         MlText(
@@ -335,7 +330,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
             bold: isBold,
             color: valueColor ?? PdfColors.black,
           ),
-        ,
         textAlign: pdfTextAlign,
       ),
       ],
