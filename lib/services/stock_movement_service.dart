@@ -811,7 +811,7 @@ class StockMovementService {
     String? branchId,
   }) async {
     try {
-      final response = await _supabase
+      var query = _supabase
           .from(_table)
           .select(_relations)
           .eq('company_id', companyId);
