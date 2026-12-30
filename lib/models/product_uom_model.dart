@@ -14,6 +14,7 @@ class ProductUomModel {
   final double? sellingPrice;
   final bool isBase;
   final bool isActive;
+  final bool isPendingSync;
 
   ProductUomModel({
     this.id,
@@ -27,6 +28,7 @@ class ProductUomModel {
     this.sellingPrice,
     this.isBase = false,
     this.isActive = true,
+    this.isPendingSync = false,
   }) {
     if (companyId.trim().isEmpty || productId.trim().isEmpty) {
       throw ArgumentError('Company and product are required for a product unit.');
@@ -99,6 +101,7 @@ class ProductUomModel {
       sellingPrice: optionalNumber(json['selling_price']),
       isBase: json['is_base'] == true,
       isActive: json['is_active'] != false,
+      isPendingSync: json['_offline_pending_sync'] == true,
     );
   }
 
