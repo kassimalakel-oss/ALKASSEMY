@@ -61,6 +61,18 @@ class GlobalSearchText {
   }
 }
 
+class GlobalSearchScope {
+  static bool allows({
+    required String companyId,
+    required String? recordCompanyId,
+    required String? selectedBranchId,
+    required String? recordBranchId,
+  }) {
+    if (recordCompanyId != companyId) return false;
+    return selectedBranchId == null || recordBranchId == selectedBranchId;
+  }
+}
+
 class GlobalSearchService {
   final AuthService authService;
   final ProductService _products = ProductService();
@@ -75,6 +87,9 @@ class GlobalSearchService {
   final CostCenterService _costCenters = CostCenterService();
   final CashBoxService _cashBoxes = CashBoxService();
   final StockMovementService _stockMovements = StockMovementService();
+  List<Object>? _cachedData;
+  String? _cachedDataScope;
+  DateTime? _cachedDataAt;
 
   GlobalSearchService(this.authService) {
     _products.setAuthService(authService);
@@ -95,7 +110,15 @@ class GlobalSearchService {
     // Each service owns its online/offline retrieval and cache contract.
     // Search never broadens a user's module permissions. A category is
     // queried only when its corresponding view permission is present.
-    final data = await Future.wait<Object>([
+    final permissionFingerprint = (authService.userPermissions ?? const <String>[]).toList()..sort();
+    final scopeKey = '${authService.currentUserId ?? ''}|$companyId|${branchId ?? ''}|${permissionFingerprint.join(',')}';
+    final cachedAt = _cachedDataAt;
+    late final List<Object> data;
+    if (_cachedData != null && _cachedDataScope == scopeKey && cachedAt != null &&
+        DateTime.now().difference(cachedAt) < const Duration(seconds: 15)) {
+      data = _cachedData!;
+    } else {
+      data = await Future.wait<Object>([
       authService.hasPermission('products.view')
           ? _products.getProducts(companyId, branchId: branchId)
           : Future.value(<ProductModel>[]),
@@ -111,12 +134,12 @@ class GlobalSearchService {
       authService.hasPermission('purchases.view')
           ? _purchases.getPurchases(companyId, branchId: branchId)
           : Future.value(<PurchaseModel>[]),
-      authService.hasPermission('payments.view')
+      authService.hasPermission('receipt_vouchers.view')
           ? (branchId == null
               ? _vouchers.getReceiptVouchers(companyId)
               : _vouchers.getReceiptVouchersByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<ReceiptVoucherModel>[]),
-      authService.hasPermission('payments.view')
+      authService.hasPermission('payment_vouchers.view')
           ? (branchId == null
               ? _vouchers.getPaymentVouchers(companyId)
               : _vouchers.getPaymentVouchersByBranch(companyId: companyId, branchId: branchId))
@@ -145,7 +168,11 @@ class GlobalSearchService {
       authService.hasPermission('purchase_returns.view')
           ? (branchId == null ? _purchaseReturns.getPurchaseReturns(companyId) : _purchaseReturns.getPurchaseReturnsByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<PurchaseReturnModel>[]),
-    ]);
+      ]);
+      _cachedData = data;
+      _cachedDataScope = scopeKey;
+      _cachedDataAt = DateTime.now();
+    }
 
     final results = <GlobalSearchResult>[];
     // Reports are discoverable by name and common Arabic/English aliases.
@@ -182,26 +209,23 @@ class GlobalSearchService {
       add(GlobalSearchKind.product, p.id, p.name, ' ${p.code} • ${p.barcode ?? ''}', p, [p.name, p.nameAr, p.code, p.barcode]);
     }
     for (final p in data[1] as List<PartyModel>) {
-      if (p.companyId != companyId || !p.isCustomer) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: p.companyId, selectedBranchId: null, recordBranchId: null) || !p.isCustomer) continue;
       add(GlobalSearchKind.customer, p.id, p.fullName, p.code, p, [p.fullName, p.code, p.phone, p.mobile, p.email]);
     }
     for (final p in data[2] as List<PartyModel>) {
-      if (p.companyId != companyId || !p.isSupplier) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: p.companyId, selectedBranchId: null, recordBranchId: null) || !p.isSupplier) continue;
       add(GlobalSearchKind.supplier, p.id, p.fullName, p.code, p, [p.fullName, p.code, p.phone, p.mobile, p.email]);
     }
     for (final x in data[3] as List<SalesInvoiceModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.salesInvoice, x.id, x.invoiceNumber, '${x.party?.fullName ?? ''} • ${x.date.toIso8601String().split('T').first}', x, [x.invoiceNumber, x.party?.fullName, x.notes]);
     }
     for (final x in data[4] as List<PurchaseModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.purchase, x.id, x.purchaseNumber, '${x.party?.fullName ?? ''} • ${x.date.toIso8601String().split('T').first}', x, [x.purchaseNumber, x.party?.fullName, x.notes]);
     }
     for (final x in data[5] as List<ReceiptVoucherModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.receiptVoucher, x.id, x.voucherNumber, '${x.partyName ?? x.party?.fullName ?? ''} • ${x.amount}', x, [x.voucherNumber, x.partyName, x.party?.fullName, x.referenceNumber, x.notes]);
     }
     for (final x in data[6] as List<PaymentVoucherModel>) {
@@ -215,7 +239,7 @@ class GlobalSearchService {
       add(GlobalSearchKind.journal, x.id, 'قيد #${x.entryNumber ?? ''}', x.description, x, [x.entryNumber?.toString(), x.description, x.reference]);
     }
     for (final x in data[9] as List<AccountModel>) {
-      if (x.companyId != companyId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: null, recordBranchId: null)) continue;
       add(GlobalSearchKind.account, x.id, x.nameAr.isNotEmpty ? x.nameAr : x.name,
           x.code + ' • ' + x.type, x, [x.code, x.name, x.nameAr]);
     }
