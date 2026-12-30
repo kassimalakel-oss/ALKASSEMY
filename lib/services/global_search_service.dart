@@ -6,6 +6,11 @@ import '../models/receipt_voucher_model.dart';
 import '../models/payment_voucher_model.dart';
 import '../models/journal_entry_model.dart';
 import '../models/employee_model.dart';
+import '../models/sales_return_model.dart';
+import '../models/purchase_return_model.dart';
+import '../models/account_model.dart';
+import '../models/cash_box_model.dart';
+import '../models/cost_center_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -14,8 +19,12 @@ import '../services/purchase_service.dart';
 import '../services/voucher_service.dart';
 import '../services/accounting_service.dart';
 import '../services/employee_service.dart';
+import '../services/sales_return_service.dart';
+import '../services/purchase_return_service.dart';
+import '../services/cost_center_service.dart';
+import '../services/cash_box_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, employee, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
+enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -59,6 +68,10 @@ class GlobalSearchService {
   final VoucherService _vouchers = VoucherService();
   final AccountingService _journals = AccountingService();
   final EmployeeService _employees = EmployeeService();
+  final SalesReturnService _salesReturns = SalesReturnService();
+  final PurchaseReturnService _purchaseReturns = PurchaseReturnService();
+  final CostCenterService _costCenters = CostCenterService();
+  final CashBoxService _cashBoxes = CashBoxService();
 
   GlobalSearchService(this.authService) {
     _products.setAuthService(authService);
@@ -111,6 +124,21 @@ class GlobalSearchService {
       authService.hasPermission('employees.view')
           ? _employees.getEmployees(companyId, activeOnly: false)
           : Future.value(<EmployeeModel>[]),
+      authService.hasPermission('accounts.view')
+          ? _journals.getAccounts(companyId)
+          : Future.value(<AccountModel>[]),
+      authService.hasPermission('cash_boxes.view')
+          ? _cashBoxes.getCashBoxes(companyId, branchId: branchId)
+          : Future.value(<CashBoxModel>[]),
+      authService.hasPermission('cost_centers.view')
+          ? _costCenters.getCostCenters(companyId, branchId: branchId)
+          : Future.value(<CostCenterModel>[]),
+      authService.hasPermission('sales_returns.view')
+          ? (branchId == null ? _salesReturns.getSalesReturns(companyId) : _salesReturns.getSalesReturnsByBranch(companyId: companyId, branchId: branchId))
+          : Future.value(<SalesReturnModel>[]),
+      authService.hasPermission('purchase_returns.view')
+          ? (branchId == null ? _purchaseReturns.getPurchaseReturns(companyId) : _purchaseReturns.getPurchaseReturnsByBranch(companyId: companyId, branchId: branchId))
+          : Future.value(<PurchaseReturnModel>[]),
     ]);
 
     final results = <GlobalSearchResult>[];
@@ -179,6 +207,38 @@ class GlobalSearchService {
       if (x.companyId != null && x.companyId != companyId) continue;
       if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.journal, x.id, 'قيد #${x.entryNumber ?? ''}', x.description, x, [x.entryNumber?.toString(), x.description, x.reference]);
+    }
+    for (final x in data[9] as List<AccountModel>) {
+      if (x.companyId != companyId) continue;
+      add(GlobalSearchKind.account, x.id, x.nameAr.isNotEmpty ? x.nameAr : x.name,
+          x.code + ' • ' + x.type, x, [x.code, x.name, x.nameAr]);
+    }
+    for (final x in data[10] as List<CashBoxModel>) {
+      if (x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.cashBox, x.id, x.displayName, x.code, x,
+          [x.code, x.name, x.nameAr, x.description]);
+    }
+    for (final x in data[11] as List<CostCenterModel>) {
+      if (x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.costCenter, x.id, x.displayName,
+          x.code + ' • ' + (x.costCenterType ?? ''), x,
+          [x.code, x.name, x.nameAr, x.description, x.managerName]);
+    }
+    for (final x in data[12] as List<SalesReturnModel>) {
+      if (x.companyId != null && x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.salesReturn, x.id, x.returnNumber,
+          (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
+          x, [x.returnNumber, x.party?.fullName, x.reason]);
+    }
+    for (final x in data[13] as List<PurchaseReturnModel>) {
+      if (x.companyId != null && x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.purchaseReturn, x.id, x.returnNumber,
+          (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
+          x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
       if (x.companyId != companyId) continue;
