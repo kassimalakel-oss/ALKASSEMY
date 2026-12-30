@@ -5,6 +5,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
+import '../data/offline/offline_cache_repository.dart';
 import '../data/offline/offline_document_repository.dart';
 import '../data/offline/sync_outbox_repository.dart';
 
@@ -517,6 +518,12 @@ class OfflineSyncService with WidgetsBindingObserver {
             operation.operationId,
             serverResult: result,
           );
+          if (isProductUom) {
+            await _markProductUomCacheSynced(
+              operationId: operation.operationId,
+              result: result,
+            );
+          }
         } on OfflineSyncDocumentBindingException catch (error) {
           await _outbox.markConflict(
             operation.operationId,
@@ -548,6 +555,46 @@ class OfflineSyncService with WidgetsBindingObserver {
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> _markProductUomCacheSynced({
+    required String operationId,
+    required Map<String, dynamic> result,
+  }) async {
+    final unitId = result['product_uom_id']?.toString();
+    if (unitId == null || unitId.isEmpty) return;
+
+    final cache = OfflineCacheRepository();
+    final record = await cache.getByEntityId(
+      entityType: 'product_uoms',
+      entityId: unitId,
+    );
+    if (record == null ||
+        record.payload['_offline_operation_id']?.toString() != operationId) {
+      // A newer local edit is already queued for this unit; do not clear its
+      // pending marker when an earlier operation completes.
+      return;
+    }
+
+    final payload = Map<String, dynamic>.from(record.payload)
+      ..remove('_offline_pending_sync')
+      ..remove('_offline_operation_id')
+      ..remove('expected_last_sync_operation_id');
+    payload['last_sync_operation_id'] =
+        result['last_sync_operation_id']?.toString() ?? operationId;
+    final updatedAt = result['updated_at']?.toString();
+    if (updatedAt != null) payload['updated_at'] = updatedAt;
+
+    await cache.put(OfflineCacheRecord(
+      companyId: record.companyId,
+      branchId: record.branchId,
+      entityType: record.entityType,
+      entityId: record.entityId,
+      payload: payload,
+      fetchedAt: DateTime.now().toUtc(),
+      serverVersion: updatedAt ?? record.serverVersion,
+      isDeleted: record.isDeleted,
+    ));
   }
 
   Future<void> dispose() async {
