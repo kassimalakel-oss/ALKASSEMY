@@ -53,15 +53,33 @@ class GlobalSearchService {
     final branchId = authService.currentBranchId;
 
     // Each service owns its online/offline retrieval and cache contract.
+    // Search never broadens a user's module permissions. A category is
+    // queried only when its corresponding view permission is present.
     final data = await Future.wait<Object>([
-      _products.getProducts(companyId, branchId: branchId),
-      _parties.getCustomers(companyId),
-      _parties.getSuppliers(companyId),
-      _sales.getSalesInvoices(companyId, branchId: branchId),
-      _purchases.getPurchases(companyId, branchId: branchId),
-      _vouchers.getReceiptVouchers(companyId),
-      _vouchers.getPaymentVouchers(companyId),
-      _journals.getJournalEntries(companyId),
+      authService.hasPermission('products.view')
+          ? _products.getProducts(companyId, branchId: branchId)
+          : Future.value(<ProductModel>[]),
+      authService.hasPermission('customers.view')
+          ? _parties.getCustomers(companyId)
+          : Future.value(<PartyModel>[]),
+      authService.hasPermission('suppliers.view')
+          ? _parties.getSuppliers(companyId)
+          : Future.value(<PartyModel>[]),
+      authService.hasPermission('sales.view')
+          ? _sales.getSalesInvoices(companyId, branchId: branchId)
+          : Future.value(<SalesInvoiceModel>[]),
+      authService.hasPermission('purchases.view')
+          ? _purchases.getPurchases(companyId, branchId: branchId)
+          : Future.value(<PurchaseModel>[]),
+      authService.hasPermission('payments.view')
+          ? _vouchers.getReceiptVouchers(companyId)
+          : Future.value(<ReceiptVoucherModel>[]),
+      authService.hasPermission('payments.view')
+          ? _vouchers.getPaymentVouchers(companyId)
+          : Future.value(<PaymentVoucherModel>[]),
+      authService.hasPermission('journals.view')
+          ? _journals.getJournalEntries(companyId)
+          : Future.value(<JournalEntryModel>[]),
     ]);
 
     final results = <GlobalSearchResult>[];
