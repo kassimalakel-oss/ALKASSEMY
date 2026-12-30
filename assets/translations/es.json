@@ -5673,5 +5673,11 @@
   "user_agent": "Información de la aplicación y del dispositivo",
   "sales_invoices": "Facturas de venta",
   "backup_restore": "Copia de seguridad y restauración",
-  "backup_restore_desc": "Crear y restaurar copias de seguridad de los datos de la empresa"
+  "backup_restore_desc": "Crear y restaurar copias de seguridad de los datos de la empresa",
+  "app_information": "Información de la aplicación",
+  "app_information_subtitle": "Información del sistema y del desarrollador",
+  "app_information_description": "Un sistema integrado para la gestión empresarial y las operaciones contables",
+  "developer_information": "Información del desarrollador",
+  "developer_email": "Correo electrónico",
+  "developer_phone": "Teléfono del desarrollador"
 }
