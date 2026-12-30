@@ -73,12 +73,12 @@ class BasePdfGenerator {
   pw.CrossAxisAlignment get pdfCrossAxisAlignment =>
       pdfTextDirection == pw.TextDirection.rtl
           ? pw.CrossAxisAlignment.end
-          : pdfCrossAxisAlignment;
+          : pw.CrossAxisAlignment.start;
 
   pw.Alignment get pdfAlignmentCenterStart =>
       pdfTextDirection == pw.TextDirection.rtl
           ? pw.Alignment.centerRight
-          : pdfAlignmentCenterStart;
+          : pw.Alignment.centerLeft;
 
   // ============================================================
   // ✅ إدارة السياق والكاش
