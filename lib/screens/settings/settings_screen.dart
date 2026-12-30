@@ -20,7 +20,6 @@ import 'payment_transactions_screen.dart';
 import 'opening_balances/opening_balances_screen.dart';
 import 'appearance_screen.dart';
 import 'offline_sync_status_screen.dart';
-import 'backup_restore_screen';
 import '../zakat/zakat_settings_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
@@ -62,7 +61,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _hasViewAuditLogs = false;
   bool _hasViewPayments = false;
   bool _hasManageAppearance = true;
-  bool _hasManageBackup = false;
   bool _hasZakatAccess = false;
 
   @override
@@ -137,8 +135,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       _hasManageCompany = pp.hasPermission(SettingsPermissions.manageCompany);
       _hasManageCurrency = pp.hasPermission(SettingsPermissions.manageCurrency);
       _hasManageTax = pp.hasPermission(SettingsPermissions.manageTax);
-      _hasManageBackup = pp.hasPermission('manage_backup') ||
-          pp.hasPermission('settings.manage_backup');
 
       _hasManageOpeningBalances =
           pp.hasPermission(SettingsPermissions.manageOpeningBalances);
@@ -368,27 +364,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                           subtitle: 'zakat_global_framework_note'.tr(),
                           icon: Icons.calculate_outlined,
                           onTap: () => _navigateTo(context, const ZakatSettingsScreen()),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // النسخ الاحتياطي واستعادة بيانات الشركة.
-                  if (_hasManageBackup) ...[
-                    _buildSection(
-                      title: 'backup_restore'.tr(),
-                      icon: Icons.backup_outlined,
-                      color: Colors.deepPurple,
-                      items: [
-                        _buildMenuItem(
-                          title: 'backup_restore'.tr(),
-                          subtitle: 'backup_restore_desc'.tr(),
-                          icon: Icons.cloud_download_outlined,
-                          onTap: () => _navigateTo(
-                            context,
-                            const BackupRestoreScreen(),
-                          ),
                         ),
                       ],
                     ),
