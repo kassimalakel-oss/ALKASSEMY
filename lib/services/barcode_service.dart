@@ -144,6 +144,7 @@ class BarcodeService extends BasePdfGenerator {
 
     doc.addPage(
       pw.MultiPage(
+        maxPages: BasePdfGenerator.pdfMaxPages,
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(20),
         textDirection: pdfTextDirection,
