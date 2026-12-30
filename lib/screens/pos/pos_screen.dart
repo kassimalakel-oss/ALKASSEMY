@@ -138,6 +138,40 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
 
     if (!mounted) return;
 
+    if (productModel == null) {
+      final unit = await _productUomService.findByBarcode(
+        companyId: _companyId!,
+        barcode: cleanBarcode,
+      );
+      if (!mounted) return;
+      if (unit != null) {
+        ProductModel? fullProduct;
+        for (final candidate in _allProducts) {
+          if (candidate.id == unit.productId) {
+            fullProduct = candidate;
+            break;
+          }
+        }
+        if (fullProduct != null) {
+          await _addToCart(
+            fullProduct,
+            selectedUnit: unit,
+            selectedQuantityOverride: 1,
+          );
+          if (!mounted) return;
+          _barcodeSearchController.clear();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('✅ ${'product_added'.tr()} ${fullProduct.displayName} — ${unit.name}'),
+              backgroundColor: Colors.green,
+              duration: const Duration(milliseconds: 1500),
+            ),
+          );
+          return;
+        }
+      }
+    }
+
     if (productModel != null) {
       final existingProduct = _allProducts.firstWhere(
           (p) => p.id == productModel.productId,
@@ -152,7 +186,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
               createdAt: DateTime.now(),
               updatedAt: DateTime.now()));
 
-      _addToCart(existingProduct);
+      await _addToCart(existingProduct);
       _barcodeSearchController.clear();
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -219,11 +253,23 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _addToCart(ProductModel product) async {
+  Future<void> _addToCart(
+    ProductModel product, {
+    ProductUomModel? selectedUnit,
+    double? selectedQuantityOverride,
+  }) async {
     if (_companyId == null || _warehouseId == null || product.id == null) return;
-    final existingIndex = _cartItems.indexWhere((i) => i.productId == product.id);
-    final qty = double.tryParse(_quantityController.text) ?? 1;
-    if (qty <= 0) return;
+    final selectedQuantity =
+        selectedQuantityOverride ?? (double.tryParse(_quantityController.text) ?? 1);
+    final factor = selectedUnit?.factorToBase ?? 1;
+    if (!selectedQuantity.isFinite || selectedQuantity <= 0 ||
+        !factor.isFinite || factor <= 0) return;
+    final baseQuantity = selectedQuantity * factor;
+    final selectedUnitId = selectedUnit?.id;
+    final existingIndex = _cartItems.indexWhere((item) =>
+        item.productId == product.id &&
+        item.selectedUnitId == selectedUnitId &&
+        (item.unitFactorToBase ?? 1) == factor);
 
     double? cost;
     if (existingIndex >= 0) {
@@ -247,11 +293,14 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       return;
     }
 
+    final selectedPrice = selectedUnit == null
+        ? product.sellingPrice
+        : (selectedUnit.sellingPrice ?? product.sellingPrice * factor);
+    final basePrice = selectedPrice / factor;
     setState(() {
       if (existingIndex >= 0) {
         final item = _cartItems[existingIndex];
-        final q = item.quantity + qty;
-        final factor = item.unitFactorToBase ?? 1;
+        final q = item.quantity + baseQuantity;
         _cartItems[existingIndex] = item.copyWith(
           quantity: q,
           total: q * item.unitPrice,
@@ -261,12 +310,16 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
         _cartItems.add(PosTransactionItemModel(
           productId: product.id!,
           productName: product.displayName,
-          barcode: product.barcode,
-          quantity: qty,
-          unitPrice: product.sellingPrice,
+          barcode: selectedUnit?.barcode ?? product.barcode,
+          quantity: baseQuantity,
+          unitPrice: basePrice,
           costPerUnit: cost!,
-          total: qty * product.sellingPrice,
+          total: baseQuantity * basePrice,
           createdAt: DateTime.now(),
+          selectedUnitId: selectedUnit?.id,
+          selectedUnitName: selectedUnit?.name,
+          selectedQuantity: selectedUnit == null ? null : selectedQuantity,
+          unitFactorToBase: selectedUnit == null ? null : factor,
         ));
       }
     });
