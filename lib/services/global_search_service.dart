@@ -247,7 +247,7 @@ class GlobalSearchService {
     for (final x in data[9] as List<AccountModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: null, recordBranchId: null)) continue;
       add(GlobalSearchKind.account, x.id, x.nameAr.isNotEmpty ? x.nameAr : x.name,
-          x.code + ' • ' + x.type, x, [x.code, x.name, x.nameAr]);
+          '${x.code} • ${x.type}', x, [x.code, x.name, x.nameAr]);
     }
     for (final x in data[10] as List<CashBoxModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
@@ -257,7 +257,7 @@ class GlobalSearchService {
     for (final x in data[11] as List<CostCenterModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.costCenter, x.id, x.displayName,
-          x.code + ' • ' + (x.costCenterType ?? ''), x,
+          '${x.code} • ${x.costCenterType ?? ''}', x,
           [x.code, x.name, x.nameAr, x.description, x.managerName]);
     }
     for (final x in data[12] as List<WarehouseModel>) {
@@ -269,20 +269,20 @@ class GlobalSearchService {
     for (final x in data[13] as List<StockMovementModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.stockMovement, x.id, x.movementNumber,
-          (x.product?.displayName ?? '') + ' • ' + (x.warehouse?.name ?? ''),
+          '${x.product?.displayName ?? ''} • ${x.warehouse?.name ?? ''}',
           x, [x.movementNumber, x.product?.displayName, x.warehouse?.name,
               x.referenceType, x.referenceId, x.notes]);
     }
     for (final x in data[14] as List<SalesReturnModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.salesReturn, x.id, x.returnNumber,
-          (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
+          '${x.party?.fullName ?? ''} • ${x.returnDate.toIso8601String().split('T').first}',
           x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
     for (final x in data[15] as List<PurchaseReturnModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.purchaseReturn, x.id, x.returnNumber,
-          (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
+          '${x.party?.fullName ?? ''} • ${x.returnDate.toIso8601String().split('T').first}',
           x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
