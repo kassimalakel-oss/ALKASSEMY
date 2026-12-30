@@ -649,7 +649,6 @@ class BasePdfGenerator {
   pw.Widget buildFooter(
     pw.Context context, {
     Map<String, dynamic>? user,
-    bool showDeveloperFooter = true,
   }) {
     final userName = user?['full_name']?.toString().trim();
 
@@ -771,9 +770,8 @@ class BasePdfGenerator {
           ),
 
           // 3. تذييل المطور وحقوق الملكية
-          if (showDeveloperFooter) ...[
-            pw.SizedBox(height: 5),
-            pw.Container(
+          pw.SizedBox(height: 5),
+          pw.Container(
               width: double.infinity,
               padding: const pw.EdgeInsets.only(top: 4),
               decoration: const pw.BoxDecoration(
@@ -798,6 +796,16 @@ class BasePdfGenerator {
                     textDirection: pw.TextDirection.ltr,
                     textAlign: pw.TextAlign.center,
                   ),
+                  pw.SizedBox(height: 1),
+                  MlText(
+                    systemDescription,
+                    style: getTextStyle(
+                      fontSize: 7,
+                      color: PdfColors.grey600,
+                    ),
+                    textDirection: pw.TextDirection.rtl,
+                    textAlign: pw.TextAlign.center,
+                  ),
                   pw.SizedBox(height: 1.5),
                   pw.Row(
                     mainAxisSize: pw.MainAxisSize.min,
@@ -812,7 +820,7 @@ class BasePdfGenerator {
                         textDirection: pdfTextDirection,
                       ),
                       MlText(
-                        '(C) 2026 $systemName',
+                        copyright,
                         style: getTextStyle(
                           fontSize: 7,
                           bold: true,
@@ -825,10 +833,7 @@ class BasePdfGenerator {
                 ],
               ),
             ),
-          ],
-        ],
-      ),
-    );
+  );
   }
 
   // ============================================================
