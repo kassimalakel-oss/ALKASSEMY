@@ -431,23 +431,7 @@ class BasePdfGenerator {
     final phone = company?['phone']?.toString().trim();
     final address = company?['address']?.toString().trim();
 
-    return pw.Directionality(
-      textDirection: pdfTextDirection,
-      child: pw.Column(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
-          pw.Table(
-            defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-            columnWidths: const {
-              0: pw.FlexColumnWidth(2), // بيانات الشركة على اليمين
-              1: pw.FixedColumnWidth(92), // مساحة شعار أصغر
-              2: pw.FlexColumnWidth(2), // عنوان التقرير على اليسار
-            },
-            children: [
-              pw.TableRow(
-                children: [
-                  // ============ 1. الخلية اليمنى: بيانات الشركة ============
-                  pw.Container(
+    final companyCell =                   pw.Container(
                     alignment: pw.Alignment.centerRight,
                     padding: const pw.EdgeInsets.only(right: 8),
                     child: pw.Column(
@@ -598,6 +582,62 @@ class BasePdfGenerator {
                         ],
                       ],
                     ),
+                  ),;
+    final logoCell =                   pw.Container(
+                    alignment: pw.Alignment.center,
+                    child: pw.Column(
+                      mainAxisSize: pw.MainAxisSize.min,
+                      crossAxisAlignment: pw.CrossAxisAlignment.center,
+                      children: [
+                        if (logo != null)
+                          pw.Container(
+                            height: 44,
+                            width: 88,
+                            alignment: pw.Alignment.center,
+                            child: pw.Image(
+                              logo,
+                              fit: pw.BoxFit.contain,
+                            ),
+                          )
+                        else
+                          pw.Container(
+                            height: 40,
+                            width: 84,
+                            alignment: pw.Alignment.center,
+                            decoration: pw.BoxDecoration(
+                              color: PdfColors.grey100,
+                              border: pw.Border.all(
+                                color: PdfColors.blue900,
+                                width: 1,
+                              ),
+                              borderRadius: pw.BorderRadius.circular(6),
+                            ),
+                            child: MlText(
+                              systemName,
+                              style: getTextStyle(
+                                fontSize: 8.5,
+                                bold: true,
+                                color: PdfColors.blue900,
+                              ),
+                              textDirection: pw.TextDirection.ltr,
+                              textAlign: pw.TextAlign.center,
+                            ),
+                          ),
+                        if (logo != null && showSystemNameUnderLogo) ...[
+                          pw.SizedBox(height: 3),
+                          MlText(
+                            systemName,
+                            style: getTextStyle(
+                              fontSize: 8,
+                              bold: true,
+                              color: PdfColors.blueGrey800,
+                            ),
+                            textDirection: pw.TextDirection.ltr,
+                            textAlign: pw.TextAlign.center,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
 
                   // ============ 3. الخلية اليسرى: عنوان التقرير والتاريخ ============
@@ -684,6 +724,121 @@ class BasePdfGenerator {
                       ],
                     ),
                   ),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 3),
+          pw.Container(height: 1.5, color: PdfColors.blue900),
+          pw.SizedBox(height: 1),
+          pw.Container(height: 0.6, color: PdfColors.grey400),
+          pw.SizedBox(height: 4),
+        ],
+      ),
+    );
+  };
+    final titleCell =                   pw.Container(
+                    alignment: pw.Alignment.centerLeft,
+                    padding: const pw.EdgeInsets.only(left: 8),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      mainAxisSize: pw.MainAxisSize.min,
+                      children: [
+                        MlText(
+                          title,
+                          style: getTextStyle(
+                            fontSize: 13,
+                            bold: true,
+                            color: PdfColors.blue900,
+                            lineSpacing: 1.2,
+                          ),
+                          textAlign: pw.TextAlign.left,
+                          textDirection: pdfTextDirection,
+                          maxLines: 2,
+                        ),
+                        if (subtitle != null && subtitle.trim().isNotEmpty)
+                          pw.Container(
+                            margin: const pw.EdgeInsets.only(top: 4, bottom: 4),
+                            padding: const pw.EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: pw.BoxDecoration(
+                              color: PdfColors.grey200,
+                              borderRadius: pw.BorderRadius.circular(4),
+                              border: pw.Border.all(
+                                color: PdfColors.grey400,
+                                width: 0.5,
+                              ),
+                            ),
+                            child: MlText(
+                              sanitizePdfText(subtitle),
+                              style: getTextStyle(
+                                fontSize: 9.5,
+                                bold: true,
+                                color: PdfColors.blueGrey900,
+                              ),
+                              textDirection: pw.TextDirection.ltr,
+                              textAlign: pw.TextAlign.center,
+                            ),
+                          ),
+                        pw.SizedBox(height: 3),
+                        pw.Row(
+                          mainAxisSize: pw.MainAxisSize.min,
+                          children: [
+                            MlText(
+                              '_pdf_fragment_0082'.tr(),
+                              style: getTextStyle(
+                                fontSize: 8.5,
+                                color: PdfColors.grey700,
+                              ),
+                              textDirection: pdfTextDirection,
+                            ),
+                            MlText(
+                              formatDate(DateTime.now()),
+                              style: getTextStyle(
+                                fontSize: 8.5,
+                                bold: true,
+                                color: PdfColors.grey800,
+                              ),
+                              textDirection: pw.TextDirection.ltr,
+                            ),
+                          ],
+                        ),
+                        if (!showSystemNameUnderLogo && logo != null) ...[
+                          pw.SizedBox(height: 3),
+                          MlText(
+                            systemName,
+                            style: getTextStyle(
+                              fontSize: 7.5,
+                              color: PdfColors.blue900,
+                              bold: true,
+                            ),
+                            textDirection: pw.TextDirection.ltr,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),;
+
+    return pw.Directionality(
+      textDirection: pdfTextDirection,
+      child: pw.Column(
+        mainAxisSize: pw.MainAxisSize.min,
+        children: [
+          pw.Table(
+            defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+            columnWidths: const {
+              0: pw.FlexColumnWidth(2), // بيانات الشركة على اليمين
+              1: pw.FixedColumnWidth(92), // مساحة شعار أصغر
+              2: pw.FlexColumnWidth(2), // عنوان التقرير على اليسار
+            },
+            children: [
+              pw.TableRow(
+                children: pdfTextDirection == pw.TextDirection.rtl
+                    ? [titleCell, logoCell, companyCell]
+                    : [companyCell, logoCell, titleCell],
+              ),
                 ],
               ),
             ],
