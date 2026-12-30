@@ -137,7 +137,6 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
                           currentBalance != 0 ? PdfColors.red : PdfColors.green,
                     ),
                     textDirection: pw.TextDirection.ltr,
-                  ,
         textAlign: pdfTextAlign,
       ),
                 ),
