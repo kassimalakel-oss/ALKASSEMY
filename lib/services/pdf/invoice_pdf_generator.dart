@@ -451,7 +451,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         selectedUnitName == baseUnitName) {
       return displayQuantity;
     }
-    return '$displayQuantity\\n(${formatProductUomQuantity(baseQuantity)} $baseUnitName)';
+    return '$displayQuantity\n(${formatProductUomQuantity(baseQuantity)} $baseUnitName)';
   }
 
   // ============================================================
