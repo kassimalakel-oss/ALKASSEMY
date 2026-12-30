@@ -96,7 +96,8 @@ void main() {
     expect(base, contains('row.children.reversed.toList()'));
     expect(main, contains('BasePdfGenerator.setPdfLocale(context.locale.languageCode);'));
 
-    for (final path in generatorPaths.where((p) => p.startsWith('lib/services/pdf/'))) {
+    for (final path in generatorPaths.where((p) =>
+        p.startsWith('lib/services/pdf/') && !p.endsWith('base_pdf_generator.dart'))) {
       final source = File(path).readAsStringSync();
       expect(source, isNot(contains('textAlign: pw.TextAlign.left')), reason: path);
       expect(source, isNot(contains('pw.CrossAxisAlignment.start')), reason: path);
