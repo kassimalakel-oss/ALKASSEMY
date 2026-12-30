@@ -44,7 +44,8 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         installments.where((i) => i['status'] == 'pending').length;
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
