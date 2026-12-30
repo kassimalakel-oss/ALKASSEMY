@@ -89,15 +89,15 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         
         pw.SizedBox(height: 10),
         _buildCurrencyBar(currencyDisplay),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         if (_hasExpiryIssuesPurchase(items)) ...[
           _buildExpiryAlertPurchase(items),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 8),
         ],
         _buildSupplierInfo(purchase, supplierParty),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         _buildItemsTable(items, currencySymbol),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         _buildTotals(purchase, currencySymbol),
         if ((purchase.bankName?.trim().isNotEmpty ?? false) ||
             (purchase.checkNumber?.trim().isNotEmpty ?? false)) ...[
@@ -162,15 +162,15 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         
         pw.SizedBox(height: 10),
         _buildCurrencyBar(currencyDisplay),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         if (_hasExpiryIssuesSales(items)) ...[
           _buildExpiryAlertSales(items),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 8),
         ],
         _buildCustomerInfo(invoice, customerParty),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         _buildSalesItemsTable(items, currencySymbol),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         _buildSalesTotals(invoice, currencySymbol),
         if ((invoice.bankName?.trim().isNotEmpty ?? false) ||
             (invoice.checkNumber?.trim().isNotEmpty ?? false)) ...[
@@ -190,7 +190,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _buildCurrencyBar(String currencyDisplay) {
     return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: pw.BoxDecoration(
         color: PdfColors.blue50,
         borderRadius: pw.BorderRadius.circular(6),
@@ -285,7 +285,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     final color = hasExpired ? PdfColors.red : PdfColors.orange;
 
     return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: pw.BoxDecoration(
         color: hasExpired ? PdfColors.red50 : PdfColors.orange50,
         borderRadius: pw.BorderRadius.circular(6),
@@ -326,7 +326,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     final color = hasExpired ? PdfColors.red : PdfColors.orange;
 
     return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: pw.BoxDecoration(
         color: hasExpired ? PdfColors.red50 : PdfColors.orange50,
         borderRadius: pw.BorderRadius.circular(6),
@@ -716,10 +716,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           buildAmountRow('_pdf_fragment_0030'.tr(),
               formatCurrencyDynamic(p.totalAmount, currency),
               isTotal: true, color: PdfColors.blue900),
-          pw.SizedBox(height: 8),
-          buildAmountRow(
-              '_pdf_fragment_0067'.tr(), formatCurrencyDynamic(p.paidAmount, currency),
-              color: PdfColors.green),
+          if (p.paidAmount > 0) ...[
+            pw.SizedBox(height: 5),
+            buildAmountRow(
+                '_pdf_fragment_0067'.tr(), formatCurrencyDynamic(p.paidAmount, currency),
+                color: PdfColors.green),
+          ],
           pw.SizedBox(height: 5),
           buildAmountRow(
               '_pdf_fragment_0065'.tr(), formatCurrencyDynamic(p.remainingAmount, currency),
@@ -756,10 +758,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           buildAmountRow('_pdf_fragment_0030'.tr(),
               formatCurrencyDynamic(i.totalAmount, currency),
               isTotal: true, color: PdfColors.blue900),
-          pw.SizedBox(height: 8),
-          buildAmountRow(
-              '_pdf_fragment_0067'.tr(), formatCurrencyDynamic(i.paidAmount, currency),
-              color: PdfColors.green),
+          if (i.paidAmount > 0) ...[
+            pw.SizedBox(height: 5),
+            buildAmountRow(
+                '_pdf_fragment_0067'.tr(), formatCurrencyDynamic(i.paidAmount, currency),
+                color: PdfColors.green),
+          ],
           pw.SizedBox(height: 5),
           buildAmountRow(
               '_pdf_fragment_0065'.tr(), formatCurrencyDynamic(i.remainingAmount, currency),
@@ -881,7 +885,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
               ]),
         ),
-      pw.SizedBox(height: 20),
+      pw.SizedBox(height: 8),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         buildSignatureItem('_pdf_fragment_0073'.tr(), null),
         buildSignatureItem('_pdf_fragment_0071'.tr(), userName),
