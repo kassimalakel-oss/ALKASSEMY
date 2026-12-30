@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/notification_model.dart';
+import 'local_storage_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class NotificationService extends ChangeNotifier {
@@ -195,11 +196,28 @@ class NotificationService extends ChangeNotifier {
           .map((json) => AppNotification.fromJson(json))
           .toList();
 
+      await LocalStorageService.cacheData(
+        'global_search_notifications_$userId',
+        _notifications.map((notification) => notification.toJson()).toList(),
+      );
       _updateUnreadCount();
       _setLoading(false);
 
       return _notifications;
     } catch (e) {
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId != null) {
+        final cached = await LocalStorageService.getCachedData(
+          'global_search_notifications_$userId',
+        );
+        if (cached is List) {
+          _notifications = cached.whereType<Map>().map((row) =>
+            AppNotification.fromJson(Map<String, dynamic>.from(row))).toList();
+          _updateUnreadCount();
+          _setLoading(false);
+          return _notifications;
+        }
+      }
       _handleError('tr_local_1285c2'.tr(), e);
       return [];
     }
