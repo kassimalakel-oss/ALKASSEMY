@@ -24,7 +24,6 @@ import 'warehouse_valuation_screen.dart';
 // تقارير المبيعات والمشتريات
 import 'sales_report_screen.dart';
 import 'purchase_report_screen.dart';
-import 'party_statement_screen.dart';
 import 'statement_reports_screen.dart';
 
 // تقارير أخرى
@@ -169,24 +168,6 @@ class ReportsHubScreen extends StatelessWidget {
             description: 'party_statements_desc'.tr(),
             category: 'tr_local_fc1ffd'.tr(),
           ),
-          ReportItem(
-            title: 'customer_statement'.tr(),
-            icon: Icons.person,
-            color: Colors.blue,
-            screen:
-                const PartyStatementScreen(initialType: StatementType.customer),
-            description: 'customer_statement_desc'.tr(),
-            category: 'tr_local_abacf5'.tr(),
-          ),
-          ReportItem(
-            title: 'supplier_statement'.tr(),
-            icon: Icons.business,
-            color: Colors.orange,
-            screen:
-                const PartyStatementScreen(initialType: StatementType.supplier),
-            description: 'supplier_statement_desc'.tr(),
-            category: 'tr_local_49562b'.tr(),
-          ),
         ],
       ),
       ReportSection(
@@ -261,7 +242,7 @@ class ReportsHubScreen extends StatelessWidget {
           final int crossAxisCount = width >= 1200 ? 4 : width >= 800 ? 3 : width >= 520 ? 2 : 1;
           // Report cards contain an icon, title, description and action.
           // A fixed main-axis extent prevents vertical overflow on narrow phones.
-          final double cardExtent = width >= 800 ? 248 : width >= 520 ? 220 : 204;
+          final double cardExtent = width >= 800 ? 132 : 116;
 
           return ResponsivePageContent(
             child: SingleChildScrollView(
@@ -450,80 +431,67 @@ class ReportsHubScreen extends StatelessWidget {
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
     return Card(
       elevation: 0,
-      color: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      margin: EdgeInsets.zero,
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.dividerColor.withValues(alpha: 0.55),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                color.withValues(alpha: isDark ? 0.1 : 0.05),
-                color.withValues(alpha: isDark ? 0.2 : 0.15),
-              ],
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
+          child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: isDark ? 0.3 : 0.1),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                        color: color.withValues(alpha: isDark ? 0.3 : 0.15),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3)),
+                  color: color.withValues(alpha: isDark ? 0.2 : 0.09),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 25),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.25,
+                      ),
+                    ),
                   ],
                 ),
-                child: Icon(icon, color: color, size: 30),
               ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : color),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600]),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const Spacer(),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                    color: color.withValues(alpha: isDark ? 0.3 : 0.1),
-                    borderRadius: BorderRadius.circular(20)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('open_report'.tr(),
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: color)),
-                  const SizedBox(width: 4),
-                  Icon(Icons.arrow_forward, size: 14, color: color),
-                ]),
+              const SizedBox(width: 8),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.arrow_back_ios_new_rounded
+                    : Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),
