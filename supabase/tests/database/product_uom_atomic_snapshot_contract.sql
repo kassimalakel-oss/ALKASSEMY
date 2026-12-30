@@ -62,7 +62,15 @@ BEGIN
      )) = 0
      OR position('selected_unit_id' IN pg_get_functiondef(
        'public.sync_return_create_core_v1(uuid,jsonb,text)'::regprocedure
-     )) = 0 THEN
+     )) = 0
+     OR position('selected_unit_id' IN pg_get_functiondef(
+       'public.create_pos_return_full_v1_core(uuid,uuid,uuid,uuid,uuid,uuid,text,jsonb,text,uuid,text,numeric)'::regprocedure
+     )) = 0
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='pos_return_items'
+         AND column_name='selected_unit_id'
+     ) THEN
     RAISE EXCEPTION 'PRODUCT_UOM_SNAPSHOT_FAILED: atomic create RPCs do not persist snapshots';
   END IF;
 
