@@ -37,7 +37,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(20),
+        margin: pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_dynamic_label_0186'.tr(),
@@ -159,7 +159,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(20),
+        margin: pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_dynamic_label_0157'.tr(),
@@ -303,7 +303,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(20),
+        margin: pdfPageMargin,
         textDirection: pdfTextDirection,
         header: (ctx) => buildHeader(
           title: '_pdf_fragment_0091'.tr(),
@@ -510,7 +510,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
   }) {
     if (data.isEmpty) {
       return pw.Container(
-        padding: const pw.EdgeInsets.all(20),
+        padding: pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
