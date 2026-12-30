@@ -181,7 +181,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   // ✅ جدول التفاصيل - مصحح RTL + ترويسة متكررة + نصوص غير مقصوصة
   // ============================================================
   pw.Widget _buildDetailsTable(CompleteJournalEntry e, String currency) {
-    final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];
+    final headers = ['رقم الحساب', 'اسم الحساب', 'الوصف', 'مدين', 'دائن'];
 
     final List<pw.TableRow> rows = [];
 
@@ -222,17 +222,17 @@ class JournalPdfGenerator extends BasePdfGenerator {
           // Table children are laid out physically left-to-right.
           // Reverse the Arabic reading order so account number is at the far right.
           children: [
-            _buildNumCell(
-              d.credit > 0 ? formatCurrencyDynamic(d.credit, currency) : '',
-              color: PdfColors.green,
-            ),
+            _buildCell(accountCode),
+            _buildFlexCell(accountName),
+            _buildFlexCell(desc),
             _buildNumCell(
               d.debit > 0 ? formatCurrencyDynamic(d.debit, currency) : '',
               color: PdfColors.red,
             ),
-            _buildFlexCell(desc),
-            _buildFlexCell(accountName),
-            _buildCell(accountCode),
+            _buildNumCell(
+              d.credit > 0 ? formatCurrencyDynamic(d.credit, currency) : '',
+              color: PdfColors.green,
+            ),
           ],
         ),
       );
@@ -248,21 +248,16 @@ class JournalPdfGenerator extends BasePdfGenerator {
           textDirection: pdfTextDirection,
         ),
         pw.SizedBox(height: 10),
-        // ✅ تغليف الجدول بـ Directionality لعكس الأعمدة
-        pw.Directionality(
-          textDirection: pdfTextDirection,
-          child: pw.Table(
-            border: pw.TableBorder.all(color: PdfColors.grey400),
-            columnWidths: {
-              0: const pw.FixedColumnWidth(85), // credit
-              1: const pw.FixedColumnWidth(85), // debit
-              2: const pw.FlexColumnWidth(3), // description
-              3: const pw.FlexColumnWidth(2), // account name
-              4: const pw.FixedColumnWidth(60), // account code at right in RTL
-
-            },
-            children: rows,
-          ),
+        buildDirectionalTable(
+          border: pw.TableBorder.all(color: PdfColors.grey400),
+          columnWidths: {
+            0: const pw.FixedColumnWidth(60), // account code: rightmost
+            1: const pw.FlexColumnWidth(2), // account name
+            2: const pw.FlexColumnWidth(3), // description
+            3: const pw.FixedColumnWidth(85), // debit
+            4: const pw.FixedColumnWidth(85), // credit
+          },
+          children: rows,
         ),
       ],
     );
