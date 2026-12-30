@@ -38,9 +38,13 @@ BEGIN
 
   IF position('STALE_PRODUCT_UOM_VERSION' IN pg_get_functiondef(
     'public.sync_product_uom_upsert_v1(uuid,jsonb)'::regprocedure
-  )) = 0 OR position('expected_last_sync_operation_id' IN pg_get_functiondef(
-    'public.sync_product_uom_upsert_v1(uuid,jsonb)'::regprocedure
-  )) = 0 THEN
+  )) = 0
+     OR position('PENDING_PRODUCT_UOM_VERSION' IN pg_get_functiondef(
+       'public.sync_product_uom_upsert_v1(uuid,jsonb)'::regprocedure
+     )) = 0
+     OR position('expected_last_sync_operation_id' IN pg_get_functiondef(
+       'public.sync_product_uom_upsert_v1(uuid,jsonb)'::regprocedure
+     )) = 0 THEN
     RAISE EXCEPTION 'PRODUCT_UOM_OFFLINE_SYNC_FAILED: optimistic concurrency guard missing';
   END IF;
 
