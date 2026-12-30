@@ -34,6 +34,12 @@ import '../reports/statement_reports_screen.dart';
 import '../reports/warehouse_inventory_screen.dart';
 import '../reports/warehouse_stock_card_screen.dart';
 import '../reports/warehouse_valuation_screen.dart';
+import '../pos/pos_sessions_report_screen.dart';
+import '../pos/pos_receipt_screen.dart';
+import '../company/branches_screen.dart';
+import '../accounts/period_management_screen.dart';
+import '../notifications/notifications_screen.dart';
+import '../settings/audit_logs_screen.dart';
 
 class GlobalSearchScreen extends StatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -103,6 +109,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.receiptVoucher: return 'receipt_vouchers'.tr();
       case GlobalSearchKind.paymentVoucher: return 'payment_vouchers'.tr();
       case GlobalSearchKind.journal: return 'journal_entries'.tr();
+      case GlobalSearchKind.posSession: return 'pos_sessions'.tr();
+      case GlobalSearchKind.posTransaction: return 'pos_transactions'.tr();
+      case GlobalSearchKind.cashBoxTransaction: return 'cash_box_transactions'.tr();
+      case GlobalSearchKind.branch: return 'branches'.tr();
+      case GlobalSearchKind.fiscalPeriod: return 'fiscal_periods'.tr();
+      case GlobalSearchKind.notification: return 'notifications'.tr();
+      case GlobalSearchKind.auditLog: return 'audit_logs'.tr();
       case GlobalSearchKind.report: return 'reports_hub'.tr();
     }
   }
@@ -125,11 +138,18 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.receiptVoucher: return Icons.call_received_outlined;
       case GlobalSearchKind.paymentVoucher: return Icons.call_made_outlined;
       case GlobalSearchKind.journal: return Icons.menu_book_outlined;
+      case GlobalSearchKind.posSession: return Icons.point_of_sale_outlined;
+      case GlobalSearchKind.posTransaction: return Icons.receipt_long_outlined;
+      case GlobalSearchKind.cashBoxTransaction: return Icons.swap_horiz;
+      case GlobalSearchKind.branch: return Icons.account_tree_outlined;
+      case GlobalSearchKind.fiscalPeriod: return Icons.calendar_month_outlined;
+      case GlobalSearchKind.notification: return Icons.notifications_outlined;
+      case GlobalSearchKind.auditLog: return Icons.history;
       case GlobalSearchKind.report: return Icons.assessment_outlined;
     }
   }
 
-  void _openResult(GlobalSearchResult result) {
+  Future<void> _openResult(GlobalSearchResult result) async {
     late Widget screen;
     switch (result.kind) {
       case GlobalSearchKind.product:
@@ -179,6 +199,30 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.journal:
         screen = JournalEntryDetailsScreen(entryId: result.id);
+        break;
+      case GlobalSearchKind.posSession:
+        screen = const PosSessionsReportScreen();
+        break;
+      case GlobalSearchKind.posTransaction:
+        screen = PosReceiptScreen(transactionId: result.id);
+        break;
+      case GlobalSearchKind.cashBoxTransaction:
+        screen = CashBoxDetailsScreen(cashBoxId: (result.value as dynamic).cashBoxId);
+        break;
+      case GlobalSearchKind.branch:
+        screen = const BranchesScreen();
+        break;
+      case GlobalSearchKind.fiscalPeriod:
+        final auth = context.read<AuthService>();
+        final companyId = await auth.getCurrentCompanyId();
+        if (companyId == null) return;
+        screen = PeriodManagementScreen(companyId: companyId, userId: auth.currentUserId);
+        break;
+      case GlobalSearchKind.notification:
+        screen = const NotificationsScreen();
+        break;
+      case GlobalSearchKind.auditLog:
+        screen = const AuditLogsScreen();
         break;
       case GlobalSearchKind.report:
         switch (result.routeKey ?? result.id) {
