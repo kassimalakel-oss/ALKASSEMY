@@ -25,7 +25,8 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     final pdf = pw.Document();
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4.landscape,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4.landscape,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
@@ -71,7 +72,8 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     final summary = statement['summary'] as Map<String, dynamic>? ?? {};
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
