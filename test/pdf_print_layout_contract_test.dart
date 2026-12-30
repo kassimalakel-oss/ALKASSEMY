@@ -78,6 +78,7 @@ void main() {
     expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
     expect(journal, contains('_buildCell(accountCode),'));
     expect(journal, isNot(contains('_buildTotalsSummary(')));
+    expect(journal, isNot(contains("'_pdf_dynamic_label_0050'.tr()")));
     expect(journal, isNot(contains('القيد متوازن')));
     expect(journal, contains('_buildDetailsTable(entry, currencySymbol)'));
     expect(journal, contains('_buildSignature(userName)'));
