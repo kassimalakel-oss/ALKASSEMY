@@ -1,0 +1,58 @@
+-- Keep the purchase-line JSON payload distinct from the reversal journal JSON.
+-- This preserves selected UoM snapshots when a purchase invoice is revised.
+BEGIN;
+
+DO $patch$
+DECLARE
+  v_definition text;
+  v_patched text;
+  v_start integer;
+  v_end integer;
+  v_loop text;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.sync_purchase_invoice_update_internal_v1(uuid,jsonb)'::regprocedure
+  ) INTO v_definition;
+
+  IF v_definition IS NULL THEN
+    RAISE EXCEPTION 'Purchase invoice update RPC was not found';
+  END IF;
+
+  IF position('v_line_item' IN v_definition) > 0 THEN
+    RETURN;
+  END IF;
+
+  v_start := strpos(
+    v_definition,
+    'FOR v_item IN SELECT value FROM jsonb_array_elements(p_payload->''items'') LOOP'
+  );
+  IF v_start = 0 THEN
+    RAISE EXCEPTION 'Could not locate the purchase revision item loop';
+  END IF;
+
+  v_end := strpos(v_definition, 'END LOOP;', v_start);
+  IF v_end = 0 THEN
+    RAISE EXCEPTION 'Could not locate the end of the purchase revision item loop';
+  END IF;
+  v_end := v_end + length('END LOOP;') - 1;
+
+  v_loop := substr(v_definition, v_start, v_end - v_start + 1);
+  v_loop := replace(v_loop, 'v_item', 'v_line_item');
+  v_patched := overlay(
+    v_definition PLACING v_loop FROM v_start FOR (v_end - v_start + 1)
+  );
+  v_patched := replace(
+    v_patched,
+    E'  v_item jsonb;\n',
+    E'  v_item jsonb;\n  v_line_item jsonb;\n'
+  );
+
+  IF v_patched = v_definition OR position('v_line_item jsonb;' IN v_patched) = 0 THEN
+    RAISE EXCEPTION 'Could not safely isolate purchase revision line payload';
+  END IF;
+
+  EXECUTE v_patched;
+END;
+$patch$;
+
+COMMIT;

@@ -315,7 +315,6 @@ BEGIN
       'selected_quantity',0.8,'unit_factor_to_base',10
     ))
   );
-  RAISE NOTICE 'PURCHASE UPDATE ITEM JSON: %',v_purchase_update_payload->'items'->0;
   IF NOT EXISTS (
     SELECT 1 FROM public.resolve_product_uom_snapshot(
       v_company,v_product,8,v_purchase_update_payload->'items'->0
@@ -423,6 +422,14 @@ BEGIN
        AND abs(total_amount-2105.6)<0.01 AND journal_entry_id=(v_purchase_update_second->>'journal_entry_id')::uuid
   ) THEN
     RAISE EXCEPTION 'Second purchase revision did not update the current document';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.purchase_items
+     WHERE purchase_id=v_purchase_id AND quantity=8
+       AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+       AND selected_quantity=0.8 AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Second purchase revision did not preserve the selected-unit snapshot';
   END IF;
   IF (SELECT quantity FROM public.product_stock
        WHERE company_id=v_company AND product_id=v_product AND warehouse_id=v_warehouse)<>8 THEN
