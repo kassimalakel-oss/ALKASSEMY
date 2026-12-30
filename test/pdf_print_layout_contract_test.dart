@@ -85,6 +85,25 @@ void main() {
     expect(base, contains('bold: _getFont(bold: true)'));
   });
 
+  test('PDF direction and text alignment follow the active EasyLocalization locale', () {
+    final base = File('lib/services/pdf/base_pdf_generator.dart').readAsStringSync();
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(base, contains('static void setPdfLocale(String languageCode)'));
+    expect(base, contains('_activePdfLocaleCode'));
+    expect(base, contains('pw.TextAlign.right'));
+    expect(base, contains('pw.CrossAxisAlignment.end'));
+    expect(base, contains('pw.Alignment.centerRight'));
+    expect(base, contains('row.children.reversed.toList()'));
+    expect(main, contains('BasePdfGenerator.setPdfLocale(context.locale.languageCode);'));
+
+    for (final path in generatorPaths.where((p) => p.startsWith('lib/services/pdf/'))) {
+      final source = File(path).readAsStringSync();
+      expect(source, isNot(contains('textAlign: pw.TextAlign.left')), reason: path);
+      expect(source, isNot(contains('pw.CrossAxisAlignment.start')), reason: path);
+      expect(source, isNot(contains('pw.Alignment.centerLeft')), reason: path);
+    }
+  });
+
   test('journal entry print is compact and uses Arabic right-to-left column order', () {
     final journal = File('lib/services/pdf/journal_pdf_generator.dart')
         .readAsStringSync();
