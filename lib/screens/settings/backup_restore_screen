@@ -23,9 +23,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   bool _loading = true;
   bool _working = false;
 
-  bool get _canManage => _auth.hasPermission('manage_backup');
+  bool get _canManage => _auth.hasPermission('backup.manage');
   bool get _canRestore =>
-      _canManage || _auth.hasPermission('restore_backup');
+      _canManage || _auth.hasPermission('backup.restore');
 
   @override
   void initState() {
@@ -247,7 +247,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     itemBuilder: (context) => [
                       if (_canRestore)
                         const PopupMenuItem(value: 'restore', child: Text('استعادة')),
-                      const PopupMenuItem(value: 'share', child: Text('مشاركة / تصدير')),
+                      if (_canManage)
+                        const PopupMenuItem(value: 'share', child: Text('مشاركة / تصدير')),
                       if (_canManage)
                         const PopupMenuItem(value: 'delete', child: Text('حذف')),
                     ],
