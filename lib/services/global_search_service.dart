@@ -211,7 +211,7 @@ class GlobalSearchService {
     }
 
     for (final p in data[0] as List<ProductModel>) {
-      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: p.companyId, selectedBranchId: branchId, recordBranchId: null)) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: p.companyId, selectedBranchId: null, recordBranchId: null)) continue;
       add(GlobalSearchKind.product, p.id, p.name, ' ${p.code} • ${p.barcode ?? ''}', p, [p.name, p.nameAr, p.code, p.barcode]);
     }
     for (final p in data[1] as List<PartyModel>) {
