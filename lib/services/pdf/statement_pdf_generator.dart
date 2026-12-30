@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/account_model.dart';
 import '../../models/customer_model.dart';
@@ -80,8 +81,6 @@ class StatementPdfGenerator extends BasePdfGenerator {
           logo: logo), // ✅ جديد
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 15),
         _buildStatementInfo(accountName, accountCode, startDate, endDate,
             openingBalance, currencySymbol),
         pw.SizedBox(height: 15),
@@ -155,7 +154,7 @@ class StatementPdfGenerator extends BasePdfGenerator {
         child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('_pdf_fragment_0181'.tr(),
+              MlText('_pdf_fragment_0181'.tr(),
                   style: getTextStyle(
                       fontSize: 14, bold: true, color: PdfColors.blue900),
                   textDirection: pdfTextDirection),
@@ -200,7 +199,7 @@ class StatementPdfGenerator extends BasePdfGenerator {
 
     return pw
         .Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Text('_pdf_fragment_0110'.tr(),
+      MlText('_pdf_fragment_0110'.tr(),
           style: getTextStyle(fontSize: 12, bold: true),
           textDirection: pdfTextDirection),
       pw.SizedBox(height: 8),
@@ -306,7 +305,7 @@ class StatementPdfGenerator extends BasePdfGenerator {
         buildSignatureItem('_pdf_fragment_0070'.tr(), null),
       ]),
       pw.SizedBox(height: 10),
-      pw.Text('_pdf_fragment_0101'.tr(),
+      MlText('_pdf_fragment_0101'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection,

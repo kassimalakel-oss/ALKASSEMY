@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/financial_report_model.dart';
 import '../../providers/settings_provider.dart';
@@ -42,9 +43,6 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        // معلومات الشركة
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 20),
 
         // الأنشطة التشغيلية
         _buildActivitySection(
@@ -129,12 +127,12 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(
+                MlText(
                   title,
                   style: getTextStyle(fontSize: 14, bold: true, color: color),
                   textDirection: pdfTextDirection,
                 ),
-                pw.Text(
+                MlText(
                   '${netAmount >= 0 ? '+' : ''}${formatCurrencyDynamic(netAmount, currencySymbol)}',
                   style: getNumberStyle(
                     fontSize: 14,
@@ -151,7 +149,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
           if (items.isEmpty)
             pw.Padding(
               padding: const pw.EdgeInsets.all(16),
-              child: pw.Text(
+              child: MlText(
                 '_pdf_dynamic_label_0305'.tr(),
                 style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
                 textDirection: pdfTextDirection,
@@ -217,7 +215,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           // عنوان الملخص
-          pw.Text(
+          MlText(
             '_pdf_fragment_0186'.tr(),
             style: getTextStyle(
               fontSize: 14,
@@ -311,7 +309,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        pw.Text(
+        MlText(
           label,
           style: getTextStyle(
             fontSize: isBold ? 12 : 10,
@@ -319,7 +317,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
           ),
           textDirection: pdfTextDirection,
         ),
-        pw.Text(
+        MlText(
           value,
           style: getNumberStyle(
             fontSize: valueSize,
@@ -347,7 +345,7 @@ class CashFlowPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0096'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

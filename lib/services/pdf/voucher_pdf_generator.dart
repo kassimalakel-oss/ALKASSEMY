@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/payment_voucher_model.dart';
 import '../../models/receipt_voucher_model.dart';
@@ -186,9 +187,9 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.Text('💰', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💰', style: const pw.TextStyle(fontSize: 12)),
           pw.SizedBox(width: 6),
-          pw.Text(
+          MlText(
             'العملة: $currencyDisplay',
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
@@ -243,7 +244,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_dynamic_label_0334'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -293,7 +294,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_dynamic_label_0334'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -348,13 +349,13 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.center,
         children: [
-          pw.Text(
+          MlText(
             isPayment ? 'المبلغ المدفوع:' : '_pdf_fragment_0063'.tr(),
             style: getTextStyle(fontSize: 16, bold: true, color: darkColor),
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(width: 20),
-          pw.Text(
+          MlText(
             formatCurrencyDynamic(amount, currency),
             style: getNumberStyle(fontSize: 22, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
@@ -393,7 +394,7 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0089'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -438,14 +439,14 @@ class VoucherPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_dynamic_label_0344'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 10),
-          pw.Text(
+          MlText(
             notes,
             style: getTextStyle(fontSize: 11, lineSpacing: 1.5),
             textDirection: pdfTextDirection,

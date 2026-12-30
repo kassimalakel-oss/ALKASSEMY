@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/financial_report_model.dart';
 import '../../providers/settings_provider.dart';
@@ -53,9 +54,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        // معلومات الشركة
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 20),
 
         // ✅ تخطيط الأصول والخصوم جنباً إلى جنب
         pw.Row(
@@ -295,7 +293,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.center,
         children: [
-          pw.Text(
+          MlText(
             isBalanced ? '✅ الميزانية متوازنة' : '_pdf_fragment_0208'.tr(),
             style: getTextStyle(
               fontSize: 13,
@@ -306,7 +304,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
           ),
           if (!isBalanced) ...[
             pw.SizedBox(width: 8),
-            pw.Text(
+            MlText(
               'الفارق: ${formatCurrencyDynamic(diff, currencySymbol)}',
               style: getTextStyle(
                 fontSize: 11,
@@ -338,7 +336,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
           bottom: pw.BorderSide(color: color, width: 2),
         ),
       ),
-      child: pw.Text(
+      child: MlText(
         title,
         style: getTextStyle(fontSize: 15, bold: true, color: color),
         textDirection: pdfTextDirection,
@@ -353,7 +351,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
         color: PdfColors.grey100,
         borderRadius: pw.BorderRadius.circular(4),
       ),
-      child: pw.Text(
+      child: MlText(
         title,
         style: getTextStyle(fontSize: 11, bold: true, color: PdfColors.grey700),
         textDirection: pdfTextDirection,
@@ -371,7 +369,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Expanded(
-            child: pw.Text(
+            child: MlText(
               name,
               style: getTextStyle(fontSize: 10),
               textDirection: pdfTextDirection,
@@ -380,7 +378,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             ),
           ),
           pw.SizedBox(width: 8),
-          pw.Text(
+          MlText(
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(fontSize: 10),
             textDirection: pw.TextDirection.ltr,
@@ -402,13 +400,13 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(
+          MlText(
             label,
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey700),
             textDirection: pdfTextDirection,
           ),
-          pw.Text(
+          MlText(
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey700),
@@ -436,12 +434,12 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(
+          MlText(
             label,
             style: getTextStyle(fontSize: 12, bold: true, color: color),
             textDirection: pdfTextDirection,
           ),
-          pw.Text(
+          MlText(
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(fontSize: 12, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
@@ -480,7 +478,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0094'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

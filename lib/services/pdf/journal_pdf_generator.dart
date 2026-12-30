@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/journal_entry_model.dart';
 import '../../models/journal_detail_model.dart';
@@ -47,8 +48,6 @@ class JournalPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 20),
         _buildEntryInfo(entry),
         pw.SizedBox(height: 20),
         _buildDetailsTable(entry, currencySymbol),
@@ -98,7 +97,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('_pdf_fragment_0180'.tr(),
+          MlText('_pdf_fragment_0180'.tr(),
               style: getTextStyle(
                   fontSize: 14, bold: true, color: PdfColors.blue900),
               textDirection: pdfTextDirection),
@@ -151,7 +150,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
         children: [
           pw.SizedBox(
             width: 90,
-            child: pw.Text(
+            child: MlText(
               '$label:',
               style: getTextStyle(
                   fontSize: 10, bold: true, color: PdfColors.blueGrey800),
@@ -165,7 +164,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
                 color: PdfColors.grey50,
                 borderRadius: pw.BorderRadius.circular(4),
               ),
-              child: pw.Text(
+              child: MlText(
                 value,
                 style: getTextStyle(fontSize: 10, lineSpacing: 1.5),
                 textDirection: pdfTextDirection,
@@ -196,7 +195,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
         children: headers.map((header) {
           return pw.Container(
             padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: pw.Text(
+            child: MlText(
               header,
               style:
                   getTextStyle(fontSize: 9, bold: true, color: PdfColors.white),
@@ -258,7 +257,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text(
+        MlText(
           '_pdf_dynamic_label_0180'.tr(),
           style:
               getTextStyle(fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -290,7 +289,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildCell(String text, {bool bold = false}) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: pw.Text(
+      child: MlText(
         text,
         style: getTextStyle(fontSize: 8, bold: bold),
         textAlign: pw.TextAlign.center,
@@ -306,7 +305,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       constraints: const pw.BoxConstraints(minHeight: 20),
-      child: pw.Text(
+      child: MlText(
         text,
         style: getTextStyle(fontSize: 8, bold: bold, lineSpacing: 1.4),
         textAlign: pw.TextAlign.right,
@@ -321,7 +320,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildNumCell(String text, {bool bold = false, PdfColor? color}) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: pw.Text(
+      child: MlText(
         text,
         style: getNumberStyle(
             fontSize: 8, bold: bold, color: color ?? PdfColors.black),
@@ -371,7 +370,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
               child: pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.center,
                 children: [
-                  pw.Text(
+                  MlText(
                     e.isBalanced ? '✅ القيد متوازن' : '_pdf_fragment_0207'.tr(),
                     style: getTextStyle(
                       fontSize: 13,
@@ -406,7 +405,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 15),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0202'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

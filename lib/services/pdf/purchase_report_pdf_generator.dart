@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import '../../providers/settings_provider.dart';
 import 'base_pdf_generator.dart';
 
@@ -36,8 +37,6 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (context) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 12),
         _buildSummaryRow2(summary, settingsProvider),
         pw.SizedBox(height: 16),
         _buildPurchaseTable(
@@ -84,8 +83,6 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (context) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 12),
         if (supplier != null)
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
@@ -180,7 +177,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     if (purchases.isEmpty) {
       return pw.Container(
         padding: const pw.EdgeInsets.all(20),
-        child: pw.Text('_pdf_dynamic_label_0303'.tr(),
+        child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
       );
@@ -206,7 +203,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
             .map((header) => pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
                       horizontal: 6, vertical: 10),
-                  child: pw.Text(
+                  child: MlText(
                     header,
                     style: getTextStyle(
                         fontSize: 9, bold: true, color: PdfColors.white),
@@ -277,7 +274,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     if (transactions.isEmpty) {
       return pw.Container(
         padding: const pw.EdgeInsets.all(20),
-        child: pw.Text('_pdf_dynamic_label_0305'.tr(),
+        child: MlText('_pdf_dynamic_label_0305'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
       );
@@ -295,7 +292,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
             .map((header) => pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
                       horizontal: 6, vertical: 10),
-                  child: pw.Text(
+                  child: MlText(
                     header,
                     style: getTextStyle(
                         fontSize: 9, bold: true, color: PdfColors.white),
@@ -355,7 +352,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildCell(String text, {PdfColor? color}) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: pw.Text(
+      child: MlText(
         text,
         style: getTextStyle(fontSize: 8, color: color ?? PdfColors.black),
         textAlign: pw.TextAlign.center,
@@ -424,11 +421,11 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(label,
+        MlText(label,
             style: getTextStyle(fontSize: 8, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
         pw.SizedBox(height: 2),
-        pw.Text(value,
+        MlText(value,
             style: getTextStyle(fontSize: 11, bold: true, color: color),
             textDirection: pdfTextDirection),
       ],
@@ -450,7 +447,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0100'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

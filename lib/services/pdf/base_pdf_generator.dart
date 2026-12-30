@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:http/http.dart' as http;
 import '../../services/supabase_service.dart';
@@ -88,16 +89,16 @@ class BasePdfGenerator {
     if (_fontsLoaded) return;
     try {
       _cairoRegular =
-          pw.Font.ttf(await rootBundle.load('assets/fonts/Cairo-Regular.ttf'));
+          MultilingualFont(await rootBundle.load('assets/fonts/Cairo-Regular.ttf'));
       _cairoBold =
-          pw.Font.ttf(await rootBundle.load('assets/fonts/Cairo-Bold.ttf'));
+          MultilingualFont(await rootBundle.load('assets/fonts/Cairo-Bold.ttf'));
       _amiriRegular =
-          pw.Font.ttf(await rootBundle.load('assets/fonts/Amiri-Regular.ttf'));
+          MultilingualFont(await rootBundle.load('assets/fonts/Amiri-Regular.ttf'));
       _amiriBold =
-          pw.Font.ttf(await rootBundle.load('assets/fonts/Amiri-Bold.ttf'));
-      _notoSansRegular = pw.Font.ttf(
+          MultilingualFont(await rootBundle.load('assets/fonts/Amiri-Bold.ttf'));
+      _notoSansRegular = MultilingualFont(
           await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'));
-      _notoSansBold = pw.Font.ttf(
+      _notoSansBold = MultilingualFont(
           await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'));
       _fontsLoaded = true;
       debugPrint('✅ تم تحميل جميع الخطوط العربية بنجاح');
@@ -400,10 +401,10 @@ class BasePdfGenerator {
                         if (showCompanyName &&
                             companyName != null &&
                             companyName.isNotEmpty)
-                          pw.Text(
+                          MlText(
                             companyName,
                             style: getTextStyle(
-                              fontSize: 13,
+                              fontSize: 12,
                               bold: true,
                               color: PdfColors.blue900,
                               lineSpacing: 1.2,
@@ -413,7 +414,7 @@ class BasePdfGenerator {
                             maxLines: 2,
                           ),
                         pw.SizedBox(height: 2),
-                        pw.Text(
+                        MlText(
                           systemDescription,
                           style: getTextStyle(
                             fontSize: 8.5,
@@ -426,7 +427,7 @@ class BasePdfGenerator {
                         if (branchName != null && branchName.isNotEmpty)
                           pw.Padding(
                             padding: const pw.EdgeInsets.only(top: 2),
-                            child: pw.Text(
+                            child: MlText(
                               'الفرع: $branchName',
                               style: getTextStyle(
                                 fontSize: 8.5,
@@ -442,7 +443,7 @@ class BasePdfGenerator {
                             taxNumber.isNotEmpty)
                           pw.Padding(
                             padding: const pw.EdgeInsets.only(top: 2),
-                            child: pw.Text(
+                            child: MlText(
                               'الرقم الضريبي: $taxNumber',
                               style: getTextStyle(
                                 fontSize: 8,
@@ -455,7 +456,7 @@ class BasePdfGenerator {
                         if (showPhone && phone != null && phone.isNotEmpty)
                           pw.Padding(
                             padding: const pw.EdgeInsets.only(top: 2),
-                            child: pw.Text(
+                            child: MlText(
                               'هاتف: $phone',
                               style: getTextStyle(
                                 fontSize: 8,
@@ -470,7 +471,7 @@ class BasePdfGenerator {
                             address.isNotEmpty)
                           pw.Padding(
                             padding: const pw.EdgeInsets.only(top: 2),
-                            child: pw.Text(
+                            child: MlText(
                               address,
                               style: getTextStyle(
                                 fontSize: 8,
@@ -494,8 +495,8 @@ class BasePdfGenerator {
                       children: [
                         if (logo != null)
                           pw.Container(
-                            height: 56,
-                            width: 100,
+                            height: 44,
+                            width: 88,
                             alignment: pw.Alignment.center,
                             child: pw.Image(
                               logo,
@@ -504,8 +505,8 @@ class BasePdfGenerator {
                           )
                         else
                           pw.Container(
-                            height: 48,
-                            width: 90,
+                            height: 40,
+                            width: 84,
                             alignment: pw.Alignment.center,
                             decoration: pw.BoxDecoration(
                               color: PdfColors.grey100,
@@ -515,7 +516,7 @@ class BasePdfGenerator {
                               ),
                               borderRadius: pw.BorderRadius.circular(6),
                             ),
-                            child: pw.Text(
+                            child: MlText(
                               systemName,
                               style: getTextStyle(
                                 fontSize: 8.5,
@@ -528,7 +529,7 @@ class BasePdfGenerator {
                           ),
                         if (logo != null && showSystemNameUnderLogo) ...[
                           pw.SizedBox(height: 3),
-                          pw.Text(
+                          MlText(
                             systemName,
                             style: getTextStyle(
                               fontSize: 8,
@@ -551,10 +552,10 @@ class BasePdfGenerator {
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
-                        pw.Text(
+                        MlText(
                           title,
                           style: getTextStyle(
-                            fontSize: 15,
+                            fontSize: 13,
                             bold: true,
                             color: PdfColors.blue900,
                             lineSpacing: 1.2,
@@ -578,7 +579,7 @@ class BasePdfGenerator {
                                 width: 0.5,
                               ),
                             ),
-                            child: pw.Text(
+                            child: MlText(
                               sanitizePdfText(subtitle),
                               style: getTextStyle(
                                 fontSize: 9.5,
@@ -593,7 +594,7 @@ class BasePdfGenerator {
                         pw.Row(
                           mainAxisSize: pw.MainAxisSize.min,
                           children: [
-                            pw.Text(
+                            MlText(
                               '_pdf_fragment_0082'.tr(),
                               style: getTextStyle(
                                 fontSize: 8.5,
@@ -601,7 +602,7 @@ class BasePdfGenerator {
                               ),
                               textDirection: pdfTextDirection,
                             ),
-                            pw.Text(
+                            MlText(
                               formatDate(DateTime.now()),
                               style: getTextStyle(
                                 fontSize: 8.5,
@@ -614,7 +615,7 @@ class BasePdfGenerator {
                         ),
                         if (!showSystemNameUnderLogo && logo != null) ...[
                           pw.SizedBox(height: 3),
-                          pw.Text(
+                          MlText(
                             systemName,
                             style: getTextStyle(
                               fontSize: 7.5,
@@ -631,11 +632,11 @@ class BasePdfGenerator {
               ),
             ],
           ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 5),
           pw.Container(height: 2, color: PdfColors.blue900),
           pw.SizedBox(height: 1.5),
           pw.Container(height: 0.7, color: PdfColors.grey400),
-          pw.SizedBox(height: 10),
+          pw.SizedBox(height: 6),
         ],
       ),
     );
@@ -657,7 +658,7 @@ class BasePdfGenerator {
       child: pw.Column(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 4),
 
           // 1. الخط الفاصل المزدوج
           pw.Container(height: 0.7, color: PdfColors.grey400),
@@ -682,7 +683,7 @@ class BasePdfGenerator {
                     child: pw.Row(
                       mainAxisSize: pw.MainAxisSize.min,
                       children: [
-                        pw.Text(
+                        MlText(
                           '_pdf_fragment_0082'.tr(),
                           style: getTextStyle(
                             fontSize: 8,
@@ -691,7 +692,7 @@ class BasePdfGenerator {
                           ),
                           textDirection: pdfTextDirection,
                         ),
-                        pw.Text(
+                        MlText(
                           formatDateTime(DateTime.now()),
                           style: getTextStyle(
                             fontSize: 8,
@@ -712,7 +713,7 @@ class BasePdfGenerator {
                             mainAxisSize: pw.MainAxisSize.min,
                             mainAxisAlignment: pw.MainAxisAlignment.center,
                             children: [
-                              pw.Text(
+                              MlText(
                                 '_pdf_fragment_0143'.tr(),
                                 style: getTextStyle(
                                   fontSize: 8,
@@ -721,7 +722,7 @@ class BasePdfGenerator {
                                 textDirection: pdfTextDirection,
                               ),
                               pw.Flexible(
-                                child: pw.Text(
+                                child: MlText(
                                   userName,
                                   style: getTextStyle(
                                     fontSize: 8.5,
@@ -753,7 +754,7 @@ class BasePdfGenerator {
                           width: 0.5,
                         ),
                       ),
-                      child: pw.Text(
+                      child: MlText(
                         'صفحة ${context.pageNumber} من ${context.pagesCount}',
                         style: getTextStyle(
                           fontSize: 8,
@@ -787,7 +788,7 @@ class BasePdfGenerator {
                 mainAxisSize: pw.MainAxisSize.min,
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Text(
+                  MlText(
                     'Powered by $systemName  -  $developerPhone  -  $developerEmail',
                     style: getTextStyle(
                       fontSize: 7.5,
@@ -802,7 +803,7 @@ class BasePdfGenerator {
                     mainAxisSize: pw.MainAxisSize.min,
                     mainAxisAlignment: pw.MainAxisAlignment.center,
                     children: [
-                      pw.Text(
+                      MlText(
                         '_pdf_fragment_0107'.tr(),
                         style: getTextStyle(
                           fontSize: 7,
@@ -810,7 +811,7 @@ class BasePdfGenerator {
                         ),
                         textDirection: pdfTextDirection,
                       ),
-                      pw.Text(
+                      MlText(
                         '(C) 2026 $systemName',
                         style: getTextStyle(
                           fontSize: 7,
@@ -850,7 +851,7 @@ class BasePdfGenerator {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text('_pdf_dynamic_label_0335'.tr(),
+                  MlText('_pdf_dynamic_label_0335'.tr(),
                       style: getTextStyle(fontSize: 12, bold: true),
                       textDirection: pdfTextDirection),
                   pw.SizedBox(height: 5),
@@ -909,7 +910,7 @@ class BasePdfGenerator {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(rightTitle,
+                    MlText(rightTitle,
                         style: getTextStyle(
                             fontSize: 12, bold: true, color: PdfColors.blue900),
                         textDirection: pdfTextDirection),
@@ -929,7 +930,7 @@ class BasePdfGenerator {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(leftTitle,
+                    MlText(leftTitle,
                         style: getTextStyle(
                             fontSize: 12, bold: true, color: PdfColors.blue900),
                         textDirection: pdfTextDirection),
@@ -959,13 +960,13 @@ class BasePdfGenerator {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.SizedBox(
-                width: 90,
-                child: pw.Text('$label:',
+                width: 84,
+                child: MlText('$label:',
                     style: getTextStyle(
                         fontSize: 10, bold: true, color: PdfColors.blueGrey800),
                     textDirection: pdfTextDirection)),
             pw.Expanded(
-                child: pw.Text(sanitizePdfText(value),
+                child: MlText(sanitizePdfText(value),
                     style: getTextStyle(fontSize: 10),
                     textDirection: pdfTextDirection,
                     softWrap: true)),
@@ -990,11 +991,11 @@ class BasePdfGenerator {
           children: [
             pw.SizedBox(
                 width: 120,
-                child: pw.Text(label,
+                child: MlText(label,
                     style: getTextStyle(
                         fontSize: isTotal ? 13 : 11, bold: isTotal),
                     textDirection: pdfTextDirection)),
-            pw.Text(sanitizePdfText(amount),
+            MlText(sanitizePdfText(amount),
                 style: getNumberStyle(
                     fontSize: isTotal ? 13 : 11,
                     bold: isTotal,
@@ -1036,11 +1037,11 @@ class BasePdfGenerator {
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text(row['label']!,
+                    MlText(row['label']!,
                         style: getTextStyle(
                             fontSize: isTotal ? 13 : 11, bold: isTotal),
                         textDirection: pdfTextDirection),
-                    pw.Text(sanitizePdfText(row['value']!),
+                    MlText(sanitizePdfText(row['value']!),
                         style: getNumberStyle(
                             fontSize: isTotal ? 13 : 11,
                             bold: isTotal,
@@ -1065,7 +1066,7 @@ class BasePdfGenerator {
     return pw.Container(
         padding: const pw.EdgeInsets.all(8),
         color: PdfColors.grey300,
-        child: pw.Text(sanitizePdfText(text),
+        child: MlText(sanitizePdfText(text),
             style: getTextStyle(fontSize: 10, bold: true),
             textAlign: align,
             textDirection: pdfTextDirection,
@@ -1078,7 +1079,7 @@ class BasePdfGenerator {
       pw.TextAlign align = pw.TextAlign.center}) {
     return pw.Container(
         padding: const pw.EdgeInsets.all(8),
-        child: pw.Text(sanitizePdfText(text),
+        child: MlText(sanitizePdfText(text),
             style: getTextStyle(
                 fontSize: isHeader ? 11 : 9, bold: isHeader, color: textColor),
             textAlign: align,
@@ -1093,7 +1094,7 @@ class BasePdfGenerator {
     final hasArabic = RegExp(r'[\u0600-\u06FF]').hasMatch(cleaned);
     return pw.Container(
         padding: const pw.EdgeInsets.all(8),
-        child: pw.Text(cleaned,
+        child: MlText(cleaned,
             style: getNumberStyle(
                 fontSize: 9, bold: bold, color: color ?? PdfColors.black),
             textAlign: pw.TextAlign.center,
@@ -1111,7 +1112,7 @@ class BasePdfGenerator {
         padding: const pw.EdgeInsets.all(8),
         child: pw.ConstrainedBox(
             constraints: const pw.BoxConstraints(minHeight: 20),
-            child: pw.Text(sanitizePdfText(text),
+            child: MlText(sanitizePdfText(text),
                 style: getTextStyle(
                     fontSize: isHeader ? 11 : 9,
                     bold: isHeader,
@@ -1135,7 +1136,7 @@ class BasePdfGenerator {
           child: pw.Column(children: [
         pw.Container(
             padding: const pw.EdgeInsets.symmetric(vertical: 6),
-            child: pw.Text(
+            child: MlText(
                 userName ?? '.......................................',
                 style: getTextStyle(
                     fontSize: 9,
@@ -1147,7 +1148,7 @@ class BasePdfGenerator {
                 textDirection: pdfTextDirection)),
         pw.Container(height: 1, color: PdfColors.grey500),
         pw.SizedBox(height: 4),
-        pw.Text(title,
+        MlText(title,
             style:
                 getTextStyle(fontSize: 9, bold: true, color: PdfColors.grey700),
             textAlign: pw.TextAlign.center,
@@ -1175,7 +1176,7 @@ class BasePdfGenerator {
         pw.Container(
             padding: const pw.EdgeInsets.symmetric(vertical: 4),
             margin: const pw.EdgeInsets.only(bottom: 2),
-            child: pw.Text(
+            child: MlText(
                 userName ?? '...............................................',
                 style: getTextStyle(
                     fontSize: 9,
@@ -1187,7 +1188,7 @@ class BasePdfGenerator {
                 textDirection: pdfTextDirection)),
         pw.Container(height: 1, color: PdfColors.grey400),
         pw.SizedBox(height: 4),
-        pw.Text(title,
+        MlText(title,
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey600),
             textAlign: pw.TextAlign.center,

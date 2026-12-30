@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/pos_session_model.dart';
 import '../../providers/settings_provider.dart';
@@ -36,8 +37,6 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 20),
         _buildSessionInfo(session, currencySymbol),
         pw.SizedBox(height: 20),
         _buildSalesSummary(session, currencySymbol),
@@ -64,7 +63,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0176'.tr(),
+        MlText('_pdf_fragment_0176'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection),
@@ -106,25 +105,25 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0189'.tr(),
+        MlText('_pdf_fragment_0189'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.green900),
             textDirection: pdfTextDirection),
         pw.SizedBox(height: 15),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text('_pdf_fragment_0014'.tr(),
+          MlText('_pdf_fragment_0014'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
               textDirection: pdfTextDirection),
-          pw.Text(formatCurrencyDynamic(s.totalSales, currency),
+          MlText(formatCurrencyDynamic(s.totalSales, currency),
               style: getNumberStyle(
                   fontSize: 14, bold: true, color: PdfColors.green900)),
         ]),
         pw.SizedBox(height: 5),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text('_pdf_fragment_0146'.tr(),
+          MlText('_pdf_fragment_0146'.tr(),
               style: getTextStyle(fontSize: 12),
               textDirection: pdfTextDirection),
-          pw.Text('${s.totalTransactions}',
+          MlText('${s.totalTransactions}',
               style: getNumberStyle(fontSize: 12)),
         ]),
       ]),
@@ -143,7 +142,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0104'.tr(),
+        MlText('_pdf_fragment_0104'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection),
@@ -167,10 +166,10 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(label,
+            MlText(label,
                 style: getTextStyle(fontSize: isTotal ? 12 : 11, bold: isTotal),
                 textDirection: pdfTextDirection),
-            pw.Text(
+            MlText(
                 amount > 0 || isTotal
                     ? formatCurrencyDynamic(amount, currency)
                     : '-',
@@ -198,7 +197,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0085'.tr(),
+        MlText('_pdf_fragment_0085'.tr(),
             style: getTextStyle(
                 fontSize: 14,
                 bold: true,
@@ -219,7 +218,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
           ),
           child:
               pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
-            pw.Text(isBalanced ? 'pdf_cash_balanced'.tr() : '_pdf_fragment_0219'.tr(),
+            MlText(isBalanced ? 'pdf_cash_balanced'.tr() : '_pdf_fragment_0219'.tr(),
                 style: getTextStyle(
                     fontSize: 12,
                     bold: true,
@@ -239,10 +238,10 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(label,
+            MlText(label,
                 style: getTextStyle(fontSize: isTotal ? 12 : 11, bold: isTotal),
                 textDirection: pdfTextDirection),
-            pw.Text(formatCurrencyDynamic(amount, currency),
+            MlText(formatCurrencyDynamic(amount, currency),
                 style: getNumberStyle(
                     fontSize: isTotal ? 14 : 11,
                     bold: isTotal,
@@ -263,7 +262,7 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         _signatureItem('_pdf_fragment_0068'.tr()),
       ]),
       pw.SizedBox(height: 10),
-      pw.Text('_pdf_fragment_0099'.tr(),
+      MlText('_pdf_fragment_0099'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection),
@@ -272,11 +271,11 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
 
   pw.Widget _signatureItem(String title) {
     return pw.Column(children: [
-      pw.Text(title,
+      MlText(title,
           style: getTextStyle(fontSize: 11, bold: true),
           textDirection: pdfTextDirection),
       pw.SizedBox(height: 25),
-      pw.Text('_________________'.tr(), style: getTextStyle(fontSize: 10)),
+      MlText('_________________'.tr(), style: getTextStyle(fontSize: 10)),
     ]);
   }
 }

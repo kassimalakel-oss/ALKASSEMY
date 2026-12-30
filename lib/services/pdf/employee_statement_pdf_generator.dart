@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/employee_model.dart';
 import '../../providers/settings_provider.dart';
@@ -54,9 +55,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        // معلومات الشركة
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 15),
 
         // بطاقة الموظف
         _buildEmployeeInfoCard(employee, currencySymbol),
@@ -118,7 +116,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0183'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -180,7 +178,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0190'.tr(),
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
@@ -214,10 +212,10 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildMiniStat(String label, String value, PdfColor color) {
     return pw.Column(
       children: [
-        pw.Text(value,
+        MlText(value,
             style: getNumberStyle(fontSize: 14, bold: true, color: color)),
         pw.SizedBox(height: 2),
-        pw.Text(label,
+        MlText(label,
             style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
       ],
@@ -317,7 +315,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text(
+                    MlText(
                       a['type'] == 'advance' ? 'سلفة نقدية' : 'مشتريات',
                       style: getTextStyle(fontSize: 11, bold: true),
                       textDirection: pdfTextDirection,
@@ -345,7 +343,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                     color: PdfColors.red),
                 if (advInstallments.isNotEmpty) ...[
                   pw.SizedBox(height: 8),
-                  pw.Text('_pdf_fragment_0105'.tr(),
+                  MlText('_pdf_fragment_0105'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection),
                   pw.SizedBox(height: 4),
@@ -461,7 +459,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0038'.tr(),
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
@@ -495,7 +493,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(6),
         border: pw.Border(left: pw.BorderSide(color: color, width: 3)),
       ),
-      child: pw.Text(
+      child: MlText(
         title,
         style: getTextStyle(fontSize: 13, bold: true, color: color),
         textDirection: pdfTextDirection,
@@ -543,7 +541,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         ),
         borderRadius: pw.BorderRadius.circular(12),
       ),
-      child: pw.Text(
+      child: MlText(
         text,
         style: getTextStyle(fontSize: 9, bold: true, color: color),
         textDirection: pdfTextDirection,
@@ -567,7 +565,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0098'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

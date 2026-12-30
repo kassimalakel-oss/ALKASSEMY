@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import '../../providers/settings_provider.dart';
 import 'base_pdf_generator.dart';
 
@@ -47,8 +48,6 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
         ),
         footer: (ctx) => buildFooter(ctx, user: user),
         build: (context) => [
-          buildCompanyInfoCard(company),
-          pw.SizedBox(height: 6),
           _buildCurrencyInfo(displayCurrency, currencySymbol),
           pw.SizedBox(height: 12),
           _buildSummaryRow2(summary, currencySymbol),
@@ -172,8 +171,6 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
         ),
         footer: (ctx) => buildFooter(ctx, user: user),
         build: (context) => [
-          buildCompanyInfoCard(company),
-          pw.SizedBox(height: 6),
           _buildCurrencyInfo(displayCurrency, currencySymbol),
           pw.SizedBox(height: 12),
           pw.Container(
@@ -317,8 +314,6 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
         ),
         footer: (ctx) => buildFooter(ctx, user: user),
         build: (context) => [
-          buildCompanyInfoCard(company),
-          pw.SizedBox(height: 6),
           _buildCurrencyInfo(displayCurrency, currencySymbol),
           pw.SizedBox(height: 12),
           pw.Container(
@@ -440,9 +435,9 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.Text('💱', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💱', style: const pw.TextStyle(fontSize: 12)),
           pw.SizedBox(width: 8),
-          pw.Text(
+          MlText(
             'pdf_display_currency'.tr().tr(namedArgs: {'code': currencyCode, 'symbol': currencySymbol}),
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
@@ -516,7 +511,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     if (data.isEmpty) {
       return pw.Container(
         padding: const pw.EdgeInsets.all(20),
-        child: pw.Text('_pdf_dynamic_label_0303'.tr(),
+        child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
       );
@@ -532,7 +527,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
             .map((header) => pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
                       horizontal: 6, vertical: 10),
-                  child: pw.Text(
+                  child: MlText(
                     header,
                     style: getTextStyle(
                         fontSize: 9, bold: true, color: PdfColors.white),
@@ -555,7 +550,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
               .map((cell) => pw.Container(
                     padding: const pw.EdgeInsets.symmetric(
                         horizontal: 6, vertical: 8),
-                    child: pw.Text(
+                    child: MlText(
                       cell,
                       style: getTextStyle(fontSize: 8),
                       textAlign: pw.TextAlign.center,
@@ -656,11 +651,11 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(label,
+        MlText(label,
             style: getTextStyle(fontSize: 8, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
         pw.SizedBox(height: 2),
-        pw.Text(value,
+        MlText(value,
             style: getTextStyle(fontSize: 11, bold: true, color: color),
             textDirection: pdfTextDirection),
       ],
@@ -684,7 +679,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0100'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

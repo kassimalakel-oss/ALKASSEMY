@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/financial_report_model.dart';
 import '../../providers/settings_provider.dart';
@@ -41,8 +42,6 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 20),
         _buildSectionTitle('_pdf_dynamic_label_0053'.tr(), PdfColors.green),
         pw.SizedBox(height: 10),
         _buildItemsList(statement.revenues, currencySymbol),
@@ -87,7 +86,7 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(6),
         border: pw.Border(left: pw.BorderSide(color: color, width: 3)),
       ),
-      child: pw.Text(
+      child: MlText(
         title,
         style: getTextStyle(fontSize: 14, bold: true, color: color),
         textDirection: pdfTextDirection,
@@ -112,7 +111,7 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         children: [
           pw.Expanded(
             flex: 3,
-            child: pw.Text(
+            child: MlText(
               '${item.accountCode} - ${item.accountNameAr.isNotEmpty ? item.accountNameAr : item.accountName}',
               style: getTextStyle(fontSize: 10),
               textDirection: pdfTextDirection,
@@ -121,7 +120,7 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
             ),
           ),
           pw.SizedBox(width: 20),
-          pw.Text(
+          MlText(
             formatCurrencyDynamic(item.amount, currency),
             style: getNumberStyle(fontSize: 10),
             textDirection: pw.TextDirection.ltr,
@@ -152,10 +151,10 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(label,
+          MlText(label,
               style: getTextStyle(fontSize: 12, bold: true, color: color),
               textDirection: pdfTextDirection),
-          pw.Text(formatCurrencyDynamic(amount, currency),
+          MlText(formatCurrencyDynamic(amount, currency),
               style: getNumberStyle(fontSize: 12, bold: true, color: color)),
         ],
       ),
@@ -178,13 +177,13 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         border: pw.Border.all(color: color, width: 2),
       ),
       child: pw.Column(children: [
-        pw.Text(
+        MlText(
           isProfit ? 'صافي الربح' : '_pdf_fragment_0141'.tr(),
           style: getTextStyle(fontSize: 14, bold: true, color: color),
           textDirection: pdfTextDirection,
         ),
         pw.SizedBox(height: 8),
-        pw.Text(
+        MlText(
           formatCurrencyDynamic(s.netIncome.abs(), currency),
           style: getNumberStyle(fontSize: 22, bold: true, color: color),
           textDirection: pw.TextDirection.ltr,
@@ -205,7 +204,7 @@ class IncomeStatementPdfGenerator extends BasePdfGenerator {
         buildSignatureItem('_pdf_fragment_0069'.tr(), null),
       ]),
       pw.SizedBox(height: 10),
-      pw.Text('_pdf_fragment_0100'.tr(),
+      MlText('_pdf_fragment_0100'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection,

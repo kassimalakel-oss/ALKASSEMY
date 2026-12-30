@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -140,10 +141,10 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
 
     // Fail explicitly if the bundled Arabic font is unavailable; never emit
     // an apparently successful but empty or unreadable receipt.
-    final regular = pw.Font.ttf(
+    final regular = MultilingualFont(
       await rootBundle.load('assets/fonts/Cairo-Regular.ttf'),
     );
-    final bold = pw.Font.ttf(
+    final bold = MultilingualFont(
       await rootBundle.load('assets/fonts/Cairo-Bold.ttf'),
     );
     final pdf = pw.Document(
@@ -163,7 +164,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
         theme: pw.ThemeData.withFont(base: regular, bold: bold),
         build: (context) => [
           pw.Center(
-            child: pw.Text(
+            child: MlText(
               'ALQASEMYSOFT',
               style: pw.TextStyle(font: bold, fontSize: 16),
               textDirection: direction,
@@ -171,7 +172,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           ),
           pw.SizedBox(height: 5),
           pw.Center(
-            child: pw.Text(
+            child: MlText(
               'pos_receipt'.tr(),
               style: pw.TextStyle(font: bold, fontSize: 13),
             ),
@@ -185,9 +186,9 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           pw.Divider(),
           pw.Row(
             children: [
-              pw.Expanded(flex: 5, child: pw.Text('product_name'.tr(), style: pw.TextStyle(font: bold, fontSize: 8))),
-              pw.Expanded(flex: 2, child: pw.Text('qty'.tr(), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold, fontSize: 8))),
-              pw.Expanded(flex: 3, child: pw.Text('total'.tr(), textAlign: pw.TextAlign.left, style: pw.TextStyle(font: bold, fontSize: 8))),
+              pw.Expanded(flex: 5, child: MlText('product_name'.tr(), style: pw.TextStyle(font: bold, fontSize: 8))),
+              pw.Expanded(flex: 2, child: MlText('qty'.tr(), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: bold, fontSize: 8))),
+              pw.Expanded(flex: 3, child: MlText('total'.tr(), textAlign: pw.TextAlign.left, style: pw.TextStyle(font: bold, fontSize: 8))),
             ],
           ),
           pw.Divider(),
@@ -196,9 +197,9 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                 child: pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Expanded(flex: 5, child: pw.Text(item.productName, style: pw.TextStyle(font: regular, fontSize: 8))),
-                    pw.Expanded(flex: 2, child: pw.Text(item.quantity.toStringAsFixed(2), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: regular, fontSize: 8))),
-                    pw.Expanded(flex: 3, child: pw.Text('${item.total.toStringAsFixed(2)} $currency', textAlign: pw.TextAlign.left, style: pw.TextStyle(font: regular, fontSize: 8))),
+                    pw.Expanded(flex: 5, child: MlText(item.productName, style: pw.TextStyle(font: regular, fontSize: 8))),
+                    pw.Expanded(flex: 2, child: MlText(item.quantity.toStringAsFixed(2), textAlign: pw.TextAlign.center, style: pw.TextStyle(font: regular, fontSize: 8))),
+                    pw.Expanded(flex: 3, child: MlText('${item.total.toStringAsFixed(2)} $currency', textAlign: pw.TextAlign.left, style: pw.TextStyle(font: regular, fontSize: 8))),
                   ],
                 ),
               )),
@@ -224,11 +225,11 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           ),
           if ((transaction.notes ?? '').trim().isNotEmpty) ...[
             pw.SizedBox(height: 8),
-            pw.Text('${'notes'.tr()}: ${transaction.notes}', style: pw.TextStyle(font: regular, fontSize: 8)),
+            MlText('${'notes'.tr()}: ${transaction.notes}', style: pw.TextStyle(font: regular, fontSize: 8)),
           ],
           pw.SizedBox(height: 12),
           pw.Center(
-            child: pw.Text(
+            child: MlText(
               'generated_by_system'.tr(),
               style: pw.TextStyle(font: regular, fontSize: 7),
               textAlign: pw.TextAlign.center,
@@ -252,9 +253,9 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       child: pw.Row(
         children: [
           pw.Expanded(
-            child: pw.Text(label, style: pw.TextStyle(font: emphasize ? bold : regular, fontSize: emphasize ? 10 : 8)),
+            child: MlText(label, style: pw.TextStyle(font: emphasize ? bold : regular, fontSize: emphasize ? 10 : 8)),
           ),
-          pw.Text(value, style: pw.TextStyle(font: bold, fontSize: emphasize ? 10 : 8)),
+          MlText(value, style: pw.TextStyle(font: bold, fontSize: emphasize ? 10 : 8)),
         ],
       ),
     );

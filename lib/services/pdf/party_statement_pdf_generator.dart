@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import '../../providers/settings_provider.dart';
 import 'base_pdf_generator.dart';
 
@@ -45,14 +46,12 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
         // ✅ تمرير user إلى buildFooter
         footer: (ctx) => buildFooter(ctx, user: user),
         build: (ctx) => [
-          buildCompanyInfoCard(company),
-          pw.SizedBox(height: 16),
           _buildPartyInfoCard(party, partyRoles, settingsProvider),
-          pw.SizedBox(height: 16),
+          pw.SizedBox(height: 8),
           _buildSummarySection(summary, settingsProvider),
-          pw.SizedBox(height: 16),
+          pw.SizedBox(height: 8),
           _buildTransactionsTable(transactions, settingsProvider),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 10),
           _buildSignature(),
         ],
       ),
@@ -73,7 +72,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
     final currentBalance = (party['current_balance'] ?? 0).toDouble();
 
     return pw.Container(
-      padding: const pw.EdgeInsets.all(12),
+      padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey300),
         borderRadius: pw.BorderRadius.circular(8),
@@ -86,7 +85,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('_pdf_fragment_0177'.tr(),
+                MlText('_pdf_fragment_0177'.tr(),
                     style: getTextStyle(
                         fontSize: 12, bold: true, color: PdfColors.blue900),
                     textDirection: pdfTextDirection),
@@ -111,7 +110,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('_pdf_dynamic_label_0081'.tr(),
+                MlText('_pdf_dynamic_label_0081'.tr(),
                     style: getTextStyle(
                         fontSize: 12, bold: true, color: PdfColors.blue900),
                     textDirection: pdfTextDirection),
@@ -124,7 +123,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
                         : PdfColors.green100,
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
-                  child: pw.Text(
+                  child: MlText(
                     formatCurrencyDynamic(currentBalance, currencySymbol),
                     style: getNumberStyle(
                       fontSize: 18,
@@ -159,7 +158,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('_pdf_fragment_0187'.tr(),
+          MlText('_pdf_fragment_0187'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
               textDirection: pdfTextDirection),
           pw.SizedBox(height: 8),
@@ -187,9 +186,9 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
 
   pw.Widget _buildSummaryItem(String label, String value, PdfColor color) {
     return pw.Column(children: [
-      pw.Text(value,
+      MlText(value,
           style: getNumberStyle(fontSize: 16, bold: true, color: color)),
-      pw.Text(label,
+      MlText(label,
           style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
           textDirection: pdfTextDirection),
     ]);
@@ -201,7 +200,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
       return pw.Container(
         padding: const pw.EdgeInsets.all(32),
         child: pw.Center(
-          child: pw.Text('_pdf_fragment_0162'.tr(),
+          child: MlText('_pdf_fragment_0162'.tr(),
               style: getTextStyle(fontSize: 14, color: PdfColors.grey500),
               textDirection: pdfTextDirection),
         ),
@@ -228,11 +227,11 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text('_pdf_fragment_0036'.tr(),
+                MlText('_pdf_fragment_0036'.tr(),
                     style: getTextStyle(
                         fontSize: 14, bold: true, color: PdfColors.blue900),
                     textDirection: pdfTextDirection),
-                pw.Text('pdf_transaction_count'.tr(namedArgs: {'count': transactions.length.toString()}),
+                MlText('pdf_transaction_count'.tr(namedArgs: {'count': transactions.length.toString()}),
                     style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
                     textDirection: pdfTextDirection),
               ],
@@ -312,7 +311,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _cell(String text, {bool bold = false}) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(6),
-      child: pw.Text(text,
+      child: MlText(text,
           style: getTextStyle(fontSize: 8, bold: bold),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection),
@@ -326,7 +325,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
       margin: const pw.EdgeInsets.all(4),
       decoration: pw.BoxDecoration(
           color: color, borderRadius: pw.BorderRadius.circular(4)),
-      child: pw.Text(typeName,
+      child: MlText(typeName,
           style: getTextStyle(fontSize: 8, bold: true, color: PdfColors.white),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection),
@@ -336,7 +335,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _amountCell(String text, PdfColor color, {bool bold = false}) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(6),
-      child: pw.Text(text,
+      child: MlText(text,
           style: getNumberStyle(fontSize: 8, bold: bold, color: color),
           textAlign: pw.TextAlign.center,
           textDirection: pw.TextDirection.ltr),
@@ -392,7 +391,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0097'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

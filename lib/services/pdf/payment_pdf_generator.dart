@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import '../../providers/settings_provider.dart';
 import '../../models/payment_model.dart';
 import 'base_pdf_generator.dart';
@@ -107,7 +108,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_dynamic_label_0334'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -145,7 +146,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
           border: pw.Border.all(color: PdfColors.grey300),
           borderRadius: pw.BorderRadius.circular(8),
         ),
-        child: pw.Text(
+        child: MlText(
           '_pdf_fragment_0161'.tr(),
           style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
           textDirection: pdfTextDirection,
@@ -168,7 +169,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0177'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -198,14 +199,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
                 children: [
                   pw.SizedBox(
                     width: 80,
-                    child: pw.Text(
+                    child: MlText(
                       '_pdf_fragment_0035'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
                     ),
                   ),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: MlText(
                       party.email!,
                       style: getTextStyle(fontSize: 10),
                       textDirection: pdfTextDirection,
@@ -221,14 +222,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
                 children: [
                   pw.SizedBox(
                     width: 80,
-                    child: pw.Text(
+                    child: MlText(
                       '_pdf_fragment_0055'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
                     ),
                   ),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: MlText(
                       party.address!,
                       style: getTextStyle(fontSize: 10),
                       textDirection: pdfTextDirection,
@@ -254,7 +255,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0088'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -288,14 +289,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
                 children: [
                   pw.SizedBox(
                     width: 80,
-                    child: pw.Text(
+                    child: MlText(
                       '_pdf_fragment_0133'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
                     ),
                   ),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: MlText(
                       payment.referenceNumber!,
                       style: getTextStyle(fontSize: 10),
                       textDirection: pdfTextDirection,
@@ -311,14 +312,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
                 children: [
                   pw.SizedBox(
                     width: 80,
-                    child: pw.Text(
+                    child: MlText(
                       '_pdf_fragment_0022'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
                     ),
                   ),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: MlText(
                       payment.bankName!,
                       style: getTextStyle(fontSize: 10),
                       textDirection: pdfTextDirection,
@@ -334,14 +335,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
                 children: [
                   pw.SizedBox(
                     width: 80,
-                    child: pw.Text(
+                    child: MlText(
                       '_pdf_fragment_0056'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
                     ),
                   ),
                   pw.Expanded(
-                    child: pw.Text(
+                    child: MlText(
                       payment.invoiceId != null
                           ? 'فاتورة مبيعات: ${payment.invoice?.invoiceNumber ?? '---'}'
                           : 'فاتورة شراء: ${payment.purchase?.purchaseNumber ?? '---'}',
@@ -370,7 +371,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0188'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
@@ -381,12 +382,12 @@ class PaymentPdfGenerator extends BasePdfGenerator {
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(
+              MlText(
                 payment.isReceipt ? 'المبلغ المقبوض' : '_pdf_dynamic_label_0126'.tr(),
                 style: getTextStyle(fontSize: 14, bold: true),
                 textDirection: pdfTextDirection,
               ),
-              pw.Text(
+              MlText(
                 '${formatNumberDynamic(displayAmount)} $currency',
                 style: getNumberStyle(
                   fontSize: 16,
@@ -404,12 +405,12 @@ class PaymentPdfGenerator extends BasePdfGenerator {
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(
+              MlText(
                 '_pdf_fragment_0200'.tr(),
                 style: getTextStyle(fontSize: 11),
                 textDirection: pdfTextDirection,
               ),
-              pw.Text(
+              MlText(
                 payment.paymentTypeName,
                 style: getTextStyle(
                   fontSize: 11,
@@ -425,12 +426,12 @@ class PaymentPdfGenerator extends BasePdfGenerator {
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(
+                MlText(
                   '_pdf_dynamic_label_0239'.tr(),
                   style: getTextStyle(fontSize: 11),
                   textDirection: pdfTextDirection,
                 ),
-                pw.Text(
+                MlText(
                   payment.invoice!.invoiceNumber,
                   style: getTextStyle(fontSize: 11, bold: true),
                   textDirection: pdfTextDirection,
@@ -440,12 +441,12 @@ class PaymentPdfGenerator extends BasePdfGenerator {
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(
+                MlText(
                   '_pdf_dynamic_label_0125'.tr(),
                   style: getTextStyle(fontSize: 11),
                   textDirection: pdfTextDirection,
                 ),
-                pw.Text(
+                MlText(
                   '${formatNumberDynamic(settings.convertToDisplayCurrency(payment.invoice!.remainingAmount))} $currency',
                   style: getNumberStyle(fontSize: 11, color: PdfColors.red),
                   textDirection: pw.TextDirection.ltr,
@@ -469,14 +470,14 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_dynamic_label_0344'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
+          MlText(
             notes,
             style: getTextStyle(fontSize: 11),
             textDirection: pdfTextDirection,
@@ -512,13 +513,13 @@ class PaymentPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             label,
             style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 2),
-          pw.Text(
+          MlText(
             value,
             style: getTextStyle(fontSize: 11, bold: true),
             textDirection: pdfTextDirection,

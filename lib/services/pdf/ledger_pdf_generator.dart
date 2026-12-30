@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/account_model.dart';
 import '../../models/ledger_entry.dart';
@@ -48,9 +49,6 @@ class LedgerPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (ctx) => [
-        // معلومات الشركة
-        buildCompanyInfoCard(company),
-        pw.SizedBox(height: 15),
 
         // معلومات الحساب والفترة
         _buildLedgerInfo(
@@ -107,7 +105,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
+          MlText(
             '_pdf_fragment_0184'.tr(),
             style: getTextStyle(
               fontSize: 14,
@@ -183,7 +181,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text(
+        MlText(
           '_pdf_fragment_0110'.tr(),
           style: getTextStyle(fontSize: 12, bold: true),
           textDirection: pdfTextDirection,
@@ -331,7 +329,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
           ],
         ),
         pw.SizedBox(height: 10),
-        pw.Text(
+        MlText(
           '_pdf_fragment_0095'.tr(),
           style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
           textAlign: pw.TextAlign.center,

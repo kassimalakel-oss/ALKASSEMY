@@ -81,16 +81,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # flutter pub get may rewrite the lockfile; analyzer auto-fixes must only commit Dart sources.
-          git restore --worktree -- pubspec.lock
-          git add -- '*.dart'
+          # Keep the resolved dependency lockfile with the verified source changes.
+          git add -- '*.dart' pubspec.lock
           if git diff --cached --quiet; then
-            echo "No Dart source changes to commit."
+            echo "No source or dependency lockfile changes to commit."
             exit 0
           fi
           git commit -m "chore: apply verified Dart analyzer fixes"
           git status --short
-          # Keep runner-generated artifacts and lockfile noise out of the rebase.
+          # Keep runner-generated artifacts out of the rebase.
           git stash push --include-untracked -m "ci generated artifacts"
           git fetch origin "refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
           git rebase "refs/remotes/origin/${GITHUB_REF_NAME}"

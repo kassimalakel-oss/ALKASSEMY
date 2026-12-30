@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'package:printing/printing.dart';
 
 import '../config/supabase_config.dart';
@@ -169,7 +170,7 @@ class BarcodeService extends BasePdfGenerator {
                 child: pw.Column(
                   mainAxisSize: pw.MainAxisSize.min,
                   children: [
-                    pw.Text(
+                    MlText(
                       name,
                       style: getTextStyle(fontSize: 10, bold: true),
                       textDirection: pdfTextDirection,
@@ -182,9 +183,9 @@ class BarcodeService extends BasePdfGenerator {
                       height: 50,
                     ),
                     pw.SizedBox(height: 4),
-                    pw.Text(barcode, style: getTextStyle(fontSize: 8), textDirection: pdfTextDirection),
+                    MlText(barcode, style: getTextStyle(fontSize: 8), textDirection: pdfTextDirection),
                     if (price.isNotEmpty)
-                      pw.Text('$price ${'currency_yer'.tr()}', style: getTextStyle(fontSize: 9), textDirection: pdfTextDirection),
+                      MlText('$price ${'currency_yer'.tr()}', style: getTextStyle(fontSize: 9), textDirection: pdfTextDirection),
                   ],
                 ),
               ),
@@ -220,7 +221,7 @@ class BarcodeService extends BasePdfGenerator {
             mainAxisAlignment: pw.MainAxisAlignment.center,
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.Text(productName, style: getTextStyle(fontSize: 8), textDirection: pdfTextDirection),
+              MlText(productName, style: getTextStyle(fontSize: 8), textDirection: pdfTextDirection),
               pw.SizedBox(height: 4),
               pw.BarcodeWidget(
                 barcode: Barcode.code128(),
@@ -229,9 +230,9 @@ class BarcodeService extends BasePdfGenerator {
                 height: 30,
               ),
               pw.SizedBox(height: 2),
-              pw.Text(barcode, style: getTextStyle(fontSize: 6), textDirection: pdfTextDirection),
+              MlText(barcode, style: getTextStyle(fontSize: 6), textDirection: pdfTextDirection),
               if (price != null)
-                pw.Text('$price ${'currency_yer'.tr()}', style: getTextStyle(fontSize: 7), textDirection: pdfTextDirection),
+                MlText('$price ${'currency_yer'.tr()}', style: getTextStyle(fontSize: 7), textDirection: pdfTextDirection),
             ],
           );
         },

@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf_multilingual/pdf_multilingual.dart';
 import 'base_pdf_generator.dart';
 import '../../models/purchase_model.dart';
 import '../../models/purchase_item_model.dart';
@@ -189,9 +190,9 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.Text('💰', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💰', style: const pw.TextStyle(fontSize: 12)),
           pw.SizedBox(width: 6),
-          pw.Text(
+          MlText(
             'العملة: $currencyDisplay',
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
@@ -277,11 +278,11 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
       child: pw.Row(
         children: [
-          pw.Text(hasExpired ? '⚠️' : '⏰',
+          MlText(hasExpired ? '⚠️' : '⏰',
               style: const pw.TextStyle(fontSize: 14)),
           pw.SizedBox(width: 8),
           pw.Expanded(
-            child: pw.Text(
+            child: MlText(
               hasExpired
                   ? 'تحذير: يوجد $expired منتج منتهي الصلاحية${soon > 0 ? ' و $soon منتج قريب من الانتهاء' : ''}'
                   : 'تنبيه: يوجد $soon منتج قريب من الانتهاء',
@@ -313,11 +314,11 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
       child: pw.Row(
         children: [
-          pw.Text(hasExpired ? '⚠️' : '⏰',
+          MlText(hasExpired ? '⚠️' : '⏰',
               style: const pw.TextStyle(fontSize: 14)),
           pw.SizedBox(width: 8),
           pw.Expanded(
-            child: pw.Text(
+            child: MlText(
               hasExpired
                   ? 'تحذير: يوجد $expired منتج منتهي الصلاحية${soon > 0 ? ' و $soon منتج قريب من الانتهاء' : ''}'
                   : 'تنبيه: يوجد $soon منتج قريب من الانتهاء',
@@ -454,7 +455,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             .map((h) => pw.Container(
                   padding:
                       const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: pw.Text(h,
+                  child: MlText(h,
                       style: getTextStyle(
                           fontSize: 9, bold: true, color: PdfColors.white),
                       textAlign: h == 'الصنف'
@@ -515,7 +516,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('_pdf_fragment_0026'.tr(),
+          MlText('_pdf_fragment_0026'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
               textDirection: pdfTextDirection),
           pw.SizedBox(height: 8),
@@ -556,7 +557,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             .map((h) => pw.Container(
                   padding:
                       const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  child: pw.Text(h,
+                  child: MlText(h,
                       style: getTextStyle(
                           fontSize: 9, bold: true, color: PdfColors.white),
                       textAlign: h == 'الصنف'
@@ -617,7 +618,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('_pdf_fragment_0026'.tr(),
+          MlText('_pdf_fragment_0026'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
               textDirection: pdfTextDirection),
           pw.SizedBox(height: 8),
@@ -726,7 +727,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           borderRadius: pw.BorderRadius.circular(5)),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0088'.tr(),
+        MlText('_pdf_fragment_0088'.tr(),
             style: getTextStyle(fontSize: 12, bold: true),
             textDirection: pdfTextDirection),
         pw.SizedBox(height: 10),
@@ -763,7 +764,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           borderRadius: pw.BorderRadius.circular(5)),
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('_pdf_fragment_0088'.tr(),
+        MlText('_pdf_fragment_0088'.tr(),
             style: getTextStyle(fontSize: 12, bold: true),
             textDirection: pdfTextDirection),
         pw.SizedBox(height: 10),
@@ -806,11 +807,11 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('_pdf_dynamic_label_0344'.tr(),
+                MlText('_pdf_dynamic_label_0344'.tr(),
                     style: getTextStyle(fontSize: 12, bold: true),
                     textDirection: pdfTextDirection),
                 pw.SizedBox(height: 5),
-                pw.Text(notes,
+                MlText(notes,
                     style: getTextStyle(fontSize: 10, lineSpacing: 1.4),
                     textDirection: pdfTextDirection,
                     softWrap: true,
@@ -831,7 +832,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _cell(String t) => pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: pw.Text(t,
+      child: MlText(t,
           style: getTextStyle(fontSize: 8),
           textAlign: pw.TextAlign.center,
           textDirection: pdfTextDirection,
@@ -842,7 +843,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   pw.Widget _flex(String t) => pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       constraints: const pw.BoxConstraints(minHeight: 18),
-      child: pw.Text(t,
+      child: MlText(t,
           style: getTextStyle(fontSize: 8, lineSpacing: 1.4),
           textAlign: pw.TextAlign.right,
           textDirection: pdfTextDirection,
@@ -852,7 +853,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
 
   pw.Widget _num(String t) => pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: pw.Text(t,
+      child: MlText(t,
           style: getNumberStyle(fontSize: 8),
           textAlign: pw.TextAlign.center,
           textDirection: pw.TextDirection.ltr,
@@ -879,7 +880,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
         crossAxisAlignment: pw.CrossAxisAlignment.center,
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.Text(
+          MlText(
             text,
             style: pw.TextStyle(
               fontSize: 7,
@@ -891,7 +892,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           ),
           if (statusText != null) ...[
             pw.SizedBox(height: 2),
-            pw.Text(
+            MlText(
               statusText,
               style: pw.TextStyle(
                 fontSize: 6,
