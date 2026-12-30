@@ -72,6 +72,25 @@ void main() {
       );
     });
 
+    test('retains local pending-sync state without sending cache metadata', () {
+      final source = ProductUomModel(
+        id: 'uom-1',
+        companyId: 'company-1',
+        productId: 'product-1',
+        name: 'Carton',
+        factorToBase: 24,
+        isPendingSync: true,
+      );
+
+      final restored = ProductUomModel.fromJson({
+        ...source.toJson(),
+        '_offline_pending_sync': true,
+      });
+
+      expect(restored.isPendingSync, isTrue);
+      expect(source.toJson().containsKey('_offline_pending_sync'), isFalse);
+    });
+
     test('serializes the conversion and barcode snapshots', () {
       final source = ProductUomModel(
         companyId: 'company-1',
