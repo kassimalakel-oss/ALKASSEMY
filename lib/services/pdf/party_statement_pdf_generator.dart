@@ -201,7 +201,9 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
       ),
       MlText(label,
           style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
-          textDirection: pdfTextDirection),
+          textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
     ]);
   }
 
