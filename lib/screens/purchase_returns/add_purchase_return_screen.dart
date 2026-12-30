@@ -599,7 +599,7 @@ class _AddPurchaseReturnScreenState extends State<AddPurchaseReturnScreen>
                                               color: isDark
                                                   ? Colors.white
                                                   : Colors.black87)),
-                                      subtitle: Text('${'quantity'.tr()}: ${item.quantity.toStringAsFixed(0)} × ${settings.formatMoney(item.unitPrice)}',
+                                      subtitle: Text('${'quantity'.tr()}: ${item.displayQuantityLabel} × ${settings.formatMoney(item.displayUnitPrice)}',
                                           style: TextStyle(
                                               color: isDark
                                                   ? Colors.grey[400]
@@ -636,7 +636,7 @@ class _AddPurchaseReturnScreenState extends State<AddPurchaseReturnScreen>
                                                       ? Colors.white
                                                       : Colors.black87)),
                                       subtitle: Text(
-                                          '${'quantity'.tr()}: ${e.value.quantity.toStringAsFixed(0)} × ${settings.formatMoney(e.value.unitPrice)}',
+                                          '${'quantity'.tr()}: ${e.value.displayQuantityLabel} × ${settings.formatMoney(e.value.displayUnitPrice)}',
                                           style: TextStyle(
                                               color: isDark
                                                   ? Colors.grey[400]
