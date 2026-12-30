@@ -132,6 +132,25 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.journal:
         screen = JournalEntryDetailsScreen(entryId: result.id);
         break;
+      case GlobalSearchKind.report:
+        switch (result.routeKey ?? result.id) {
+          case 'trial_balance': screen = const TrialBalanceScreen(); break;
+          case 'general_ledger': screen = const GeneralLedgerScreen(); break;
+          case 'account_statement': screen = const AccountStatementScreen(); break;
+          case 'balance_sheet': screen = const BalanceSheetScreen(); break;
+          case 'income_statement': screen = const IncomeStatementScreen(); break;
+          case 'cash_flow': screen = const CashFlowScreen(); break;
+          case 'retained_earnings': screen = const RetainedEarningsScreen(); break;
+          case 'sales_report': screen = const SalesReportScreen(); break;
+          case 'purchase_report': screen = const PurchaseReportScreen(); break;
+          case 'sales_returns': screen = const SalesReturnReportScreen(); break;
+          case 'party_statements': screen = const StatementReportsScreen(); break;
+          case 'warehouse_inventory': screen = const WarehouseInventoryScreen(); break;
+          case 'stock_card': screen = const WarehouseStockCardScreen(); break;
+          case 'warehouse_valuation': screen = const WarehouseValuationScreen(); break;
+          default: return;
+        }
+        break;
     }
     final scope = WorkspaceNavigationScope.maybeOf(context);
     if (scope != null) {
