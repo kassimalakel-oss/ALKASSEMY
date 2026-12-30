@@ -46,13 +46,78 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     }
   }
 
+  Future<String?> _requestPassphrase({bool confirm = false}) async {
+    final controller = TextEditingController();
+    final confirmation = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(confirm ? 'تعيين كلمة مرور النسخة' : 'كلمة مرور النسخة'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: controller,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'كلمة المرور',
+                  helperText: '12 محرفًا على الأقل. لا يتم حفظها داخل التطبيق.',
+                ),
+                validator: (value) => (value ?? '').length < 12
+                    ? 'أدخل 12 محرفًا على الأقل.'
+                    : null,
+              ),
+              if (confirm)
+                TextFormField(
+                  controller: confirmation,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'تأكيد كلمة المرور',
+                  ),
+                  validator: (value) => value != controller.text
+                      ? 'كلمتا المرور غير متطابقتين.'
+                      : null,
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() != true) return;
+              Navigator.pop(dialogContext, controller.text);
+            },
+            child: const Text('متابعة'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    confirmation.dispose();
+    return result;
+  }
+
   Future<void> _create() async {
     if (!_canManage || _working) return;
+    final passphrase = await _requestPassphrase(confirm: true);
+    if (passphrase == null || !mounted) return;
     setState(() => _working = true);
     try {
-      final file = await _service.createBackup();
-      await Share.shareXFiles([XFile(file.path)], text: 'نسخة احتياطية محلية للشركة');
-      _message('تم إنشاء النسخة والتحقق من سلامتها.');
+      final file = await _service.createBackup(passphrase: passphrase);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'نسخة احتياطية مشفرة لبيانات الشركة المحلية',
+      );
+      _message('تم إنشاء نسخة مشفرة والتحقق من سلامتها.');
       await _reload();
     } catch (error) {
       _message('فشل إنشاء النسخة: $error', error: true);
@@ -65,7 +130,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     if (!_canRestore || _working) return;
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['json'],
+      allowedExtensions: ['enc'],
       withData: false,
     );
     final path = picked?.files.single.path;
@@ -74,13 +139,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
   Future<void> _restore(String path) async {
     if (!_canRestore || _working) return;
+    final passphrase = await _requestPassphrase();
+    if (passphrase == null || !mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('تأكيد الاستعادة'),
         content: const Text(
           'ستُستبدل بيانات Offline-First المحلية لهذه الشركة فقط، بما فيها العمليات غير المتزامنة. '
-          'سيتم التحقق من الملف أولًا، ثم تنفيذ الاستعادة داخل معاملة SQLite قابلة للتراجع. '
+          'سيتم التحقق من كلمة المرور وسلامة الملف ونطاق الشركة قبل الاستعادة داخل معاملة SQLite. '
           'هذه العملية لا تستعيد بيانات الخادم.',
         ),
         actions: [
@@ -98,7 +165,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     if (confirmed != true) return;
     setState(() => _working = true);
     try {
-      await _service.restoreBackup(path);
+      await _service.restoreBackup(path, passphrase: passphrase);
       _message('اكتملت استعادة البيانات المحلية للشركة.');
       await _reload();
     } catch (error) {
@@ -109,14 +176,18 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _share(File file) async {
+    if (!_canManage || _working) return;
+    final passphrase = await _requestPassphrase();
+    if (passphrase == null || !mounted) return;
     try {
       await _service.verifyBackupFile(
         file.path,
+        passphrase: passphrase,
         expectedCompanyId: await _auth.getCurrentCompanyId(),
       );
       await Share.shareXFiles([XFile(file.path)]);
     } catch (error) {
-      _message('تعذر مشاركة النسخة: $error', error: true);
+      _message('تعذر التحقق من النسخة أو مشاركتها: $error', error: true);
     }
   }
 
@@ -188,26 +259,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   const Icon(Icons.backup_outlined, size: 42),
                   const SizedBox(height: 12),
                   const Text(
-                    'نسخة بيانات العمل المحلية',
+                    'نسخة بيانات العمل المحلية المشفرة',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'تشمل ذاكرة Offline-First والعمليات المعلقة والتعارضات والمستندات المحلية. '
-                    'لا تشمل هذه المرحلة نسخة PostgreSQL الكاملة أو النسخ التلقائي المجدول.',
+                    'تُشفّر النسخة قبل كتابتها على الجهاز باستخدام AES-256-CBC مع HMAC-SHA256 '
+                    'واشتقاق مفتاح PBKDF2. احتفظ بكلمة المرور في مكان آمن؛ لا يمكن استعادة الملف دونها. '
+                    'تشمل النسخة بيانات Offline-First والعمليات المعلقة والتعارضات. '
+                    'لا تشمل نسخة PostgreSQL الكاملة أو النسخ المجدول.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: _canManage && !_working ? _create : null,
                     icon: const Icon(Icons.backup),
-                    label: Text(_working ? 'جارٍ التنفيذ...' : 'إنشاء ومشاركة نسخة'),
+                    label: Text(_working ? 'جارٍ التنفيذ...' : 'إنشاء ومشاركة نسخة مشفرة'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _canRestore && !_working ? _pickRestore : null,
                     icon: const Icon(Icons.restore),
-                    label: const Text('استعادة من ملف'),
+                    label: const Text('استعادة نسخة مشفرة'),
                   ),
                 ],
               ),
@@ -233,7 +306,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               final modified = file.lastModifiedSync().toLocal();
               return Card(
                 child: ListTile(
-                  leading: const Icon(Icons.archive_outlined),
+                  leading: const Icon(Icons.lock_outline),
                   title: Text(file.uri.pathSegments.last),
                   subtitle: Text(
                     '${modified.toString()} • ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
@@ -248,7 +321,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       if (_canRestore)
                         const PopupMenuItem(value: 'restore', child: Text('استعادة')),
                       if (_canManage)
-                        const PopupMenuItem(value: 'share', child: Text('مشاركة / تصدير')),
+                        const PopupMenuItem(value: 'share', child: Text('مشاركة النسخة المشفرة')),
                       if (_canManage)
                         const PopupMenuItem(value: 'delete', child: Text('حذف')),
                     ],
