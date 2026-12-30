@@ -37,7 +37,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: pdfPageMargin,
+      margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0292'.tr(),
