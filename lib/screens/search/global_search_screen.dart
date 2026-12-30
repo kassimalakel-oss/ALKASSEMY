@@ -10,6 +10,7 @@ import '../cash_boxes/cash_box_details_screen.dart';
 import '../cost_centers/cost_center_details_screen.dart';
 import '../sales_returns/sales_return_details_screen.dart';
 import '../purchase_returns/purchase_return_details_screen.dart';
+import '../stock_movements/stock_movement_details_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import '../products/product_details_screen.dart';
 import '../customers/customer_details_screen.dart';
@@ -92,6 +93,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.account: return 'accounts'.tr();
       case GlobalSearchKind.cashBox: return 'cashBoxes'.tr();
       case GlobalSearchKind.costCenter: return 'costCenters'.tr();
+      case GlobalSearchKind.stockMovement: return 'stock_movements'.tr();
       case GlobalSearchKind.salesReturn: return 'sales_returns'.tr();
       case GlobalSearchKind.purchaseReturn: return 'purchase_returns'.tr();
       case GlobalSearchKind.salesInvoice: return 'sales_invoices'.tr();
@@ -112,6 +114,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.account: return Icons.account_balance_outlined;
       case GlobalSearchKind.cashBox: return Icons.point_of_sale_outlined;
       case GlobalSearchKind.costCenter: return Icons.account_tree_outlined;
+      case GlobalSearchKind.stockMovement: return Icons.swap_horiz;
       case GlobalSearchKind.salesReturn: return Icons.assignment_return_outlined;
       case GlobalSearchKind.purchaseReturn: return Icons.keyboard_return_outlined;
       case GlobalSearchKind.salesInvoice: return Icons.receipt_long_outlined;
@@ -146,6 +149,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.costCenter:
         screen = CostCenterDetailsScreen(costCenter: result.value as dynamic);
+        break;
+      case GlobalSearchKind.stockMovement:
+        screen = StockMovementDetailsScreen(movement: result.value as dynamic);
         break;
       case GlobalSearchKind.salesReturn:
         screen = SalesReturnDetailsScreen(returnId: result.id);
