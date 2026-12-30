@@ -302,7 +302,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
               color: isBalanced ? PdfColors.green : PdfColors.red,
             ),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           if (!isBalanced) ...[
@@ -314,7 +313,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
                 color: PdfColors.red,
               ),
               textDirection: pdfTextDirection,
-            ,
         textAlign: pdfTextAlign,
       ),
           ],
@@ -345,7 +343,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
         title,
         style: getTextStyle(fontSize: 15, bold: true, color: color),
         textDirection: pdfTextDirection,
-      ,
         textAlign: pdfTextAlign,
       ),
     );
@@ -362,7 +359,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
         title,
         style: getTextStyle(fontSize: 11, bold: true, color: PdfColors.grey700),
         textDirection: pdfTextDirection,
-      ,
         textAlign: pdfTextAlign,
       ),
     );
@@ -384,7 +380,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
               textDirection: pdfTextDirection,
               softWrap: true,
               maxLines: 2,
-            ,
         textAlign: pdfTextAlign,
       ),
           ),
@@ -393,7 +388,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(fontSize: 10),
             textDirection: pw.TextDirection.ltr,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
@@ -418,7 +412,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey700),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           MlText(
@@ -426,7 +419,6 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             style: getNumberStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey700),
             textDirection: pw.TextDirection.ltr,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
@@ -455,14 +447,12 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             label,
             style: getTextStyle(fontSize: 12, bold: true, color: color),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           MlText(
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(fontSize: 12, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
