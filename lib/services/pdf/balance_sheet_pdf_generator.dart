@@ -426,7 +426,9 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             style: getNumberStyle(
                 fontSize: 10, bold: true, color: PdfColors.grey700),
             textDirection: pw.TextDirection.ltr,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -460,7 +462,9 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
             formatCurrencyDynamic(amount, currencySymbol),
             style: getNumberStyle(fontSize: 12, bold: true, color: color),
             textDirection: pw.TextDirection.ltr,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
