@@ -1,10 +1,7 @@
 name: Android Release APK
 
 on:
-  # Build a signed release when this work branch is updated; manual dispatch remains available.
-  push:
-    branches:
-      - offline-first-payments-release-2026-12-27
+  # Release APK builds are intentionally manual while the application is under investigation.
   workflow_dispatch:
 
 permissions:
