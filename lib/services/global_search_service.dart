@@ -11,6 +11,7 @@ import '../models/purchase_return_model.dart';
 import '../models/account_model.dart';
 import '../models/cash_box_model.dart';
 import '../models/cost_center_model.dart';
+import '../models/stock_movement_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -23,8 +24,9 @@ import '../services/sales_return_service.dart';
 import '../services/purchase_return_service.dart';
 import '../services/cost_center_service.dart';
 import '../services/cash_box_service.dart';
+import '../services/stock_movement_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
+enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -72,6 +74,7 @@ class GlobalSearchService {
   final PurchaseReturnService _purchaseReturns = PurchaseReturnService();
   final CostCenterService _costCenters = CostCenterService();
   final CashBoxService _cashBoxes = CashBoxService();
+  final StockMovementService _stockMovements = StockMovementService();
 
   GlobalSearchService(this.authService) {
     _products.setAuthService(authService);
@@ -133,6 +136,9 @@ class GlobalSearchService {
       authService.hasPermission('cost_centers.view')
           ? _costCenters.getCostCenters(companyId, branchId: branchId)
           : Future.value(<CostCenterModel>[]),
+      authService.hasPermission('stock_movements.view')
+          ? _stockMovements.getStockMovements(companyId, page: 0, pageSize: 100)
+          : Future.value(<StockMovementModel>[]),
       authService.hasPermission('sales_returns.view')
           ? (branchId == null ? _salesReturns.getSalesReturns(companyId) : _salesReturns.getSalesReturnsByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<SalesReturnModel>[]),
@@ -225,6 +231,14 @@ class GlobalSearchService {
       add(GlobalSearchKind.costCenter, x.id, x.displayName,
           x.code + ' • ' + (x.costCenterType ?? ''), x,
           [x.code, x.name, x.nameAr, x.description, x.managerName]);
+    }
+    for (final x in data[12] as List<StockMovementModel>) {
+      if (x.companyId != null && x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.stockMovement, x.id, x.movementNumber,
+          (x.product?.displayName ?? '') + ' • ' + (x.warehouse?.name ?? ''),
+          x, [x.movementNumber, x.product?.displayName, x.warehouse?.name,
+              x.referenceType, x.referenceId, x.notes]);
     }
     for (final x in data[12] as List<SalesReturnModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
