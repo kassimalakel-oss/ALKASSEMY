@@ -84,6 +84,7 @@ void main() {
         fallbackLocale: const Locale('ar'),
         useFallbackTranslations: true,
         startLocale: const Locale('ar'),
+        saveLocale: false,
         child: const MaterialApp(home: SizedBox()),
       ),
     );
