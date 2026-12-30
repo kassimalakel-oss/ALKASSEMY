@@ -12,15 +12,11 @@ class ProductUomManagementCard extends StatefulWidget {
     required this.companyId,
     required this.productId,
     required this.baseUnitName,
-    required this.basePurchasePrice,
-    required this.baseSellingPrice,
   });
 
   final String companyId;
   final String productId;
   final String baseUnitName;
-  final double basePurchasePrice;
-  final double baseSellingPrice;
 
   @override
   State<ProductUomManagementCard> createState() =>
