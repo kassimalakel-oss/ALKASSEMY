@@ -205,7 +205,7 @@ class GlobalSearchService {
     }
 
     for (final p in data[0] as List<ProductModel>) {
-      if (p.companyId != companyId || (branchId != null && p.branchId != null && p.branchId!.isNotEmpty && p.branchId != branchId)) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: p.companyId, selectedBranchId: branchId, recordBranchId: p.branchId)) continue;
       add(GlobalSearchKind.product, p.id, p.name, ' ${p.code} • ${p.barcode ?? ''}', p, [p.name, p.nameAr, p.code, p.barcode]);
     }
     for (final p in data[1] as List<PartyModel>) {
@@ -229,13 +229,11 @@ class GlobalSearchService {
       add(GlobalSearchKind.receiptVoucher, x.id, x.voucherNumber, '${x.partyName ?? x.party?.fullName ?? ''} • ${x.amount}', x, [x.voucherNumber, x.partyName, x.party?.fullName, x.referenceNumber, x.notes]);
     }
     for (final x in data[6] as List<PaymentVoucherModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.paymentVoucher, x.id, x.voucherNumber, '${x.partyName ?? x.party?.fullName ?? ''} • ${x.amount}', x, [x.voucherNumber, x.partyName, x.party?.fullName, x.referenceNumber, x.notes]);
     }
     for (final x in data[7] as List<JournalEntryModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.journal, x.id, 'قيد #${x.entryNumber ?? ''}', x.description, x, [x.entryNumber?.toString(), x.description, x.reference]);
     }
     for (final x in data[9] as List<AccountModel>) {
@@ -244,45 +242,39 @@ class GlobalSearchService {
           x.code + ' • ' + x.type, x, [x.code, x.name, x.nameAr]);
     }
     for (final x in data[10] as List<CashBoxModel>) {
-      if (x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.cashBox, x.id, x.displayName, x.code, x,
           [x.code, x.name, x.nameAr, x.description]);
     }
     for (final x in data[11] as List<CostCenterModel>) {
-      if (x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.costCenter, x.id, x.displayName,
           x.code + ' • ' + (x.costCenterType ?? ''), x,
           [x.code, x.name, x.nameAr, x.description, x.managerName]);
     }
     for (final x in data[12] as List<StockMovementModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.stockMovement, x.id, x.movementNumber,
           (x.product?.displayName ?? '') + ' • ' + (x.warehouse?.name ?? ''),
           x, [x.movementNumber, x.product?.displayName, x.warehouse?.name,
               x.referenceType, x.referenceId, x.notes]);
     }
     for (final x in data[13] as List<SalesReturnModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.salesReturn, x.id, x.returnNumber,
           (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
           x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
     for (final x in data[14] as List<PurchaseReturnModel>) {
-      if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.purchaseReturn, x.id, x.returnNumber,
           (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
           x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
-      if (x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != branchId) continue;
+      if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
       add(GlobalSearchKind.employee, x.id, x.displayName,
-          '\${x.code} • \${x.jobTitle ?? x.department ?? ''}', x,
+          '${x.code} • ${x.jobTitle ?? x.department ?? ''}', x,
           [x.code, x.fullName, x.jobTitle, x.department, x.notes, x.email, x.phone, x.mobile]);
     }
     return results.take(100).toList(growable: false);
