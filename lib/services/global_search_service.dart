@@ -36,6 +36,7 @@ class GlobalSearchService {
   GlobalSearchService(this.authService) {
     _products.setAuthService(authService);
     _purchases.setAuthService(authService);
+    _vouchers.setAuthService(authService);
   }
 
   String _norm(String value) => value.trim().toLowerCase();
@@ -72,10 +73,14 @@ class GlobalSearchService {
           ? _purchases.getPurchases(companyId, branchId: branchId)
           : Future.value(<PurchaseModel>[]),
       authService.hasPermission('payments.view')
-          ? _vouchers.getReceiptVouchers(companyId)
+          ? (branchId == null
+              ? _vouchers.getReceiptVouchers(companyId)
+              : _vouchers.getReceiptVouchersByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<ReceiptVoucherModel>[]),
       authService.hasPermission('payments.view')
-          ? _vouchers.getPaymentVouchers(companyId)
+          ? (branchId == null
+              ? _vouchers.getPaymentVouchers(companyId)
+              : _vouchers.getPaymentVouchersByBranch(companyId: companyId, branchId: branchId))
           : Future.value(<PaymentVoucherModel>[]),
       authService.hasPermission('journals.view')
           ? _journals.getJournalEntries(companyId)
@@ -103,7 +108,7 @@ class GlobalSearchService {
     }
     for (final x in data[3] as List<SalesInvoiceModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.salesInvoice, x.id, x.invoiceNumber, '${x.party?.fullName ?? ''} • ${x.date.toIso8601String().split('T').first}', x, [x.invoiceNumber, x.party?.fullName, x.notes]);
     }
     for (final x in data[4] as List<PurchaseModel>) {
