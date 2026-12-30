@@ -91,6 +91,7 @@ class WarehouseReportService {
     required String companyId,
     String? warehouseId,
     String? targetCurrency,
+    bool rethrowOnError = false,
   }) async {
     try {
       final currency = await _resolveCurrency(companyId, targetCurrency);
@@ -234,6 +235,7 @@ class WarehouseReportService {
       return report;
     } catch (e) {
       if (kDebugMode) print('❌ Error getting warehouse inventory report: $e');
+      if (rethrowOnError) rethrow;
       return [];
     }
   }
@@ -245,6 +247,7 @@ class WarehouseReportService {
     required String companyId,
     String? warehouseId,
     String? targetCurrency,
+    bool rethrowOnError = false,
   }) async {
     try {
       final currency = await _resolveCurrency(companyId, targetCurrency);
@@ -255,6 +258,7 @@ class WarehouseReportService {
         companyId: companyId,
         warehouseId: warehouseId,
         targetCurrency: displayCurrency,
+        rethrowOnError: rethrowOnError,
       );
 
       double totalCost = 0;
@@ -303,6 +307,7 @@ class WarehouseReportService {
       };
     } catch (e) {
       if (kDebugMode) print('❌ Error getting warehouse stock valuation: $e');
+      if (rethrowOnError) rethrow;
       return {'items': [], 'summary': {}};
     }
   }
