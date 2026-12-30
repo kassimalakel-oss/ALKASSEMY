@@ -392,15 +392,24 @@ class BasePdfGenerator {
             .toList()
         : children;
 
+    final table = border == null
+        ? pw.Table(
+            defaultVerticalAlignment: defaultVerticalAlignment,
+            defaultColumnWidth: defaultColumnWidth,
+            columnWidths: directionalWidths,
+            children: directionalRows,
+          )
+        : pw.Table(
+            border: border,
+            defaultVerticalAlignment: defaultVerticalAlignment,
+            defaultColumnWidth: defaultColumnWidth,
+            columnWidths: directionalWidths,
+            children: directionalRows,
+          );
+
     return pw.Directionality(
       textDirection: pdfTextDirection,
-      child: pw.Table(
-        border: border,
-        defaultVerticalAlignment: defaultVerticalAlignment,
-        defaultColumnWidth: defaultColumnWidth,
-        columnWidths: directionalWidths,
-        children: directionalRows,
-      ),
+      child: table,
     );
   }
 
