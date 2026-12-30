@@ -96,7 +96,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow(
                         'العميل', '${customer['code']} - ${customer['name']}'),
@@ -181,7 +181,9 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
         padding: BasePdfGenerator.pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       );
     }
 
@@ -286,7 +288,9 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
         padding: BasePdfGenerator.pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0305'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       );
     }
 
@@ -433,11 +437,15 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
       children: [
         MlText(label,
             style: getTextStyle(fontSize: 8, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 2),
         MlText(value,
             style: getTextStyle(fontSize: 11, bold: true, color: color),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       ],
     );
   }
