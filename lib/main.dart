@@ -103,6 +103,7 @@ import 'ai/ai.dart';
 import 'screens/ai_chat/ai_chat_screen.dart';
 import 'screens/ai_chat/providers/chat_provider.dart';
 import 'services/speech_service.dart';
+import 'services/pdf/base_pdf_generator.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -577,6 +578,7 @@ class _ALQASEMYSOFTState extends State<ALQASEMYSOFT>
         supportedLocales: context.supportedLocales,
         locale: context.locale,
         builder: (context, child) {
+          BasePdfGenerator.setPdfLocale(context.locale.languageCode);
           // Bridge legacy Flutter Material widgets during the material_ui migration.
           // ignore: deprecated_member_use
           return MaterialUiCompatibilityBridge(
