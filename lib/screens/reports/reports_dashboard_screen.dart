@@ -21,6 +21,7 @@ import 'warehouse_stock_card_screen.dart';
 import 'warehouse_valuation_screen.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'reports_hub_screen.dart';
 import '../../widgets/common/responsive_page_content.dart';
 class ReportsDashboardScreen extends StatefulWidget {
   const ReportsDashboardScreen({super.key});
@@ -161,18 +162,47 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                                 const SizedBox(height: 24),
                               ],
 
-                              // ✅ التقارير المالية
                               _buildSectionTitle(
-                                  'reportsHub'.tr(), Icons.analytics_outlined),
+                                  'reportsHub'.tr(), Icons.auto_awesome_mosaic_rounded),
                               const SizedBox(height: 12),
-                              _buildFinancialReportsList(isDesktop),
-                              const SizedBox(height: 24),
-
-                              // ✅ تقارير المخازن
-                              _buildSectionTitle(
-                                  'warehouse_reports'.tr(), Icons.warehouse),
-                              const SizedBox(height: 12),
-                              _buildWarehouseReportsList(isDesktop),
+                              Card(
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  side: BorderSide(
+                                    color: Theme.of(context).dividerColor,
+                                  ),
+                                ),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 18, vertical: 8,
+                                  ),
+                                  leading: Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1A237E).withValues(alpha: 0.09),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: const Icon(
+                                      Icons.grid_view_rounded,
+                                      color: Color(0xFF1A237E),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    'reports_hub'.tr(),
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  subtitle: Text('reports_hub_description'.tr()),
+                                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 17),
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const ReportsHubScreen(),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               const SizedBox(height: 24),
                             ],
                           ),
@@ -282,186 +312,4 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
     );
   }
 
-  // ============================================================
-  // ✅ قائمة التقارير المالية
-  // ============================================================
-  Widget _buildFinancialReportsList(bool isDesktop) {
-    final reports = [
-      {
-        'title': '_pdf_dynamic_label_0359'.tr(),
-        'icon': Icons.account_balance,
-        'color': Colors.blue,
-        'description': 'tr_local_56280d'.tr(),
-        'screen': const TrialBalanceScreen()
-      },
-      {
-        'title': '_pdf_dynamic_label_0291'.tr(),
-        'icon': Icons.trending_up,
-        'color': Colors.green,
-        'description': 'income_statement_desc'.tr(),
-        'screen': const IncomeStatementScreen()
-      },
-      {
-        'title': '_pdf_dynamic_label_0149'.tr(),
-        'icon': Icons.account_balance_wallet,
-        'color': Colors.purple,
-        'description': 'balance_sheet_desc'.tr(),
-        'screen': const BalanceSheetScreen()
-      },
-      {
-        'title': 'tr_local_42dfc5'.tr(),
-        'icon': Icons.attach_money,
-        'color': Colors.orange,
-        'description': 'tr_local_77eaa4'.tr(),
-        'screen': const CashFlowScreen()
-      },
-      {
-        'title': 'ledger'.tr(),
-        'icon': Icons.book,
-        'color': Colors.teal,
-        'description': 'tr_local_136110'.tr(),
-        'screen': const GeneralLedgerScreen()
-      },
-      {
-        'title': '_pdf_dynamic_label_0295'.tr(),
-        'icon': Icons.receipt_long,
-        'color': Colors.indigo,
-        'description': 'tr_local_065d73'.tr(),
-        'screen': const AccountStatementScreen()
-      },
-    ];
-
-    return _buildReportGrid(reports, isDesktop);
-  }
-
-  // ============================================================
-  // ✅ قائمة تقارير المخازن
-  // ============================================================
-  Widget _buildWarehouseReportsList(bool isDesktop) {
-    final reports = [
-      {
-        'title': 'warehouse_inventory'.tr(),
-        'icon': Icons.inventory_2,
-        'color': Colors.indigo,
-        'description': 'tr_local_8dbc17'.tr(),
-        'screen': const WarehouseInventoryScreen()
-      },
-      {
-        'title': '_pdf_dynamic_label_0157'.tr(),
-        'icon': Icons.receipt,
-        'color': Colors.cyan,
-        'description': 'tr_local_91d50b'.tr(),
-        'screen': const WarehouseStockCardScreen()
-      },
-      {
-        'title': 'warehouse_valuation'.tr(),
-        'icon': Icons.assessment,
-        'color': Colors.deepPurple,
-        'description': 'tr_local_b40f26'.tr(),
-        'screen': const WarehouseValuationScreen()
-      },
-    ];
-
-    return _buildReportGrid(reports, isDesktop);
-  }
-
-  // ============================================================
-  // ✅ شبكة التقارير (دالة مشتركة)
-  // ============================================================
-  Widget _buildReportGrid(List<Map<String, dynamic>> reports, bool isDesktop) {
-    final crossAxisCount = isDesktop ? 2 : 1;
-
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: crossAxisCount,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      // Horizontal report rows need enough height for two text lines and padding.
-      childAspectRatio: isDesktop ? 4.5 : 3.0,
-      children: reports
-          .map((r) => _buildReportRow(
-                title: r['title'] as String,
-                icon: r['icon'] as IconData,
-                color: r['color'] as Color,
-                description: r['description'] as String,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => r['screen'] as Widget),
-                  ).then((_) => _loadDashboardData());
-                },
-              ))
-          .toList(),
-    );
-  }
-
-  // ============================================================
-  // ✅ بطاقة تقرير أفقية مستطيلة
-  // ============================================================
-  Widget _buildReportRow({
-    required String title,
-    required IconData icon,
-    required Color color,
-    required String description,
-    required VoidCallback onTap,
-  }) {
-    return Card(
-      elevation: 1,
-      shadowColor: Colors.black12,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border(left: BorderSide(color: color, width: 3)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF2C3E50))),
-                    const SizedBox(height: 3),
-                    Text(description,
-                        style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(6)),
-                child: Icon(Icons.arrow_forward_ios,
-                    color: color.withValues(alpha: 0.6), size: 14),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
