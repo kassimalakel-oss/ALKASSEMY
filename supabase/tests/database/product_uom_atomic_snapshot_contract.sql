@@ -56,6 +56,12 @@ BEGIN
      )) = 0
      OR position('selected_unit_id' IN pg_get_functiondef(
        'public.create_pos_transaction_full_v2_core(uuid,uuid,uuid,uuid,uuid,text,jsonb,text,numeric,numeric,uuid,text,uuid,text,numeric,uuid)'::regprocedure
+     )) = 0
+     OR position('selected_unit_id' IN pg_get_functiondef(
+       'public.sync_purchase_invoice_update_internal_v1(uuid,jsonb)'::regprocedure
+     )) = 0
+     OR position('selected_unit_id' IN pg_get_functiondef(
+       'public.sync_return_create_core_v1(uuid,jsonb,text)'::regprocedure
      )) = 0 THEN
     RAISE EXCEPTION 'PRODUCT_UOM_SNAPSHOT_FAILED: atomic create RPCs do not persist snapshots';
   END IF;
