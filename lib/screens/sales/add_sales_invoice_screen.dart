@@ -654,7 +654,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
           );
           return;
         }
-        final matchedProduct = fullProduct!;
+        final matchedProduct = fullProduct;
         final factor = unit.factorToBase;
         final available = _availableQty(unit.productId);
         if (available + 0.000001 < factor) {
@@ -693,7 +693,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
           _syncPaymentValues();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('product_added'.tr() + ': ${matchedProduct.displayName}'), backgroundColor: Colors.green),
+          SnackBar(content: Text('${'product_added'.tr()}: ${matchedProduct.displayName}'), backgroundColor: Colors.green),
         );
         return;
       }

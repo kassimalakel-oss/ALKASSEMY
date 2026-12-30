@@ -247,7 +247,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         final selectedPrice = selectedUnit?.purchasePrice != null
             ? _convertPrice(selectedUnit!.purchasePrice!)
             : _convertPrice(product.purchasePrice) * factor;
-        if (!mounted || i >= _items.length || _items[i].productId != productId) continue;
+        if (!mounted || i >= _items.length || _items[i].productId != productId)
+          continue;
         _priceControllers[i].text = selectedPrice.toStringAsFixed(4);
         _updateItem(i, unitPrice: selectedPrice);
       } catch (_) {}
@@ -568,11 +569,14 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         }
         if (fullProduct == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('barcode_not_found'.tr()), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text('barcode_not_found'.tr()),
+              backgroundColor: Colors.red,
+            ),
           );
           return;
         }
-        final matchedProduct = fullProduct!;
+        final matchedProduct = fullProduct;
         final factor = unit.factorToBase;
         final selectedPrice = _convertPrice(
           unit.purchasePrice ?? (matchedProduct.purchasePrice * factor),
@@ -580,31 +584,44 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         final basePrice = selectedPrice / factor;
         final expiry = matchedProduct.expiryDate;
         setState(() {
-          _items.add(PurchaseItemModel(
-            purchaseId: '',
-            productId: matchedProduct.id,
-            productName: matchedProduct.displayName,
-            quantity: factor,
-            unitPrice: basePrice,
-            discountPercent: 0,
-            taxRate: _taxRate,
-            createdAt: DateTime.now(),
-            expiryDate: expiry,
-            selectedUnitId: unit.id,
-            selectedUnitName: unit.name,
-            selectedQuantity: 1,
-            unitFactorToBase: factor,
-          ));
+          _items.add(
+            PurchaseItemModel(
+              purchaseId: '',
+              productId: matchedProduct.id,
+              productName: matchedProduct.displayName,
+              quantity: factor,
+              unitPrice: basePrice,
+              discountPercent: 0,
+              taxRate: _taxRate,
+              createdAt: DateTime.now(),
+              expiryDate: expiry,
+              selectedUnitId: unit.id,
+              selectedUnitName: unit.name,
+              selectedQuantity: 1,
+              unitFactorToBase: factor,
+            ),
+          );
           _quantityControllers.add(TextEditingController(text: '1'));
-          _priceControllers.add(TextEditingController(text: selectedPrice.toStringAsFixed(4)));
-          _expiryDateControllers.add(TextEditingController(text: expiry != null ? _formatDate(expiry) : ''));
+          _priceControllers.add(
+            TextEditingController(text: selectedPrice.toStringAsFixed(4)),
+          );
+          _expiryDateControllers.add(
+            TextEditingController(
+              text: expiry != null ? _formatDate(expiry) : '',
+            ),
+          );
           _expiryDates.add(expiry);
           _expiryDateFocusNodes.add(FocusNode());
           _barcodeSearchController.clear();
           _syncPaymentValues();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('product_added'.tr() + ': ${matchedProduct.displayName}'), backgroundColor: Colors.green),
+          SnackBar(
+            content: Text(
+              '${'product_added'.tr()}: ${matchedProduct.displayName}',
+            ),
+            backgroundColor: Colors.green,
+          ),
         );
         return;
       }

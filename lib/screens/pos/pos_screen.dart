@@ -82,8 +82,10 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       final posService = Provider.of<PosService>(context, listen: false);
-      final productService =
-          Provider.of<ProductService>(context, listen: false);
+      final productService = Provider.of<ProductService>(
+        context,
+        listen: false,
+      );
 
       _companyId = await authService.getCurrentCompanyId();
       _userId = authService.currentUser?.id;
@@ -92,11 +94,15 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       var session = posService.currentSession;
       if (session == null) {
         final result = await posService.getOpenSession(
-            cashierId: _userId!, companyId: _companyId!);
+          cashierId: _userId!,
+          companyId: _companyId!,
+        );
         if (result.isFailure) {
           if (mounted) {
-            Navigator.pushReplacement(context,
-                MaterialPageRoute(builder: (_) => const OpenSessionScreen()));
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const OpenSessionScreen()),
+            );
           }
           return;
         }
@@ -117,8 +123,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('${'error'.tr()}: $e'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${'error'.tr()}: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -162,7 +172,9 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
           _barcodeSearchController.clear();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('✅ ${'product_added'.tr()} ${fullProduct.displayName} — ${unit.name}'),
+              content: Text(
+                '✅ ${'product_added'.tr()} ${fullProduct.displayName} — ${unit.name}',
+              ),
               backgroundColor: Colors.green,
               duration: const Duration(milliseconds: 1500),
             ),
@@ -174,25 +186,28 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
 
     if (productModel != null) {
       final existingProduct = _allProducts.firstWhere(
-          (p) => p.id == productModel.productId,
-          orElse: () => ProductModel(
-              id: productModel.productId,
-              code: productModel.productCode,
-              name: productModel.productName,
-              barcode: productModel.barcode,
-              sellingPrice: productModel.sellingPrice ?? 0,
-              purchasePrice: 0,
-              companyId: _companyId!,
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now()));
+        (p) => p.id == productModel.productId,
+        orElse: () => ProductModel(
+          id: productModel.productId,
+          code: productModel.productCode,
+          name: productModel.productName,
+          barcode: productModel.barcode,
+          sellingPrice: productModel.sellingPrice ?? 0,
+          purchasePrice: 0,
+          companyId: _companyId!,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
 
       await _addToCart(existingProduct);
       _barcodeSearchController.clear();
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text('✅ ${'product_added'.tr()} ${productModel.productName}'),
+          content: Text(
+            '✅ ${'product_added'.tr()} ${productModel.productName}',
+          ),
           backgroundColor: Colors.green,
           duration: const Duration(milliseconds: 1500),
         ),
@@ -235,7 +250,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   }
 
   void _changeCartItemUnit(int index, ProductUomModel unit) {
-    if (index < 0 || index >= _cartItems.length || unit.factorToBase <= 0) return;
+    if (index < 0 || index >= _cartItems.length || unit.factorToBase <= 0)
+      return;
     final old = _cartItems[index];
     final factor = unit.factorToBase;
     final selectedQuantity = old.quantity / factor;
@@ -258,18 +274,26 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     ProductUomModel? selectedUnit,
     double? selectedQuantityOverride,
   }) async {
-    if (_companyId == null || _warehouseId == null || product.id == null) return;
+    if (_companyId == null || _warehouseId == null || product.id == null)
+      return;
     final selectedQuantity =
-        selectedQuantityOverride ?? (double.tryParse(_quantityController.text) ?? 1);
+        selectedQuantityOverride ??
+        (double.tryParse(_quantityController.text) ?? 1);
     final factor = selectedUnit?.factorToBase ?? 1;
-    if (!selectedQuantity.isFinite || selectedQuantity <= 0 ||
-        !factor.isFinite || factor <= 0) return;
+    if (!selectedQuantity.isFinite ||
+        selectedQuantity <= 0 ||
+        !factor.isFinite ||
+        factor <= 0) {
+      return;
+    }
     final baseQuantity = selectedQuantity * factor;
     final selectedUnitId = selectedUnit?.id;
-    final existingIndex = _cartItems.indexWhere((item) =>
-        item.productId == product.id &&
-        item.selectedUnitId == selectedUnitId &&
-        (item.unitFactorToBase ?? 1) == factor);
+    final existingIndex = _cartItems.indexWhere(
+      (item) =>
+          item.productId == product.id &&
+          item.selectedUnitId == selectedUnitId &&
+          (item.unitFactorToBase ?? 1) == factor,
+    );
 
     double? cost;
     if (existingIndex >= 0) {
@@ -286,7 +310,9 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     if (cost == null || !cost.isFinite || cost < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تعذر تحديد متوسط تكلفة موثوق لهذا الصنف في المخزن. راجع حركاته وأرصدته قبل البيع.'),
+          content: Text(
+            'تعذر تحديد متوسط تكلفة موثوق لهذا الصنف في المخزن. راجع حركاته وأرصدته قبل البيع.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -307,23 +333,26 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
           selectedQuantity: q / factor,
         );
       } else {
-        _cartItems.add(PosTransactionItemModel(
-          productId: product.id!,
-          productName: product.displayName,
-          barcode: selectedUnit?.barcode ?? product.barcode,
-          quantity: baseQuantity,
-          unitPrice: basePrice,
-          costPerUnit: cost!,
-          total: baseQuantity * basePrice,
-          createdAt: DateTime.now(),
-          selectedUnitId: selectedUnit?.id,
-          selectedUnitName: selectedUnit?.name,
-          selectedQuantity: selectedUnit == null ? null : selectedQuantity,
-          unitFactorToBase: selectedUnit == null ? null : factor,
-        ));
+        _cartItems.add(
+          PosTransactionItemModel(
+            productId: product.id!,
+            productName: product.displayName,
+            barcode: selectedUnit?.barcode ?? product.barcode,
+            quantity: baseQuantity,
+            unitPrice: basePrice,
+            costPerUnit: cost!,
+            total: baseQuantity * basePrice,
+            createdAt: DateTime.now(),
+            selectedUnitId: selectedUnit?.id,
+            selectedUnitName: selectedUnit?.name,
+            selectedQuantity: selectedUnit == null ? null : selectedQuantity,
+            unitFactorToBase: selectedUnit == null ? null : factor,
+          ),
+        );
       }
     });
   }
+
   void _removeFromCart(int i) => setState(() => _cartItems.removeAt(i));
 
   void _updateQuantity(int i, double q) {
@@ -347,15 +376,19 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   double get _taxAmount => (_subtotal - _discountAmount) * (_taxRate / 100);
   double get _totalAmount => _subtotal - _discountAmount + _taxAmount;
   int get _itemsCount => _cartItems.fold(
-        0,
-        (sum, item) => sum + (item.selectedQuantity ?? item.quantity).ceil(),
-      );
+    0,
+    (sum, item) => sum + (item.selectedQuantity ?? item.quantity).ceil(),
+  );
 
   // ✅ دالة إتمام البيع مع الانتقال إلى شاشة الفاتورة
   Future<void> _completeSale() async {
     if (_cartItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('cart_empty'.tr()), backgroundColor: Colors.orange));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('cart_empty'.tr()),
+          backgroundColor: Colors.orange,
+        ),
+      );
       return;
     }
     if (_companyId == null ||
@@ -368,8 +401,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     final posService = Provider.of<PosService>(context, listen: false);
     final session = posService.currentSession;
     if (session == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('no_open_session'.tr()), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('no_open_session'.tr()),
+          backgroundColor: Colors.red,
+        ),
+      );
       setState(() => _isProcessing = false);
       return;
     }
@@ -390,9 +427,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
         final transactionId = r.successOrThrow['transaction_id'];
         final transactionNumber = r.successOrThrow['transaction_number'];
 
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
             content: Text('sale_completed'.tr(args: [transactionNumber])),
-            backgroundColor: Colors.green));
+            backgroundColor: Colors.green,
+          ),
+        );
 
         // ✅ الانتقال إلى شاشة الفاتورة مع طباعة تلقائية
         Navigator.push(
@@ -415,9 +455,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
 
         setState(() => _isProcessing = false);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
             content: Text(r.failureOrThrow.message),
-            backgroundColor: Colors.red));
+            backgroundColor: Colors.red,
+          ),
+        );
         setState(() => _isProcessing = false);
       }
     }
@@ -436,11 +479,13 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       _products = v.isEmpty
           ? List.from(_allProducts)
           : _allProducts
-              .where((p) =>
-                  p.name.toLowerCase().contains(v.toLowerCase()) ||
-                  p.code.toLowerCase().contains(v.toLowerCase()) ||
-                  (p.barcode?.contains(v) ?? false))
-              .toList();
+                .where(
+                  (p) =>
+                      p.name.toLowerCase().contains(v.toLowerCase()) ||
+                      p.code.toLowerCase().contains(v.toLowerCase()) ||
+                      (p.barcode?.contains(v) ?? false),
+                )
+                .toList();
     });
   }
 
@@ -455,33 +500,48 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
-    final canViewPos = permissionProvider.hasPermission('pos.view') ||
+    final canViewPos =
+        permissionProvider.hasPermission('pos.view') ||
         permissionProvider.isAdmin;
-    final canCreateSale = permissionProvider.hasPermission('pos.create') ||
+    final canCreateSale =
+        permissionProvider.hasPermission('pos.create') ||
         permissionProvider.isAdmin;
 
     if (!canViewPos) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-            title: Text('pos'.tr()),
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-            elevation: 0),
+          title: Text('pos'.tr()),
+          backgroundColor: primaryColor,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
         body: Center(
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.lock_outline,
-              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
-          const SizedBox(height: 16),
-          Text('permission_denied_pos'.tr(),
-              style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
-          const SizedBox(height: 8),
-          Text('permission_denied_message'.tr(),
-              style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
-        ])),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: isDark ? Colors.grey[400] : Colors.grey,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'permission_denied_pos'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'permission_denied_message'.tr(),
+                style: TextStyle(
+                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -489,10 +549,11 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-            title: Text('pos'.tr()),
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-            elevation: 0),
+          title: Text('pos'.tr()),
+          backgroundColor: primaryColor,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
         body: Center(child: CircularProgressIndicator(color: primaryColor)),
       );
     }
@@ -520,65 +581,104 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
               ),
             ),
           Consumer<NotificationService>(
-              builder: (_, ns, __) => Stack(children: [
-                    IconButton(
-                        icon: Icon(
-                            ns.unreadCount > 0
-                                ? Icons.notifications_active
-                                : Icons.notifications_outlined,
-                            color: Colors.white),
-                        onPressed: () => Navigator.of(context)
-                            .push(MaterialPageRoute(
-                                builder: (_) => const NotificationsScreen()))
-                            .then((_) => ns.getUnreadCount())),
-                    if (ns.unreadCount > 0)
-                      Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                  color: Colors.red, shape: BoxShape.circle),
-                              constraints: const BoxConstraints(
-                                  minWidth: 18, minHeight: 18),
-                              child: Text(
-                                  ns.unreadCount > 99
-                                      ? '99+'
-                                      : ns.unreadCount.toString(),
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold),
-                                  textAlign: TextAlign.center))),
-                  ])),
+            builder: (_, ns, __) => Stack(
+              children: [
+                IconButton(
+                  icon: Icon(
+                    ns.unreadCount > 0
+                        ? Icons.notifications_active
+                        : Icons.notifications_outlined,
+                    color: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationsScreen(),
+                        ),
+                      )
+                      .then((_) => ns.getUnreadCount()),
+                ),
+                if (ns.unreadCount > 0)
+                  Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      child: Text(
+                        ns.unreadCount > 99 ? '99+' : ns.unreadCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           IconButton(
-              icon: const Icon(Icons.lock, color: Colors.white),
-              onPressed: _closeSession,
-              tooltip: 'close_session'.tr()),
+            icon: const Icon(Icons.lock, color: Colors.white),
+            onPressed: _closeSession,
+            tooltip: 'close_session'.tr(),
+          ),
         ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 700) {
-            return Row(children: [
-              Expanded(
+            return Row(
+              children: [
+                Expanded(
                   flex: 3,
                   child: _buildProductsPanel(
-                      settings, constraints, isDark, primaryColor)),
-              Expanded(
+                    settings,
+                    constraints,
+                    isDark,
+                    primaryColor,
+                  ),
+                ),
+                Expanded(
                   flex: 2,
                   child: _buildCartPanel(
-                      settings, canCreateSale, isDark, primaryColor)),
-            ]);
+                    settings,
+                    canCreateSale,
+                    isDark,
+                    primaryColor,
+                  ),
+                ),
+              ],
+            );
           } else {
             return SingleChildScrollView(
-              child: Column(children: [
-                SizedBox(
+              child: Column(
+                children: [
+                  SizedBox(
                     height: constraints.maxHeight * 0.45,
                     child: _buildProductsPanel(
-                        settings, constraints, isDark, primaryColor)),
-                _buildCartPanel(settings, canCreateSale, isDark, primaryColor),
-              ]),
+                      settings,
+                      constraints,
+                      isDark,
+                      primaryColor,
+                    ),
+                  ),
+                  _buildCartPanel(
+                    settings,
+                    canCreateSale,
+                    isDark,
+                    primaryColor,
+                  ),
+                ],
+              ),
             );
           }
         },
@@ -586,367 +686,558 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildProductsPanel(SettingsProvider sp, BoxConstraints constraints,
-      bool isDark, Color primaryColor) {
+  Widget _buildProductsPanel(
+    SettingsProvider sp,
+    BoxConstraints constraints,
+    bool isDark,
+    Color primaryColor,
+  ) {
     return Container(
       color: isDark ? ThemeHelper.darkBackground : Colors.grey.shade50,
-      child: Column(children: [
-        // ✅ حقل البحث المدمج مع الباركود
-        Padding(
-          padding: const EdgeInsets.all(6),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: _searchController,
-                  style:
-                      TextStyle(color: isDark ? Colors.white : Colors.black87),
-                  decoration: InputDecoration(
-                    hintText: 'search'.tr(),
-                    hintStyle: TextStyle(
-                        color: isDark ? Colors.grey[500] : Colors.grey),
-                    prefixIcon: Icon(Icons.search,
-                        size: 20, color: isDark ? Colors.grey[400] : null),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                            color: isDark
-                                ? Colors.grey[700]!
-                                : Colors.grey[300]!)),
-                    filled: true,
-                    fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                  ),
-                  onChanged: _onSearch,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  controller: _barcodeSearchController,
-                  style:
-                      TextStyle(color: isDark ? Colors.white : Colors.black87),
-                  decoration: InputDecoration(
-                    hintText: 'scan_barcode'.tr(),
-                    hintStyle: TextStyle(
-                        color: isDark ? Colors.grey[500] : Colors.grey),
-                    prefixIcon: const Icon(Icons.qr_code, size: 20),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.camera_alt, color: Colors.green),
-                      onPressed: _openScanner,
-                      tooltip: 'open_camera'.tr(),
+      child: Column(
+        children: [
+          // ✅ حقل البحث المدمج مع الباركود
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: _searchController,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
                     ),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    enabledBorder: OutlineInputBorder(
+                    decoration: InputDecoration(
+                      hintText: 'search'.tr(),
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.grey[500] : Colors.grey,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        size: 20,
+                        color: isDark ? Colors.grey[400] : null,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(
-                            color: isDark
-                                ? Colors.grey[700]!
-                                : Colors.grey[300]!)),
-                    filled: true,
-                    fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    onChanged: _onSearch,
                   ),
-                  keyboardType: TextInputType.number,
-                  onSubmitted: _searchAndAddByBarcode,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _barcodeSearchController,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'scan_barcode'.tr(),
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.grey[500] : Colors.grey,
+                      ),
+                      prefixIcon: const Icon(Icons.qr_code, size: 20),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.camera_alt, color: Colors.green),
+                        onPressed: _openScanner,
+                        tooltip: 'open_camera'.tr(),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(
+                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    keyboardType: TextInputType.number,
+                    onSubmitted: _searchAndAddByBarcode,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(4),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(4),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: constraints.maxWidth > 400 ? 3 : 2,
                 crossAxisSpacing: 4,
                 mainAxisSpacing: 4,
-                childAspectRatio: 0.85),
-            itemCount: _products.length,
-            itemBuilder: (_, i) {
-              final p = _products[i];
-              return Card(
-                color: isDark ? ThemeHelper.darkCard : Colors.white,
-                child: InkWell(
-                  onTap: () => _addToCart(p),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Column(
+                childAspectRatio: 0.85,
+              ),
+              itemCount: _products.length,
+              itemBuilder: (_, i) {
+                final p = _products[i];
+                return Card(
+                  color: isDark ? ThemeHelper.darkCard : Colors.white,
+                  child: InkWell(
+                    onTap: () => _addToCart(p),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.inventory_2,
-                              size: 24,
-                              color: primaryColor.withValues(
-                                  alpha: isDark ? 0.7 : 0.5)),
+                          Icon(
+                            Icons.inventory_2,
+                            size: 24,
+                            color: primaryColor.withValues(
+                              alpha: isDark ? 0.7 : 0.5,
+                            ),
+                          ),
                           const SizedBox(height: 4),
-                          Text(p.displayName,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black87)),
+                          Text(
+                            p.displayName,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? Colors.white70 : Colors.black87,
+                            ),
+                          ),
                           // ✅ استخدام formatMoney
-                          Text(sp.formatMoney(p.sellingPrice),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 12)),
-                        ]),
+                          Text(
+                            sp.formatMoney(p.sellingPrice),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 
-  Widget _buildCartPanel(SettingsProvider sp, bool canCreateSale, bool isDark,
-      Color primaryColor) {
+  Widget _buildCartPanel(
+    SettingsProvider sp,
+    bool canCreateSale,
+    bool isDark,
+    Color primaryColor,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? ThemeHelper.darkCard : Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.12),
-              blurRadius: 10,
-              offset: const Offset(-2, 0))
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.12),
+            blurRadius: 10,
+            offset: const Offset(-2, 0),
+          ),
         ],
       ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          color: primaryColor,
-          child: Row(children: [
-            const Icon(Icons.shopping_cart, color: Colors.white, size: 20),
-            const SizedBox(width: 6),
-            Text('cart'.tr(),
-                style: const TextStyle(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            color: primaryColor,
+            child: Row(
+              children: [
+                const Icon(Icons.shopping_cart, color: Colors.white, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  'cart'.tr(),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
-                    fontWeight: FontWeight.bold)),
-            const Spacer(),
-            // ✅ عرض عدد العناصر
-            Text('$_itemsCount ${'items'.tr()}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ]),
-        ),
-        if (_cartItems.isNotEmpty)
-          SizedBox(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                // ✅ عرض عدد العناصر
+                Text(
+                  '$_itemsCount ${'items'.tr()}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          if (_cartItems.isNotEmpty)
+            SizedBox(
               height: 200,
               child: ListView.builder(
                 itemCount: _cartItems.length,
                 itemBuilder: (_, i) {
                   final item = _cartItems[i];
                   return Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    child: Row(children: [
-                      Expanded(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
                           child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(item.productName,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.productName,
                                 style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        isDark ? Colors.white : Colors.black87),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
                                 maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                            FutureBuilder<List<ProductUomModel>>(
-                              future: _getProductUoms(item.productId),
-                              builder: (context, snapshot) {
-                                final units = snapshot.data ?? const <ProductUomModel>[];
-                                if (snapshot.connectionState != ConnectionState.done || units.isEmpty) {
-                                  return const SizedBox.shrink();
-                                }
-                                ProductUomModel? baseUnit;
-                                for (final unit in units) { if (unit.isBase) { baseUnit = unit; break; } }
-                                final selectedId = item.selectedUnitId ?? baseUnit?.id;
-                                return DropdownButton<String>(
-                                  isExpanded: true,
-                                  value: units.any((u) => u.id == selectedId) ? selectedId : null,
-                                  underline: const SizedBox.shrink(),
-                                  items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(
-                                    value: unit.id!,
-                                    child: Text(unit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  )).toList(),
-                                  onChanged: (id) {
-                                    for (final unit in units) { if (unit.id == id) { _changeCartItemUnit(i, unit); break; } }
-                                  },
-                                );
-                              },
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              FutureBuilder<List<ProductUomModel>>(
+                                future: _getProductUoms(item.productId),
+                                builder: (context, snapshot) {
+                                  final units =
+                                      snapshot.data ??
+                                      const <ProductUomModel>[];
+                                  if (snapshot.connectionState !=
+                                          ConnectionState.done ||
+                                      units.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  ProductUomModel? baseUnit;
+                                  for (final unit in units) {
+                                    if (unit.isBase) {
+                                      baseUnit = unit;
+                                      break;
+                                    }
+                                  }
+                                  final selectedId =
+                                      item.selectedUnitId ?? baseUnit?.id;
+                                  return DropdownButton<String>(
+                                    isExpanded: true,
+                                    value: units.any((u) => u.id == selectedId)
+                                        ? selectedId
+                                        : null,
+                                    underline: const SizedBox.shrink(),
+                                    items: units
+                                        .where((unit) => unit.id != null)
+                                        .map(
+                                          (unit) => DropdownMenuItem<String>(
+                                            value: unit.id!,
+                                            child: Text(
+                                              unit.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (id) {
+                                      for (final unit in units) {
+                                        if (unit.id == id) {
+                                          _changeCartItemUnit(i, unit);
+                                          break;
+                                        }
+                                      }
+                                    },
+                                  );
+                                },
+                              ),
+                              // ✅ السعر بوحدة البيع المختارة
+                              Text(
+                                sp.formatMoney(
+                                  item.unitPrice * (item.unitFactorToBase ?? 1),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? Colors.grey[400]
+                                      : Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () => _updateQuantity(
+                                i,
+                                (item.selectedQuantity ?? item.quantity) - 1,
+                              ),
+                              child: const Icon(
+                                Icons.remove_circle_outline,
+                                size: 20,
+                                color: Colors.red,
+                              ),
                             ),
-                            // ✅ السعر بوحدة البيع المختارة
-                            Text(sp.formatMoney(item.unitPrice * (item.unitFactorToBase ?? 1)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Text(
+                                (item.selectedQuantity ?? item.quantity)
+                                    .toStringAsFixed(2),
                                 style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark
-                                        ? Colors.grey[400]
-                                        : Colors.grey)),
-                          ])),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        GestureDetector(
-                            onTap: () => _updateQuantity(i, (item.selectedQuantity ?? item.quantity) - 1),
-                            child: const Icon(Icons.remove_circle_outline,
-                                size: 20, color: Colors.red)),
-                        Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text((item.selectedQuantity ?? item.quantity).toStringAsFixed(2),
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87))),
-                        GestureDetector(
-                            onTap: () => _updateQuantity(i, (item.selectedQuantity ?? item.quantity) + 1),
-                            child: const Icon(Icons.add_circle_outline,
-                                size: 20, color: Colors.green)),
-                        GestureDetector(
-                            onTap: () => _removeFromCart(i),
-                            child: const Icon(Icons.delete_outline,
-                                size: 18, color: Colors.redAccent)),
-                      ]),
-                    ]),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => _updateQuantity(
+                                i,
+                                (item.selectedQuantity ?? item.quantity) + 1,
+                              ),
+                              child: const Icon(
+                                Icons.add_circle_outline,
+                                size: 20,
+                                color: Colors.green,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => _removeFromCart(i),
+                              child: const Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: Colors.redAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   );
                 },
-              )),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-              color: isDark ? Colors.grey[900] : Colors.grey.shade50,
-              border: Border(
-                  top: BorderSide(
-                      color:
-                          isDark ? Colors.grey[700]! : Colors.grey.shade300))),
-          child: Column(children: [
-            // ✅ استخدام formatMoney في جميع المبالغ
-            _row('subtotal'.tr(), sp.formatMoney(_subtotal), isDark: isDark),
-            _row('discount'.tr(), sp.formatMoney(_discountAmount),
-                isRed: true, isDark: isDark),
-            _row('tax'.tr(), sp.formatMoney(_taxAmount), isDark: isDark),
-            Divider(color: isDark ? Colors.grey[600] : Colors.grey[300]),
-            _row('total'.tr(), sp.formatMoney(_totalAmount),
-                isBold: true, isDark: isDark),
-            const SizedBox(height: 8),
-            // ✅ نسبة الخصم
-            Row(children: [
-              Text('${'discount_percent'.tr()}:',
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.white70 : Colors.black87)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: TextFormField(
-                      controller: _discountController,
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87),
-                      decoration: InputDecoration(
-                          suffixText: '%',
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                          filled: true,
-                          fillColor:
-                              isDark ? const Color(0xFF2C2C2C) : Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8)),
-                      keyboardType: TextInputType.number,
-                      onChanged: (v) => setState(
-                          () => _discountPercent = double.tryParse(v) ?? 0))),
-            ]),
-            const SizedBox(height: 8),
-            // ✅ نسبة الضريبة
-            Row(children: [
-              Text('${'tax_rate'.tr()}:',
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.white70 : Colors.black87)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: TextFormField(
-                      controller: _taxController,
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87),
-                      decoration: InputDecoration(
-                          suffixText: '%',
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                          filled: true,
-                          fillColor:
-                              isDark ? const Color(0xFF2C2C2C) : Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8)),
-                      keyboardType: TextInputType.number,
-                      onChanged: (v) =>
-                          setState(() => _taxRate = double.tryParse(v) ?? 5))),
-            ]),
-            const SizedBox(height: 12),
-            // ✅ طرق الدفع
-            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              _payBtn('cash', 'cash'.tr(), Icons.money, isDark),
-              _payBtn('card', 'credit_card'.tr(), Icons.credit_card, isDark),
-              _payBtn('transfer', 'bank_transfer'.tr(), Icons.account_balance,
-                  isDark),
-              _payBtn('wallet', 'wallet'.tr(), Icons.wallet, isDark),
-            ]),
-            const SizedBox(height: 8),
-            // ✅ زر الدفع
-            SizedBox(
-              width: double.infinity,
-              height: 42,
-              child: ElevatedButton(
-                onPressed: (_isProcessing || _isLoading) ? null : _completeSale,
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    disabledBackgroundColor:
-                        Colors.green.withValues(alpha: 0.4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10))),
-                child: _isProcessing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2))
-                    : Text('${'pay'.tr()} ${sp.formatMoney(_totalAmount)}',
-                        style:
-                            const TextStyle(fontSize: 15, color: Colors.white)),
               ),
             ),
-          ]),
-        ),
-      ]),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.grey[900] : Colors.grey.shade50,
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? Colors.grey[700]! : Colors.grey.shade300,
+                ),
+              ),
+            ),
+            child: Column(
+              children: [
+                // ✅ استخدام formatMoney في جميع المبالغ
+                _row(
+                  'subtotal'.tr(),
+                  sp.formatMoney(_subtotal),
+                  isDark: isDark,
+                ),
+                _row(
+                  'discount'.tr(),
+                  sp.formatMoney(_discountAmount),
+                  isRed: true,
+                  isDark: isDark,
+                ),
+                _row('tax'.tr(), sp.formatMoney(_taxAmount), isDark: isDark),
+                Divider(color: isDark ? Colors.grey[600] : Colors.grey[300]),
+                _row(
+                  'total'.tr(),
+                  sp.formatMoney(_totalAmount),
+                  isBold: true,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 8),
+                // ✅ نسبة الخصم
+                Row(
+                  children: [
+                    Text(
+                      '${'discount_percent'.tr()}:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _discountController,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        decoration: InputDecoration(
+                          suffixText: '%',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          filled: true,
+                          fillColor: isDark
+                              ? const Color(0xFF2C2C2C)
+                              : Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (v) => setState(
+                          () => _discountPercent = double.tryParse(v) ?? 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // ✅ نسبة الضريبة
+                Row(
+                  children: [
+                    Text(
+                      '${'tax_rate'.tr()}:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _taxController,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        decoration: InputDecoration(
+                          suffixText: '%',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          filled: true,
+                          fillColor: isDark
+                              ? const Color(0xFF2C2C2C)
+                              : Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (v) =>
+                            setState(() => _taxRate = double.tryParse(v) ?? 5),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // ✅ طرق الدفع
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _payBtn('cash', 'cash'.tr(), Icons.money, isDark),
+                    _payBtn(
+                      'card',
+                      'credit_card'.tr(),
+                      Icons.credit_card,
+                      isDark,
+                    ),
+                    _payBtn(
+                      'transfer',
+                      'bank_transfer'.tr(),
+                      Icons.account_balance,
+                      isDark,
+                    ),
+                    _payBtn('wallet', 'wallet'.tr(), Icons.wallet, isDark),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // ✅ زر الدفع
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: ElevatedButton(
+                    onPressed: (_isProcessing || _isLoading)
+                        ? null
+                        : _completeSale,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      disabledBackgroundColor: Colors.green.withValues(
+                        alpha: 0.4,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: _isProcessing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            '${'pay'.tr()} ${sp.formatMoney(_totalAmount)}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _row(String l, String v,
-      {bool isRed = false, bool isBold = false, bool isDark = false}) {
+  Widget _row(
+    String l,
+    String v, {
+    bool isRed = false,
+    bool isBold = false,
+    bool isDark = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(l,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            l,
             style: TextStyle(
-                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                fontSize: 13,
-                color: isDark ? Colors.white70 : Colors.black87)),
-        Text(v,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              fontSize: 13,
+              color: isDark ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          Text(
+            v,
             style: TextStyle(
-                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                color: isRed ? Colors.red : (isDark ? Colors.white : null),
-                fontSize: 13)),
-      ]),
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              color: isRed ? Colors.red : (isDark ? Colors.white : null),
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -957,26 +1248,36 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
+          color: s
+              ? Colors.green.withValues(alpha: isDark ? 0.3 : 0.1)
+              : (isDark ? Colors.grey[800] : Colors.grey.shade100),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
             color: s
-                ? Colors.green.withValues(alpha: isDark ? 0.3 : 0.1)
-                : (isDark ? Colors.grey[800] : Colors.grey.shade100),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
+                ? Colors.green
+                : (isDark ? Colors.grey[600]! : Colors.grey.shade300),
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              i,
+              size: 18,
+              color: s
+                  ? Colors.green
+                  : (isDark ? Colors.grey[400] : Colors.grey),
+            ),
+            Text(
+              l,
+              style: TextStyle(
+                fontSize: 9,
                 color: s
                     ? Colors.green
-                    : (isDark ? Colors.grey[600]! : Colors.grey.shade300))),
-        child: Column(children: [
-          Icon(i,
-              size: 18,
-              color:
-                  s ? Colors.green : (isDark ? Colors.grey[400] : Colors.grey)),
-          Text(l,
-              style: TextStyle(
-                  fontSize: 9,
-                  color: s
-                      ? Colors.green
-                      : (isDark ? Colors.grey[400] : Colors.grey))),
-        ]),
+                    : (isDark ? Colors.grey[400] : Colors.grey),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
