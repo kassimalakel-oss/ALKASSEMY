@@ -240,14 +240,14 @@ class GlobalSearchService {
           x, [x.movementNumber, x.product?.displayName, x.warehouse?.name,
               x.referenceType, x.referenceId, x.notes]);
     }
-    for (final x in data[12] as List<SalesReturnModel>) {
+    for (final x in data[13] as List<SalesReturnModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
       if (branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.salesReturn, x.id, x.returnNumber,
           (x.party?.fullName ?? '') + ' • ' + x.returnDate.toIso8601String().split('T').first,
           x, [x.returnNumber, x.party?.fullName, x.reason]);
     }
-    for (final x in data[13] as List<PurchaseReturnModel>) {
+    for (final x in data[14] as List<PurchaseReturnModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
       if (branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.purchaseReturn, x.id, x.returnNumber,
