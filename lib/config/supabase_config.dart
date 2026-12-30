@@ -236,6 +236,7 @@ class SupabaseConfig {
   static const String bucketUserAvatars = 'user_avatars';
   static const String bucketDocuments = 'documents';
   static const String bucketBackups = 'backups';
+  static const String bucketCompanyBackups = 'company-backups';
 
   // ============================================================
   // حالات النظام
