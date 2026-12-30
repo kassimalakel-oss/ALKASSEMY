@@ -78,13 +78,16 @@ class CompanyBackupService {
     );
     await backupDirectory.create(recursive: true);
     final safeName = (backupName ??
-            'company_backup_\${DateTime.now().toUtc().millisecondsSinceEpoch}')
+            'company_backup_${DateTime.now().toUtc().millisecondsSinceEpoch}')
         .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     final destination = File(p.join(backupDirectory.path, '$safeName.json'));
-    final temporary = File('\${destination.path}.tmp');
+    final temporary = File('${destination.path}.tmp');
     await temporary.writeAsString(archive, flush: true);
     await verifyBackupFile(temporary.path, expectedCompanyId: companyId);
-    if (await destination.exists()) await destination.delete();
+    if (await destination.exists()) {
+      await temporary.delete();
+      throw FileSystemException('نسخة بهذا الاسم موجودة مسبقًا.', destination.path);
+    }
     return temporary.rename(destination.path);
   }
 
