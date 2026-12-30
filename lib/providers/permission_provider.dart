@@ -217,6 +217,10 @@ class PermissionProvider extends ChangeNotifier {
       hasPermission('settings.manage_opening_balances');
   bool get canViewAuditLogs => hasPermission('settings.view_audit_logs');
 
+  // Company backup: manage/export/delete and destructive restore are separate.
+  bool get canManageBackups => hasPermission('backup.manage');
+  bool get canRestoreBackups => hasPermission('backup.restore');
+
   // ============================================================
   // 💰 المدفوعات
   // ============================================================
