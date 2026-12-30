@@ -164,6 +164,7 @@ void main() {
         selectedUnitName: 'كرتون',
         selectedQuantity: 3,
         unitFactorToBase: 24,
+        expiryDate: now.add(const Duration(days: 10)),
         createdAt: now,
       ),
     ];
@@ -196,6 +197,7 @@ void main() {
         selectedUnitName: 'كرتون',
         selectedQuantity: 3,
         unitFactorToBase: 24,
+        expiryDate: now.add(const Duration(days: 10)),
         createdAt: now,
       ),
     ];

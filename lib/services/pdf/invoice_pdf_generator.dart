@@ -193,9 +193,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          MlText('💰', style: const pw.TextStyle(fontSize: 12),
-        textAlign: pdfTextAlign,
-      ),
+          MlText(
+            '•',
+            style: getTextStyle(fontSize: 12, bold: true, color: PdfColors.blue900),
+            textDirection: pdfTextDirection,
+            textAlign: pdfTextAlign,
+          ),
           pw.SizedBox(width: 6),
           MlText(
             'العملة: $currencyDisplay',
@@ -284,10 +287,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
       child: pw.Row(
         children: [
-          MlText(hasExpired ? '⚠️' : '⏰',
-              style: const pw.TextStyle(fontSize: 14),
-        textAlign: pdfTextAlign,
-      ),
+          MlText(
+              hasExpired ? '!' : '•',
+              style: getTextStyle(fontSize: 14, bold: true, color: color),
+              textDirection: pdfTextDirection,
+              textAlign: pdfTextAlign,
+            ),
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: MlText(
@@ -323,10 +328,12 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       ),
       child: pw.Row(
         children: [
-          MlText(hasExpired ? '⚠️' : '⏰',
-              style: const pw.TextStyle(fontSize: 14),
-        textAlign: pdfTextAlign,
-      ),
+          MlText(
+              hasExpired ? '!' : '•',
+              style: getTextStyle(fontSize: 14, bold: true, color: color),
+              textDirection: pdfTextDirection,
+              textAlign: pdfTextAlign,
+            ),
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: MlText(
