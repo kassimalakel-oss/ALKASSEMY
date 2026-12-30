@@ -160,7 +160,7 @@ class GlobalSearchService {
           ? _costCenters.getCostCenters(companyId, branchId: branchId)
           : Future.value(<CostCenterModel>[]),
       authService.hasPermission('stock_movements.view')
-          ? _stockMovements.getStockMovements(companyId, page: 0, pageSize: 100)
+          ? _stockMovements.getStockMovements(companyId, page: 0, pageSize: 100, branchId: branchId)
           : Future.value(<StockMovementModel>[]),
       authService.hasPermission('sales_returns.view')
           ? (branchId == null ? _salesReturns.getSalesReturns(companyId) : _salesReturns.getSalesReturnsByBranch(companyId: companyId, branchId: branchId))
