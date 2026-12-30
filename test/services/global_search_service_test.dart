@@ -12,6 +12,11 @@ void main() {
       expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: 'branch-a', recordBranchId: null), isFalse);
     });
 
+    test('allows a record only inside the selected branch', () {
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: 'branch-a', recordBranchId: 'branch-a'), isTrue);
+      expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: 'branch-a', recordBranchId: 'branch-b'), isFalse);
+    });
+
     test('allows company-wide records only when no branch is selected', () {
       expect(GlobalSearchScope.allows(companyId: 'company-a', recordCompanyId: 'company-a', selectedBranchId: null, recordBranchId: null), isTrue);
     });
@@ -39,6 +44,10 @@ void main() {
         GlobalSearchText.matches('فاتوره مبيعات', ['فاتورة مشتريات', 'رقم 123']),
         isFalse,
       );
+    });
+
+    test('matches mixed Arabic and Latin search terms across record fields', () {
+      expect(GlobalSearchText.matches('INV ١٢٣ العميل', ['فاتورة INV-123', 'اسم العميل']), isTrue);
     });
 
     test('ignores empty query tokens and rejects an empty query', () {
