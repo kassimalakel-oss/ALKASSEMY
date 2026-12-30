@@ -126,6 +126,30 @@ jobs:
             -h 127.0.0.1 -U postgres -d alqasemy_test \
             -f /tmp/alqasemy-schema.sql
 
+      - name: Prepare isolated Supabase Storage schema for backup policy tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/company_backup_storage_setup.sql
+
+      - name: Apply company backup permission migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230133000_company_backup_permissions.sql
+
+      - name: Apply private company backup Storage migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230143000_company_backup_storage.sql
+
+      - name: Verify company backup Storage security contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/company_backup_storage_contract.sql
+
       - name: Apply atomic party opening balance migration in isolated database
         env:
           PGPASSWORD: postgres
