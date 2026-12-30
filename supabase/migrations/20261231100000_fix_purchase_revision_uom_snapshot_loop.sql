@@ -8,6 +8,7 @@ DECLARE
   v_patched text;
   v_start integer;
   v_end integer;
+  v_marker_pos integer;
   v_loop text;
 BEGIN
   SELECT pg_get_functiondef(
@@ -22,12 +23,23 @@ BEGIN
     RETURN;
   END IF;
 
-  v_start := strpos(
+  -- The function validates line items in an earlier loop, then reuses v_item
+  -- for the reversing journal JSON. Locate the later persistence loop only.
+  v_marker_pos := strpos(
     v_definition,
-    'FOR v_item IN SELECT value FROM jsonb_array_elements(p_payload->''items'') LOOP'
+    'DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;'
   );
-  IF v_start = 0 THEN
-    RAISE EXCEPTION 'Could not locate the purchase revision item loop';
+  IF v_marker_pos = 0 THEN
+    RAISE EXCEPTION 'Could not locate the purchase revision line replacement';
+  END IF;
+  v_start := v_marker_pos
+    + length('DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;');
+  v_start := v_start + strpos(
+    substr(v_definition, v_start),
+    'FOR v_item IN SELECT value FROM jsonb_array_elements(p_payload->''items'') LOOP'
+  ) - 1;
+  IF v_start <= v_marker_pos THEN
+    RAISE EXCEPTION 'Could not locate the purchase revision item persistence loop';
   END IF;
 
   v_end := strpos(substr(v_definition, v_start), 'END LOOP;');
