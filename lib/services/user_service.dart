@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/user_model.dart';
+import '../data/offline/offline_cache_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class UserService {
@@ -69,6 +70,7 @@ class UserService {
   // ============================================================
 
   Future<List<UserProfileModel>> getUsers(String companyId) async {
+    final cache = OfflineCacheRepository();
     try {
       final response = await _supabase
           .from('user_profiles')
@@ -76,10 +78,36 @@ class UserService {
           .eq('company_id', companyId)
           .order('created_at', ascending: false);
 
-      return response.map((json) => UserProfileModel.fromJson(json)).toList();
+      final rows = List<Map<String, dynamic>>.from(response);
+      try {
+        await cache.replaceScope(
+          companyId: companyId,
+          entityType: 'user_profiles',
+          records: rows.where((row) => row['id'] != null).map((row) =>
+            OfflineCacheRecord(
+              companyId: companyId,
+              entityType: 'user_profiles',
+              entityId: row['id'].toString(),
+              payload: row,
+              fetchedAt: DateTime.now().toUtc(),
+            )),
+        );
+      } catch (cacheError) {
+        debugPrint('Unable to refresh encrypted user search cache: $cacheError');
+      }
+      return rows.map(UserProfileModel.fromJson).toList();
     } catch (e) {
       debugPrint('❌ خطأ في جلب المستخدمين: $e');
-      return [];
+      try {
+        final cached = await cache.getAll(
+          companyId: companyId,
+          entityType: 'user_profiles',
+        );
+        return cached.map((record) => UserProfileModel.fromJson(record.payload)).toList();
+      } catch (cacheError) {
+        debugPrint('Unable to read encrypted user search cache: $cacheError');
+        return [];
+      }
     }
   }
 
