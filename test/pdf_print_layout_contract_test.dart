@@ -93,6 +93,8 @@ void main() {
     expect(base, contains('pw.FlexColumnWidth(2)'));
     expect(base, contains('pw.FixedColumnWidth(92)'));
     expect(base, contains('headerCells.reversed.toList()'));
+    expect(base, contains('EdgeInsets.symmetric(horizontal: 4, vertical: 3)'));
+    expect(base, contains('minHeight: 16'));
 
     for (final path in generatorPaths.where(
       (p) => p.startsWith('lib/services/pdf/') &&
