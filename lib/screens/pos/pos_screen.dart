@@ -7,10 +7,12 @@ import '../../services/product_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/barcode_service.dart';
+import '../../services/product_uom_service.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/pos_transaction_item_model.dart';
 import '../../models/product_model.dart';
+import '../../models/product_uom_model.dart';
 import '../../utils/theme_helper.dart';
 import 'open_session_screen.dart';
 import 'close_session_screen.dart';
@@ -33,6 +35,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   final _taxController = TextEditingController(text: '5');
 
   final BarcodeService _barcodeService = BarcodeService();
+  final ProductUomService _productUomService = ProductUomService();
+  final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
 
   final List<PosTransactionItemModel> _cartItems = [];
   List<ProductModel> _products = [];
@@ -183,6 +187,38 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<List<ProductUomModel>> _getProductUoms(String productId) {
+    final companyId = _companyId;
+    if (companyId == null) return Future.value(const []);
+    return _productUomFutures.putIfAbsent(
+      productId,
+      () => _productUomService.getProductUoms(
+        companyId: companyId,
+        productId: productId,
+        activeOnly: true,
+      ),
+    );
+  }
+
+  void _changeCartItemUnit(int index, ProductUomModel unit) {
+    if (index < 0 || index >= _cartItems.length || unit.factorToBase <= 0) return;
+    final old = _cartItems[index];
+    final factor = unit.factorToBase;
+    final selectedQuantity = old.quantity / factor;
+    final selectedPrice = unit.sellingPrice ?? old.unitPrice * factor;
+    final basePrice = selectedPrice / factor;
+    setState(() {
+      _cartItems[index] = old.copyWith(
+        unitPrice: basePrice,
+        total: old.quantity * basePrice,
+        selectedUnitId: unit.id,
+        selectedUnitName: unit.name,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factor,
+      );
+    });
+  }
+
   Future<void> _addToCart(ProductModel product) async {
     if (_companyId == null || _warehouseId == null || product.id == null) return;
     final existingIndex = _cartItems.indexWhere((i) => i.productId == product.id);
@@ -215,7 +251,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       if (existingIndex >= 0) {
         final item = _cartItems[existingIndex];
         final q = item.quantity + qty;
-        _cartItems[existingIndex] = item.copyWith(quantity: q, total: q * item.unitPrice);
+        final factor = item.unitFactorToBase ?? 1;
+        _cartItems[existingIndex] = item.copyWith(
+          quantity: q,
+          total: q * item.unitPrice,
+          selectedQuantity: q / factor,
+        );
       } else {
         _cartItems.add(PosTransactionItemModel(
           productId: product.id!,
@@ -239,7 +280,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     }
     setState(() {
       final item = _cartItems[i];
-      _cartItems[i] = item.copyWith(quantity: q, total: q * item.unitPrice);
+      final factor = item.unitFactorToBase ?? 1;
+      _cartItems[i] = item.copyWith(
+        quantity: q * factor,
+        total: q * factor * item.unitPrice,
+        selectedQuantity: q,
+      );
     });
   }
 
@@ -662,8 +708,32 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                                         isDark ? Colors.white : Colors.black87),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
-                            // ✅ استخدام formatMoney
-                            Text(sp.formatMoney(item.unitPrice),
+                            FutureBuilder<List<ProductUomModel>>(
+                              future: _getProductUoms(item.productId),
+                              builder: (context, snapshot) {
+                                final units = snapshot.data ?? const <ProductUomModel>[];
+                                if (snapshot.connectionState != ConnectionState.done || units.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
+                                ProductUomModel? baseUnit;
+                                for (final unit in units) { if (unit.isBase) { baseUnit = unit; break; } }
+                                final selectedId = item.selectedUnitId ?? baseUnit?.id;
+                                return DropdownButton<String>(
+                                  isExpanded: true,
+                                  value: units.any((u) => u.id == selectedId) ? selectedId : null,
+                                  underline: const SizedBox.shrink(),
+                                  items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(
+                                    value: unit.id!,
+                                    child: Text(unit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  )).toList(),
+                                  onChanged: (id) {
+                                    for (final unit in units) { if (unit.id == id) { _changeCartItemUnit(i, unit); break; } }
+                                  },
+                                );
+                              },
+                            ),
+                            // ✅ السعر بوحدة البيع المختارة
+                            Text(sp.formatMoney(item.unitPrice * (item.unitFactorToBase ?? 1)),
                                 style: TextStyle(
                                     fontSize: 11,
                                     color: isDark
@@ -672,12 +742,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                           ])),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         GestureDetector(
-                            onTap: () => _updateQuantity(i, item.quantity - 1),
+                            onTap: () => _updateQuantity(i, (item.selectedQuantity ?? item.quantity) - 1),
                             child: const Icon(Icons.remove_circle_outline,
                                 size: 20, color: Colors.red)),
                         Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text('${item.quantity.toInt()}',
+                            child: Text((item.selectedQuantity ?? item.quantity).toStringAsFixed(2),
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
@@ -685,7 +755,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                                         ? Colors.white
                                         : Colors.black87))),
                         GestureDetector(
-                            onTap: () => _updateQuantity(i, item.quantity + 1),
+                            onTap: () => _updateQuantity(i, (item.selectedQuantity ?? item.quantity) + 1),
                             child: const Icon(Icons.add_circle_outline,
                                 size: 20, color: Colors.green)),
                         GestureDetector(
