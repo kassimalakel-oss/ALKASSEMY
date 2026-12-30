@@ -192,14 +192,18 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          MlText('💰', style: const pw.TextStyle(fontSize: 12)),
+          MlText('💰', style: const pw.TextStyle(fontSize: 12),
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 6),
           MlText(
             'العملة: $currencyDisplay',
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
         ],
       ),
     );
@@ -281,7 +285,9 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         children: [
           MlText(hasExpired ? '⚠️' : '⏰',
-              style: const pw.TextStyle(fontSize: 14)),
+              style: const pw.TextStyle(fontSize: 14),
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: MlText(
@@ -293,7 +299,9 @@ class InvoicePdfGenerator extends BasePdfGenerator {
                   bold: true,
                   color: hasExpired ? PdfColors.red900 : PdfColors.orange900),
               textDirection: pdfTextDirection,
-            ),
+            ,
+        textAlign: pdfTextAlign,
+      ),
           ),
         ],
       ),
@@ -317,7 +325,9 @@ class InvoicePdfGenerator extends BasePdfGenerator {
       child: pw.Row(
         children: [
           MlText(hasExpired ? '⚠️' : '⏰',
-              style: const pw.TextStyle(fontSize: 14)),
+              style: const pw.TextStyle(fontSize: 14),
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: MlText(
@@ -329,7 +339,9 @@ class InvoicePdfGenerator extends BasePdfGenerator {
                   bold: true,
                   color: hasExpired ? PdfColors.red900 : PdfColors.orange900),
               textDirection: pdfTextDirection,
-            ),
+            ,
+        textAlign: pdfTextAlign,
+      ),
           ),
         ],
       ),
@@ -516,11 +528,13 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           };
 
     return pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText('_pdf_fragment_0026'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pdfTextDirection,
@@ -618,11 +632,13 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           };
 
     return pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText('_pdf_fragment_0026'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pdfTextDirection,
@@ -640,11 +656,11 @@ class InvoicePdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _buildTotals(PurchaseModel p, String currency) {
     return pw.Container(
-      alignment: pw.Alignment.centerLeft,
+      alignment: pdfAlignmentCenterStart,
       child: pw.SizedBox(
         width: 280,
         child: pw
-            .Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            .Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
           buildAmountRow('_pdf_fragment_0031'.tr(),
               formatCurrencyDynamic(p.subtotal, currency)),
           if (p.discountAmount > 0) ...[
@@ -680,11 +696,11 @@ class InvoicePdfGenerator extends BasePdfGenerator {
 
   pw.Widget _buildSalesTotals(SalesInvoiceModel i, String currency) {
     return pw.Container(
-      alignment: pw.Alignment.centerLeft,
+      alignment: pdfAlignmentCenterStart,
       child: pw.SizedBox(
         width: 280,
         child: pw
-            .Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            .Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
           buildAmountRow('_pdf_fragment_0031'.tr(),
               formatCurrencyDynamic(i.subtotal, currency)),
           if (i.discountAmount > 0) ...[
@@ -728,15 +744,17 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           border: pw.Border.all(color: PdfColors.grey300),
           borderRadius: pw.BorderRadius.circular(5)),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0088'.tr(),
             style: getTextStyle(fontSize: 12, bold: true),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 10),
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Row(crossAxisAlignment: pdfCrossAxisAlignment, children: [
           pw.Expanded(
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   buildInfoRow(
                       '_pdf_dynamic_label_0266'.tr(), getPaymentMethodName(p.paymentMethod)),
@@ -748,7 +766,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           ),
           pw.Expanded(
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   buildInfoRow('_pdf_dynamic_label_0208'.tr(), getStatusName(p.paymentStatus)),
                 ]),
@@ -765,15 +783,17 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           border: pw.Border.all(color: PdfColors.grey300),
           borderRadius: pw.BorderRadius.circular(5)),
       child:
-          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
         MlText('_pdf_fragment_0088'.tr(),
             style: getTextStyle(fontSize: 12, bold: true),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 10),
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Row(crossAxisAlignment: pdfCrossAxisAlignment, children: [
           pw.Expanded(
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   buildInfoRow(
                       '_pdf_dynamic_label_0266'.tr(), getPaymentMethodName(i.paymentMethod)),
@@ -785,7 +805,7 @@ class InvoicePdfGenerator extends BasePdfGenerator {
           ),
           pw.Expanded(
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   buildInfoRow('_pdf_dynamic_label_0208'.tr(), getStatusName(i.paymentStatus)),
                 ]),
@@ -807,18 +827,22 @@ class InvoicePdfGenerator extends BasePdfGenerator {
               border: pw.Border.all(color: PdfColors.grey300),
               borderRadius: pw.BorderRadius.circular(5)),
           child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pdfCrossAxisAlignment,
               children: [
                 MlText('_pdf_dynamic_label_0344'.tr(),
                     style: getTextStyle(fontSize: 12, bold: true),
-                    textDirection: pdfTextDirection),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                 pw.SizedBox(height: 5),
                 MlText(notes,
                     style: getTextStyle(fontSize: 10, lineSpacing: 1.4),
                     textDirection: pdfTextDirection,
                     softWrap: true,
                     maxLines: 20,
-                    overflow: pw.TextOverflow.visible),
+                    overflow: pw.TextOverflow.visible,
+        textAlign: pdfTextAlign,
+      ),
               ]),
         ),
       pw.SizedBox(height: 20),
