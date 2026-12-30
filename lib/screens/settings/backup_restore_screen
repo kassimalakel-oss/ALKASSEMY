@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/auth_service.dart';
@@ -15,7 +16,7 @@ class BackupRestoreScreen extends StatefulWidget {
 }
 
 class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
-  final AuthService _auth = AuthService.instance;
+  late final AuthService _auth;
   late final CompanyBackupService _service =
       CompanyBackupService(authService: _auth);
   List<File> _files = [];
@@ -29,6 +30,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   @override
   void initState() {
     super.initState();
+    _auth = Provider.of<AuthService>(context, listen: false);
     _reload();
   }
 
@@ -61,7 +63,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
   Future<void> _pickRestore() async {
     if (!_canRestore || _working) return;
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['json'],
       withData: false,
