@@ -88,6 +88,7 @@ void main() {
 
   test('shared PDF tables reverse Arabic columns and widths together', () {
     final base = File('lib/services/pdf/base_pdf_generator.dart').readAsStringSync();
+    expect(base, contains('static const int pdfMaxPages = 1000;'));
     expect(base, contains('buildDirectionalTable({'));
     expect(base, contains('row.children.reversed.toList()'));
     expect(base, contains('columnCount - 1 - entry.key'));
@@ -104,6 +105,9 @@ void main() {
           !p.endsWith('journal_pdf_generator.dart'),
     )) {
       final source = File(path).readAsStringSync();
+      if (source.contains('pw.MultiPage(')) {
+        expect(source, contains('maxPages: BasePdfGenerator.pdfMaxPages'), reason: path);
+      }
       expect(source, isNot(contains('pw.Table(')), reason: path);
       expect(source, contains('BasePdfGenerator.pdfPageMargin'), reason: path);
     }
@@ -172,6 +176,17 @@ void main() {
     expect(receipt, contains('footer: (context) => pw.Container('));
     expect(receipt, contains('ALQASEMYSOFT | 773902584 | alakelalakel341@gmail.com'));
     expect(receipt, contains('(C) 2026 ALQASEMYSOFT - جميع الحقوق محفوظة'));
+  });
+
+  test('all multipage PDF generators opt out of the package default page cap', () {
+    final base = File('lib/services/pdf/base_pdf_generator.dart').readAsStringSync();
+    expect(base, contains('static const int pdfMaxPages = 1000;'));
+    for (final path in generatorPaths) {
+      final source = File(path).readAsStringSync();
+      if (source.contains('pw.MultiPage(')) {
+        expect(source, contains('maxPages: BasePdfGenerator.pdfMaxPages'), reason: path);
+      }
+    }
   });
 
 }
