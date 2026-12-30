@@ -40,6 +40,8 @@ import '../company/branches_screen.dart';
 import '../accounts/period_management_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../settings/audit_logs_screen.dart';
+import '../settings/user_management_screen.dart';
+import '../users/roles_list_screen.dart';
 
 class GlobalSearchScreen extends StatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -116,6 +118,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.fiscalPeriod: return 'fiscal_periods'.tr();
       case GlobalSearchKind.notification: return 'notifications'.tr();
       case GlobalSearchKind.auditLog: return 'audit_logs'.tr();
+      case GlobalSearchKind.user: return 'users'.tr();
+      case GlobalSearchKind.role: return 'roles'.tr();
       case GlobalSearchKind.report: return 'reports_hub'.tr();
     }
   }
@@ -145,6 +149,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.fiscalPeriod: return Icons.calendar_month_outlined;
       case GlobalSearchKind.notification: return Icons.notifications_outlined;
       case GlobalSearchKind.auditLog: return Icons.history;
+      case GlobalSearchKind.user: return Icons.manage_accounts_outlined;
+      case GlobalSearchKind.role: return Icons.admin_panel_settings_outlined;
       case GlobalSearchKind.report: return Icons.assessment_outlined;
     }
   }
@@ -223,6 +229,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         break;
       case GlobalSearchKind.auditLog:
         screen = const AuditLogsScreen();
+        break;
+      case GlobalSearchKind.user:
+        screen = const UserManagementScreen();
+        break;
+      case GlobalSearchKind.role:
+        screen = const RolesListScreen();
         break;
       case GlobalSearchKind.report:
         switch (result.routeKey ?? result.id) {
