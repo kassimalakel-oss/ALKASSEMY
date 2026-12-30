@@ -156,6 +156,18 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230200000_product_uom_pos_return_snapshots.sql
 
+      - name: Apply offline product unit master-data sync migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230210000_product_uom_offline_master_sync.sql
+
+      - name: Verify offline product unit master-data sync contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_offline_sync_contract.sql
+
       - name: Verify atomic product unit snapshot behavior
         env:
           PGPASSWORD: postgres
