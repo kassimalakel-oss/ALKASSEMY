@@ -218,6 +218,74 @@ class _AddSalesReturnScreenState extends State<AddSalesReturnScreen>
         createdAt: DateTime.now())));
   }
 
+  Future<void> _editReturnItemQuantity(int index) async {
+    if (index < 0 || index >= _returnItems.length) return;
+    final current = _returnItems[index];
+    final source = _invoiceItems.firstWhere((item) => item.id == current.sourceItemId);
+    final source = _invoiceItems.firstWhere((item) => item.id == current.sourceItemId);
+    final factor = current.unitFactorToBase ?? 1;
+    final maximum = source.selectedQuantity ?? source.quantity / factor;
+    final controller = TextEditingController(
+      text: (current.selectedQuantity ?? current.quantity / factor).toString(),
+    );
+    final selectedQuantity = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('quantity'.tr()),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'quantity'.tr()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim());
+              if (value == null || !value.isFinite || value <= 0 || value > maximum) {
+                return;
+              }
+              Navigator.pop(dialogContext, value);
+            },
+            child: Text('save'.tr()),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (selectedQuantity == null || !mounted) return;
+
+    final baseQuantity = selectedQuantity * factor;
+    final ratio = baseQuantity / source.quantity;
+    final discount = source.discountAmount * ratio;
+    final tax = source.taxAmount * ratio;
+    setState(() {
+      _returnItems[index] = SalesReturnItemModel(
+        id: current.id,
+        returnId: current.returnId,
+        productId: current.productId,
+        sourceItemId: current.sourceItemId,
+        productName: current.productName,
+        quantity: baseQuantity,
+        unitPrice: current.unitPrice,
+        discountAmount: discount,
+        taxAmount: tax,
+        total: baseQuantity * current.unitPrice - discount + tax,
+        reason: current.reason,
+        createdAt: current.createdAt,
+        product: current.product,
+        selectedUnitId: current.selectedUnitId,
+        selectedUnitName: current.selectedUnitName,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factor,
+      );
+    });
+  }
+
   void _removeReturnItem(int i) {
     showDialog(
       context: context,
@@ -571,10 +639,21 @@ class _AddSalesReturnScreenState extends State<AddSalesReturnScreen>
                                               color: isDark
                                                   ? Colors.grey[400]
                                                   : Colors.grey[600])),
-                                      trailing: IconButton(
-                                          icon: const Icon(Icons.delete, color: Colors.red),
-                                          onPressed: () => _removeReturnItem(e.key),
-                                          tooltip: 'delete'.tr()))))
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.edit_outlined),
+                                            onPressed: () => _editReturnItemQuantity(e.key),
+                                            tooltip: 'quantity'.tr(),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.delete, color: Colors.red),
+                                            onPressed: () => _removeReturnItem(e.key),
+                                            tooltip: 'delete'.tr(),
+                                          ),
+                                        ],
+                                      ))))
                             ]),
                       const SizedBox(height: 16),
                       // ✅ ملخص المرتجع
