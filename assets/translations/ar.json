@@ -5679,5 +5679,9 @@
   "app_information_description": "نظام متكامل لإدارة المنشآت والعمليات المحاسبية",
   "developer_information": "معلومات المطوّر",
   "developer_email": "البريد الإلكتروني",
-  "developer_phone": "رقم المطوّر"
+  "developer_phone": "رقم المطوّر",
+  "pos_sessions": "جلسات نقاط البيع",
+  "pos_transactions": "عمليات نقاط البيع",
+  "cash_box_transactions": "حركات الصناديق",
+  "fiscal_periods": "الفترات المالية"
 }
