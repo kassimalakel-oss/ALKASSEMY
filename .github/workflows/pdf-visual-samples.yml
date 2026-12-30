@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pdf-visual-samples-translated-${{ github.ref }}
+  group: pdf-visual-samples-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
