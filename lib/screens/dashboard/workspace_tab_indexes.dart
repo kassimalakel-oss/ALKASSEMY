@@ -12,6 +12,12 @@ class WorkspaceTabCloseResult {
 class WorkspaceTabIndexes {
   const WorkspaceTabIndexes._();
 
+  static bool isClosable({required int index, required String module}) {
+    // Core navigation entries have fixed drawer indices and must never be
+    // removed. Only dynamically-created workspace pages can be closed.
+    return index > 0 && module.startsWith('workspace.extra.');
+  }
+
   static WorkspaceTabCloseResult close({
     required List<int> openedIndexes,
     required int selectedIndex,
