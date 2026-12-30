@@ -94,19 +94,21 @@ class JournalPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText('_pdf_fragment_0180'.tr(),
               style: getTextStyle(
                   fontSize: 14, bold: true, color: PdfColors.blue900),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 8),
           pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0240'.tr(), e.entry.displayNumber),
                     buildInfoRow('_pdf_dynamic_label_0060'.tr(), e.entry.formattedDate),
@@ -115,7 +117,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
               ),
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_dynamic_label_0063'.tr(), e.entry.isPosted ? 'مرحل' : '_pdf_dynamic_label_0327'.tr()),
                     buildInfoRow(
@@ -145,7 +147,7 @@ class JournalPdfGenerator extends BasePdfGenerator {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 4),
       child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           pw.SizedBox(
             width: 90,
@@ -154,7 +156,9 @@ class JournalPdfGenerator extends BasePdfGenerator {
               style: getTextStyle(
                   fontSize: 10, bold: true, color: PdfColors.blueGrey800),
               textDirection: pdfTextDirection,
-            ),
+            ,
+        textAlign: pdfTextAlign,
+      ),
           ),
           pw.Expanded(
             child: pw.Container(
@@ -170,7 +174,9 @@ class JournalPdfGenerator extends BasePdfGenerator {
                 softWrap: true,
                 maxLines: 20,
                 overflow: pw.TextOverflow.visible,
-              ),
+              ,
+        textAlign: pdfTextAlign,
+      ),
             ),
           ),
         ],
@@ -240,14 +246,16 @@ class JournalPdfGenerator extends BasePdfGenerator {
     }
 
     return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      crossAxisAlignment: pdfCrossAxisAlignment,
       children: [
         MlText(
           '_pdf_dynamic_label_0180'.tr(),
           style:
               getTextStyle(fontSize: 14, bold: true, color: PdfColors.blue900),
           textDirection: pdfTextDirection,
-        ),
+        ,
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 10),
         buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
