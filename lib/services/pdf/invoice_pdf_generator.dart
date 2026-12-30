@@ -72,7 +72,8 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     }
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
@@ -141,7 +142,8 @@ class InvoicePdfGenerator extends BasePdfGenerator {
     }
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
+      maxPages: BasePdfGenerator.pdfMaxPages,
+        pageFormat: PdfPageFormat.a4,
       margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
