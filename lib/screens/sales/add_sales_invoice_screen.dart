@@ -12,6 +12,7 @@ import '../../services/stock_movement_service.dart';
 import '../../services/party_service.dart';
 import '../../services/warehouse_service.dart';
 import '../../services/product_service.dart';
+import '../../services/product_uom_service.dart';
 import '../../services/tax_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/barcode_service.dart';
@@ -22,6 +23,7 @@ import '../../services/period_service.dart';
 import '../../models/party_model.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_model.dart';
+import '../../models/product_uom_model.dart';
 import '../../models/branch_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/tax_setting_model.dart';
@@ -62,6 +64,8 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
   final PartyService _partyService = PartyService();
   final WarehouseService _warehouseService = WarehouseService();
   final ProductService _productService = ProductService();
+  final ProductUomService _productUomService = ProductUomService();
+  final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
@@ -437,12 +441,64 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       if (item.productId != null) {
         try {
           final product = _products.firstWhere((p) => p.id == item.productId);
-          final convertedPrice = _convertPrice(product.sellingPrice);
-          _priceControllers[i].text = convertedPrice.toStringAsFixed(2);
+          final convertedPrice = _convertPrice(product.sellingPrice) * (item.unitFactorToBase ?? 1);
+          _priceControllers[i].text = convertedPrice.toStringAsFixed(4);
           _updateItem(i, unitPrice: convertedPrice);
         } catch (_) {}
       }
     }
+  }
+
+  // ============================================================
+  // إدارة وحدات القياس
+  // ============================================================
+  Future<List<ProductUomModel>> _getProductUoms(String productId) {
+    final companyId = _companyId;
+    if (companyId == null) return Future.value(const []);
+    return _productUomFutures.putIfAbsent(
+      productId,
+      () => _productUomService.getProductUoms(
+        companyId: companyId,
+        productId: productId,
+        activeOnly: true,
+      ),
+    );
+  }
+
+  void _changeItemUnit(int index, ProductUomModel unit) {
+    if (index < 0 || index >= _items.length || unit.factorToBase <= 0) return;
+    final old = _items[index];
+    final factor = unit.factorToBase;
+    final selectedQuantity = old.quantity / factor;
+    final selectedPrice = unit.sellingPrice != null
+        ? _convertPrice(unit.sellingPrice!)
+        : old.unitPrice * factor;
+    final basePrice = selectedPrice / factor;
+    setState(() {
+      _items[index] = SalesInvoiceItemModel(
+        invoiceId: old.invoiceId,
+        productId: old.productId,
+        productName: old.productName,
+        quantity: old.quantity,
+        unitPrice: basePrice,
+        discountPercent: old.discountPercent,
+        discountAmount: old.discountAmount,
+        taxRate: old.taxRate,
+        taxAmount: old.taxAmount,
+        total: old.total,
+        costPerUnitBase: old.costPerUnitBase,
+        costCurrencyCode: old.costCurrencyCode,
+        createdAt: old.createdAt,
+        expiryDate: old.expiryDate,
+        selectedUnitId: unit.id,
+        selectedUnitName: unit.name,
+        selectedQuantity: selectedQuantity,
+        unitFactorToBase: factor,
+      );
+      _quantityControllers[index].text = selectedQuantity.toStringAsFixed(4);
+      _priceControllers[index].text = selectedPrice.toStringAsFixed(4);
+      _syncPaymentValues();
+    });
   }
 
   // ============================================================
@@ -493,6 +549,10 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       final old = _items[i];
       String? pid = old.productId, pn = old.productName;
       double up = old.unitPrice, qty = old.quantity;
+      double factor = old.unitFactorToBase ?? 1;
+      double selectedQty = old.selectedQuantity ?? old.quantity;
+      String? selectedUnitId = old.selectedUnitId;
+      String? selectedUnitName = old.selectedUnitName;
       DateTime? expiry = old.expiryDate;
 
       if (productId != null) {
@@ -501,18 +561,23 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
         pn = p.displayName;
         up = _convertPrice(p.sellingPrice);
         qty = old.quantity;
+        factor = 1;
+        selectedQty = qty;
+        selectedUnitId = null;
+        selectedUnitName = null;
         // ✅ جديد: اسحب تاريخ الانتهاء من المنتج
         expiry = p.expiryDate;
         _priceControllers[i].text = up.toStringAsFixed(2);
         _quantityControllers[i].text = qty.toStringAsFixed(0);
       }
       if (unitPrice != null) {
-        up = unitPrice;
-        _priceControllers[i].text = up.toStringAsFixed(2);
+        up = unitPrice / factor;
+        _priceControllers[i].text = unitPrice.toStringAsFixed(4);
       }
       if (quantity != null) {
-        qty = quantity;
-        _quantityControllers[i].text = qty.toStringAsFixed(0);
+        selectedQty = quantity;
+        qty = quantity * factor;
+        _quantityControllers[i].text = quantity.toStringAsFixed(4);
       }
       if (discountPercent != null) {
         _discountControllers[i].text = discountPercent.toStringAsFixed(2);
@@ -531,6 +596,10 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
         total: old.total,
         createdAt: old.createdAt,
         expiryDate: expiry,
+        selectedUnitId: selectedUnitId,
+        selectedUnitName: selectedUnitName,
+        selectedQuantity: selectedQty,
+        unitFactorToBase: factor,
       );
 
       _syncPaymentValues();
@@ -1408,6 +1477,31 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
                                   ),
                                 ],
                               ),
+                              if (_items[i].productId != null)
+                                FutureBuilder<List<ProductUomModel>>(
+                                  future: _getProductUoms(_items[i].productId!),
+                                  builder: (context, snapshot) {
+                                    final units = snapshot.data ?? const <ProductUomModel>[];
+                                    if (snapshot.connectionState != ConnectionState.done) {
+                                      return const LinearProgressIndicator();
+                                    }
+                                    if (units.isEmpty) return const SizedBox.shrink();
+                                    ProductUomModel? baseUnit;
+                                    for (final unit in units) { if (unit.isBase) { baseUnit = unit; break; } }
+                                    final selectedId = _items[i].selectedUnitId ?? baseUnit?.id;
+                                    return DropdownButtonFormField<String>(
+                                      initialValue: units.any((u) => u.id == selectedId) ? selectedId : null,
+                                      decoration: InputDecoration(labelText: 'uom_selected_unit'.tr(), border: const OutlineInputBorder()),
+                                      items: units.map((unit) => DropdownMenuItem<String>(
+                                        value: unit.id,
+                                        child: Text(unit.name + ' · ×' + unit.factorToBase.toString()),
+                                      )).toList(),
+                                      onChanged: (id) {
+                                        for (final unit in units) { if (unit.id == id) { _changeItemUnit(i, unit); break; } }
+                                      },
+                                    );
+                                  },
+                                ),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
