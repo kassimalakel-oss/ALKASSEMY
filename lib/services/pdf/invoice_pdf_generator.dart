@@ -201,7 +201,6 @@ class InvoicePdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 10, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
         ],
@@ -299,7 +298,6 @@ class InvoicePdfGenerator extends BasePdfGenerator {
                   bold: true,
                   color: hasExpired ? PdfColors.red900 : PdfColors.orange900),
               textDirection: pdfTextDirection,
-            ,
         textAlign: pdfTextAlign,
       ),
           ),
@@ -339,7 +337,6 @@ class InvoicePdfGenerator extends BasePdfGenerator {
                   bold: true,
                   color: hasExpired ? PdfColors.red900 : PdfColors.orange900),
               textDirection: pdfTextDirection,
-            ,
         textAlign: pdfTextAlign,
       ),
           ),
