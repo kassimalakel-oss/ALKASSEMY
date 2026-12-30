@@ -5670,5 +5670,6 @@
   "open_full_statement": "Ouvrir le relevé complet",
   "device_id": "Identifiant de l’appareil",
   "operation_id": "Identifiant de l’opération",
-  "user_agent": "Informations sur l’application et l’appareil"
+  "user_agent": "Informations sur l’application et l’appareil",
+  "sales_invoices": "Factures de vente"
 }
