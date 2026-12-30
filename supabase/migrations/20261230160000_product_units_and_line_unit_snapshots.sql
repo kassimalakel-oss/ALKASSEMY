@@ -85,19 +85,22 @@ declare
 begin
   v_unit_name := coalesce(nullif(btrim(new.unit), ''), 'piece');
 
-  if tg_op = 'UPDATE' then
-    update public.product_uoms
-    set name = v_unit_name,
-        purchase_price = new.purchase_price,
-        selling_price = new.selling_price,
-        updated_at = now()
-    where company_id = new.company_id
-      and product_id = new.id
-      and is_base = true;
+  -- Reuse an existing base row on both INSERT and UPDATE. This makes the
+  -- trigger safe when product creation is replayed by integration adapters.
+  update public.product_uoms
+  set name = v_unit_name,
+      kind = 'unit',
+      factor_to_base = 1,
+      purchase_price = new.purchase_price,
+      selling_price = new.selling_price,
+      is_active = true,
+      updated_at = now()
+  where company_id = new.company_id
+    and product_id = new.id
+    and is_base = true;
 
-    if found then
-      return new;
-    end if;
+  if found then
+    return new;
   end if;
 
   insert into public.product_uoms (
@@ -106,7 +109,16 @@ begin
   ) values (
     new.company_id, new.id, v_unit_name, 'unit', 1,
     new.purchase_price, new.selling_price, true, true
-  );
+  )
+  on conflict on constraint product_uoms_company_product_name_unique
+  do update set
+    kind = 'unit',
+    factor_to_base = 1,
+    purchase_price = excluded.purchase_price,
+    selling_price = excluded.selling_price,
+    is_base = true,
+    is_active = true,
+    updated_at = now();
 
   return new;
 end;
