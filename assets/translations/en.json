@@ -5679,5 +5679,9 @@
   "app_information_description": "An integrated system for business management and accounting operations",
   "developer_information": "Developer information",
   "developer_email": "Email",
-  "developer_phone": "Developer phone"
+  "developer_phone": "Developer phone",
+  "pos_sessions": "POS Sessions",
+  "pos_transactions": "POS Transactions",
+  "cash_box_transactions": "Cash Box Transactions",
+  "fiscal_periods": "Fiscal Periods"
 }
