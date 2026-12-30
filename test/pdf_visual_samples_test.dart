@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../lib/models/financial_report_model.dart';
 import '../lib/models/payment_model.dart';
 import '../lib/providers/settings_provider.dart';
@@ -22,6 +21,21 @@ const _company = <String, dynamic>{
 };
 const _branch = <String, dynamic>{'name': 'الفرع الرئيسي - تجريبي'};
 const _user = <String, dynamic>{'full_name': 'مسؤول النظام التجريبي'};
+
+class _PreviewSettingsProvider extends ChangeNotifier implements SettingsProvider {
+  @override
+  String get currencyCode => 'YER';
+  @override
+  String get currencySymbol => '﷼';
+  @override
+  String get displayCurrencyCode => 'YER';
+  @override
+  bool get hasSettings => false;
+  @override
+  double convertToDisplayCurrency(double amount) => amount;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _PaymentPreviewGenerator extends PaymentPdfGenerator {
   @override
@@ -62,10 +76,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('generate four Arabic PDF files for manual visual inspection', (tester) async {
     await EasyLocalization.ensureInitialized();
-    await Supabase.initialize(
-      url: 'http://127.0.0.1:54321',
-      anonKey: 'pdf-preview-test-key',
-    );
     await tester.pumpWidget(
       EasyLocalization(
         supportedLocales: const [Locale('ar')],
@@ -82,7 +92,7 @@ void main() {
     final output = Directory('build/pdf-preview');
     if (output.existsSync()) output.deleteSync(recursive: true);
     output.createSync(recursive: true);
-    final settings = SettingsProvider();
+    final settings = _PreviewSettingsProvider();
     final now = DateTime(2026, 12, 30);
 
     final paymentBytes = await _PaymentPreviewGenerator().generatePaymentVoucher(
