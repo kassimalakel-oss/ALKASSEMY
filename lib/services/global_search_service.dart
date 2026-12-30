@@ -22,6 +22,7 @@ import '../models/notification_model.dart';
 import '../models/audit_log_model.dart';
 import '../models/user_model.dart';
 import '../models/role_model.dart';
+import '../models/employee_advance_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -44,8 +45,9 @@ import '../services/notification_service.dart';
 import '../services/audit_log_service.dart';
 import '../services/user_service.dart';
 import '../services/role_service.dart';
+import '../services/employee_advance_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, posSession, posTransaction, cashBoxTransaction, branch, fiscalPeriod, notification, auditLog, user, role, report }
+enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, posSession, posTransaction, cashBoxTransaction, branch, fiscalPeriod, notification, auditLog, user, role, employeeAdvance, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -117,6 +119,7 @@ class GlobalSearchService {
   final AuditLogService _auditLogs = AuditLogService();
   final UserService _users = UserService();
   final RoleService _roles = RoleService();
+  final EmployeeAdvanceService _employeeAdvances = EmployeeAdvanceService();
   List<Object>? _cachedData;
   String? _cachedDataScope;
   DateTime? _cachedDataAt;
@@ -229,6 +232,9 @@ class GlobalSearchService {
       authService.hasPermission('settings.manage_roles')
           ? _roles.getRoles(companyId)
           : Future.value(<RoleModel>[]),
+      authService.hasPermission('employees.view')
+          ? _employeeAdvances.getCompanyEmployeeAdvances(companyId)
+          : Future.value(<EmployeeAdvanceModel>[]),
       ]);
       _cachedData = data;
       _cachedDataScope = scopeKey;
@@ -398,10 +404,26 @@ class GlobalSearchService {
           '${x.email} • ${x.roleDetails?.displayName ?? x.role ?? ''}', x,
           [x.fullName, x.email, x.phone, x.jobTitle, x.department, x.role, x.roleDetails?.displayName]);
     }
+    final employeesById = <String, EmployeeModel>{
+      for (final employee in data[8] as List<EmployeeModel>)
+        if (employee.id != null) employee.id!: employee,
+    };
     for (final x in data[24] as List<RoleModel>) {
       if (x.companyId != companyId) continue;
       add(GlobalSearchKind.role, x.id, x.displayName, x.description ?? x.name, x,
           [x.name, x.nameAr, x.description]);
+    }
+    for (final x in data[25] as List<EmployeeAdvanceModel>) {
+      if (x.companyId != companyId || x.employeeId == null) continue;
+      final employee = employeesById[x.employeeId!];
+      if (employee == null) continue;
+      add(GlobalSearchKind.employeeAdvance, x.id,
+          '${employee.displayName} • ${x.type}',
+          '${x.status} • ${x.remainingAmount}', employee,
+          [employee.fullName, employee.code, x.employeeName, x.employeeCode,
+           x.partyName, x.type, x.status, x.description, x.amount.toString(),
+           x.remainingAmount.toString(), x.salesInvoiceId, x.journalEntryId,
+           x.dueDate?.toIso8601String()]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
