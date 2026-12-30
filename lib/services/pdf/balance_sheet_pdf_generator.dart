@@ -20,7 +20,7 @@ class BalanceSheetPdfGenerator extends BasePdfGenerator {
   }) async {
     await BasePdfGenerator.loadArabicFonts();
 
-    final pdf = pw.Document();
+    final pdf = createPdfDocument();
     final company = settingsProvider != null && settingsProvider.hasSettings
         ? getCompanyDataFromSettings(settingsProvider)
         : await fetchCompanyData();
