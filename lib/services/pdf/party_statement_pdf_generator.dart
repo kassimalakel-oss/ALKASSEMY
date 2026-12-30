@@ -79,17 +79,19 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           pw.Expanded(
             flex: 2,
             child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pdfCrossAxisAlignment,
               children: [
                 MlText('_pdf_fragment_0177'.tr(),
                     style: getTextStyle(
                         fontSize: 12, bold: true, color: PdfColors.blue900),
-                    textDirection: pdfTextDirection),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                 pw.SizedBox(height: 8),
                 buildInfoRow('الاسم', party['name'] ?? '---'),
                 buildInfoRow('الكود', party['code'] ?? '---'),
@@ -109,12 +111,14 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
           pw.Expanded(
             flex: 1,
             child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pdfCrossAxisAlignment,
               children: [
                 MlText('_pdf_dynamic_label_0081'.tr(),
                     style: getTextStyle(
                         fontSize: 12, bold: true, color: PdfColors.blue900),
-                    textDirection: pdfTextDirection),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                 pw.SizedBox(height: 8),
                 pw.Container(
                   padding: const pw.EdgeInsets.all(12),
@@ -133,7 +137,9 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
                           currentBalance != 0 ? PdfColors.red : PdfColors.green,
                     ),
                     textDirection: pw.TextDirection.ltr,
-                  ),
+                  ,
+        textAlign: pdfTextAlign,
+      ),
                 ),
               ],
             ),
@@ -157,11 +163,13 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText('_pdf_fragment_0187'.tr(),
               style: getTextStyle(fontSize: 12, bold: true),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 8),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
@@ -188,7 +196,9 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildSummaryItem(String label, String value, PdfColor color) {
     return pw.Column(children: [
       MlText(value,
-          style: getNumberStyle(fontSize: 16, bold: true, color: color)),
+          style: getNumberStyle(fontSize: 16, bold: true, color: color),
+        textAlign: pdfTextAlign,
+      ),
       MlText(label,
           style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
           textDirection: pdfTextDirection),
@@ -203,7 +213,9 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
         child: pw.Center(
           child: MlText('_pdf_fragment_0162'.tr(),
               style: getTextStyle(fontSize: 14, color: PdfColors.grey500),
-              textDirection: pdfTextDirection),
+              textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
         ),
       );
     }
@@ -216,7 +228,7 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
@@ -231,10 +243,14 @@ class PartyStatementPdfGenerator extends BasePdfGenerator {
                 MlText('_pdf_fragment_0036'.tr(),
                     style: getTextStyle(
                         fontSize: 14, bold: true, color: PdfColors.blue900),
-                    textDirection: pdfTextDirection),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                 MlText('pdf_transaction_count'.tr(namedArgs: {'count': transactions.length.toString()}),
                     style: getTextStyle(fontSize: 10, color: PdfColors.grey600),
-                    textDirection: pdfTextDirection),
+                    textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
               ],
             ),
           ),
