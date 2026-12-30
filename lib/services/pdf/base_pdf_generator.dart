@@ -392,7 +392,7 @@ class BasePdfGenerator {
                 children: [
                   // ============ 1. الخلية اليمنى: بيانات الشركة ============
                   pw.Container(
-                    alignment: pw.Alignment.centerRight,
+                    alignment: pw.Alignment.centerLeft,
                     padding: const pw.EdgeInsets.only(left: 6),
                     child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -546,7 +546,7 @@ class BasePdfGenerator {
 
                   // ============ 3. الخلية اليسرى: عنوان التقرير والتاريخ ============
                   pw.Container(
-                    alignment: pw.Alignment.centerLeft,
+                    alignment: pw.Alignment.centerRight,
                     padding: const pw.EdgeInsets.only(right: 6),
                     child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
