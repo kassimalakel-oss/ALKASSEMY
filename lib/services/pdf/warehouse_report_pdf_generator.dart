@@ -564,7 +564,7 @@ class WarehouseReportPdfGenerator extends BasePdfGenerator {
 
     return pw.Directionality(
       textDirection: pdfTextDirection,
-      child: pw.Table(
+      child: buildDirectionalTable(
         border: pw.TableBorder.all(color: PdfColors.grey300),
         columnWidths: { for (var item in List.generate(headers.length, (i) => i)) item : const pw.FlexColumnWidth() },
         children: rows,
