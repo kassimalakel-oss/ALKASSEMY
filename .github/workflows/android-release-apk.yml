@@ -1,7 +1,10 @@
 name: Android Release APK
 
 on:
-  # Manual only: do not build an APK on every push.
+  # Build a signed release when this work branch is updated; manual dispatch remains available.
+  push:
+    branches:
+      - offline-first-payments-release-2026-12-27
   workflow_dispatch:
 
 permissions:
