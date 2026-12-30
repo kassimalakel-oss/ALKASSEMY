@@ -156,7 +156,6 @@ class JournalPdfGenerator extends BasePdfGenerator {
               style: getTextStyle(
                   fontSize: 10, bold: true, color: PdfColors.blueGrey800),
               textDirection: pdfTextDirection,
-            ,
         textAlign: pdfTextAlign,
       ),
           ),
@@ -174,7 +173,6 @@ class JournalPdfGenerator extends BasePdfGenerator {
                 softWrap: true,
                 maxLines: 20,
                 overflow: pw.TextOverflow.visible,
-              ,
         textAlign: pdfTextAlign,
       ),
             ),
@@ -253,7 +251,6 @@ class JournalPdfGenerator extends BasePdfGenerator {
           style:
               getTextStyle(fontSize: 14, bold: true, color: PdfColors.blue900),
           textDirection: pdfTextDirection,
-        ,
         textAlign: pdfTextAlign,
       ),
         pw.SizedBox(height: 10),
