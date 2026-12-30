@@ -768,8 +768,7 @@ BEGIN
 
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_purchase_invoice_create_v1(p_operation_id uuid, p_payload jsonb)
  RETURNS jsonb
@@ -1299,8 +1298,7 @@ BEGIN
   WHERE operation_id = p_operation_id;
   RETURN v_result;
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.create_pos_transaction_full_v2_core(p_session_id uuid, p_company_id uuid, p_branch_id uuid, p_warehouse_id uuid, p_user_id uuid, p_transaction_number text, p_items jsonb, p_payment_method text, p_discount_percent numeric, p_tax_rate numeric, p_customer_id uuid, p_customer_name text, p_period_id uuid, p_currency text, p_exchange_rate numeric, p_cash_box_id uuid)
  RETURNS jsonb
@@ -1404,7 +1402,6 @@ BEGIN
  total_wallet=CASE WHEN p_payment_method='wallet' THEN COALESCE(total_wallet,0)+total ELSE total_wallet END
  WHERE id=p_session_id;
  RETURN jsonb_build_object('success',true,'duplicate',false,'transaction_id',txn_id,'transaction_number',txn_number,'subtotal',subtotal,'discount_amount',item_discount+header_discount,'tax_amount',tax_total,'total_amount',total,'total_cost',round(total_cost,2));
-END; $function$
-
+END; $function$;
 
 COMMIT;
