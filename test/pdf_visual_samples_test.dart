@@ -8,14 +8,14 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:pdf/widgets.dart' as pw;
-import '../lib/models/financial_report_model.dart';
-import '../lib/models/payment_model.dart';
-import '../lib/providers/settings_provider.dart';
-import '../lib/services/pdf/balance_sheet_pdf_generator.dart';
-import '../lib/services/pdf/base_pdf_generator.dart';
-import '../lib/services/pdf/party_statement_pdf_generator.dart';
-import '../lib/services/pdf/payment_pdf_generator.dart';
-import '../lib/services/pdf/warehouse_report_pdf_generator.dart';
+import 'package:alqasemysoft/models/financial_report_model.dart';
+import 'package:alqasemysoft/models/payment_model.dart';
+import 'package:alqasemysoft/providers/settings_provider.dart';
+import 'package:alqasemysoft/services/pdf/balance_sheet_pdf_generator.dart';
+import 'package:alqasemysoft/services/pdf/base_pdf_generator.dart';
+import 'package:alqasemysoft/services/pdf/party_statement_pdf_generator.dart';
+import 'package:alqasemysoft/services/pdf/payment_pdf_generator.dart';
+import 'package:alqasemysoft/services/pdf/warehouse_report_pdf_generator.dart';
 
 const _company = <String, dynamic>{
   'name': 'شركة القاسمي للتجارة - بيانات تجريبية',
