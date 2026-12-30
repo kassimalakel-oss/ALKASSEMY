@@ -122,7 +122,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 12),
@@ -186,7 +185,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 10),
@@ -328,7 +326,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                       a['type'] == 'advance' ? 'سلفة نقدية' : 'مشتريات',
                       style: getTextStyle(fontSize: 11, bold: true),
                       textDirection: pdfTextDirection,
-                    ,
         textAlign: pdfTextAlign,
       ),
                     _buildStatusBadge(a['status']?.toString()),
@@ -477,7 +474,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ,
         textAlign: pdfTextAlign,
       ),
           pw.SizedBox(height: 8),
@@ -512,7 +508,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         title,
         style: getTextStyle(fontSize: 13, bold: true, color: color),
         textDirection: pdfTextDirection,
-      ,
         textAlign: pdfTextAlign,
       ),
     );
@@ -562,7 +557,6 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         text,
         style: getTextStyle(fontSize: 9, bold: true, color: color),
         textDirection: pdfTextDirection,
-      ,
         textAlign: pdfTextAlign,
       ),
     );
