@@ -902,6 +902,10 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         'tax_rate': item.taxRate,
         'tax_amount': lineTax,
         'total': lineSubtotal - lineDiscount + lineTax,
+        if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
+        if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
+        if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
+        if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
         if (item.expiryDate != null)
           'expiry_date': item.expiryDate!.toIso8601String().split('T').first,
       };

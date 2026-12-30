@@ -462,6 +462,10 @@ class PosService {
                   'tax_rate': item.taxRate,
                   'tax_amount': item.taxAmount,
                   'total': item.total,
+                  if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
+                  if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
+                  if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
+                  if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
                 })
             .toList(),
         'p_payment_method': paymentMethod,

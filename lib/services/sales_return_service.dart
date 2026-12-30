@@ -576,6 +576,10 @@ class SalesReturnService {
         'tax_amount': item.taxAmount,
         'total': lineTotal,
         'reason': item.reason,
+        if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
+        if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
+        if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
+        if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
       });
     }
     final total = subtotal - discount + tax;

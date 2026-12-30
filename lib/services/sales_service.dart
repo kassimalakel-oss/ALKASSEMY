@@ -152,6 +152,10 @@ class SalesService {
         createdAt: item.createdAt,
         product: item.product,
         expiryDate: item.expiryDate,
+        selectedUnitId: item.selectedUnitId,
+        selectedUnitName: item.selectedUnitName,
+        selectedQuantity: item.selectedQuantity,
+        unitFactorToBase: item.unitFactorToBase,
       ));
     }
     return prepared;
