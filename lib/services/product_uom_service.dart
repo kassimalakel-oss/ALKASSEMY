@@ -239,7 +239,7 @@ class ProductUomService {
     return ProductUomModel.fromJson(localPayload);
   }
 
-  Future<void> deactivateProductUom({
+  Future<ProductUomModel> deactivateProductUom({
     required String companyId,
     required String unitId,
   }) async {
@@ -267,7 +267,7 @@ class ProductUomService {
       throw StateError('The base stock unit cannot be deactivated.');
     }
 
-    await saveProductUom(ProductUomModel(
+    return saveProductUom(ProductUomModel(
       id: unit.id,
       companyId: unit.companyId,
       productId: unit.productId,
