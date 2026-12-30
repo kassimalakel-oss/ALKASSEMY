@@ -123,7 +123,9 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
       ),
           MlText(formatCurrencyDynamic(s.totalSales, currency),
               style: getNumberStyle(
-                  fontSize: 14, bold: true, color: PdfColors.green900)),
+                  fontSize: 14, bold: true, color: PdfColors.green900),
+        textAlign: pdfTextAlign,
+      ),
         ]),
         pw.SizedBox(height: 5),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
@@ -133,7 +135,9 @@ class PosSessionPdfGenerator extends BasePdfGenerator {
         textAlign: pdfTextAlign,
       ),
           MlText('${s.totalTransactions}',
-              style: getNumberStyle(fontSize: 12)),
+              style: getNumberStyle(fontSize: 12),
+        textAlign: pdfTextAlign,
+      ),
         ]),
       ]),
     );
