@@ -20,6 +20,8 @@ import '../models/branch_model.dart';
 import '../models/fiscal_period_model.dart';
 import '../models/notification_model.dart';
 import '../models/audit_log_model.dart';
+import '../models/user_model.dart';
+import '../models/role_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -40,8 +42,10 @@ import '../services/cash_box_transaction_service.dart';
 import '../services/period_service.dart';
 import '../services/notification_service.dart';
 import '../services/audit_log_service.dart';
+import '../services/user_service.dart';
+import '../services/role_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, posSession, posTransaction, cashBoxTransaction, branch, fiscalPeriod, notification, auditLog, report }
+enum GlobalSearchKind { product, customer, supplier, employee, account, cashBox, costCenter, warehouse, stockMovement, salesReturn, purchaseReturn, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, posSession, posTransaction, cashBoxTransaction, branch, fiscalPeriod, notification, auditLog, user, role, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -111,6 +115,8 @@ class GlobalSearchService {
   final PeriodService _periods = PeriodService();
   final NotificationService _notifications = NotificationService();
   final AuditLogService _auditLogs = AuditLogService();
+  final UserService _users = UserService();
+  final RoleService _roles = RoleService();
   List<Object>? _cachedData;
   String? _cachedDataScope;
   DateTime? _cachedDataAt;
@@ -216,6 +222,12 @@ class GlobalSearchService {
       authService.hasPermission('settings.view_audit_logs')
           ? _auditLogs.getAuditLogs(companyId)
           : Future.value(<AuditLogModel>[]),
+      authService.hasPermission('users.view')
+          ? _users.getUsers(companyId)
+          : Future.value(<UserProfileModel>[]),
+      authService.hasPermission('settings.manage_roles')
+          ? _roles.getRoles(companyId)
+          : Future.value(<RoleModel>[]),
       ]);
       _cachedData = data;
       _cachedDataScope = scopeKey;
@@ -378,6 +390,17 @@ class GlobalSearchService {
       add(GlobalSearchKind.auditLog, x.id, '${x.action} • ${x.tableName}',
           '${x.actorName ?? x.changedBy ?? ''} • ${x.changedAt.toIso8601String()}', x,
           [x.action, x.tableName, x.tableNameAr, x.recordId, x.actorName, x.changedBy, x.operationId, x.oldData?.toString(), x.newData?.toString()]);
+    }
+    for (final x in data[23] as List<UserProfileModel>) {
+      if (x.companyId != null && x.companyId != companyId) continue;
+      add(GlobalSearchKind.user, x.id, x.fullName,
+          '${x.email} • ${x.roleDetails?.displayName ?? x.role ?? ''}', x,
+          [x.fullName, x.email, x.phone, x.jobTitle, x.department, x.role, x.roleDetails?.displayName]);
+    }
+    for (final x in data[24] as List<RoleModel>) {
+      if (x.companyId != companyId) continue;
+      add(GlobalSearchKind.role, x.id, x.displayName, x.description ?? x.name, x,
+          [x.name, x.nameAr, x.description]);
     }
     for (final x in data[8] as List<EmployeeModel>) {
       if (!GlobalSearchScope.allows(companyId: companyId, recordCompanyId: x.companyId, selectedBranchId: branchId, recordBranchId: x.branchId)) continue;
