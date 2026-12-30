@@ -1,0 +1,174 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../../services/auth_service.dart';
+import '../../services/global_search_service.dart';
+import '../dashboard/workspace_navigation_scope.dart';
+import '../products/product_details_screen.dart';
+import '../customers/customer_details_screen.dart';
+import '../suppliers/supplier_details_screen.dart';
+import '../sales/sales_invoice_details_screen.dart';
+import '../purchases/purchase_details_screen.dart';
+import '../vouchers/voucher_details_screen.dart';
+import '../journal/journal_entry_details_screen.dart';
+
+class GlobalSearchScreen extends StatefulWidget {
+  const GlobalSearchScreen({super.key});
+  @override
+  State<GlobalSearchScreen> createState() => _GlobalSearchScreenState();
+}
+
+class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
+  final _controller = TextEditingController();
+  Timer? _debounce;
+  List<GlobalSearchResult> _results = const [];
+  bool _loading = false;
+  String? _error;
+  late GlobalSearchService _service;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = GlobalSearchService(context.read<AuthService>());
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    _debounce?.cancel();
+    if (value.trim().length < 2) {
+      setState(() { _results = const []; _loading = false; _error = null; });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    final query = _controller.text.trim();
+    if (query.length < 2 || !mounted) return;
+    setState(() { _loading = true; _error = null; });
+    try {
+      final found = await _service.search(query);
+      if (!mounted || query != _controller.text.trim()) return;
+      setState(() { _results = found; _loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = e.toString(); });
+    }
+  }
+
+  String _kindLabel(GlobalSearchKind kind) {
+    switch (kind) {
+      case GlobalSearchKind.product: return 'products'.tr();
+      case GlobalSearchKind.customer: return 'customers'.tr();
+      case GlobalSearchKind.supplier: return 'suppliers'.tr();
+      case GlobalSearchKind.salesInvoice: return 'sales_invoices'.tr();
+      case GlobalSearchKind.purchase: return 'purchases'.tr();
+      case GlobalSearchKind.receiptVoucher: return 'receipt_vouchers'.tr();
+      case GlobalSearchKind.paymentVoucher: return 'payment_vouchers'.tr();
+      case GlobalSearchKind.journal: return 'journal_entries'.tr();
+    }
+  }
+
+  IconData _kindIcon(GlobalSearchKind kind) {
+    switch (kind) {
+      case GlobalSearchKind.product: return Icons.inventory_2_outlined;
+      case GlobalSearchKind.customer: return Icons.person_outline;
+      case GlobalSearchKind.supplier: return Icons.business_outlined;
+      case GlobalSearchKind.salesInvoice: return Icons.receipt_long_outlined;
+      case GlobalSearchKind.purchase: return Icons.shopping_cart_outlined;
+      case GlobalSearchKind.receiptVoucher: return Icons.call_received_outlined;
+      case GlobalSearchKind.paymentVoucher: return Icons.call_made_outlined;
+      case GlobalSearchKind.journal: return Icons.menu_book_outlined;
+    }
+  }
+
+  void _openResult(GlobalSearchResult result) {
+    late Widget screen;
+    switch (result.kind) {
+      case GlobalSearchKind.product:
+        screen = ProductDetailsScreen(product: result.value as dynamic);
+        break;
+      case GlobalSearchKind.customer:
+        screen = CustomerDetailsScreen(customer: result.value as dynamic);
+        break;
+      case GlobalSearchKind.supplier:
+        screen = SupplierDetailsScreen(supplier: result.value as dynamic);
+        break;
+      case GlobalSearchKind.salesInvoice:
+        screen = SalesInvoiceDetailsScreen(invoiceId: result.id);
+        break;
+      case GlobalSearchKind.purchase:
+        screen = PurchaseDetailsScreen(purchaseId: result.id);
+        break;
+      case GlobalSearchKind.receiptVoucher:
+        screen = VoucherDetailsScreen(voucherId: result.id, isReceipt: true);
+        break;
+      case GlobalSearchKind.paymentVoucher:
+        screen = VoucherDetailsScreen(voucherId: result.id, isReceipt: false);
+        break;
+      case GlobalSearchKind.journal:
+        screen = JournalEntryDetailsScreen(entryId: result.id);
+        break;
+    }
+    final scope = WorkspaceNavigationScope.maybeOf(context);
+    if (scope != null) {
+      scope.openPage(screen, result.title);
+    } else {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('search'.tr())),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            onChanged: _onQueryChanged,
+            decoration: InputDecoration(
+              hintText: 'search'.tr(),
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _loading
+                  ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  : IconButton(icon: const Icon(Icons.clear), onPressed: () { _controller.clear(); _onQueryChanged(''); }),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ),
+        if (_error != null)
+          Padding(padding: const EdgeInsets.all(16), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        Expanded(
+          child: _controller.text.trim().length < 2
+              ? Center(child: Text('اكتب حرفين على الأقل لبدء البحث'))
+              : _results.isEmpty && !_loading
+                  ? Center(child: Text('no_results_found'.tr()))
+                  : ListView.separated(
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final result = _results[index];
+                        return ListTile(
+                          leading: CircleAvatar(child: Icon(_kindIcon(result.kind))),
+                          title: Text(result.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text('${_kindLabel(result.kind)} • ${result.subtitle}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _openResult(result),
+                        );
+                      },
+                    ),
+        ),
+      ]),
+    );
+  }
+}
