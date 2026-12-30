@@ -684,8 +684,6 @@ class BasePdfGenerator {
                     ? headerCells.reversed.toList()
                     : headerCells,
               ),
-                ],
-              ),
             ],
           ),
           pw.SizedBox(height: 3),
