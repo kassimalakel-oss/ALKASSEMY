@@ -26,7 +26,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0183'.tr(),
@@ -72,7 +72,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_fragment_0156'.tr(),
@@ -176,7 +176,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
   }) {
     if (sales.isEmpty) {
       return pw.Container(
-        padding: const pw.EdgeInsets.all(20),
+        padding: pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
@@ -255,7 +255,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
 
     return pw.Directionality(
       textDirection: pdfTextDirection,
-      child: pw.Table(
+      child: buildDirectionalTable(
         border: pw.TableBorder.all(color: PdfColors.grey300),
         columnWidths: {
           0: const pw.FixedColumnWidth(55),
@@ -281,7 +281,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
   }) {
     if (transactions.isEmpty) {
       return pw.Container(
-        padding: const pw.EdgeInsets.all(20),
+        padding: pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0305'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
@@ -338,7 +338,7 @@ class SalesReportPdfGenerator extends BasePdfGenerator {
 
     return pw.Directionality(
       textDirection: pdfTextDirection,
-      child: pw.Table(
+      child: buildDirectionalTable(
         border: pw.TableBorder.all(color: PdfColors.grey300),
         columnWidths: {
           0: const pw.FixedColumnWidth(70),
