@@ -16,6 +16,11 @@ class SalesInvoiceItemModel {
   /// Unit acquisition cost captured at invoice time, expressed in company base currency.
   final double? costPerUnitBase;
   final String? costCurrencyCode;
+  /// Transaction-time unit selection snapshot; quantity/unitPrice stay in base UoM.
+  final String? selectedUnitId;
+  final String? selectedUnitName;
+  final double? selectedQuantity;
+  final double? unitFactorToBase;
   final DateTime createdAt;
 
   // ✅ إضافة حقل تاريخ الانتهاء هنا
@@ -38,6 +43,10 @@ class SalesInvoiceItemModel {
     this.total = 0,
     this.costPerUnitBase,
     this.costCurrencyCode,
+    this.selectedUnitId,
+    this.selectedUnitName,
+    this.selectedQuantity,
+    this.unitFactorToBase,
     required this.createdAt,
     this.product,
     // ✅ إضافة المعامل هنا
@@ -59,6 +68,10 @@ class SalesInvoiceItemModel {
       total: (json['total'] ?? 0).toDouble(),
       costPerUnitBase: (json['cost_per_unit_base'] as num?)?.toDouble(),
       costCurrencyCode: json['cost_currency_code'] as String?,
+      selectedUnitId: json['selected_unit_id']?.toString(),
+      selectedUnitName: json['selected_unit_name']?.toString(),
+      selectedQuantity: (json['selected_quantity'] as num?)?.toDouble(),
+      unitFactorToBase: (json['unit_factor_to_base'] as num?)?.toDouble(),
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       product: json['product'] != null
           ? ProductModel.fromJson(json['product'])
@@ -84,6 +97,10 @@ class SalesInvoiceItemModel {
       'total': total,
       if (costPerUnitBase != null) 'cost_per_unit_base': costPerUnitBase,
       if (costCurrencyCode != null) 'cost_currency_code': costCurrencyCode,
+      if (selectedUnitId != null) 'selected_unit_id': selectedUnitId,
+      if (selectedUnitName != null) 'selected_unit_name': selectedUnitName,
+      if (selectedQuantity != null) 'selected_quantity': selectedQuantity,
+      if (unitFactorToBase != null) 'unit_factor_to_base': unitFactorToBase,
       // ✅ حفظ تاريخ الانتهاء في JSON (إذا لم يكن فارغاً)
       if (expiryDate != null) 'expiry_date': expiryDate!.toIso8601String(),
     };

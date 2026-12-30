@@ -18,6 +18,11 @@ class PurchaseItemModel {
 
   // ✅ تاريخ انتهاء الصلاحية (قابل للـ null)
   final DateTime? expiryDate;
+  /// Transaction-time unit selection snapshot; quantity/unitPrice stay in base UoM.
+  final String? selectedUnitId;
+  final String? selectedUnitName;
+  final double? selectedQuantity;
+  final double? unitFactorToBase;
 
   // بيانات إضافية
   final ProductModel? product;
@@ -35,6 +40,10 @@ class PurchaseItemModel {
     this.taxAmount = 0,
     this.total = 0,
     this.expiryDate,
+    this.selectedUnitId,
+    this.selectedUnitName,
+    this.selectedQuantity,
+    this.unitFactorToBase,
     required this.createdAt,
     this.product,
   });
@@ -60,6 +69,10 @@ class PurchaseItemModel {
       expiryDate: json['expiry_date'] != null
           ? DateTime.tryParse(json['expiry_date'].toString())
           : null,
+      selectedUnitId: json['selected_unit_id']?.toString(),
+      selectedUnitName: json['selected_unit_name']?.toString(),
+      selectedQuantity: (json['selected_quantity'] as num?)?.toDouble(),
+      unitFactorToBase: (json['unit_factor_to_base'] as num?)?.toDouble(),
       product: json['product'] != null
           ? ProductModel.fromJson(json['product'])
           : null,
@@ -85,6 +98,10 @@ class PurchaseItemModel {
       if (expiryDate != null)
         'expiry_date':
             '${expiryDate!.year}-${expiryDate!.month.toString().padLeft(2, '0')}-${expiryDate!.day.toString().padLeft(2, '0')}',
+      if (selectedUnitId != null) 'selected_unit_id': selectedUnitId,
+      if (selectedUnitName != null) 'selected_unit_name': selectedUnitName,
+      if (selectedQuantity != null) 'selected_quantity': selectedQuantity,
+      if (unitFactorToBase != null) 'unit_factor_to_base': unitFactorToBase,
     };
   }
 
@@ -160,6 +177,10 @@ class PurchaseItemModel {
     DateTime? expiryDate,
     ProductModel? product,
     bool clearExpiryDate = false,
+    String? selectedUnitId,
+    String? selectedUnitName,
+    double? selectedQuantity,
+    double? unitFactorToBase,
   }) {
     return PurchaseItemModel(
       id: id ?? this.id,
@@ -176,6 +197,10 @@ class PurchaseItemModel {
       createdAt: createdAt ?? this.createdAt,
       expiryDate: clearExpiryDate ? null : (expiryDate ?? this.expiryDate),
       product: product ?? this.product,
+      selectedUnitId: selectedUnitId ?? this.selectedUnitId,
+      selectedUnitName: selectedUnitName ?? this.selectedUnitName,
+      selectedQuantity: selectedQuantity ?? this.selectedQuantity,
+      unitFactorToBase: unitFactorToBase ?? this.unitFactorToBase,
     );
   }
 

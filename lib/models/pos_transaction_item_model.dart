@@ -17,6 +17,11 @@ class PosTransactionItemModel {
   final double taxRate;
   final double taxAmount;
   final double total;
+  /// Transaction-time unit selection snapshot; quantity/unitPrice stay in base UoM.
+  final String? selectedUnitId;
+  final String? selectedUnitName;
+  final double? selectedQuantity;
+  final double? unitFactorToBase;
   final DateTime? createdAt;
 
   PosTransactionItemModel({
@@ -34,6 +39,10 @@ class PosTransactionItemModel {
     this.taxRate = 0,
     this.taxAmount = 0,
     required this.total,
+    this.selectedUnitId,
+    this.selectedUnitName,
+    this.selectedQuantity,
+    this.unitFactorToBase,
     this.createdAt,
   });
 
@@ -69,6 +78,10 @@ class PosTransactionItemModel {
       taxRate: (json['tax_rate'] ?? 0).toDouble(),
       taxAmount: (json['tax_amount'] ?? 0).toDouble(),
       total: (json['total'] ?? 0).toDouble(),
+      selectedUnitId: json['selected_unit_id']?.toString(),
+      selectedUnitName: json['selected_unit_name']?.toString(),
+      selectedQuantity: (json['selected_quantity'] as num?)?.toDouble(),
+      unitFactorToBase: (json['unit_factor_to_base'] as num?)?.toDouble(),
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'])
           : null,
@@ -92,6 +105,10 @@ class PosTransactionItemModel {
       'tax_rate': taxRate,
       'tax_amount': taxAmount,
       'total': total,
+      if (selectedUnitId != null) 'selected_unit_id': selectedUnitId,
+      if (selectedUnitName != null) 'selected_unit_name': selectedUnitName,
+      if (selectedQuantity != null) 'selected_quantity': selectedQuantity,
+      if (unitFactorToBase != null) 'unit_factor_to_base': unitFactorToBase,
       'created_at': createdAt?.toIso8601String(),
     };
   }
@@ -113,6 +130,10 @@ class PosTransactionItemModel {
     double? taxAmount,
     double? total,
     DateTime? createdAt,
+    String? selectedUnitId,
+    String? selectedUnitName,
+    double? selectedQuantity,
+    double? unitFactorToBase,
   }) {
     return PosTransactionItemModel(
       id: id ?? this.id,
@@ -130,6 +151,10 @@ class PosTransactionItemModel {
       taxAmount: taxAmount ?? this.taxAmount,
       total: total ?? this.total,
       createdAt: createdAt ?? this.createdAt,
+      selectedUnitId: selectedUnitId ?? this.selectedUnitId,
+      selectedUnitName: selectedUnitName ?? this.selectedUnitName,
+      selectedQuantity: selectedQuantity ?? this.selectedQuantity,
+      unitFactorToBase: unitFactorToBase ?? this.unitFactorToBase,
     );
   }
 

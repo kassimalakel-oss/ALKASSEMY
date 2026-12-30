@@ -15,6 +15,11 @@ class SalesReturnItemModel {
   final double total;
   final String? reason;
   final DateTime createdAt;
+  /// Transaction-time unit selection snapshot; quantity/unitPrice stay in base UoM.
+  final String? selectedUnitId;
+  final String? selectedUnitName;
+  final double? selectedQuantity;
+  final double? unitFactorToBase;
 
   // بيانات إضافية
   final ProductModel? product;
@@ -33,6 +38,10 @@ class SalesReturnItemModel {
     this.reason,
     required this.createdAt,
     this.product,
+    this.selectedUnitId,
+    this.selectedUnitName,
+    this.selectedQuantity,
+    this.unitFactorToBase,
   });
 
   factory SalesReturnItemModel.fromJson(Map<String, dynamic> json) {
@@ -48,6 +57,10 @@ class SalesReturnItemModel {
       taxAmount: (json['tax_amount'] ?? 0).toDouble(),
       total: (json['total'] ?? 0).toDouble(),
       reason: json['reason'],
+      selectedUnitId: json['selected_unit_id']?.toString(),
+      selectedUnitName: json['selected_unit_name']?.toString(),
+      selectedQuantity: (json['selected_quantity'] as num?)?.toDouble(),
+      unitFactorToBase: (json['unit_factor_to_base'] as num?)?.toDouble(),
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       product: json['product'] != null
           ? ProductModel.fromJson(json['product'])
@@ -67,6 +80,10 @@ class SalesReturnItemModel {
       'tax_amount': taxAmount,
       'total': total,
       'reason': reason,
+      if (selectedUnitId != null) 'selected_unit_id': selectedUnitId,
+      if (selectedUnitName != null) 'selected_unit_name': selectedUnitName,
+      if (selectedQuantity != null) 'selected_quantity': selectedQuantity,
+      if (unitFactorToBase != null) 'unit_factor_to_base': unitFactorToBase,
     };
   }
 
