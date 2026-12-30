@@ -163,6 +163,7 @@ DECLARE
   v_supplier uuid := 'e6666666-6666-4666-8666-666666666666';
   v_customer uuid := 'e7777777-7777-4777-8777-777777777777';
   v_product uuid := 'e8888888-8888-4888-8888-888888888888';
+  v_uom uuid := 'e9999999-9999-4999-8999-999999999999';
   v_purchase_op uuid := gen_random_uuid();
   v_invalid_purchase_op uuid := gen_random_uuid();
   v_purchase_update_op uuid := gen_random_uuid();
@@ -236,6 +237,14 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub',v_actor::text,true);
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_actor::text,'role','authenticated')::text,true);
 
+  INSERT INTO public.product_uoms(
+    id,company_id,product_id,name,kind,factor_to_base,
+    purchase_price,selling_price,is_base,is_active
+  ) VALUES (
+    v_uom,v_company,v_product,'Carton','packaging',10,
+    2800,4000,false,true
+  );
+
   v_purchase_payload := jsonb_build_object(
     'header',jsonb_build_object(
       'company_id',v_company,'branch_id',v_branch,'warehouse_id',v_warehouse,
@@ -249,7 +258,9 @@ BEGIN
     'items',jsonb_build_array(
       jsonb_build_object(
         'product_id',v_product,'product_name','Flow test product',
-        'quantity',3,'unit_price',280,'discount_percent',0,'tax_rate',0
+        'quantity',3,'unit_price',280,'discount_percent',0,'tax_rate',0,
+        'selected_unit_id',v_uom,'selected_unit_name','Carton',
+        'selected_quantity',0.3,'unit_factor_to_base',10
       ),
       jsonb_build_object(
         'product_id',v_product,'product_name','Flow test product',
@@ -266,7 +277,7 @@ BEGIN
     RAISE EXCEPTION 'Purchase retry was not idempotent: %',v_purchase_retry;
   END IF;
   v_purchase_id := (v_purchase->>'purchase_id')::uuid;
-  SELECT id INTO v_purchase_item_id FROM public.purchase_items WHERE purchase_id=v_purchase_id;
+  SELECT id INTO v_purchase_item_id FROM public.purchase_items WHERE purchase_id=v_purchase_id AND selected_unit_id=v_uom;
 
   -- The shared RPC must not silently interpret an unknown operation as create.
   BEGIN
@@ -299,7 +310,9 @@ BEGIN
     ),
     'items',jsonb_build_array(jsonb_build_object(
       'product_id',v_product,'product_name','Flow test product',
-      'quantity',8,'unit_price',280,'discount_percent',0,'tax_rate',0
+      'quantity',8,'unit_price',280,'discount_percent',0,'tax_rate',0,
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.8,'unit_factor_to_base',10
     ))
   );
   v_purchase_update := public.sync_purchase_invoice_create_v1(v_purchase_update_op,v_purchase_update_payload);
@@ -348,6 +361,8 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1 FROM public.purchase_items
         WHERE purchase_id=v_purchase_id AND product_id=v_product AND quantity=8
+          AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+          AND selected_quantity=0.8 AND unit_factor_to_base=10
      ) THEN
     RAISE EXCEPTION 'Purchase revision did not remove omitted old item lines';
   END IF;
@@ -445,7 +460,9 @@ BEGIN
     'items',jsonb_build_array(jsonb_build_object(
       'product_id',v_product,'product_name','Flow test product','quantity',2,
       'unit_price',400,'discount_percent',0,'tax_rate',0,
-      'cost_per_unit_base',280,'cost_currency_code','YER'
+      'cost_per_unit_base',280,'cost_currency_code','YER',
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.2,'unit_factor_to_base',10
     ))
   );
   v_sales := public.sync_sales_invoice_create_v1(v_sales_op,v_sales_payload);
@@ -479,7 +496,9 @@ BEGIN
     'items',jsonb_build_array(jsonb_build_object(
       'product_id',v_product,'product_name','Flow test product','quantity',2,
       'unit_price',410,'discount_percent',0,'tax_rate',0,
-      'cost_per_unit_base',280,'cost_currency_code','YER'
+      'cost_per_unit_base',280,'cost_currency_code','YER',
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.2,'unit_factor_to_base',10
     ))
   );
   v_sales_update_result := public.sync_sales_invoice_update_v1(v_sales_update_op,v_sales_update_payload);
@@ -500,6 +519,12 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.party_transactions
       WHERE reference_id=v_sales_id AND reference_type='sales_invoice' AND is_posted=true)
      OR (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=v_sales_id)<>1
+     OR NOT EXISTS (
+       SELECT 1 FROM public.sales_invoice_items
+        WHERE invoice_id=v_sales_id AND quantity=2 AND unit_price=410
+          AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+          AND selected_quantity=0.2 AND unit_factor_to_base=10
+     )
      OR (SELECT count(*) FROM public.financial_document_revision_lines
           WHERE document_type='sales_invoice' AND document_id=v_sales_id)<>1 THEN
     RAISE EXCEPTION 'Sales invoice revision did not preserve aligned header, stock, party and active line rows';
@@ -784,7 +809,9 @@ BEGIN
     ),
     'items',jsonb_build_array(jsonb_build_object(
       'source_item_id',v_purchase_item_id,'product_id',v_product,'product_name','Flow test product',
-      'quantity',2,'unit_price',280,'discount_amount',0,'tax_amount',0,'total',560
+      'quantity',2,'unit_price',280,'discount_amount',0,'tax_amount',0,'total',560,
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.2,'unit_factor_to_base',10
     ))
   );
   v_purchase_return := public.sync_purchase_return_create_v1(v_purchase_return_op,v_purchase_return_payload);
@@ -796,6 +823,14 @@ BEGIN
     RAISE EXCEPTION 'Purchase return retry was not idempotent: %',v_purchase_return_retry;
   END IF;
   v_purchase_return_id := (v_purchase_return->>'return_id')::uuid;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.purchase_return_items
+    WHERE return_id=v_purchase_return_id AND quantity=2
+      AND selected_unit_id=v_uom AND selected_quantity=0.2
+      AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Purchase return did not preserve selected-unit snapshot';
+  END IF;
 
   -- An active return allocation also freezes purchase revisions.
   BEGIN
@@ -852,7 +887,9 @@ BEGIN
     ),
     'items',jsonb_build_array(jsonb_build_object(
       'source_item_id',v_sales_item_id,'product_id',v_product,'product_name','Flow test product',
-      'quantity',1,'unit_price',400,'discount_amount',0,'tax_amount',0,'total',400
+      'quantity',1,'unit_price',400,'discount_amount',0,'tax_amount',0,'total',400,
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.1,'unit_factor_to_base',10
     ))
   );
   v_sales_return := public.sync_sales_return_create_v1(v_sales_return_op,v_sales_return_payload);
@@ -864,6 +901,14 @@ BEGIN
     RAISE EXCEPTION 'Sales return retry was not idempotent: %',v_sales_return_retry;
   END IF;
   v_sales_return_id := (v_sales_return->>'return_id')::uuid;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sales_return_items
+    WHERE return_id=v_sales_return_id AND quantity=1
+      AND selected_unit_id=v_uom AND selected_quantity=0.1
+      AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Sales return did not preserve selected-unit snapshot';
+  END IF;
 
   -- Revise a return while its original invoice is locked. The active return is
   -- excluded from the source-line quantity calculation only after its reversal.
@@ -880,7 +925,9 @@ BEGIN
     ),
     'items',jsonb_build_array(jsonb_build_object(
       'source_item_id',v_sales_item_id,'product_id',v_product,'product_name','Flow test product',
-      'quantity',1,'unit_price',390,'discount_amount',0,'tax_amount',0,'total',390
+      'quantity',1,'unit_price',390,'discount_amount',0,'tax_amount',0,'total',390,
+      'selected_unit_id',v_uom,'selected_unit_name','Carton',
+      'selected_quantity',0.1,'unit_factor_to_base',10
     ))
   );
   v_sales_return_update_result := public.sync_sales_return_update_v1(
@@ -898,6 +945,12 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.sales_returns
       WHERE id=v_sales_return_id AND total_amount=390 AND status='completed')
+     OR NOT EXISTS (
+       SELECT 1 FROM public.sales_return_items
+        WHERE return_id=v_sales_return_id AND quantity=1
+          AND selected_unit_id=v_uom AND selected_quantity=0.1
+          AND unit_factor_to_base=10
+     )
      OR NOT EXISTS (SELECT 1 FROM public.stock_movements
       WHERE reference_id=v_sales_return_id AND reference_type='sales_return' AND type='return_in')
      OR NOT EXISTS (SELECT 1 FROM public.party_transactions
