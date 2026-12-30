@@ -72,6 +72,17 @@ void main() {
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
   });
 
+  test('journal entry print is compact and uses Arabic right-to-left column order', () {
+    final journal = File('lib/services/pdf/journal_pdf_generator.dart')
+        .readAsStringSync();
+    expect(journal, contains("final headers = ['دائن', 'مدين', 'الوصف', 'اسم الحساب', 'رقم الحساب'];"));
+    expect(journal, contains('_buildCell(accountCode),'));
+    expect(journal, isNot(contains('_buildTotalsSummary(')));
+    expect(journal, isNot(contains('القيد متوازن')));
+    expect(journal, contains('_buildDetailsTable(entry, currencySymbol)'));
+    expect(journal, contains('_buildSignature(userName)'));
+  });
+
   test('all PDF generators use MlText instead of unshaped pw.Text', () {
     for (final path in generatorPaths) {
       final source = File(path).readAsStringSync();
