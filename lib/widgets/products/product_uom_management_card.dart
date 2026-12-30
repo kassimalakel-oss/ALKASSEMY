@@ -167,12 +167,14 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
 
     if (accepted == true) {
       final parsedFactor = double.parse(factor.text.trim());
-      final parsedPurchase = double.tryParse(purchasePrice.text.trim());
-      final parsedSelling = double.tryParse(sellingPrice.text.trim());
-      if ((parsedPurchase != null &&
-              (!parsedPurchase.isFinite || parsedPurchase < 0)) ||
-          (parsedSelling != null &&
-              (!parsedSelling.isFinite || parsedSelling < 0))) {
+      final purchaseText = purchasePrice.text.trim();
+      final sellingText = sellingPrice.text.trim();
+      final parsedPurchase = double.tryParse(purchaseText);
+      final parsedSelling = double.tryParse(sellingText);
+      if ((purchaseText.isNotEmpty &&
+              (parsedPurchase == null || !parsedPurchase.isFinite || parsedPurchase < 0)) ||
+          (sellingText.isNotEmpty &&
+              (parsedSelling == null || !parsedSelling.isFinite || parsedSelling < 0))) {
         setState(() => _error = 'uom_price_invalid'.tr());
       } else {
         setState(() => _saving = true);

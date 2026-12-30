@@ -293,7 +293,10 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   double get _discountAmount => _subtotal * (_discountPercent / 100);
   double get _taxAmount => (_subtotal - _discountAmount) * (_taxRate / 100);
   double get _totalAmount => _subtotal - _discountAmount + _taxAmount;
-  int get _itemsCount => _cartItems.fold(0, (s, i) => s + i.quantity.toInt());
+  int get _itemsCount => _cartItems.fold(
+        0,
+        (sum, item) => sum + (item.selectedQuantity ?? item.quantity).ceil(),
+      );
 
   // ✅ دالة إتمام البيع مع الانتقال إلى شاشة الفاتورة
   Future<void> _completeSale() async {

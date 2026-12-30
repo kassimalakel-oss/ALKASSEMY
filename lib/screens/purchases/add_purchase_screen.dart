@@ -228,17 +228,29 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     _updateAllProductPrices();
   }
 
-  void _updateAllProductPrices() {
+  void _updateAllProductPrices() async {
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
-      if (item.productId != null) {
-        try {
-          final product = _products.firstWhere((p) => p.id == item.productId);
-          final convertedPrice = _convertPrice(product.purchasePrice);
-          _priceControllers[i].text = convertedPrice.toStringAsFixed(2);
-          _updateItem(i, unitPrice: convertedPrice);
-        } catch (_) {}
-      }
+      final productId = item.productId;
+      if (productId == null) continue;
+      try {
+        final product = _products.firstWhere((p) => p.id == productId);
+        final units = await _getProductUoms(productId);
+        ProductUomModel? selectedUnit;
+        for (final unit in units) {
+          if (unit.id == item.selectedUnitId) {
+            selectedUnit = unit;
+            break;
+          }
+        }
+        final factor = item.unitFactorToBase ?? 1;
+        final selectedPrice = selectedUnit?.purchasePrice != null
+            ? _convertPrice(selectedUnit!.purchasePrice!)
+            : _convertPrice(product.purchasePrice) * factor;
+        if (!mounted || i >= _items.length || _items[i].productId != productId) continue;
+        _priceControllers[i].text = selectedPrice.toStringAsFixed(4);
+        _updateItem(i, unitPrice: selectedPrice);
+      } catch (_) {}
     }
   }
 
@@ -1310,6 +1322,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                                           _items[i].selectedUnitId ??
                                           baseUnit?.id;
                                       return DropdownButtonFormField<String>(
+                                        key: ValueKey(_items[i].productId),
                                         initialValue:
                                             units.any((u) => u.id == selectedId)
                                             ? selectedId
