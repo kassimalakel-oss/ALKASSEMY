@@ -20,14 +20,16 @@ class StockMovementService {
   Future<void> _cacheMovementRows(
     String companyId,
     String entityType,
-    List<Map<String, dynamic>> rows,
-  ) async {
+    List<Map<String, dynamic>> rows, {
+    String? branchId,
+  }) async {
     await _cache.replaceScope(
       companyId: companyId,
+      branchId: branchId ?? '',
       entityType: entityType,
       records: rows.map((row) => OfflineCacheRecord(
             companyId: companyId,
-            branchId: '',
+            branchId: branchId ?? '',
             entityType: entityType,
             entityId: row['id'].toString(),
             payload: row,
@@ -38,10 +40,12 @@ class StockMovementService {
 
   Future<List<StockMovementModel>> _readCachedMovements(
     String companyId,
-    String entityType,
-  ) async {
+    String entityType, {
+    String? branchId,
+  }) async {
     final rows = await _cache.getAll(
       companyId: companyId,
+      branchId: branchId ?? '',
       entityType: entityType,
     );
     return rows
@@ -804,22 +808,25 @@ class StockMovementService {
     String companyId, {
     int page = 0,
     int pageSize = 50,
+    String? branchId,
   }) async {
     try {
       final response = await _supabase
           .from(_table)
           .select(_relations)
-          .eq('company_id', companyId)
+          .eq('company_id', companyId);
+      if (branchId != null) query = query.eq('branch_id', branchId);
+      final response = await query
           .order('created_at', ascending: false)
           .range(page * pageSize, (page + 1) * pageSize - 1);
       final rows = List<Map<String, dynamic>>.from(response);
-      final cacheKey = 'stock_movements_page_${page}_$pageSize';
-      await _cacheMovementRows(companyId, cacheKey, rows);
+      final cacheKey = 'stock_movements_page_${page}_$pageSize_${branchId ?? 'all'}';
+      await _cacheMovementRows(companyId, cacheKey, rows, branchId: branchId);
       return rows.map((row) => StockMovementModel.fromJson(row)).toList();
     } catch (e) {
       if (kDebugMode) print('❌ Error fetching movements: $e');
-      final cacheKey = 'stock_movements_page_${page}_$pageSize';
-      return _readCachedMovements(companyId, cacheKey);
+      final cacheKey = 'stock_movements_page_${page}_$pageSize_${branchId ?? 'all'}';
+      return _readCachedMovements(companyId, cacheKey, branchId: branchId);
     }
   }
 
