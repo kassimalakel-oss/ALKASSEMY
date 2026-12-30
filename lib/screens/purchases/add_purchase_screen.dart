@@ -1192,8 +1192,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                                     return DropdownButtonFormField<String>(
                                       initialValue: units.any((u) => u.id == selectedId) ? selectedId : null,
                                       decoration: InputDecoration(labelText: 'uom_selected_unit'.tr(), border: const OutlineInputBorder()),
-                                      items: units.map((unit) => DropdownMenuItem<String>(
-                                        value: unit.id,
+                                      items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(
+                                        value: unit.id!,
                                         child: Text(unit.name + ' · ×' + unit.factorToBase.toString()),
                                       )).toList(),
                                       onChanged: (id) {
