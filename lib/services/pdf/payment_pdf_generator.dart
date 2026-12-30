@@ -41,7 +41,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(20),
+        margin: pdfPageMargin,
         textDirection: pdfTextDirection, // ✅ أساسي للغة العربية
         build: (pw.Context context) {
           return pw.Column(
@@ -115,7 +115,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 8),
-          pw.Table(
+          buildDirectionalTable(
             columnWidths: {
               0: const pw.FlexColumnWidth(1),
               1: const pw.FlexColumnWidth(2),
@@ -176,7 +176,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 8),
-          pw.Table(
+          buildDirectionalTable(
             columnWidths: {
               0: const pw.FlexColumnWidth(1),
               1: const pw.FlexColumnWidth(2),
@@ -262,7 +262,7 @@ class PaymentPdfGenerator extends BasePdfGenerator {
             textDirection: pdfTextDirection,
           ),
           pw.SizedBox(height: 8),
-          pw.Table(
+          buildDirectionalTable(
             columnWidths: {
               0: const pw.FlexColumnWidth(1),
               1: const pw.FlexColumnWidth(2),
