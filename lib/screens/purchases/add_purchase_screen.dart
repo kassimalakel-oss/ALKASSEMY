@@ -160,13 +160,29 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
   void _buildCurrencyList() {
     _currencies = [
       {'code': 'USD', 'name': 'tr_local_8f18ae'.tr(), 'symbol': '\$'},
-      {'code': 'SAR', 'name': 'tr_local_69582c'.tr(), 'symbol': '_pdf_fragment_0129'.tr()},
+      {
+        'code': 'SAR',
+        'name': 'tr_local_69582c'.tr(),
+        'symbol': '_pdf_fragment_0129'.tr(),
+      },
       {'code': 'YER', 'name': 'tr_local_c52e48'.tr(), 'symbol': '﷼'},
-      {'code': 'AED', 'name': 'tr_local_e8b3c7'.tr(), 'symbol': 'tr_local_9f8d2c'.tr()},
-      {'code': 'EGP', 'name': 'tr_local_214423'.tr(), 'symbol': 'tr_local_3c1111'.tr()},
+      {
+        'code': 'AED',
+        'name': 'tr_local_e8b3c7'.tr(),
+        'symbol': 'tr_local_9f8d2c'.tr(),
+      },
+      {
+        'code': 'EGP',
+        'name': 'tr_local_214423'.tr(),
+        'symbol': 'tr_local_3c1111'.tr(),
+      },
       {'code': 'EUR', 'name': 'tr_local_a3e54b'.tr(), 'symbol': '€'},
       {'code': 'GBP', 'name': 'tr_local_cd7b59'.tr(), 'symbol': '£'},
-      {'code': 'KWD', 'name': 'tr_local_6fa9aa'.tr(), 'symbol': 'tr_local_e560a3'.tr()},
+      {
+        'code': 'KWD',
+        'name': 'tr_local_6fa9aa'.tr(),
+        'symbol': 'tr_local_e560a3'.tr(),
+      },
     ];
   }
 
@@ -230,11 +246,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     setState(() => _isLoading = true);
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final filterProvider =
-          Provider.of<FilterProvider>(context, listen: false);
+      final filterProvider = Provider.of<FilterProvider>(
+        context,
+        listen: false,
+      );
 
-      final currencyProvider =
-          Provider.of<CurrencyProvider>(context, listen: false);
+      final currencyProvider = Provider.of<CurrencyProvider>(
+        context,
+        listen: false,
+      );
       final companyId = await authService.getCurrentCompanyId();
       if (companyId == null) {
         if (mounted) setState(() => _isLoading = false);
@@ -280,8 +300,10 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           _selectedWarehouseId = _warehouses.first.id;
         }
         if (_taxSettings.isNotEmpty && _selectedTaxId == null) {
-          final d = _taxSettings.firstWhere((t) => t.isDefault,
-              orElse: () => _taxSettings.first);
+          final d = _taxSettings.firstWhere(
+            (t) => t.isDefault,
+            orElse: () => _taxSettings.first,
+          );
           _selectedTaxId = d.id;
           _taxRate = d.rate;
         }
@@ -349,18 +371,21 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     });
   }
 
-  void _addItem() {    setState(() {
-      _items.add(PurchaseItemModel(
-        purchaseId: '',
-        productId: null,
-        productName: null,
-        quantity: 1,
-        unitPrice: 0,
-        discountPercent: 0,
-        taxRate: _taxRate,
-        createdAt: DateTime.now(),
-        expiryDate: null,
-      ));
+  void _addItem() {
+    setState(() {
+      _items.add(
+        PurchaseItemModel(
+          purchaseId: '',
+          productId: null,
+          productName: null,
+          quantity: 1,
+          unitPrice: 0,
+          discountPercent: 0,
+          taxRate: _taxRate,
+          createdAt: DateTime.now(),
+          expiryDate: null,
+        ),
+      );
       _quantityControllers.add(TextEditingController(text: '1'));
       _priceControllers.add(TextEditingController(text: '0'));
       // ✅ جديد
@@ -518,8 +543,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     if (product == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('barcode_not_found'.tr()),
-            backgroundColor: Colors.red),
+          content: Text('barcode_not_found'.tr()),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
@@ -537,24 +563,28 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     );
     final convertedPrice = _convertPrice(existingProduct.purchasePrice);
     setState(() {
-      _items.add(PurchaseItemModel(
-        purchaseId: '',
-        productId: product.productId,
-        productName: product.productName,
-        quantity: 1,
-        unitPrice: convertedPrice,
-        discountPercent: 0,
-        taxRate: _taxRate,
-        createdAt: DateTime.now(),
-        expiryDate: existingProduct.expiryDate,
-      ));
+      _items.add(
+        PurchaseItemModel(
+          purchaseId: '',
+          productId: product.productId,
+          productName: product.productName,
+          quantity: 1,
+          unitPrice: convertedPrice,
+          discountPercent: 0,
+          taxRate: _taxRate,
+          createdAt: DateTime.now(),
+          expiryDate: existingProduct.expiryDate,
+        ),
+      );
       _quantityControllers.add(TextEditingController(text: '1'));
-      _priceControllers
-          .add(TextEditingController(text: convertedPrice.toStringAsFixed(2)));
+      _priceControllers.add(
+        TextEditingController(text: convertedPrice.toStringAsFixed(2)),
+      );
       // ✅ جديد
       final expiry = existingProduct.expiryDate;
-      _expiryDateControllers.add(TextEditingController(
-          text: expiry != null ? _formatDate(expiry) : ''));
+      _expiryDateControllers.add(
+        TextEditingController(text: expiry != null ? _formatDate(expiry) : ''),
+      );
       _expiryDates.add(expiry);
       _expiryDateFocusNodes.add(FocusNode());
       _barcodeSearchController.clear();
@@ -562,8 +592,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text('${'product_added'.tr()}: ${product.productName}'),
-          backgroundColor: Colors.green),
+        content: Text('${'product_added'.tr()}: ${product.productName}'),
+        backgroundColor: Colors.green,
+      ),
     );
   }
 
@@ -640,7 +671,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     if (daysLeft < 0) {
       return isDark ? Colors.red.withValues(alpha: 0.2) : Colors.red.shade50;
     } else if (daysLeft < 30) {
-      return isDark ? Colors.orange.withValues(alpha: 0.2) : Colors.orange.shade50;
+      return isDark
+          ? Colors.orange.withValues(alpha: 0.2)
+          : Colors.orange.shade50;
     }
     return isDark ? ThemeHelper.darkCard : Colors.white;
   }
@@ -650,8 +683,10 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
   // ============================================================
   Future<void> _savePurchase() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!Provider.of<PermissionProvider>(context, listen: false)
-        .hasPermission('purchases.create')) {
+    if (!Provider.of<PermissionProvider>(
+      context,
+      listen: false,
+    ).hasPermission('purchases.create')) {
       _showPermissionDeniedMessage();
       return;
     }
@@ -665,9 +700,12 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     }
     // The same party may hold customer, supplier and employee roles.
     // A purchase requires the supplier role, not a supplier-only identity.
-    if (!_parties.any((party) =>
-        party.id == _selectedPartyId && party.canBuyFrom)) {
-      _showError('المورد المحدد لا يحمل دور المورد لهذه الشركة. حدّث قائمة الجهات ثم أعد الاختيار.');
+    if (!_parties.any(
+      (party) => party.id == _selectedPartyId && party.canBuyFrom,
+    )) {
+      _showError(
+        'المورد المحدد لا يحمل دور المورد لهذه الشركة. حدّث قائمة الجهات ثم أعد الاختيار.',
+      );
       return;
     }
     if (_selectedWarehouseId == null) {
@@ -693,7 +731,10 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       }
       if (_paidAmount < _totalAmount) {
         _showError(
-            'cash_invoice_full_payment_required'.tr(args: [_totalAmount.toStringAsFixed(2)]));
+          'cash_invoice_full_payment_required'.tr(
+            args: [_totalAmount.toStringAsFixed(2)],
+          ),
+        );
         return;
       }
     }
@@ -705,9 +746,11 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     // ✅ إلزامي: التحقق من إدخال تاريخ انتهاء لكل منتج
     for (int i = 0; i < _items.length; i++) {
       if (_items[i].expiryDate == null) {
-        final productName = _items[i].productName ?? 'numbered_product'.tr(args: ['${i + 1}']);
+        final productName =
+            _items[i].productName ?? 'numbered_product'.tr(args: ['${i + 1}']);
         _showError(
-            'product_expiry_date_required'.tr(args: [productName, '${i + 1}']));
+          'product_expiry_date_required'.tr(args: [productName, '${i + 1}']),
+        );
         return;
       }
     }
@@ -754,8 +797,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       if (purchase != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text('purchase_created'.tr(args: [purchase.purchaseNumber])),
+            content: Text(
+              'purchase_created'.tr(args: [purchase.purchaseNumber]),
+            ),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -779,8 +823,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
   void _showPermissionDeniedMessage() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text('permission_denied_purchases'.tr()),
-          backgroundColor: Colors.red),
+        content: Text('permission_denied_purchases'.tr()),
+        backgroundColor: Colors.red,
+      ),
     );
   }
 
@@ -802,9 +847,10 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-            title: Text('new_purchase_invoice'.tr()),
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white),
+          title: Text('new_purchase_invoice'.tr()),
+          backgroundColor: primaryColor,
+          foregroundColor: Colors.white,
+        ),
         body: Center(child: Text('permission_denied_purchases'.tr())),
       );
     }
@@ -828,15 +874,19 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_currencySymbol,
-                    style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold)),
+                Text(
+                  _currencySymbol,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(width: 4),
-                Text(_selectedCurrency,
-                    style:
-                        const TextStyle(fontSize: 11, color: Colors.white70)),
+                Text(
+                  _selectedCurrency,
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                ),
               ],
             ),
           ),
@@ -844,551 +894,678 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
-          : ResponsivePageContent(child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // بطاقة العملة الحالية
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [primaryColor, secondaryColor]),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.currency_exchange,
-                                color: Colors.white, size: 20),
+          : ResponsivePageContent(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // بطاقة العملة الحالية
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [primaryColor, secondaryColor],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '$_selectedCurrency ($_currencySymbol)',
-                                  style: const TextStyle(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.currency_exchange,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '$_selectedCurrency ($_currencySymbol)',
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 16,
-                                      fontWeight: FontWeight.bold),
-                                ),
-                                if (!_isBaseCurrency)
-                                  Text(
-                                    '1 $_selectedCurrency = ${_exchangeRate.toStringAsFixed(2)} USD',
-                                    style: const TextStyle(
-                                        color: Colors.white70, fontSize: 11),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // ✅ شريط الفلاتر والتوجيه (الصندوق والفترة ومركز التكلفة)
-                    _buildFilterBar(isDark),
-                    const SizedBox(height: 16),
-
-                    // بطاقة المعلومات الأساسية
-                    Card(
-                      color: isDark ? ThemeHelper.darkCard : Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            _tf(
-                              c: _dateController,
-                              l: '${'date'.tr()} *',
-                              i: Icons.calendar_today,
-                              ro: true,
-                              ot: _selectDate,
-                              v: (v) => v == null || v.isEmpty
-                                  ? 'required'.tr()
-                                  : null,
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _tf(
-                                    c: _barcodeSearchController,
-                                    l: 'barcode_search'.tr(),
-                                    i: Icons.qr_code,
-                                    kt: TextInputType.number,
-                                    oc: (v) {
-                                      if (v.length >= 8) {
-                                        _searchAndAddByBarcode(v);
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton(
-                                  icon: Icon(Icons.qr_code_scanner,
-                                      color: Colors.teal.shade700, size: 28),
-                                  onPressed: _openBarcodeScanner,
-                                  tooltip: 'scan_barcode'.tr(),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            _buildPartySearchField(),
-                            const SizedBox(height: 16),
-                            _buildDropdown<String?>(
-                              value: _selectedWarehouseId,
-                              label: '${'warehouse'.tr()} *',
-                              icon: Icons.warehouse,
-                              items: [
-                                DropdownMenuItem<String?>(
-                                    value: null,
-                                    child: Text('select_warehouse'.tr())),
-                                ..._warehouses.map((w) =>
-                                    DropdownMenuItem<String?>(
-                                        value: w.id, child: Text(w.name))),
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _selectedWarehouseId = v),
-                              validator: (v) =>
-                                  v == null ? 'required'.tr() : null,
-                            ),
-                            const SizedBox(height: 16),
-                            _buildBranchDropdown(),
-                            const SizedBox(height: 16),
-                            _buildDropdown<String>(
-                              value: _selectedCurrency,
-                              label: '${'currency'.tr()} *',
-                              icon: Icons.currency_exchange,
-                              items: _currencies
-                                  .map((c) => DropdownMenuItem<String>(
-                                        value: c['code'] as String,
-                                        child:
-                                            Text('${c['name']} (${c['code']})'),
-                                      ))
-                                  .toList(),
-                              onChanged: _onCurrencyChanged,
-                              validator: (v) =>
-                                  v == null ? 'required'.tr() : null,
+                                  if (!_isBaseCurrency)
+                                    Text(
+                                      '1 $_selectedCurrency = ${_exchangeRate.toStringAsFixed(2)} USD',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
 
-                    // طريقة الدفع
-                    Card(
-                      color: isDark ? ThemeHelper.darkCard : Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('payment_method'.tr(),
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 12),
-                            SegmentedButton<String>(
-                              segments: [
-                                ButtonSegment(
-                                    value: 'cash',
-                                    label: Text('cash'.tr()),
-                                    icon: const Icon(Icons.money)),
-                                ButtonSegment(
-                                    value: 'credit',
-                                    label: Text('credit'.tr()),
-                                    icon: const Icon(Icons.calendar_month)),
-                                ButtonSegment(
-                                    value: 'bank',
-                                    label: Text('bank_transfer'.tr()),
-                                    icon: const Icon(Icons.account_balance)),
-                                ButtonSegment(
-                                    value: 'check',
-                                    label: Text('check'.tr()),
-                                    icon: const Icon(Icons.receipt)),
-                              ],
-                              selected: {_paymentMethod},
-                              onSelectionChanged: (v) => setState(() {
-                                _paymentMethod = v.first;
-                                _syncPaymentValues();
-                              }),
-                            ),
-                            const SizedBox(height: 16),
-                            if (_paymentMethod == 'credit')
-                              _tf(
-                                c: _dueDateController,
-                                l: '${'due_date'.tr()} *',
-                                i: Icons.event,
-                                ro: true,
-                                ot: _selectDueDate,
-                              )
-                            else
-                              _tf(
-                                c: _paidAmountController,
-                                l: 'paid_amount'.tr(),
-                                i: Icons.payments,
-                                sfx: _currencySymbol,
-                                kt: const TextInputType.numberWithOptions(
-                                    decimal: true),
-                                oc: (v) => setState(() {
-                                  _paidAmount = double.tryParse(v) ?? 0;
-                                  _updatePaymentStatus();
-                                }),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                      // ✅ شريط الفلاتر والتوجيه (الصندوق والفترة ومركز التكلفة)
+                      _buildFilterBar(isDark),
+                      const SizedBox(height: 16),
 
-                    // البونص
-                    Card(
-                      color: isDark ? ThemeHelper.darkCard : Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Icon(Icons.card_giftcard, color: primaryColor),
-                              const SizedBox(width: 8),
-                              Text('bonus'.tr(),
-                                  style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold)),
-                            ]),
-                            const SizedBox(height: 12),
-                            RadioGroup<String>(
-                              groupValue: _bonusType,
-                              onChanged: (v) => setState(() => _bonusType = v!),
-                              child: Row(children: [
-                              Expanded(
-                                child: RadioListTile<String>(
-                                  title: Text('bonus_percent'.tr()),
-                                  value: 'percent',
-                                  dense: true,
-                                ),
-                              ),
-                              Expanded(
-                                child: RadioListTile<String>(
-                                  title: Text('bonus_fixed'.tr()),
-                                  value: 'fixed',
-                                  dense: true,
-                                ),
-                              ),
-                            ]),
-                            ),
-                            const SizedBox(height: 8),
-                            _tf(
-                              c: TextEditingController(
-                                text: _bonusType == 'percent'
-                                    ? _bonusPercent.toString()
-                                    : _bonusAmount.toString(),
-                              ),
-                              l: _bonusType == 'percent'
-                                  ? 'bonus_percent'.tr()
-                                  : 'bonus_amount'.tr(),
-                              i: Icons.card_giftcard,
-                              sfx: _bonusType == 'percent'
-                                  ? '%'
-                                  : _currencySymbol,
-                              kt: const TextInputType.numberWithOptions(
-                                  decimal: true),
-                              oc: (v) => setState(() {
-                                final val = double.tryParse(v) ?? 0;
-                                if (_bonusType == 'percent') {
-                                  _bonusPercent = val;
-                                } else {
-                                  _bonusAmount = val;
-                                }
-                                _syncPaymentValues();
-                              }),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // المنتجات
-                    Row(children: [
-                      Text('products'.tr(),
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
-                      const Spacer(),
-                      IconButton(
-                          icon:
-                              const Icon(Icons.add_circle, color: Colors.green),
-                          onPressed: _addItem),
-                    ]),
-                    const SizedBox(height: 8),
-                    if (_items.isEmpty)
+                      // بطاقة المعلومات الأساسية
                       Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Center(
-                              child: Text('lbl_اضغط_لإضافة_منتج'.tr(),
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.grey[400]
-                                          : Colors.grey[600]))),
-                        ),
-                      ),
-                    ...List.generate(
-                      _items.length,
-                      (i) => Card(
-                        margin: const EdgeInsets.only(bottom: 8),
+                        color: isDark ? ThemeHelper.darkCard : Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        // ✅ تمييز المنتجات القريبة من الانتهاء
-                        color: _getProductCardColor(i, isDark),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             children: [
+                              _tf(
+                                c: _dateController,
+                                l: '${'date'.tr()} *',
+                                i: Icons.calendar_today,
+                                ro: true,
+                                ot: _selectDate,
+                                v: (v) => v == null || v.isEmpty
+                                    ? 'required'.tr()
+                                    : null,
+                              ),
+                              const SizedBox(height: 16),
                               Row(
                                 children: [
                                   Expanded(
-                                      child:
-                                          _buildSearchableProductDropdown(i)),
-                                  const SizedBox(width: 8),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete,
-                                        color: Colors.red),
-                                    onPressed: () => _removeItem(i),
-                                  ),
-                                ],
-                              ),
-                              if (_items[i].productId != null)
-                                FutureBuilder<List<ProductUomModel>>(
-                                  future: _getProductUoms(_items[i].productId!),
-                                  builder: (context, snapshot) {
-                                    final units = snapshot.data ?? const <ProductUomModel>[];
-                                    if (snapshot.connectionState != ConnectionState.done) {
-                                      return const LinearProgressIndicator();
-                                    }
-                                    if (units.isEmpty) return const SizedBox.shrink();
-                                    ProductUomModel? baseUnit;
-                                    for (final unit in units) {
-                                      if (unit.isBase) { baseUnit = unit; break; }
-                                    }
-                                    final selectedId = _items[i].selectedUnitId ?? baseUnit?.id;
-                                    return DropdownButtonFormField<String>(
-                                      initialValue: units.any((u) => u.id == selectedId) ? selectedId : null,
-                                      decoration: InputDecoration(labelText: 'uom_selected_unit'.tr(), border: const OutlineInputBorder()),
-                                      items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(
-                                        value: unit.id!,
-                                        child: Text(unit.name + ' · ×' + unit.factorToBase.toString()),
-                                      )).toList(),
-                                      onChanged: (id) {
-                                        for (final unit in units) {
-                                          if (unit.id == id) { _changeItemUnit(i, unit); break; }
+                                    child: _tf(
+                                      c: _barcodeSearchController,
+                                      l: 'barcode_search'.tr(),
+                                      i: Icons.qr_code,
+                                      kt: TextInputType.number,
+                                      oc: (v) {
+                                        if (v.length >= 8) {
+                                          _searchAndAddByBarcode(v);
                                         }
                                       },
-                                    );
-                                  },
-                                ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    flex: 1,
-                                    child: _tf(
-                                      c: _quantityControllers[i],
-                                      l: 'quantity'.tr(),
-                                      i: Icons.production_quantity_limits,
-                                      kt: const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                      oc: (v) => _updateItem(i,
-                                          quantity: double.tryParse(v) ?? 0),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Expanded(
-                                    flex: 2,
-                                    child: _tf(
-                                      c: _priceControllers[i],
-                                      l: 'purchase_price'.tr(),
-                                      i: Icons.sell,
-                                      sfx: _currencySymbol,
-                                      kt: const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                      oc: (v) => _updateItem(i,
-                                          unitPrice: double.tryParse(v) ?? 0),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.qr_code_scanner,
+                                      color: Colors.teal.shade700,
+                                      size: 28,
                                     ),
+                                    onPressed: _openBarcodeScanner,
+                                    tooltip: 'scan_barcode'.tr(),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
-                              // ✅ جديد: حقل تاريخ انتهاء الصلاحية
-                              _tf(
-                                c: _expiryDateControllers[i],
-                                l: 'expiry_date'.tr(),
-                                i: Icons.event_available,
-                                ro: true,
-                                ot: () => _selectExpiryDate(i),
-                                sfx: _expiryDates[i] != null &&
-                                        _expiryDates[i]!
-                                            .isBefore(DateTime.now())
-                                    ? 'expired'.tr()
-                                    : null,
+                              const SizedBox(height: 16),
+                              _buildPartySearchField(),
+                              const SizedBox(height: 16),
+                              _buildDropdown<String?>(
+                                value: _selectedWarehouseId,
+                                label: '${'warehouse'.tr()} *',
+                                icon: Icons.warehouse,
+                                items: [
+                                  DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text('select_warehouse'.tr()),
+                                  ),
+                                  ..._warehouses.map(
+                                    (w) => DropdownMenuItem<String?>(
+                                      value: w.id,
+                                      child: Text(w.name),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _selectedWarehouseId = v),
+                                validator: (v) =>
+                                    v == null ? 'required'.tr() : null,
+                              ),
+                              const SizedBox(height: 16),
+                              _buildBranchDropdown(),
+                              const SizedBox(height: 16),
+                              _buildDropdown<String>(
+                                value: _selectedCurrency,
+                                label: '${'currency'.tr()} *',
+                                icon: Icons.currency_exchange,
+                                items: _currencies
+                                    .map(
+                                      (c) => DropdownMenuItem<String>(
+                                        value: c['code'] as String,
+                                        child: Text(
+                                          '${c['name']} (${c['code']})',
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _onCurrencyChanged,
+                                validator: (v) =>
+                                    v == null ? 'required'.tr() : null,
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // الخصم والضريبة
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _tf(
-                            c: TextEditingController(
-                                text: _discountPercent.toString()),
-                            l: 'discount_percent'.tr(),
-                            i: Icons.discount,
-                            kt: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            oc: (v) => setState(() {
-                              _discountPercent = double.tryParse(v) ?? 0;
-                              _syncPaymentValues();
-                            }),
-                          ),
+                      // طريقة الدفع
+                      Card(
+                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildDropdown<String>(
-                            value: _selectedTaxId,
-                            label: 'tax'.tr(),
-                            icon: Icons.receipt,
-                            items: _taxSettings
-                                .map((t) => DropdownMenuItem<String>(
-                                      value: t.id,
-                                      child: Text('${t.name} (${t.rate}%)'),
-                                    ))
-                                .toList(),
-                            onChanged: (v) => setState(() {
-                              _selectedTaxId = v;
-                              if (v != null) {
-                                _taxRate = _taxSettings
-                                    .firstWhere((t) => t.id == v)
-                                    .rate;
-                                for (int j = 0; j < _items.length; j++) {
-                                  _updateItem(j, taxRate: _taxRate);
-                                }
-                              }
-                              _syncPaymentValues();
-                            }),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ملخص الفاتورة
-                    Card(
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      color: isDark ? ThemeHelper.darkCard : Colors.white,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            _sumRow('subtotal'.tr(),
-                                '${_subtotal.toStringAsFixed(2)} $_currencySymbol'),
-                            _sumRow('discount'.tr(),
-                                '-${_discountAmount.toStringAsFixed(2)} $_currencySymbol',
-                                isNeg: true),
-                            _sumRow('after_discount'.tr(),
-                                '${_afterDiscount.toStringAsFixed(2)} $_currencySymbol'),
-                            if (_calculatedBonusAmount > 0)
-                              _sumRow('bonus'.tr(),
-                                  '-${_calculatedBonusAmount.toStringAsFixed(2)} $_currencySymbol',
-                                  isNeg: true, icon: Icons.card_giftcard),
-                            _sumRow('tax'.tr(),
-                                '${_calculatedTaxAmount.toStringAsFixed(2)} $_currencySymbol'),
-                            const Divider(),
-                            _sumRow('total'.tr(),
-                                '${_totalAmount.toStringAsFixed(2)} $_currencySymbol',
-                                isBold: true, fs: 18),
-                            if (_paidAmount > 0)
-                              _sumRow(
-                                'remaining_amount'.tr(),
-                                '${_remainingAmount.toStringAsFixed(2)} $_currencySymbol',
-                                c: _remainingAmount <= 0
-                                    ? Colors.green
-                                    : Colors.red,
-                                isBold: true,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'payment_method'.tr(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                          ],
+                              const SizedBox(height: 12),
+                              SegmentedButton<String>(
+                                segments: [
+                                  ButtonSegment(
+                                    value: 'cash',
+                                    label: Text('cash'.tr()),
+                                    icon: const Icon(Icons.money),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'credit',
+                                    label: Text('credit'.tr()),
+                                    icon: const Icon(Icons.calendar_month),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'bank',
+                                    label: Text('bank_transfer'.tr()),
+                                    icon: const Icon(Icons.account_balance),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'check',
+                                    label: Text('check'.tr()),
+                                    icon: const Icon(Icons.receipt),
+                                  ),
+                                ],
+                                selected: {_paymentMethod},
+                                onSelectionChanged: (v) => setState(() {
+                                  _paymentMethod = v.first;
+                                  _syncPaymentValues();
+                                }),
+                              ),
+                              const SizedBox(height: 16),
+                              if (_paymentMethod == 'credit')
+                                _tf(
+                                  c: _dueDateController,
+                                  l: '${'due_date'.tr()} *',
+                                  i: Icons.event,
+                                  ro: true,
+                                  ot: _selectDueDate,
+                                )
+                              else
+                                _tf(
+                                  c: _paidAmountController,
+                                  l: 'paid_amount'.tr(),
+                                  i: Icons.payments,
+                                  sfx: _currencySymbol,
+                                  kt: const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  oc: (v) => setState(() {
+                                    _paidAmount = double.tryParse(v) ?? 0;
+                                    _updatePaymentStatus();
+                                  }),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    _tf(
+                      // البونص
+                      Card(
+                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.card_giftcard,
+                                    color: primaryColor,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'bonus'.tr(),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              RadioGroup<String>(
+                                groupValue: _bonusType,
+                                onChanged: (v) =>
+                                    setState(() => _bonusType = v!),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: RadioListTile<String>(
+                                        title: Text('bonus_percent'.tr()),
+                                        value: 'percent',
+                                        dense: true,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: RadioListTile<String>(
+                                        title: Text('bonus_fixed'.tr()),
+                                        value: 'fixed',
+                                        dense: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _tf(
+                                c: TextEditingController(
+                                  text: _bonusType == 'percent'
+                                      ? _bonusPercent.toString()
+                                      : _bonusAmount.toString(),
+                                ),
+                                l: _bonusType == 'percent'
+                                    ? 'bonus_percent'.tr()
+                                    : 'bonus_amount'.tr(),
+                                i: Icons.card_giftcard,
+                                sfx: _bonusType == 'percent'
+                                    ? '%'
+                                    : _currencySymbol,
+                                kt: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                oc: (v) => setState(() {
+                                  final val = double.tryParse(v) ?? 0;
+                                  if (_bonusType == 'percent') {
+                                    _bonusPercent = val;
+                                  } else {
+                                    _bonusAmount = val;
+                                  }
+                                  _syncPaymentValues();
+                                }),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // المنتجات
+                      Row(
+                        children: [
+                          Text(
+                            'products'.tr(),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.add_circle,
+                              color: Colors.green,
+                            ),
+                            onPressed: _addItem,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (_items.isEmpty)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(
+                              child: Text(
+                                'lbl_اضغط_لإضافة_منتج'.tr(),
+                                style: TextStyle(
+                                  color: isDark
+                                      ? Colors.grey[400]
+                                      : Colors.grey[600],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ...List.generate(
+                        _items.length,
+                        (i) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          // ✅ تمييز المنتجات القريبة من الانتهاء
+                          color: _getProductCardColor(i, isDark),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildSearchableProductDropdown(i),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete,
+                                        color: Colors.red,
+                                      ),
+                                      onPressed: () => _removeItem(i),
+                                    ),
+                                  ],
+                                ),
+                                if (_items[i].productId != null)
+                                  FutureBuilder<List<ProductUomModel>>(
+                                    future: _getProductUoms(
+                                      _items[i].productId!,
+                                    ),
+                                    builder: (context, snapshot) {
+                                      final units =
+                                          snapshot.data ??
+                                          const <ProductUomModel>[];
+                                      if (snapshot.connectionState !=
+                                          ConnectionState.done) {
+                                        return const LinearProgressIndicator();
+                                      }
+                                      if (units.isEmpty)
+                                        return const SizedBox.shrink();
+                                      ProductUomModel? baseUnit;
+                                      for (final unit in units) {
+                                        if (unit.isBase) {
+                                          baseUnit = unit;
+                                          break;
+                                        }
+                                      }
+                                      final selectedId =
+                                          _items[i].selectedUnitId ??
+                                          baseUnit?.id;
+                                      return DropdownButtonFormField<String>(
+                                        initialValue:
+                                            units.any((u) => u.id == selectedId)
+                                            ? selectedId
+                                            : null,
+                                        decoration: InputDecoration(
+                                          labelText: 'uom_selected_unit'.tr(),
+                                          border: const OutlineInputBorder(),
+                                        ),
+                                        items: units
+                                            .where((unit) => unit.id != null)
+                                            .map(
+                                              (
+                                                unit,
+                                              ) => DropdownMenuItem<String>(
+                                                value: unit.id!,
+                                                child: Text(
+                                                  '${unit.name} · ×${unit.factorToBase}',
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: (id) {
+                                          for (final unit in units) {
+                                            if (unit.id == id) {
+                                              _changeItemUnit(i, unit);
+                                              break;
+                                            }
+                                          }
+                                        },
+                                      );
+                                    },
+                                  ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 1,
+                                      child: _tf(
+                                        c: _quantityControllers[i],
+                                        l: 'quantity'.tr(),
+                                        i: Icons.production_quantity_limits,
+                                        kt: const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                        oc: (v) => _updateItem(
+                                          i,
+                                          quantity: double.tryParse(v) ?? 0,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      flex: 2,
+                                      child: _tf(
+                                        c: _priceControllers[i],
+                                        l: 'purchase_price'.tr(),
+                                        i: Icons.sell,
+                                        sfx: _currencySymbol,
+                                        kt: const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                        oc: (v) => _updateItem(
+                                          i,
+                                          unitPrice: double.tryParse(v) ?? 0,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                // ✅ جديد: حقل تاريخ انتهاء الصلاحية
+                                _tf(
+                                  c: _expiryDateControllers[i],
+                                  l: 'expiry_date'.tr(),
+                                  i: Icons.event_available,
+                                  ro: true,
+                                  ot: () => _selectExpiryDate(i),
+                                  sfx:
+                                      _expiryDates[i] != null &&
+                                          _expiryDates[i]!.isBefore(
+                                            DateTime.now(),
+                                          )
+                                      ? 'expired'.tr()
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // الخصم والضريبة
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _tf(
+                              c: TextEditingController(
+                                text: _discountPercent.toString(),
+                              ),
+                              l: 'discount_percent'.tr(),
+                              i: Icons.discount,
+                              kt: const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              oc: (v) => setState(() {
+                                _discountPercent = double.tryParse(v) ?? 0;
+                                _syncPaymentValues();
+                              }),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildDropdown<String>(
+                              value: _selectedTaxId,
+                              label: 'tax'.tr(),
+                              icon: Icons.receipt,
+                              items: _taxSettings
+                                  .map(
+                                    (t) => DropdownMenuItem<String>(
+                                      value: t.id,
+                                      child: Text('${t.name} (${t.rate}%)'),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) => setState(() {
+                                _selectedTaxId = v;
+                                if (v != null) {
+                                  _taxRate = _taxSettings
+                                      .firstWhere((t) => t.id == v)
+                                      .rate;
+                                  for (int j = 0; j < _items.length; j++) {
+                                    _updateItem(j, taxRate: _taxRate);
+                                  }
+                                }
+                                _syncPaymentValues();
+                              }),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ملخص الفاتورة
+                      Card(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              _sumRow(
+                                'subtotal'.tr(),
+                                '${_subtotal.toStringAsFixed(2)} $_currencySymbol',
+                              ),
+                              _sumRow(
+                                'discount'.tr(),
+                                '-${_discountAmount.toStringAsFixed(2)} $_currencySymbol',
+                                isNeg: true,
+                              ),
+                              _sumRow(
+                                'after_discount'.tr(),
+                                '${_afterDiscount.toStringAsFixed(2)} $_currencySymbol',
+                              ),
+                              if (_calculatedBonusAmount > 0)
+                                _sumRow(
+                                  'bonus'.tr(),
+                                  '-${_calculatedBonusAmount.toStringAsFixed(2)} $_currencySymbol',
+                                  isNeg: true,
+                                  icon: Icons.card_giftcard,
+                                ),
+                              _sumRow(
+                                'tax'.tr(),
+                                '${_calculatedTaxAmount.toStringAsFixed(2)} $_currencySymbol',
+                              ),
+                              const Divider(),
+                              _sumRow(
+                                'total'.tr(),
+                                '${_totalAmount.toStringAsFixed(2)} $_currencySymbol',
+                                isBold: true,
+                                fs: 18,
+                              ),
+                              if (_paidAmount > 0)
+                                _sumRow(
+                                  'remaining_amount'.tr(),
+                                  '${_remainingAmount.toStringAsFixed(2)} $_currencySymbol',
+                                  c: _remainingAmount <= 0
+                                      ? Colors.green
+                                      : Colors.red,
+                                  isBold: true,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _tf(
                         c: _notesController,
                         l: 'notes'.tr(),
                         i: Icons.note,
-                        maxLines: 3),
-                    const SizedBox(height: 24),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 24),
 
-                    if (_error != null)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
+                      if (_error != null)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
                             color: Colors.red.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8)),
-                        child: Text(_error!,
-                            style: const TextStyle(color: Colors.red)),
-                      ),
-
-                    // زر الحفظ
-                    SizedBox(
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: _isSaving ? null : _savePurchase,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(color: Colors.red),
+                          ),
                         ),
-                        child: _isSaving
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 2))
-                            : Text('save_invoice'.tr(),
-                                style: const TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.bold)),
+
+                      // زر الحفظ
+                      SizedBox(
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: _isSaving ? null : _savePurchase,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  'save_invoice'.tr(),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
               ),
-            )),
+            ),
     );
   }
 
@@ -1402,7 +1579,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         color: isDark ? Colors.grey[850] : Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: isDark ? Colors.grey[800]! : Colors.grey[200]!, width: 1),
+          color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+          width: 1,
+        ),
       ),
       child: Wrap(
         spacing: 12,
@@ -1415,9 +1594,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             icon: Icons.account_balance_wallet,
             items: [
               DropdownMenuItem<String>(
-                  value: null, child: Text('select_cashbox'.tr())),
-              ..._cashBoxes.map((b) => DropdownMenuItem<String>(
-                  value: b.id, child: Text(b.displayName))),
+                value: null,
+                child: Text('select_cashbox'.tr()),
+              ),
+              ..._cashBoxes.map(
+                (b) => DropdownMenuItem<String>(
+                  value: b.id,
+                  child: Text(b.displayName),
+                ),
+              ),
             ],
             onChanged: (v) => setState(() => _selectedCashBoxId = v),
           ),
@@ -1427,9 +1612,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             icon: Icons.calendar_month,
             items: [
               DropdownMenuItem<String>(
-                  value: null, child: Text('select_period_hint'.tr())),
-              ..._periods.map((p) => DropdownMenuItem<String>(
-                  value: p.id, child: Text(p.periodName))),
+                value: null,
+                child: Text('select_period_hint'.tr()),
+              ),
+              ..._periods.map(
+                (p) => DropdownMenuItem<String>(
+                  value: p.id,
+                  child: Text(p.periodName),
+                ),
+              ),
             ],
             onChanged: (v) => setState(() => _selectedPeriodId = v),
           ),
@@ -1439,9 +1630,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             icon: Icons.account_tree,
             items: [
               DropdownMenuItem<String>(
-                  value: null, child: Text('without_cost_center'.tr())),
-              ..._costCenters.map((c) => DropdownMenuItem<String>(
-                  value: c.id, child: Text(c.displayName))),
+                value: null,
+                child: Text('without_cost_center'.tr()),
+              ),
+              ..._costCenters.map(
+                (c) => DropdownMenuItem<String>(
+                  value: c.id,
+                  child: Text(c.displayName),
+                ),
+              ),
             ],
             onChanged: (v) => setState(() => _selectedCostCenterId = v),
           ),
@@ -1463,19 +1660,28 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         initialValue: value,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle:
-              TextStyle(color: isDark ? Colors.grey[400] : null, fontSize: 12),
-          prefixIcon:
-              Icon(icon, color: isDark ? Colors.grey[400] : null, size: 18),
+          labelStyle: TextStyle(
+            color: isDark ? Colors.grey[400] : null,
+            fontSize: 12,
+          ),
+          prefixIcon: Icon(
+            icon,
+            color: isDark ? Colors.grey[400] : null,
+            size: 18,
+          ),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           filled: true,
           fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 4,
+          ),
         ),
         dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
         style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87, fontSize: 12),
+          color: isDark ? Colors.white : Colors.black87,
+          fontSize: 12,
+        ),
         items: items,
         onChanged: onChanged,
       ),
@@ -1501,9 +1707,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       icon: Icons.store,
       items: [
         DropdownMenuItem<String?>(
-            value: null, child: Text('select_branch'.tr())),
-        ..._branches.map((b) =>
-            DropdownMenuItem<String?>(value: b.id, child: Text(b.displayName))),
+          value: null,
+          child: Text('select_branch'.tr()),
+        ),
+        ..._branches.map(
+          (b) => DropdownMenuItem<String?>(
+            value: b.id,
+            child: Text(b.displayName),
+          ),
+        ),
       ],
       onChanged: (v) => setState(() => _selectedBranchId = v),
       validator: (v) => v == null ? 'required'.tr() : null,
@@ -1545,11 +1757,13 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
               _showPartyDropdown = false;
             } else {
               _filteredParties = _parties
-                  .where((p) =>
-                      p.displayName.toLowerCase().contains(v.toLowerCase()) ||
-                      p.code.toLowerCase().contains(v.toLowerCase()) ||
-                      (p.phone?.toLowerCase().contains(v.toLowerCase()) ??
-                          false))
+                  .where(
+                    (p) =>
+                        p.displayName.toLowerCase().contains(v.toLowerCase()) ||
+                        p.code.toLowerCase().contains(v.toLowerCase()) ||
+                        (p.phone?.toLowerCase().contains(v.toLowerCase()) ??
+                            false),
+                  )
                   .take(8)
                   .toList();
               _showPartyDropdown = true;
@@ -1568,12 +1782,14 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
               color: isDark ? ThemeHelper.darkCard : Colors.white,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                  color: isDark ? Colors.grey[700]! : Colors.grey[300]!),
+                color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+              ),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4)),
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
               ],
             ),
             constraints: const BoxConstraints(maxHeight: 300),
@@ -1585,12 +1801,19 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                 final party = _filteredParties[index];
                 return ListTile(
                   leading: const CircleAvatar(
-                      radius: 16, child: Icon(Icons.business, size: 18)),
-                  title: Text(party.displayName,
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87)),
-                  subtitle: Text('${party.code} | ${party.rolesDisplayAr}',
-                      style: const TextStyle(fontSize: 10)),
+                    radius: 16,
+                    child: Icon(Icons.business, size: 18),
+                  ),
+                  title: Text(
+                    party.displayName,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${party.code} | ${party.rolesDisplayAr}',
+                    style: const TextStyle(fontSize: 10),
+                  ),
                   onTap: () {
                     setState(() {
                       _selectedPartyId = party.id;
@@ -1664,12 +1887,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     );
   }
 
-  Widget _sumRow(String l, String v,
-      {bool isNeg = false,
-      bool isBold = false,
-      double fs = 14,
-      Color? c,
-      IconData? icon}) {
+  Widget _sumRow(
+    String l,
+    String v, {
+    bool isNeg = false,
+    bool isBold = false,
+    double fs = 14,
+    Color? c,
+    IconData? icon,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -1680,20 +1906,26 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             children: [
               if (icon != null) ...[
                 Icon(icon, size: 16),
-                const SizedBox(width: 4)
+                const SizedBox(width: 4),
               ],
-              Text(l,
-                  style: TextStyle(
-                      fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                      fontSize: fs,
-                      color: isDark ? Colors.white70 : Colors.black87)),
+              Text(
+                l,
+                style: TextStyle(
+                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+                  fontSize: fs,
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+              ),
             ],
           ),
-          Text(v,
-              style: TextStyle(
-                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                  color: c ?? (isNeg ? Colors.red : null),
-                  fontSize: fs)),
+          Text(
+            v,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              color: c ?? (isNeg ? Colors.red : null),
+              fontSize: fs,
+            ),
+          ),
         ],
       ),
     );
@@ -1754,13 +1986,16 @@ class _SearchablePurchaseProductDropdownState
         TextFormField(
           controller: _searchController,
           style: TextStyle(
-              color: widget.isDark ? Colors.white : Colors.black87,
-              fontSize: 13),
+            color: widget.isDark ? Colors.white : Colors.black87,
+            fontSize: 13,
+          ),
           decoration: InputDecoration(
             labelText: 'product'.tr(),
             hintText: 'search_product'.tr(),
-            prefixIcon: Icon(Icons.search,
-                color: widget.isDark ? Colors.grey[400] : null),
+            prefixIcon: Icon(
+              Icons.search,
+              color: widget.isDark ? Colors.grey[400] : null,
+            ),
             suffixIcon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1778,8 +2013,11 @@ class _SearchablePurchaseProductDropdownState
                     },
                   ),
                 IconButton(
-                  icon: const Icon(Icons.add_circle,
-                      color: Colors.green, size: 20),
+                  icon: const Icon(
+                    Icons.add_circle,
+                    color: Colors.green,
+                    size: 20,
+                  ),
                   onPressed: widget.onCreateNew,
                   tooltip: 'add_product'.tr(),
                 ),
@@ -1795,10 +2033,12 @@ class _SearchablePurchaseProductDropdownState
               _showDropdown = false;
             } else {
               _filteredProducts = widget.products
-                  .where((p) =>
-                      p.name.toLowerCase().contains(v.toLowerCase()) ||
-                      p.code.toLowerCase().contains(v.toLowerCase()) ||
-                      (p.barcode?.contains(v) ?? false))
+                  .where(
+                    (p) =>
+                        p.name.toLowerCase().contains(v.toLowerCase()) ||
+                        p.code.toLowerCase().contains(v.toLowerCase()) ||
+                        (p.barcode?.contains(v) ?? false),
+                  )
                   .toList();
               _showDropdown = _filteredProducts.isNotEmpty;
             }
@@ -1816,9 +2056,13 @@ class _SearchablePurchaseProductDropdownState
               color: widget.isDark ? ThemeHelper.darkCard : Colors.white,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                  color: widget.isDark ? Colors.grey[700]! : Colors.grey[300]!),
+                color: widget.isDark ? Colors.grey[700]! : Colors.grey[300]!,
+              ),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 8,
+                ),
               ],
             ),
             child: ListView.builder(
@@ -1831,13 +2075,16 @@ class _SearchablePurchaseProductDropdownState
                 final convertedPrice = widget.convertPrice(p.purchasePrice);
                 return ListTile(
                   selected: isSelected,
-                  title: Text(p.displayName,
-                      style: TextStyle(
-                          fontSize: 13,
-                          color:
-                              widget.isDark ? Colors.white : Colors.black87)),
+                  title: Text(
+                    p.displayName,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: widget.isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
                   subtitle: Text(
-                      '${convertedPrice.toStringAsFixed(2)} ${widget.currencySymbol}'),
+                    '${convertedPrice.toStringAsFixed(2)} ${widget.currencySymbol}',
+                  ),
                   onTap: () {
                     setState(() {
                       _selectedProduct = p;

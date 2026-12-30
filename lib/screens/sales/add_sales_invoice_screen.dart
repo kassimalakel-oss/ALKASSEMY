@@ -1494,7 +1494,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
                                       decoration: InputDecoration(labelText: 'uom_selected_unit'.tr(), border: const OutlineInputBorder()),
                                       items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(
                                         value: unit.id!,
-                                        child: Text(unit.name + ' · ×' + unit.factorToBase.toString()),
+                                        child: Text('${unit.name} · ×${unit.factorToBase}'),
                                       )).toList(),
                                       onChanged: (id) {
                                         for (final unit in units) { if (unit.id == id) { _changeItemUnit(i, unit); break; } }
