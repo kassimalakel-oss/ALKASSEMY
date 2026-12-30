@@ -519,10 +519,16 @@ class OfflineSyncService with WidgetsBindingObserver {
             serverResult: result,
           );
           if (isProductUom) {
-            await _markProductUomCacheSynced(
-              operationId: operation.operationId,
-              result: result,
-            );
+            try {
+              await _markProductUomCacheSynced(
+                operationId: operation.operationId,
+                result: result,
+              );
+            } catch (cacheError) {
+              // The server operation is already committed. A cache refresh
+              // failure must never turn that successful Outbox item into a retry.
+              debugPrint('Product UoM cache confirmation failed: $cacheError');
+            }
           }
         } on OfflineSyncDocumentBindingException catch (error) {
           await _outbox.markConflict(
