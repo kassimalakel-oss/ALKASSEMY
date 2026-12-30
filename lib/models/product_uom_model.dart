@@ -15,6 +15,7 @@ class ProductUomModel {
   final bool isBase;
   final bool isActive;
   final bool isPendingSync;
+  final String? lastSyncOperationId;
 
   ProductUomModel({
     this.id,
@@ -29,6 +30,7 @@ class ProductUomModel {
     this.isBase = false,
     this.isActive = true,
     this.isPendingSync = false,
+    this.lastSyncOperationId,
   }) {
     if (companyId.trim().isEmpty || productId.trim().isEmpty) {
       throw ArgumentError('Company and product are required for a product unit.');
@@ -102,6 +104,7 @@ class ProductUomModel {
       isBase: json['is_base'] == true,
       isActive: json['is_active'] != false,
       isPendingSync: json['_offline_pending_sync'] == true,
+      lastSyncOperationId: json['last_sync_operation_id']?.toString(),
     );
   }
 
