@@ -31,12 +31,14 @@ class ProductUomService {
       var query = _client
           .from(SupabaseConfig.tableProductUoms)
           .select()
-          .eq('company_id', companyId)
-          .eq('product_id', productId);
+          .eq('company_id', companyId);
       if (activeOnly) query = query.eq('is_active', true);
       final rows = await query.order('factor_to_base');
-      final models = rows
+      final companyUnits = rows
           .map((row) => ProductUomModel.fromJson(row))
+          .toList(growable: false);
+      final models = companyUnits
+          .where((unit) => unit.productId == productId && (!activeOnly || unit.isActive))
           .toList(growable: false);
       final now = DateTime.now().toUtc();
       await _cache.replaceScope(
@@ -61,7 +63,7 @@ class ProductUomService {
           .where((record) => record.payload['product_id'] == productId)
           .map((record) => ProductUomModel.fromJson(record.payload))
           .where((unit) => !activeOnly || unit.isActive)
-          .toList(growable: false)
+          .toList(growable: true)
         ..sort((a, b) => a.factorToBase.compareTo(b.factorToBase));
     }
   }
