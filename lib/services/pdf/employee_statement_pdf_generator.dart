@@ -115,21 +115,23 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_fragment_0183'.tr(),
             style: getTextStyle(
                 fontSize: 14, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 12),
           pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('_pdf_fragment_0032'.tr(), emp.fullName),
                     buildInfoRow('_pdf_fragment_0061'.tr(), emp.code),
@@ -140,7 +142,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
               ),
               pw.Expanded(
                 child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     buildInfoRow('filter_branch'.tr(), emp.displayBranch),
                     buildInfoRow('_pdf_dynamic_label_0367'.tr(), emp.employmentTypeAr),
@@ -177,14 +179,16 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_fragment_0190'.tr(),
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 10),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -214,11 +218,15 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
     return pw.Column(
       children: [
         MlText(value,
-            style: getNumberStyle(fontSize: 14, bold: true, color: color)),
+            style: getNumberStyle(fontSize: 14, bold: true, color: color),
+        textAlign: pdfTextAlign,
+      ),
         pw.SizedBox(height: 2),
         MlText(label,
             style: getTextStyle(fontSize: 9, color: PdfColors.grey600),
-            textDirection: pdfTextDirection),
+            textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       ],
     );
   }
@@ -229,7 +237,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildPayrollHistorySection(
       List<Map<String, dynamic>> payrolls, String currencySymbol) {
     return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      crossAxisAlignment: pdfCrossAxisAlignment,
       children: [
         _buildSectionTitle('_pdf_fragment_0081'.tr(), PdfColors.blue),
         pw.SizedBox(height: 8),
@@ -296,7 +304,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
     String currencySymbol,
   ) {
     return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      crossAxisAlignment: pdfCrossAxisAlignment,
       children: [
         _buildSectionTitle('_pdf_fragment_0047'.tr(), PdfColors.orange),
         pw.SizedBox(height: 8),
@@ -311,7 +319,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
               borderRadius: pw.BorderRadius.circular(6),
             ),
             child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              crossAxisAlignment: pdfCrossAxisAlignment,
               children: [
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -320,7 +328,9 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                       a['type'] == 'advance' ? 'سلفة نقدية' : 'مشتريات',
                       style: getTextStyle(fontSize: 11, bold: true),
                       textDirection: pdfTextDirection,
-                    ),
+                    ,
+        textAlign: pdfTextAlign,
+      ),
                     _buildStatusBadge(a['status']?.toString()),
                   ],
                 ),
@@ -346,7 +356,9 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
                   pw.SizedBox(height: 8),
                   MlText('_pdf_fragment_0105'.tr(),
                       style: getTextStyle(fontSize: 10, bold: true),
-                      textDirection: pdfTextDirection),
+                      textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
                   pw.SizedBox(height: 4),
                   buildDirectionalTable(
                     border: pw.TableBorder.all(color: PdfColors.grey200),
@@ -405,7 +417,7 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildDeductionsSection(
       List<Map<String, dynamic>> deductions, String currencySymbol) {
     return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      crossAxisAlignment: pdfCrossAxisAlignment,
       children: [
         _buildSectionTitle('_pdf_fragment_0041'.tr(), PdfColors.red),
         pw.SizedBox(height: 8),
@@ -458,14 +470,16 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         borderRadius: pw.BorderRadius.circular(6),
       ),
       child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfCrossAxisAlignment,
         children: [
           MlText(
             '_pdf_fragment_0038'.tr(),
             style: getTextStyle(
                 fontSize: 12, bold: true, color: PdfColors.blue900),
             textDirection: pdfTextDirection,
-          ),
+          ,
+        textAlign: pdfTextAlign,
+      ),
           pw.SizedBox(height: 8),
           buildInfoRow(
               'حساب الرواتب', statement['salary_account']?.toString() ?? '---'),
@@ -498,6 +512,8 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         title,
         style: getTextStyle(fontSize: 13, bold: true, color: color),
         textDirection: pdfTextDirection,
+      ,
+        textAlign: pdfTextAlign,
       ),
     );
   }
@@ -546,6 +562,8 @@ class EmployeeStatementPdfGenerator extends BasePdfGenerator {
         text,
         style: getTextStyle(fontSize: 9, bold: true, color: color),
         textDirection: pdfTextDirection,
+      ,
+        textAlign: pdfTextAlign,
       ),
     );
   }
