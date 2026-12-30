@@ -45,7 +45,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
       final rows = await _service.getProductUoms(
         companyId: widget.companyId,
         productId: widget.productId,
-        activeOnly: true,
+        activeOnly: false,
       );
       if (!mounted) return;
       setState(() {
@@ -252,6 +252,55 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     }
   }
 
+  Future<void> _activate(ProductUomModel unit) async {
+    if (unit.id == null || unit.isBase || unit.isActive) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('uom_activate_title'.tr()),
+        content: Text('uom_activate_confirm'.tr(args: [unit.name])),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() => _saving = true);
+    try {
+      final saved = await _service.saveProductUom(ProductUomModel(
+        id: unit.id,
+        companyId: unit.companyId,
+        productId: unit.productId,
+        name: unit.name,
+        barcode: unit.barcode,
+        kind: unit.kind,
+        factorToBase: unit.factorToBase,
+        purchasePrice: unit.purchasePrice,
+        sellingPrice: unit.sellingPrice,
+        isBase: unit.isBase,
+        isActive: true,
+        lastSyncOperationId: unit.lastSyncOperationId,
+      ));
+      if (mounted && saved.isPendingSync) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('uom_pending_sync'.tr())),
+        );
+      }
+      await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -303,6 +352,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                               unit.factorToBase.toString(),
                               widget.baseUnitName,
                             ]),
+                      if (!unit.isActive) 'uom_inactive_label'.tr(),
                       if (unit.isPendingSync) 'uom_pending_sync'.tr(),
                     ].join(' · '),
                   ),
@@ -317,9 +367,19 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                               icon: const Icon(Icons.edit_outlined),
                             ),
                             IconButton(
-                              tooltip: 'uom_deactivate_title'.tr(),
-                              onPressed: _saving ? null : () => _deactivate(unit),
-                              icon: const Icon(Icons.remove_circle_outline),
+                              tooltip: unit.isActive
+                                  ? 'uom_deactivate_title'.tr()
+                                  : 'uom_activate_title'.tr(),
+                              onPressed: _saving
+                                  ? null
+                                  : () => unit.isActive
+                                      ? _deactivate(unit)
+                                      : _activate(unit),
+                              icon: Icon(
+                                unit.isActive
+                                    ? Icons.remove_circle_outline
+                                    : Icons.check_circle_outline,
+                              ),
                             ),
                           ],
                         ),

@@ -5706,5 +5706,8 @@
   "uom_deactivate_confirm": "Désactiver %s ? L’historique des transactions sera conservé.",
   "uom_offline_note": "Les modifications des unités sont d’abord enregistrées localement et synchronisées au retour de la connexion.",
   "uom_selected_unit": "Unité utilisée dans la ligne",
-  "uom_pending_sync": "Enregistré localement — en attente de synchronisation."
+  "uom_pending_sync": "Enregistré localement — en attente de synchronisation.",
+  "uom_activate_title": "Réactiver l’unité",
+  "uom_activate_confirm": "Voulez-vous réactiver l’unité {} ?",
+  "uom_inactive_label": "Inactive"
 }

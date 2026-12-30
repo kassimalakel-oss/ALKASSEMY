@@ -5706,5 +5706,8 @@
   "uom_deactivate_confirm": "Deactivate %s? Existing transaction history will be preserved.",
   "uom_offline_note": "Unit changes are saved locally first and sync automatically when connectivity returns.",
   "uom_selected_unit": "Transaction unit",
-  "uom_pending_sync": "Saved locally — waiting to sync."
+  "uom_pending_sync": "Saved locally — waiting to sync.",
+  "uom_activate_title": "Reactivate unit",
+  "uom_activate_confirm": "Reactivate the unit {}?",
+  "uom_inactive_label": "Inactive"
 }
