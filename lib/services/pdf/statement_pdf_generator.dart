@@ -153,26 +153,28 @@ class StatementPdfGenerator extends BasePdfGenerator {
             border: pw.Border.all(color: PdfColors.grey300),
             borderRadius: pw.BorderRadius.circular(8)),
         child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pdfCrossAxisAlignment,
             children: [
               MlText('_pdf_fragment_0181'.tr(),
                   style: getTextStyle(
                       fontSize: 14, bold: true, color: PdfColors.blue900),
-                  textDirection: pdfTextDirection),
+                  textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
               pw.SizedBox(height: 15),
               pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  crossAxisAlignment: pdfCrossAxisAlignment,
                   children: [
                     pw.Expanded(
                         child: pw.Column(
-                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            crossAxisAlignment: pdfCrossAxisAlignment,
                             children: [
                           buildInfoRow('_pdf_dynamic_label_0066'.tr(), accountName),
                           buildInfoRow('_pdf_fragment_0160'.tr(), accountCode)
                         ])),
                     pw.Expanded(
                         child: pw.Column(
-                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            crossAxisAlignment: pdfCrossAxisAlignment,
                             children: [
                           buildInfoRow(
                               '_pdf_dynamic_label_0114'.tr(),
@@ -199,10 +201,12 @@ class StatementPdfGenerator extends BasePdfGenerator {
     }
 
     return pw
-        .Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        .Column(crossAxisAlignment: pdfCrossAxisAlignment, children: [
       MlText('_pdf_fragment_0110'.tr(),
           style: getTextStyle(fontSize: 12, bold: true),
-          textDirection: pdfTextDirection),
+          textDirection: pdfTextDirection,
+        textAlign: pdfTextAlign,
+      ),
       pw.SizedBox(height: 8),
       buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
@@ -266,11 +270,11 @@ class StatementPdfGenerator extends BasePdfGenerator {
   pw.Widget _buildTotalsSummary(double opening, double closing, double debit,
       double credit, String currency) {
     return pw.Container(
-        alignment: pw.Alignment.centerLeft,
+        alignment: pdfAlignmentCenterStart,
         child: pw.SizedBox(
             width: 300,
             child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                crossAxisAlignment: pdfCrossAxisAlignment,
                 children: [
                   pw.Divider(color: PdfColors.grey400),
                   pw.SizedBox(height: 10),
