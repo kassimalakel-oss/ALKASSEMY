@@ -5,6 +5,7 @@ import '../models/purchase_model.dart';
 import '../models/receipt_voucher_model.dart';
 import '../models/payment_voucher_model.dart';
 import '../models/journal_entry_model.dart';
+import '../models/employee_model.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
 import '../services/party_service.dart';
@@ -12,8 +13,9 @@ import '../services/sales_service.dart';
 import '../services/purchase_service.dart';
 import '../services/voucher_service.dart';
 import '../services/accounting_service.dart';
+import '../services/employee_service.dart';
 
-enum GlobalSearchKind { product, customer, supplier, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
+enum GlobalSearchKind { product, customer, supplier, employee, salesInvoice, purchase, receiptVoucher, paymentVoucher, journal, report }
 
 class GlobalSearchResult {
   const GlobalSearchResult({required this.kind, required this.id, required this.title, required this.subtitle, required this.value, this.routeKey});
@@ -25,22 +27,9 @@ class GlobalSearchResult {
   final String? routeKey;
 }
 
-class GlobalSearchService {
-  final AuthService authService;
-  final ProductService _products = ProductService();
-  final PartyService _parties = PartyService();
-  final SalesService _sales = SalesService();
-  final PurchaseService _purchases = PurchaseService();
-  final VoucherService _vouchers = VoucherService();
-  final AccountingService _journals = AccountingService();
-
-  GlobalSearchService(this.authService) {
-    _products.setAuthService(authService);
-    _purchases.setAuthService(authService);
-    _vouchers.setAuthService(authService);
-  }
-
-  String _norm(String value) {
+/// Shared query normalization used by every searchable module.
+class GlobalSearchText {
+  static String normalize(String value) {
     var text = value.toLowerCase().trim();
     text = text.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '');
     text = text.replaceAll(RegExp('[أإآٱ]'), 'ا')
@@ -52,12 +41,33 @@ class GlobalSearchService {
     return text.replaceAll(RegExp(r'\s+'), ' ');
   }
 
-  bool _matches(String query, Iterable<String?> fields) {
-    final q = _norm(query);
-    final tokens = q.split(' ').where((part) => part.isNotEmpty);
-    final searchable = fields.whereType<String>().map(_norm).join(' ');
-    return tokens.isNotEmpty && tokens.every(searchable.contains);
+  static bool matches(String query, Iterable<String?> fields) {
+    final normalizedQuery = normalize(query);
+    final tokens = normalizedQuery.split(' ').where((part) => part.isNotEmpty);
+    if (tokens.isEmpty) return false;
+    final searchable = fields.whereType<String>().map(normalize).join(' ');
+    return tokens.every(searchable.contains);
   }
+}
+
+class GlobalSearchService {
+  final AuthService authService;
+  final ProductService _products = ProductService();
+  final PartyService _parties = PartyService();
+  final SalesService _sales = SalesService();
+  final PurchaseService _purchases = PurchaseService();
+  final VoucherService _vouchers = VoucherService();
+  final AccountingService _journals = AccountingService();
+  final EmployeeService _employees = EmployeeService();
+
+  GlobalSearchService(this.authService) {
+    _products.setAuthService(authService);
+    _purchases.setAuthService(authService);
+    _vouchers.setAuthService(authService);
+  }
+
+  bool _matches(String query, Iterable<String?> fields) =>
+      GlobalSearchText.matches(query, fields);
 
   Future<List<GlobalSearchResult>> search(String rawQuery) async {
     final query = rawQuery.trim();
@@ -98,6 +108,9 @@ class GlobalSearchService {
       authService.hasPermission('journals.view')
           ? _journals.getJournalEntries(companyId)
           : Future.value(<JournalEntryModel>[]),
+      authService.hasPermission('employees.view')
+          ? _employees.getEmployees(companyId, activeOnly: false)
+          : Future.value(<EmployeeModel>[]),
     ]);
 
     final results = <GlobalSearchResult>[];
@@ -118,7 +131,7 @@ class GlobalSearchService {
       (key:'stock_card',title:'بطاقة حركة الصنف',description:'تفاصيل حركة الصنف بالمخزن',terms:['stock card','بطاقة المخزون','حركة صنف']),
       (key:'warehouse_valuation',title:'تقييم المخزون',description:'القيمة المالية للمخزون',terms:['warehouse valuation','قيمة المخزون']),
     ];
-    for (final report in reports) {
+    if (authService.hasPermission('reports.view')) for (final report in reports) {
       if (_matches(query, [report.title, report.description, ...report.terms])) {
         results.add(GlobalSearchResult(kind: GlobalSearchKind.report, id: report.key,
           title: report.title, subtitle: report.description, value: report.key, routeKey: report.key));
@@ -149,7 +162,7 @@ class GlobalSearchService {
     }
     for (final x in data[4] as List<PurchaseModel>) {
       if (x.companyId != null && x.companyId != companyId) continue;
-      if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.purchase, x.id, x.purchaseNumber, '${x.party?.fullName ?? ''} • ${x.date.toIso8601String().split('T').first}', x, [x.purchaseNumber, x.party?.fullName, x.notes]);
     }
     for (final x in data[5] as List<ReceiptVoucherModel>) {
@@ -166,6 +179,13 @@ class GlobalSearchService {
       if (x.companyId != null && x.companyId != companyId) continue;
       if (branchId != null && x.branchId != null && x.branchId != branchId) continue;
       add(GlobalSearchKind.journal, x.id, 'قيد #${x.entryNumber ?? ''}', x.description, x, [x.entryNumber?.toString(), x.description, x.reference]);
+    }
+    for (final x in data[8] as List<EmployeeModel>) {
+      if (x.companyId != companyId) continue;
+      if (branchId != null && x.branchId != branchId) continue;
+      add(GlobalSearchKind.employee, x.id, x.displayName,
+          '\${x.code} • \${x.jobTitle ?? x.department ?? ''}', x,
+          [x.code, x.fullName, x.jobTitle, x.department, x.notes, x.email, x.phone, x.mobile]);
     }
     return results.take(100).toList(growable: false);
   }
