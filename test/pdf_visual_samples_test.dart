@@ -87,7 +87,8 @@ void main() {
         child: const MaterialApp(home: SizedBox()),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
     BasePdfGenerator.setPdfLocale('ar');
     await BasePdfGenerator.loadArabicFonts();
