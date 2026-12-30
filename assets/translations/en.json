@@ -5671,5 +5671,7 @@
   "device_id": "Device ID",
   "operation_id": "Operation ID",
   "user_agent": "App and device details",
-  "sales_invoices": "Sales invoices"
+  "sales_invoices": "Sales invoices",
+  "backup_restore": "Backup and restore",
+  "backup_restore_desc": "Create and restore company data backups"
 }
