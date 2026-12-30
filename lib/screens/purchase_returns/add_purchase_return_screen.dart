@@ -214,6 +214,10 @@ class _AddPurchaseReturnScreenState extends State<AddPurchaseReturnScreen>
           discountAmount: pi.discountAmount,
           taxAmount: pi.taxAmount,
           total: pi.total,
+          selectedUnitId: pi.selectedUnitId,
+          selectedUnitName: pi.selectedUnitName,
+          selectedQuantity: pi.selectedQuantity,
+          unitFactorToBase: pi.unitFactorToBase,
           createdAt: DateTime.now())));
   void _removeReturnItem(int i) => setState(() => _returnItems.removeAt(i));
 
