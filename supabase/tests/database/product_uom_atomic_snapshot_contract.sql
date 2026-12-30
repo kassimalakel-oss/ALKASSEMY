@@ -74,6 +74,22 @@ BEGIN
     RAISE EXCEPTION 'PRODUCT_UOM_SNAPSHOT_FAILED: atomic create RPCs do not persist snapshots';
   END IF;
 
+  IF position('u.is_active = true' IN pg_get_functiondef(
+    'public.resolve_product_uom_snapshot(uuid,uuid,numeric,jsonb)'::regprocedure
+  )) > 0 THEN
+    RAISE EXCEPTION 'PRODUCT_UOM_SNAPSHOT_FAILED: inactive units must remain valid for queued offline snapshots';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public'
+      AND tablename='product_uoms'
+      AND policyname='product_uoms_delete_company'
+      AND qual='false'
+  ) THEN
+    RAISE EXCEPTION 'PRODUCT_UOM_SNAPSHOT_FAILED: hard delete must be disabled; use deactivation';
+  END IF;
+
   RAISE NOTICE 'PRODUCT_UOM_ATOMIC_SNAPSHOT_CONTRACT: PASS';
 END;
 $contract$;

@@ -149,13 +149,7 @@ create policy product_uoms_update_company
 drop policy if exists product_uoms_delete_company on public.product_uoms;
 create policy product_uoms_delete_company
   on public.product_uoms for delete to authenticated
-  using (
-    company_id in (
-      select up.company_id
-      from public.user_profiles up
-      where up.id = (select auth.uid())
-    )
-  );
+  using (false); -- Units are deactivated, never hard-deleted; queued offline lines may still reference them.
 
 revoke all on public.product_uoms from anon;
 grant select, insert, update, delete on public.product_uoms to authenticated, service_role;

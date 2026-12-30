@@ -50,12 +50,11 @@ BEGIN
   WHERE u.id = v_unit_id
     AND u.company_id = p_company_id
     AND u.product_id = p_product_id
-    AND u.is_active = true
   FOR SHARE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE = '22023',
-      MESSAGE = 'وحدة القياس المحددة غير نشطة أو لا تخص الصنف والشركة';
+      MESSAGE = 'وحدة القياس المحددة غير موجودة أو لا تخص الصنف والشركة';
   END IF;
 
   IF abs(v_supplied_factor - v_unit.factor_to_base) > 0.00000001
