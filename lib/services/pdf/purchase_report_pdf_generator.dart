@@ -26,7 +26,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
-      margin: pdfPageMargin,
+      margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0184'.tr(),
@@ -72,7 +72,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: pdfPageMargin,
+      margin: BasePdfGenerator.pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_fragment_0157'.tr(),
@@ -176,7 +176,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
   }) {
     if (purchases.isEmpty) {
       return pw.Container(
-        padding: pdfPageMargin,
+        padding: BasePdfGenerator.pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0303'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
@@ -273,7 +273,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
   }) {
     if (transactions.isEmpty) {
       return pw.Container(
-        padding: pdfPageMargin,
+        padding: BasePdfGenerator.pdfPageMargin,
         child: MlText('_pdf_dynamic_label_0305'.tr(),
             style: getTextStyle(fontSize: 12, color: PdfColors.grey600),
             textDirection: pdfTextDirection),
