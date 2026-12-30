@@ -26,6 +26,7 @@ class CompanyBackupService {
   final OfflineDatabase _offlineDatabase;
 
   static const int archiveVersion = 1;
+  static const int maxCloudBackupBytes = 104857600;
   static const String _format = 'alqasemy-company-offline-backup';
   static const List<String> _companyTables = [
     'sync_outbox',
@@ -221,14 +222,21 @@ class CompanyBackupService {
       passphrase: passphrase,
       expectedCompanyId: companyId,
     );
+    final fileSize = await file.length();
+    if (fileSize == 0 || fileSize > maxCloudBackupBytes) {
+      throw FormatException(
+        'حجم النسخة السحابية يجب أن يكون بين 1 بايت و${maxCloudBackupBytes ~/ (1024 * 1024)} ميجابايت.',
+      );
+    }
+    final encryptedBytes = await file.readAsBytes();
+    if (encryptedBytes.length != fileSize) {
+      throw const FileSystemException('تغير ملف النسخة أثناء تجهيز الرفع.');
+    }
     final objectName = 'backup_${DateTime.now().toUtc().millisecondsSinceEpoch}_${const Uuid().v4()}.enc';
     final objectPath = '$companyId/$objectName';
     await SupabaseConfig.client.storage
         .from(SupabaseConfig.bucketCompanyBackups)
-        .uploadBinary(
-          objectPath,
-          await file.readAsBytes(),
-        );
+        .uploadBinary(objectPath, encryptedBytes);
     return objectName;
   }
 
