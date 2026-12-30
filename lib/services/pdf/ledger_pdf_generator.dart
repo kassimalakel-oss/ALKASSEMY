@@ -39,7 +39,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(20),
+      margin: pdfPageMargin,
       textDirection: pdfTextDirection,
       header: (ctx) => buildHeader(
         title: '_pdf_dynamic_label_0229'.tr(),
@@ -187,7 +187,7 @@ class LedgerPdfGenerator extends BasePdfGenerator {
           textDirection: pdfTextDirection,
         ),
         pw.SizedBox(height: 8),
-        pw.Table(
+        buildDirectionalTable(
           border: pw.TableBorder.all(color: PdfColors.grey400),
           columnWidths: {
             0: const pw.FixedColumnWidth(80), // التاريخ
