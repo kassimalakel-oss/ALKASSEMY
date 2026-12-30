@@ -19,7 +19,7 @@ void main() {
         );
 
     test('pharmacy box, strip and tablet quantities convert to stock units', () {
-      final box = unit(name: 'box', factor: 300);
+      final box = unit(name: 'box', factor: 30);
       final strip = unit(name: 'strip', factor: 10);
       final tablet = unit(name: 'tablet', factor: 1, isBase: true);
 
@@ -27,8 +27,8 @@ void main() {
           strip.toBaseQuantity(1) +
           tablet.toBaseQuantity(5);
 
-      expect(soldBaseUnits, 315);
-      expect(300 - soldBaseUnits, -15);
+      expect(soldBaseUnits, 45);
+      expect(300 - soldBaseUnits, 255);
     });
 
     test('multipack quantity converts to individual pieces', () {

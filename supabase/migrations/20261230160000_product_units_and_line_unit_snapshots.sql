@@ -40,6 +40,19 @@ create unique index if not exists product_uoms_company_barcode_unique
 create index if not exists product_uoms_product_active_idx
   on public.product_uoms(company_id, product_id, is_active);
 
+-- Give every existing product an explicit base unit without changing its stock.
+insert into public.product_uoms (
+  company_id, product_id, name, factor_to_base, kind, is_base, is_active
+)
+select p.company_id, p.id, coalesce(nullif(btrim(p.unit), ''), 'piece'),
+       1, 'unit', true, true
+from public.products p
+where not exists (
+  select 1 from public.product_uoms u
+  where u.product_id = p.id and u.is_base
+)
+on conflict (company_id, product_id, name) do nothing;
+
 -- Selected unit and conversion are retained as a transaction-time snapshot.
 -- quantity continues to mean base-stock units for compatibility with existing
 -- posting functions and inventory movement triggers.
@@ -64,15 +77,20 @@ begin
            add column if not exists unit_factor_to_base numeric(20, 8)',
         v_table
       );
-      execute format(
-        'alter table public.%I
-           add constraint %I check (
+      if not exists (
+        select 1 from pg_constraint
+        where conrelid = format('public.%I', v_table)::regclass
+          and conname = v_table || '_selected_unit_snapshot_check'
+      ) then
+        execute format(
+          'alter table public.%I add constraint %I check (
              (selected_quantity is null or selected_quantity > 0)
              and (unit_factor_to_base is null or unit_factor_to_base > 0)
            )',
-        v_table,
-        v_table || '_selected_unit_snapshot_check'
-      );
+          v_table,
+          v_table || '_selected_unit_snapshot_check'
+        );
+      end if;
     end if;
   end loop;
 end
