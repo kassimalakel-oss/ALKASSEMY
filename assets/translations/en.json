@@ -5673,5 +5673,11 @@
   "user_agent": "App and device details",
   "sales_invoices": "Sales invoices",
   "backup_restore": "Backup and restore",
-  "backup_restore_desc": "Create and restore company data backups"
+  "backup_restore_desc": "Create and restore company data backups",
+  "app_information": "Application information",
+  "app_information_subtitle": "System and developer details",
+  "app_information_description": "An integrated system for business management and accounting operations",
+  "developer_information": "Developer information",
+  "developer_email": "Email",
+  "developer_phone": "Developer phone"
 }
