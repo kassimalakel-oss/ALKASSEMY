@@ -73,8 +73,12 @@ jobs:
             echo "Analyzer must report zero findings before acceptance."
             exit 1
           fi
-      - name: Run unit tests
-        run: flutter test --no-pub --reporter expanded
+      - name: Run sales unit picker test independently
+        run: flutter test --no-pub --reporter expanded test/screens/product_uom_sales_selection_screen_test.dart
+      - name: Run purchase unit picker test independently
+        run: flutter test --no-pub --reporter expanded test/screens/product_uom_purchase_selection_screen_test.dart
+      - name: Run remaining unit tests
+        run: flutter test --no-pub --reporter expanded --exclude-tags product-uom-picker
       - name: Upload Arabic PDF visual samples
         uses: actions/upload-artifact@v4
         with:
