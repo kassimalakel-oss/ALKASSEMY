@@ -53,10 +53,10 @@ void main() {
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
       startLocale: const Locale('en'),
-      child: Builder(
-        builder: (context) => MaterialApp(
-          home: Scaffold(
-            body: Center(
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
               child: ElevatedButton(
                 onPressed: () async {
                   selected = await Navigator.of(context).push<ProductUomModel>(
