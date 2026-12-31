@@ -303,6 +303,26 @@ class ProductProvider extends ChangeNotifier {
     return _service.saveProductUnit(unit);
   }
 
+  Future<ProductUomModel> deactivateProductUnit({
+    required String companyId,
+    required String unitId,
+  }) {
+    return _service.deactivateProductUnit(
+      companyId: companyId,
+      unitId: unitId,
+    );
+  }
+
+  Future<ProductUomModel?> findProductUnitByBarcode({
+    required String companyId,
+    required String barcode,
+  }) {
+    return _service.findProductUnitByBarcode(
+      companyId: companyId,
+      barcode: barcode,
+    );
+  }
+
   // ============================================================
   // 🔍 البحث والفلترة
   // ============================================================
