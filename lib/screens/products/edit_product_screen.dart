@@ -297,10 +297,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       primaryColor: primaryColor),
                   const SizedBox(height: 16),
                   const SizedBox(height: 8),
-                  // The catalogue's UoM manager is the only editor for
-                  // the base unit and its derived packaging units. Saving the
-                  // base label updates products.unit and the base product_uoms
-                  // row through the database synchronization trigger.
+                  // The product's base stock unit is fixed at creation.
+                  // All additional units and packaging conversions are managed
+                  // here through ProductService and its offline UoM outbox.
                   ProductUomManagementCard(
                     key: ValueKey('product-uoms-${widget.product.id}'),
                     companyId: widget.product.companyId,
