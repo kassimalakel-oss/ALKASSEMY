@@ -390,6 +390,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
     // Only the platform owner bypasses checks inside PermissionProvider.
     final canView = permissionProvider.hasPermission('sales.view');
     final canCreate = permissionProvider.hasPermission('sales.create');
+    final canDelete = permissionProvider.hasPermission('sales.delete');
 
     if (!canView) {
       return _buildPermissionDenied(isDark, pc);
@@ -427,7 +428,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
                         _buildStats(stats, settings, isDark),
                         // القائمة
                         Expanded(
-                            child: _buildList(settings, canView, isDark, pc)),
+                            child: _buildList(settings, canView, canDelete, isDark, pc)),
                       ]),
                     )),
       ]),
@@ -887,7 +888,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
   // ============================================================
   // قائمة الفواتير
   // ============================================================
-  Widget _buildList(SettingsProvider settings, bool canView, bool isDark, Color pc) {
+  Widget _buildList(SettingsProvider settings, bool canView, bool canDelete, bool isDark, Color pc) {
     final filtered = _filteredInvoices;
     
     if (filtered.isEmpty) {

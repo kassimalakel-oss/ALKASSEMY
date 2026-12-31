@@ -325,6 +325,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
     // Only the platform owner bypasses checks inside PermissionProvider.
     final canView = permissionProvider.hasPermission('purchases.view');
     final canCreate = permissionProvider.hasPermission('purchases.create');
+    final canDelete = permissionProvider.hasPermission('purchases.delete');
 
     if (!canView) {
       return Scaffold(
@@ -441,7 +442,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
                         _buildStats(stats, settings, isDark),
                         Expanded(
                             child: _buildList(
-                                settings, canView, isDark, primaryColor)),
+                                settings, canView, canDelete, isDark, primaryColor)),
                       ]))),
       ]),
       floatingActionButton: canCreate &&
@@ -618,7 +619,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
         ],
       ]));
 
-  Widget _buildList(SettingsProvider s, bool canView, bool isDark, Color pc) =>
+  Widget _buildList(SettingsProvider s, bool canView, bool canDelete, bool isDark, Color pc) =>
       ResponsivePageContent(
         child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 12),
