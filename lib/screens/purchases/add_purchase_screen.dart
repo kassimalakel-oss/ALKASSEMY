@@ -11,7 +11,6 @@ import '../../services/purchase_service.dart';
 import '../../services/party_service.dart';
 import '../../services/warehouse_service.dart';
 import '../../services/product_service.dart';
-import '../../services/product_uom_service.dart';
 import '../../services/tax_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/barcode_service.dart';
@@ -60,7 +59,6 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
   final PartyService _partyService = PartyService();
   final WarehouseService _warehouseService = WarehouseService();
   final ProductService _productService = ProductService();
-  final ProductUomService _productUomService = ProductUomService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
@@ -355,9 +353,9 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     if (companyId == null) return Future.value(const []);
     return _productUomFutures.putIfAbsent(
       productId,
-      () => _productUomService.getProductUoms(
+      () => _productService.getProductUnits(
+        productId,
         companyId: companyId,
-        productId: productId,
         activeOnly: true,
       ),
     );
@@ -609,7 +607,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     );
     if (!mounted) return;
     if (product == null) {
-      final unit = await _productUomService.findByBarcode(
+      final unit = await _productService.findProductUnitByBarcode(
         companyId: _companyId!,
         barcode: cleanBarcode,
       );
