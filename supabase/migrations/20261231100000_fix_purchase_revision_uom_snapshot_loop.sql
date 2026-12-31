@@ -74,11 +74,13 @@ BEGIN
   v_patched := overlay(
     v_definition PLACING v_loop FROM v_start FOR (v_end - v_start + 1)
   );
-  v_patched := replace(
-    v_patched,
-    E'  v_item jsonb;\\n',
-    E'  v_item jsonb;\\n  v_line_item jsonb;\\n'
-  );
+  IF position('v_line_item jsonb;' IN v_patched) = 0 THEN
+    v_patched := replace(
+      v_patched,
+      '  v_item jsonb;' || chr(10),
+      '  v_item jsonb;' || chr(10) || '  v_line_item jsonb;' || chr(10)
+    );
+  END IF;
 
   IF v_patched = v_definition OR position('v_line_item jsonb;' IN v_patched) = 0 THEN
     RAISE EXCEPTION 'Could not safely isolate purchase revision line payload';
