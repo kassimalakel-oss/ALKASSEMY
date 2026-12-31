@@ -224,7 +224,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.fiscalPeriod:
         final auth = context.read<AuthService>();
         final companyId = await auth.getCurrentCompanyId();
-        if (companyId == null) return;
+        if (!mounted || companyId == null) return;
         screen = PeriodManagementScreen(companyId: companyId, userId: auth.currentUserId);
         break;
       case GlobalSearchKind.notification:
