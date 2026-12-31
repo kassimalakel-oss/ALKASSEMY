@@ -982,7 +982,17 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227143612_allow_authorized_sales_return_revision_reactivation.sql
 
+      # The legacy purchase-sync and purchase-cost migrations above rewrite the create RPC.
+      # Restore only the validated UoM snapshot behavior, without replacing its accounting body.
+      - name: Reassert purchase-create UoM snapshot persistence after final purchase RPC rewrite
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/reassert_purchase_create_uom_snapshot.sql
+
       - name: Run sales, purchase, returns and cancellation end-to-end behavior
+        id: financial_document_e2e
+        continue-on-error: true
         env:
           PGPASSWORD: postgres
         run: |
@@ -990,29 +1000,61 @@ jobs:
 
       # Each UoM path gets a fresh, transaction-scoped synthetic fixture.
       # Every SQL test ends with ROLLBACK; no production business rows are loaded or changed.
+      # continue-on-error lets all four paths report independently; the gate below still fails
+      # the job if any one of them fails.
       - name: Run isolated purchase UoM create, edit, retry and stock behavior
+        id: purchase_uom_behavior
+        continue-on-error: true
         env:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_purchase_behavior.sql
 
       - name: Run isolated sales UoM create, edit, retry and posting behavior
+        id: sales_uom_behavior
+        continue-on-error: true
         env:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_sales_behavior.sql
 
       - name: Run isolated returns UoM create, edit, retry and stock behavior
+        id: returns_uom_behavior
+        continue-on-error: true
         env:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_returns_behavior.sql
 
       - name: Run isolated POS sale and return UoM replay and stock behavior
+        id: pos_uom_behavior
+        continue-on-error: true
         env:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_pos_behavior.sql
+
+      - name: Require all independent UoM behavior tests to pass
+        if: always()
+        env:
+          E2E_OUTCOME: ${{ steps.financial_document_e2e.outcome }}
+          PURCHASE_OUTCOME: ${{ steps.purchase_uom_behavior.outcome }}
+          SALES_OUTCOME: ${{ steps.sales_uom_behavior.outcome }}
+          RETURNS_OUTCOME: ${{ steps.returns_uom_behavior.outcome }}
+          POS_OUTCOME: ${{ steps.pos_uom_behavior.outcome }}
+        run: |
+          failed=0
+          for check in "financial-document-e2e:$E2E_OUTCOME" "purchase-uom:$PURCHASE_OUTCOME" "sales-uom:$SALES_OUTCOME" "returns-uom:$RETURNS_OUTCOME" "pos-uom:$POS_OUTCOME"; do
+            name="${check%%:*}"
+            outcome="${check#*:}"
+            if [ "$outcome" != "success" ]; then
+              echo "::error::$name test outcome: $outcome"
+              failed=1
+            else
+              echo "$name: PASS"
+            fi
+          done
+          exit "$failed"
 
       - name: Seed sales revision concurrency fixture
         env:
