@@ -517,7 +517,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           padding: const EdgeInsets.all(3),
                           child: Icon(Icons.close,
                               size: 13,
-                              color: isDark ? Colors.white54 : Colors.black45),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -577,16 +577,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Row(children: [
               Icon(Icons.apps_rounded,
                   size: 17,
-                  color: isDark ? Colors.white54 : Colors.black45),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 8),
               Text('applications'.tr(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isDark ? Colors.white54 : Colors.black45,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       )),
               const SizedBox(width: 7),
               Icon(Icons.chevron_right,
                   size: 16,
-                  color: isDark ? Colors.white38 : Colors.black38),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -665,21 +665,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
         appBar: AppBar(
             title: const Text('ALQASEMYSOFT'),
             centerTitle: true,
-            backgroundColor: ThemeHelper.primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0,
             actions: [
               _buildLanguageSwitcher(isDark),
               IconButton(
                   icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode,
-                      color: Colors.white),
+                      color: Theme.of(context).colorScheme.onSurface),
                   onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
                           builder: (_) => const AppearanceScreen())),
                   tooltip: isDark ? 'light_mode'.tr() : 'dark_mode'.tr()),
               IconButton(
-                  icon: const Icon(Icons.logout, color: Colors.white),
+                  icon: const Icon(Icons.logout),
                   onPressed: () => _showLogoutDialog(context),
                   tooltip: 'logout'.tr()),
             ]),
@@ -691,7 +691,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 16),
           Text('no_permission_access'.tr(),
               style: theme.textTheme.titleMedium
-                  ?.copyWith(color: isDark ? Colors.white : Colors.black87)),
+                  ?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 8),
           Text('contact_admin'.tr(),
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -909,7 +909,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('no_exchange_rate_found'.tr()),
-                  backgroundColor: Colors.orange,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
               );
             }
@@ -941,7 +941,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 4),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFF2F2F2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -959,9 +959,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
                 Icon(Icons.arrow_drop_down,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : const Color(0xFF333333), size: 18),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
               ],
             ),
           ),
@@ -1118,7 +1116,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildLanguageSwitcher(bool isDark) => PopupMenuButton<String>(
-        icon: Icon(Icons.language, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF333333)),
+        icon: Icon(Icons.language, color: Theme.of(context).colorScheme.onSurfaceVariant),
         offset: const Offset(0, 45),
         color: isDark ? ThemeHelper.darkCard : Colors.white,
         tooltip: 'change_language'.tr(),
@@ -1130,7 +1128,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   leading: const Text('🇸🇦'),
                   title: Text('arabic'.tr()),
                   trailing: context.locale.languageCode == 'ar'
-                      ? const Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurface)
+                      ? Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant)
                       : null)),
           PopupMenuItem<String>(
               value: 'en',
@@ -1138,7 +1136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   leading: const Text('🇬🇧'),
                   title: Text('english'.tr()),
                   trailing: context.locale.languageCode == 'en'
-                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      ? Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant)
                       : null)),
           PopupMenuItem<String>(
               value: 'fr',
@@ -1146,7 +1144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   leading: const Text('🇫🇷'),
                   title: Text('french'.tr()),
                   trailing: context.locale.languageCode == 'fr'
-                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      ? Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant)
                       : null)),
           PopupMenuItem<String>(
               value: 'es',
@@ -1154,7 +1152,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   leading: const Text('🇪🇸'),
                   title: Text('spanish'.tr()),
                   trailing: context.locale.languageCode == 'es'
-                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      ? Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant)
                       : null)),
         ],
       );
@@ -1169,10 +1167,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       color: isDark ? ThemeHelper.darkCard : Colors.white,
       child: CircleAvatar(
           radius: 16,
-          backgroundColor: Colors.white24,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Text(firstLetter,
-              style: const TextStyle(
-                  color: Colors.white,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface, 
                   fontSize: 12,
                   fontWeight: FontWeight.bold))),
       onSelected: (value) {
@@ -1219,7 +1217,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         PopupMenuItem<String>(
             value: 'logout',
             child: ListTile(
-                leading: const Icon(Icons.logout, size: 20, color: Colors.red),
+                leading: const Icon(Icons.logout, size: 20),
                 title: Text('logout'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)))),
       ],
     );
@@ -1262,13 +1260,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               top: 6,
               child: Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.onSurfaceVariant, shape: BoxShape.circle),
                   constraints:
                       const BoxConstraints(minWidth: 18, minHeight: 18),
                   child: Text(unreadCount > 99 ? '99+' : unreadCount.toString(),
-                      style: const TextStyle(
-                          color: Colors.white,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.surface, 
                           fontSize: 10,
                           fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center))),
@@ -1281,17 +1279,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text('logout'.tr(),
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         content: Text('confirm_logout'.tr(),
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text('cancel'.tr(),
                   style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54))),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant))),
           TextButton(
             onPressed: () async {
               final authService =
