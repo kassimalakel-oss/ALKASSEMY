@@ -498,8 +498,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         expiryDate: expiry,
         selectedUnitId: selectedUnitId,
         selectedUnitName: selectedUnitName,
-        selectedQuantity: selectedQty,
-        unitFactorToBase: factor,
+        selectedQuantity: selectedUnitId == null ? null : selectedQty,
+        unitFactorToBase: selectedUnitId == null ? null : factor,
       );
 
       _syncPaymentValues();
