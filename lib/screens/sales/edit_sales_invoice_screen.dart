@@ -661,8 +661,8 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
         product: old.product,
         selectedUnitId: selectedUnitId,
         selectedUnitName: selectedUnitName,
-        selectedQuantity: selectedQty,
-        unitFactorToBase: factor,
+        selectedQuantity: selectedUnitId == null ? null : selectedQty,
+        unitFactorToBase: selectedUnitId == null ? null : factor,
       );
       _syncPaymentValues();
     });
