@@ -505,6 +505,16 @@ BEGIN
   END IF;
   v_sales_id := (v_sales->>'invoice_id')::uuid;
   SELECT id INTO v_sales_item_id FROM public.sales_invoice_items WHERE invoice_id=v_sales_id;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sales_invoice_items
+     WHERE invoice_id=v_sales_id AND quantity=2 AND unit_price=400
+       AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+       AND selected_quantity=0.2 AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Initial sales create UoM snapshot mismatch: %',
+      (SELECT COALESCE(jsonb_agg(to_jsonb(si)),'[]'::jsonb)
+         FROM public.sales_invoice_items si WHERE si.invoice_id=v_sales_id);
+  END IF;
 
   -- Revision preserves the invoice UUID while the database reverses and reposts
   -- journal, stock and party history in the same transaction.
