@@ -1,0 +1,44 @@
+name: Android Barcode Image Decode
+
+on:
+  push:
+    branches:
+      - offline-first-payments-release-2026-12-27
+    paths:
+      - 'integration_test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/android-barcode-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-barcode-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-mlkit-image-decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Start Android emulator and decode generated barcode images
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: flutter test integration_test/barcode_image_scan_test.dart -d emulator-5554 --reporter expanded
