@@ -104,7 +104,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               builder: (context, state, child) => IconButton(
                 tooltip: 'torch'.tr(),
                 icon: Icon(
-                  state == TorchState.on ? Icons.flash_on : Icons.flash_off,
+                  state.torchState == TorchState.on ? Icons.flash_on : Icons.flash_off,
                   color: Colors.yellow,
                 ),
                 onPressed: _toggleTorch,
