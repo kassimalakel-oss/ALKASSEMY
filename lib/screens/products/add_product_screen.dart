@@ -423,28 +423,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
           // New products receive their base unit atomically in the database.
           // Offer the packaging editor immediately so users can define cartons,
           // boxes and other retail units without having to find the product again.
-          final manageUnits = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              title: Text('product_created'.tr()),
-              content: Text('uom_management_title'.tr()),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: Text('cancel'.tr()),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text('uom_add_title'.tr()),
-                ),
-              ],
-            ),
-          );
-
-          if (!mounted) return;
-          if (manageUnits == true && created.id != null) {
+          // Open the product packaging editor immediately after creation.
+          // The base UoM is created by the database trigger; users can now
+          // define retail units before leaving the product workflow.
+          if (created.id != null) {
             await showDialog<void>(
               context: context,
+              barrierDismissible: false,
               builder: (dialogContext) => Dialog(
                 child: SizedBox(
                   width: 620,
