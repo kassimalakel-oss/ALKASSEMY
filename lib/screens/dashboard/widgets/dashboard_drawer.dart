@@ -188,7 +188,7 @@ class DashboardDrawer extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-          color: Color(0xFF714B67),
+          color: Color(0xFF24292F),
         ),
       child: Column(children: [
         _buildDrawerHeader(context, authService, companyProvider, settings,
@@ -217,7 +217,7 @@ class DashboardDrawer extends StatelessWidget {
                       needsAttention
                           ? Icons.warning_amber_rounded
                           : Icons.workspace_premium,
-                      color: needsAttention ? Colors.orange : Colors.white70,
+                      color: Colors.white70,
                       size: 20),
                   title: isCompact
                       ? const SizedBox.shrink()
@@ -253,7 +253,7 @@ class DashboardDrawer extends StatelessWidget {
                                       : Text('upgrade'.tr(),
                                           style: const TextStyle(fontSize: 11)),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.orange,
+                                      backgroundColor: const Color(0xFF57606A),
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 8),
@@ -831,7 +831,7 @@ class DashboardDrawer extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: isLogout ? const Color(0xFFFF8A80) : Colors.white,
+                color: isSelected ? Colors.white : Colors.white70,
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -874,7 +874,7 @@ class DashboardDrawer extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-          color: Color(0xFF714B67),
+          color: Color(0xFF24292F),
         ),
       child: Column(children: [
         _buildDrawerHeader(context, authService, companyProvider, settings,
@@ -1506,13 +1506,13 @@ class DashboardDrawer extends StatelessWidget {
       selectedTileColor: Colors.white.withValues(alpha: 0.16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       leading: Icon(icon,
-          color: isLogout ? Colors.red : (isSelected ? Colors.white : Colors.white70),
+          color: isSelected ? Colors.white : Colors.white70,
           size: isCompact ? 24.0 : 22.0),
       title: isCompact
           ? null
           : Text(title,
               style: TextStyle(
-                  color: isLogout ? Colors.red : Colors.white,
+                  color: isSelected ? Colors.white : Colors.white70,
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400)),
       trailing: isCompact
