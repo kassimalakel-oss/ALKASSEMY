@@ -6,6 +6,7 @@ import '../../providers/settings_provider.dart';
 import '../../models/product_model.dart';
 import '../../models/product_inventory_model.dart';
 import '../../services/product_service.dart';
+import '../../widgets/products/product_uom_management_card.dart';
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import 'edit_product_screen.dart';
@@ -111,6 +112,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           children: [
             // بطاقة المعلومات الأساسية
             _buildInfoCard(isDark, primaryColor),
+            const SizedBox(height: 16),
+            // Unit hierarchy belongs to the product catalogue record.
+            if (product.id != null)
+              ProductUomManagementCard(
+                key: ValueKey('product-details-uoms-${product.id}'),
+                companyId: product.companyId,
+                productId: product.id!,
+                baseUnitName: product.unit,
+              ),
             const SizedBox(height: 16),
 
             // ✅ بطاقة المخزون في كل المخازن
