@@ -563,7 +563,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
   }
 
   Future<void> _searchAndAddByBarcode(String barcode) async {
-    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\\s+'), '');
+    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\s+'), '');
     final companyId = _companyId;
     if (cleanBarcode.isEmpty || companyId == null || companyId.isEmpty) return;
 
