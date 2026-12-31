@@ -10,6 +10,55 @@ String formatProductUomQuantity(double value) {
   return formatted;
 }
 
+
+/// Keeps invoice-line values consistent when a product-specific UoM changes.
+///
+/// Document quantity and price are always stored in stock/base units. The
+/// selected quantity and selected price are presentation/input values.
+class ProductUomLineConversion {
+  ProductUomLineConversion._();
+
+  static double selectedQuantity({
+    required double currentBaseQuantity,
+    required double currentSelectedQuantity,
+    required bool alreadyHasSelectedUnit,
+    required double factorToBase,
+  }) {
+    _validateFactor(factorToBase);
+    return alreadyHasSelectedUnit
+        ? currentBaseQuantity / factorToBase
+        : currentSelectedQuantity;
+  }
+
+  static double baseQuantity({
+    required double selectedQuantity,
+    required double factorToBase,
+  }) {
+    _validateFactor(factorToBase);
+    if (!selectedQuantity.isFinite || selectedQuantity < 0) {
+      throw ArgumentError.value(selectedQuantity, 'selectedQuantity');
+    }
+    return selectedQuantity * factorToBase;
+  }
+
+  static double baseUnitPrice({
+    required double selectedUnitPrice,
+    required double factorToBase,
+  }) {
+    _validateFactor(factorToBase);
+    if (!selectedUnitPrice.isFinite || selectedUnitPrice < 0) {
+      throw ArgumentError.value(selectedUnitPrice, 'selectedUnitPrice');
+    }
+    return selectedUnitPrice / factorToBase;
+  }
+
+  static void _validateFactor(double factorToBase) {
+    if (!factorToBase.isFinite || factorToBase <= 0) {
+      throw ArgumentError.value(factorToBase, 'factorToBase');
+    }
+  }
+}
+
 /// Product-specific units of measure and retail packaging conversions.
 ///
 /// The factor is always expressed as the number of base-stock units in one

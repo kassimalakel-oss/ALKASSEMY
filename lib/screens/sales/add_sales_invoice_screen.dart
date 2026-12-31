@@ -482,17 +482,31 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     if (index < 0 || index >= _items.length || unit.factorToBase <= 0) return;
     final old = _items[index];
     final factor = unit.factorToBase;
-    final selectedQuantity = old.quantity / factor;
+    // On the first selection, the default quantity is one selected package.
+    // When switching an already-selected UoM, preserve the stock quantity.
+    final selectedQuantity = ProductUomLineConversion.selectedQuantity(
+      currentBaseQuantity: old.quantity,
+      currentSelectedQuantity: old.selectedQuantity ?? old.quantity,
+      alreadyHasSelectedUnit: old.selectedUnitId != null,
+      factorToBase: factor,
+    );
+    final baseQuantity = ProductUomLineConversion.baseQuantity(
+      selectedQuantity: selectedQuantity,
+      factorToBase: factor,
+    );
     final selectedPrice = unit.sellingPrice != null
         ? _convertPrice(unit.sellingPrice!)
         : old.unitPrice * factor;
-    final basePrice = selectedPrice / factor;
+    final basePrice = ProductUomLineConversion.baseUnitPrice(
+      selectedUnitPrice: selectedPrice,
+      factorToBase: factor,
+    );
     setState(() {
       _items[index] = SalesInvoiceItemModel(
         invoiceId: old.invoiceId,
         productId: old.productId,
         productName: old.productName,
-        quantity: old.quantity,
+        quantity: baseQuantity,
         unitPrice: basePrice,
         discountPercent: old.discountPercent,
         discountAmount: old.discountAmount,

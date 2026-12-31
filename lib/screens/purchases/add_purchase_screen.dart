@@ -367,13 +367,28 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     if (index < 0 || index >= _items.length || unit.factorToBase <= 0) return;
     final old = _items[index];
     final factor = unit.factorToBase;
-    final selectedQuantity = old.quantity / factor;
+    // First selection means one package by default; subsequent unit changes
+    // preserve the already-entered stock quantity.
+    final selectedQuantity = ProductUomLineConversion.selectedQuantity(
+      currentBaseQuantity: old.quantity,
+      currentSelectedQuantity: old.selectedQuantity ?? old.quantity,
+      alreadyHasSelectedUnit: old.selectedUnitId != null,
+      factorToBase: factor,
+    );
+    final baseQuantity = ProductUomLineConversion.baseQuantity(
+      selectedQuantity: selectedQuantity,
+      factorToBase: factor,
+    );
     final selectedPrice = unit.purchasePrice != null
         ? _convertPrice(unit.purchasePrice!)
         : old.unitPrice * factor;
-    final basePrice = selectedPrice / factor;
+    final basePrice = ProductUomLineConversion.baseUnitPrice(
+      selectedUnitPrice: selectedPrice,
+      factorToBase: factor,
+    );
     setState(() {
       _items[index] = old.copyWith(
+        quantity: baseQuantity,
         unitPrice: basePrice,
         selectedUnitId: unit.id,
         selectedUnitName: unit.name,
