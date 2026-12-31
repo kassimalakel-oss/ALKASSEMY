@@ -115,5 +115,7 @@ jobs:
             echo "Rebased branch still has analyzer findings; refusing to push."
             exit 1
           fi
-          flutter test --no-pub --reporter expanded
+          flutter test --no-pub --reporter expanded test/screens/product_uom_sales_selection_screen_test.dart
+          flutter test --no-pub --reporter expanded test/screens/product_uom_purchase_selection_screen_test.dart
+          flutter test --no-pub --reporter expanded --exclude-tags product-uom-picker
           git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
