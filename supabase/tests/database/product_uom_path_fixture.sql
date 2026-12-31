@@ -20,7 +20,7 @@ INSERT INTO auth.users(
 
 INSERT INTO public.companies(id,name,email,currency_code,subscription_status,is_active,owner_id)
 VALUES ('e2222222-2222-4222-8222-222222222222','UoM path test company',
- 'alqasemy-uom-path-test@example.invalid','YER','active',true,
+ 'alakelalakel341@gmail.com','YER','active',true,
  'e1111111-1111-4111-8111-111111111111');
 
 UPDATE public.user_profiles SET
