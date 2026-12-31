@@ -1,4 +1,5 @@
 // lib/screens/products/barcode_scanner_screen.dart
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -13,6 +14,9 @@ class BarcodeScannerScreen extends StatefulWidget {
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   late final MobileScannerController _controller;
+  final TextEditingController _keyboardBarcodeController =
+      TextEditingController();
+  final FocusNode _keyboardBarcodeFocus = FocusNode();
   bool _hasScanned = false;
   bool _isRestarting = false;
 
@@ -58,23 +62,30 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
     }
   }
 
+  void _returnBarcode(String value) {
+    if (_hasScanned || !mounted) return;
+    final barcode = value.trim();
+    if (barcode.isEmpty) return;
+
+    _hasScanned = true;
+    Navigator.pop(context, barcode);
+  }
+
   void _onDetect(BarcodeCapture capture) {
     if (_hasScanned || !mounted) return;
 
     final barcode = capture.barcodes
         .map((item) => item.rawValue)
         .whereType<String>()
-        .firstWhere((value) => value.isNotEmpty, orElse: () => '');
-    if (barcode.isEmpty) return;
-
-    _hasScanned = true;
-    debugPrint('[BarcodeScanner] Barcode detected.');
-    Navigator.pop(context, barcode);
+        .firstWhere((value) => value.trim().isNotEmpty, orElse: () => '');
+    _returnBarcode(barcode);
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _keyboardBarcodeController.dispose();
+    _keyboardBarcodeFocus.dispose();
     super.dispose();
   }
 
@@ -87,83 +98,86 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         backgroundColor: Colors.teal.shade700,
         foregroundColor: Colors.white,
         actions: [
-          ValueListenableBuilder<TorchState>(
-            valueListenable: _controller.torchState,
-            builder: (context, state, child) => IconButton(
-              tooltip: 'torch'.tr(),
-              icon: Icon(
-                state == TorchState.on ? Icons.flash_on : Icons.flash_off,
-                color: Colors.yellow,
+          if (!kIsWeb)
+            ValueListenableBuilder<TorchState>(
+              valueListenable: _controller.torchState,
+              builder: (context, state, child) => IconButton(
+                tooltip: 'torch'.tr(),
+                icon: Icon(
+                  state == TorchState.on ? Icons.flash_on : Icons.flash_off,
+                  color: Colors.yellow,
+                ),
+                onPressed: _toggleTorch,
               ),
-              onPressed: _toggleTorch,
             ),
-          ),
         ],
       ),
       body: Stack(
         children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error, child) {
-              final details = error.errorDetails?.message;
-              final diagnostic = details == null || details.trim().isEmpty
-                  ? error.errorCode.name
-                  : '${error.errorCode.name}: $details';
+          Positioned.fill(
+            child: MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              errorBuilder: (context, error, child) {
+                final details = error.errorDetails?.message;
+                final diagnostic = details == null || details.trim().isEmpty
+                    ? error.errorCode.name
+                    : '${error.errorCode.name}: $details';
 
-              return ColoredBox(
-                color: Colors.black,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.camera_alt_outlined,
-                          color: Colors.white,
-                          size: 48,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'camera_start_failed'.tr(),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
+                return ColoredBox(
+                  color: Colors.black,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.camera_alt_outlined,
                             color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            size: 48,
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        SelectableText(
-                          diagnostic,
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
+                          const SizedBox(height: 16),
+                          Text(
+                            'camera_start_failed'.tr(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 18),
-                        FilledButton.icon(
-                          onPressed: _isRestarting ? null : _retryCamera,
-                          icon: _isRestarting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.refresh),
-                          label: Text('retry'.tr()),
-                        ),
-                      ],
+                          const SizedBox(height: 10),
+                          SelectableText(
+                            diagnostic,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          FilledButton.icon(
+                            onPressed: _isRestarting ? null : _retryCamera,
+                            icon: _isRestarting
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.refresh),
+                            label: Text('retry'.tr()),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
           IgnorePointer(
             child: Center(
@@ -177,6 +191,47 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               ),
             ),
           ),
+          if (kIsWeb)
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 16,
+              child: Material(
+                color: Colors.white,
+                elevation: 8,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: TextField(
+                    controller: _keyboardBarcodeController,
+                    focusNode: _keyboardBarcodeFocus,
+                    autofocus: true,
+                    textInputAction: TextInputAction.done,
+                    keyboardType: TextInputType.text,
+                    onSubmitted: (value) {
+                      _returnBarcode(value);
+                      _keyboardBarcodeController.clear();
+                    },
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      prefixIcon: const Icon(Icons.keyboard),
+                      hintText: 'barcode_scanner_computer_hint'.tr(),
+                      suffixIcon: IconButton(
+                        tooltip: 'retry'.tr(),
+                        icon: const Icon(Icons.check_circle_outline),
+                        onPressed: () {
+                          _returnBarcode(_keyboardBarcodeController.text);
+                          _keyboardBarcodeController.clear();
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
