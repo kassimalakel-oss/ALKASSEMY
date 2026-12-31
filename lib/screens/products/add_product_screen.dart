@@ -23,6 +23,7 @@ import '../../services/warehouse_service.dart';
 import '../../models/branch_model.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_model.dart';
+import 'edit_product_screen.dart';
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import '../warehouses/add_warehouse_screen.dart';
@@ -418,12 +419,45 @@ class _AddProductScreenState extends State<AddProductScreen> {
               backgroundColor: Colors.green,
             ),
           );
+
+          // New products receive their base unit atomically in the database.
+          // Offer the packaging editor immediately so users can define cartons,
+          // boxes and other retail units without having to find the product again.
+          final manageUnits = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text('product_created'.tr()),
+              content: Text('uom_management_title'.tr()),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text('cancel'.tr()),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text('uom_add_title'.tr()),
+                ),
+              ],
+            ),
+          );
+
+          if (!mounted) return;
+          if (manageUnits == true && created.id != null) {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => EditProductScreen(product: created),
+              ),
+            );
+            if (!mounted) return;
+          }
+
           final workspace = WorkspaceNavigationScope.maybeOf(context);
-        if (workspace != null) {
-          workspace.closeCurrentPage();
-        } else {
-          Navigator.pop(context, true);
-        }
+          if (workspace != null) {
+            workspace.closeCurrentPage();
+          } else {
+            Navigator.pop(context, true);
+          }
         }
       } else if (mounted) {
         setState(() => _error = 'product_exists'.tr());
