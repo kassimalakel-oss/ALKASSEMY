@@ -321,10 +321,10 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
     final primaryColor = ThemeHelper.primaryColor;
     final stats = _calculateStats();
 
-    final canView = permissionProvider.hasPermission('purchases.view') ||
-        permissionProvider.isAdmin;
-    final canCreate = permissionProvider.hasPermission('purchases.create') ||
-        permissionProvider.isAdmin;
+    // Company administrators remain subject to their assigned role grants.
+    // Only the platform owner bypasses checks inside PermissionProvider.
+    final canView = permissionProvider.hasPermission('purchases.view');
+    final canCreate = permissionProvider.hasPermission('purchases.create');
 
     if (!canView) {
       return Scaffold(

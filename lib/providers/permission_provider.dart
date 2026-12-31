@@ -5,6 +5,7 @@ import '../config/supabase_config.dart';
 import '../services/auth_service.dart';
 import '../services/permission_service.dart';
 import '../services/role_service.dart';
+import '../utils/permission_access_policy.dart';
 
 class PermissionProvider extends ChangeNotifier {
   final AuthService _authService;
@@ -32,10 +33,7 @@ class PermissionProvider extends ChangeNotifier {
   // never by the company role name "admin".
   bool get isSuperAdmin => _authService.isSuperAdmin || _authService.isOwner;
 
-  bool hasPermission(String permissionKey) {
-    if (isSuperAdmin) return true;
-    return _userPermissions.contains(permissionKey);
-  }
+  bool hasPermission(String permissionKey) => PermissionAccessPolicy.allows(permission: permissionKey, grantedPermissions: _userPermissions, isPlatformOwner: isSuperAdmin);
 
   bool hasScreenPermission(String module, String action) {
     final key = '$module.$action';
@@ -309,29 +307,8 @@ class PermissionProvider extends ChangeNotifier {
     // succeed without a network connection. This does not grant new access:
     // it preserves the last permissions returned by the authorization RPC.
     if (_authService.isOfflineSession) {
-      final cachedUserId = _authService.currentUser?.id;
-      final cachedProfile = _authService.userProfile;
-      final cachedCompanyId = _authService.companyId;
-      if (cachedUserId != null &&
-          cachedUserId == userId &&
-          cachedCompanyId != null &&
-          cachedCompanyId.isNotEmpty &&
-          cachedProfile?['is_active'] == true &&
-          cachedProfile?['company_id']?.toString() == cachedCompanyId) {
-        _userPermissions = List<String>.from(
-          _authService.userPermissions ?? const [],
-        );
-        _userRole = _authService.userRole;
-        _companyId = cachedCompanyId;
-        final cachedRoleId = cachedProfile?['role_id'];
-        _userRoleId = cachedRoleId?.toString();
-      } else {
-        // Never reuse a permission snapshot across user identities.
-        _userPermissions = [];
-        _userRole = null;
-        _userRoleId = null;
-        _companyId = null;
-      }
+      final snapshot = PermissionAccessPolicy.resolveTrustedSnapshot(expectedUserId: userId, authUserId: _authService.currentUser?.id, authCompanyId: _authService.companyId, profile: _authService.userProfile, permissions: _authService.userPermissions ?? const [], role: _authService.userRole);
+      _applyTrustedSnapshot(snapshot);
       _isLoading = false;
       notifyListeners();
       return;
@@ -397,27 +374,8 @@ class PermissionProvider extends ChangeNotifier {
       if (_authService.currentUser?.id == userId) {
         try {
           await _authService.refreshPermissions();
-          final profile = _authService.userProfile;
-          final authCompanyId = _authService.companyId;
-          final authUserId = _authService.currentUser?.id;
-          final snapshot = _authService.userPermissions;
-          if (authUserId == userId &&
-              authCompanyId != null &&
-              authCompanyId.isNotEmpty &&
-              profile?['is_active'] == true &&
-              profile?['company_id']?.toString() == authCompanyId &&
-              snapshot != null) {
-            _userPermissions = snapshot
-                .where((value) =>
-                    value.isNotEmpty && value != 'system.owner')
-                .toSet()
-                .toList()
-              ..sort();
-            _userRole = _authService.userRole;
-            _companyId = authCompanyId;
-            _userRoleId = profile?['role_id']?.toString();
-            restored = true;
-          }
+          final snapshot = PermissionAccessPolicy.resolveTrustedSnapshot(expectedUserId: userId, authUserId: _authService.currentUser?.id, authCompanyId: _authService.companyId, profile: _authService.userProfile, permissions: _authService.userPermissions ?? const [], role: _authService.userRole);
+          if (snapshot != null) { _applyTrustedSnapshot(snapshot); restored = true; }
         } catch (restoreError) {
           debugPrint(
             '❌ Unable to restore trusted offline permissions: $restoreError',
@@ -442,6 +400,12 @@ class PermissionProvider extends ChangeNotifier {
       await _authService.refreshPermissions();
       await loadUserPermissions(_currentUserId!);
     }
+  }
+
+  void _applyTrustedSnapshot(TrustedPermissionSnapshot? snapshot) {
+    if (snapshot == null) { _userPermissions = []; _userRole = null; _userRoleId = null; _companyId = null; return; }
+    _userPermissions = List<String>.from(snapshot.permissions);
+    _userRole = snapshot.role; _userRoleId = snapshot.roleId; _companyId = snapshot.companyId;
   }
 
   void clear() {

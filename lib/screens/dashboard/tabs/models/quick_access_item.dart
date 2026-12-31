@@ -6,11 +6,15 @@ class QuickAccessItem {
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final List<String> requiredPermissions;
+  final bool requireAnyPermission;
 
   const QuickAccessItem({
     required this.icon,
     required this.label,
     required this.color,
     required this.onTap,
+    required this.requiredPermissions,
+    this.requireAnyPermission = false,
   });
 }

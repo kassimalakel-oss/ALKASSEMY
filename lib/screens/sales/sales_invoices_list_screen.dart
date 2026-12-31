@@ -386,10 +386,10 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
     final pc = ThemeHelper.primaryColor;
     final stats = _calcStats();
 
-    final canView = permissionProvider.hasPermission('sales.view') ||
-        permissionProvider.isAdmin;
-    final canCreate = permissionProvider.hasPermission('sales.create') ||
-        permissionProvider.isAdmin;
+    // Company administrators remain subject to their assigned role grants.
+    // Only the platform owner bypasses checks inside PermissionProvider.
+    final canView = permissionProvider.hasPermission('sales.view');
+    final canCreate = permissionProvider.hasPermission('sales.create');
 
     if (!canView) {
       return _buildPermissionDenied(isDark, pc);

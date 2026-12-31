@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../services/auth_service.dart';
+import '../../../providers/permission_provider.dart';
 import '../../../utils/theme_helper.dart';
 import '../tabs/models/quick_access_item.dart';
 import '../../vouchers/add_receipt_voucher_screen.dart';
@@ -52,7 +53,8 @@ class QuickAccessGrid extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
-    final items = _getItems(context);
+    final permissionProvider = Provider.of<PermissionProvider>(context, listen: false);
+    final items = _getItems(context).where((item) => item.requireAnyPermission ? item.requiredPermissions.any(permissionProvider.hasPermission) : item.requiredPermissions.every(permissionProvider.hasPermission)).toList();
 
     int crossAxisCount;
     double mainAxisExtent;
@@ -225,102 +227,120 @@ class QuickAccessGrid extends StatelessWidget {
       QuickAccessItem(
         icon: Icons.auto_awesome,
         label: 'smart_assistant'.tr(),
+        requiredPermissions: const ['ai.view'],
         color: const Color(0xFF7C3AED),
         onTap: () => _navigateTo(context, const AIChatScreen()),
       ),
       QuickAccessItem(
         icon: Icons.point_of_sale,
         label: 'pos'.tr(),
+        requiredPermissions: const ['pos.view'],
         color: const Color(0xFFE91E63),
         onTap: () => _navigateTo(context, const PosScreen()),
       ),
       QuickAccessItem(
         icon: Icons.sell,
         label: 'add_sale'.tr(),
+        requiredPermissions: const ['sales.create'],
         color: Colors.green,
         onTap: () => _navigateTo(context, const AddSalesInvoiceScreen()),
       ),
       QuickAccessItem(
         icon: Icons.shopping_cart,
         label: 'add_purchase'.tr(),
+        requiredPermissions: const ['purchases.create'],
         color: Colors.deepOrange,
         onTap: () => _navigateTo(context, const AddPurchaseScreen()),
       ),
       QuickAccessItem(
         icon: Icons.receipt,
         label: 'receipt_voucher'.tr(),
+        requiredPermissions: const ['receipt_vouchers.create'],
         color: Colors.teal,
         onTap: () => _navigateTo(context, const AddReceiptVoucherScreen()),
       ),
       QuickAccessItem(
         icon: Icons.payments,
         label: 'payment_voucher'.tr(),
+        requiredPermissions: const ['payment_vouchers.create'],
         color: Colors.deepPurple,
         onTap: () => _navigateTo(context, const AddPaymentVoucherScreen()),
       ),
       QuickAccessItem(
         icon: Icons.list_alt,
         label: 'vouchers'.tr(),
+        requiredPermissions: const ['receipt_vouchers.view','payment_vouchers.view'],
+        requireAnyPermission: true,
         color: Colors.indigo,
         onTap: () => _navigateTo(context, const VouchersListScreen()),
       ),
       QuickAccessItem(
         icon: Icons.receipt_long,
         label: 'add_journal_entry'.tr(),
+        requiredPermissions: const ['journals.create'],
         color: Colors.purple,
         onTap: () => _navigateTo(context, const AddJournalEntryScreen()),
       ),
       QuickAccessItem(
         icon: Icons.production_quantity_limits,
         label: 'add_product'.tr(),
+        requiredPermissions: const ['products.create'],
         color: Colors.blue,
         onTap: () => _navigateTo(context, const AddProductScreen()),
       ),
       QuickAccessItem(
         icon: Icons.person_add,
         label: 'add_customer'.tr(),
+        requiredPermissions: const ['customers.create'],
         color: Colors.cyan,
         onTap: () => _navigateTo(context, const AddCustomerScreen()),
       ),
       QuickAccessItem(
         icon: Icons.add_business,
         label: 'add_supplier'.tr(),
+        requiredPermissions: const ['suppliers.create'],
         color: Colors.orange,
         onTap: () => _navigateTo(context, const AddSupplierScreen()),
       ),
       QuickAccessItem(
         icon: Icons.inventory,
         label: 'stock_movements'.tr(),
+        requiredPermissions: const ['stock_movements.view'],
         color: const Color(0xFF4CAF50),
         onTap: () => _navigateTo(context, const StockMovementsListScreen()),
       ),
       QuickAccessItem(
         icon: Icons.book,
         label: 'general_ledger'.tr(),
+        requiredPermissions: const ['reports.view'],
         color: const Color(0xFF795548),
         onTap: () => _navigateTo(context, const GeneralLedgerScreen()),
       ),
       QuickAccessItem(
         icon: Icons.assessment,
         label: 'financial_reports'.tr(),
+        requiredPermissions: const ['reports.view'],
         color: Colors.red,
         onTap: () => _navigateTo(context, const ReportsHubScreen()),
       ),
       QuickAccessItem(
         icon: Icons.account_balance_wallet,
         label: 'payment_transactions'.tr(),
+        requiredPermissions: const ['payments.view'],
         color: const Color(0xFF00695C),
         onTap: () => _navigateTo(context, const PaymentTransactionsScreen()),
       ),
       QuickAccessItem(
         icon: Icons.storefront_outlined,
         label: 'add_branch'.tr(),
+        requiredPermissions: const ['branches.create'],
         color: Colors.brown,
         onTap: () => _navigateTo(context, const BranchFormScreen()),
       ),
       QuickAccessItem(
         icon: Icons.settings,
         label: 'settings'.tr(),
+        requiredPermissions: const ['settings.view'],
         color: Colors.blueGrey,
         onTap: () => _navigateTo(context, const SettingsScreen()),
       ),
@@ -334,30 +354,35 @@ class QuickAccessGrid extends StatelessWidget {
         QuickAccessItem(
           icon: Icons.dashboard_customize,
           label: 'tr_local_18a5e3'.tr(),
+        requiredPermissions: const ['system.owner'],
           color: Colors.amber.shade700,
           onTap: () => _navigateTo(context, const AdminDashboardScreen()),
         ),
         QuickAccessItem(
           icon: Icons.business,
           label: 'companies'.tr(),
+        requiredPermissions: const ['system.owner'],
           color: Colors.blueGrey,
           onTap: () => _navigateTo(context, const ManageCompaniesScreen()),
         ),
         QuickAccessItem(
           icon: Icons.subscriptions,
           label: 'tr_local_8d527f'.tr(),
+        requiredPermissions: const ['system.owner'],
           color: Colors.purple.shade700,
           onTap: () => _navigateTo(context, const ManageSubscriptionsScreen()),
         ),
         QuickAccessItem(
           icon: Icons.workspace_premium,
           label: 'tr_local_4a6ff6'.tr(),
+        requiredPermissions: const ['system.owner'],
           color: Colors.deepOrange.shade700,
           onTap: () => _navigateTo(context, const ManagePlansScreen()),
         ),
         QuickAccessItem(
           icon: Icons.workspace_premium_outlined,
           label: 'tr_local_fd4347'.tr(),
+        requiredPermissions: const ['system.owner'],
           color: Colors.teal.shade700,
           onTap: () => _navigateTo(
             context,
