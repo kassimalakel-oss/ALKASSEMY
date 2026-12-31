@@ -119,6 +119,28 @@ void main() {
       );
     });
 
+    test('rejects an online snapshot update with a mismatched profile user', () async {
+      await _save(cache);
+
+      await cache.updateSnapshot(
+        userId: _userId,
+        companyId: _companyId,
+        profile: const {
+          'id': 'different-user',
+          'company_id': _companyId,
+          'is_active': true,
+        },
+        role: 'admin',
+        permissions: const ['dashboard.view'],
+        emailConfirmed: true,
+      );
+
+      final restored = await cache.read();
+      expect(restored, isNotNull);
+      expect(restored!['permissions'], ['dashboard.view', 'sales.create']);
+      expect(await cache.verify(_email, 'old-password'), isTrue);
+    });
+
     test('rejects expired snapshots and renews them after online refresh',
         () async {
       await _save(cache);
