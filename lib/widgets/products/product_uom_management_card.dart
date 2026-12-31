@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../models/product_uom_model.dart';
-import '../../services/product_uom_service.dart';
+import '../../services/product_service.dart';
 
 /// Product-specific units and retail pack definitions.
 /// All quantities are converted to the product's base stock unit by factor_to_base.
@@ -24,7 +24,8 @@ class ProductUomManagementCard extends StatefulWidget {
 }
 
 class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
-  final ProductUomService _service = ProductUomService();
+  final ProductService _service = ProductService();
+  late String _baseUnitName;
   final List<ProductUomModel> _units = [];
   bool _loading = true;
   bool _saving = false;
@@ -33,6 +34,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
   @override
   void initState() {
     super.initState();
+    _baseUnitName = _baseUnitName;
     _load();
   }
 
@@ -42,9 +44,9 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
       _error = null;
     });
     try {
-      final rows = await _service.getProductUoms(
+      final rows = await _service.getProductUnits(
+        widget.productId,
         companyId: widget.companyId,
-        productId: widget.productId,
         activeOnly: false,
       );
       if (!mounted) return;
@@ -57,6 +59,56 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
       if (mounted) setState(() => _error = error.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _editBaseUnit() async {
+    final controller = TextEditingController(text: _baseUnitName);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('unit'.tr()),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'unit'.tr(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('save'.tr()),
+          ),
+        ],
+      ),
+    );
+    final nextName = controller.text.trim();
+    controller.dispose();
+    if (accepted != true || nextName.isEmpty || nextName == _baseUnitName) {
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await _service.updateProductBaseUnit(
+        productId: widget.productId,
+        unitName: nextName,
+      );
+      if (!mounted) return;
+      setState(() => _baseUnitName = nextName);
+      await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -179,7 +231,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
       } else {
         setState(() => _saving = true);
         try {
-          final saved = await _service.saveProductUom(ProductUomModel(
+          final saved = await _service.saveProductUnit(ProductUomModel(
             id: existing?.id,
             companyId: widget.companyId,
             productId: widget.productId,
@@ -235,7 +287,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     if (confirm != true) return;
     setState(() => _saving = true);
     try {
-      final saved = await _service.deactivateProductUom(
+      final saved = await _service.deactivateProductUnit(
         companyId: widget.companyId,
         unitId: unit.id!,
       );
@@ -357,7 +409,17 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                     ].join(' · '),
                   ),
                   trailing: unit.isBase
-                      ? Chip(label: Text('uom_base_label'.tr()))
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'edit'.tr(),
+                              onPressed: _saving ? null : _editBaseUnit,
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            Chip(label: Text('uom_base_label'.tr())),
+                          ],
+                        )
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
