@@ -12,7 +12,6 @@ import '../../services/stock_movement_service.dart';
 import '../../services/party_service.dart';
 import '../../services/warehouse_service.dart';
 import '../../services/product_service.dart';
-import '../../services/product_uom_service.dart';
 import '../../services/tax_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/barcode_service.dart';
@@ -65,7 +64,6 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
   final PartyService _partyService = PartyService();
   final WarehouseService _warehouseService = WarehouseService();
   final ProductService _productService = ProductService();
-  final ProductUomService _productUomService = ProductUomService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
@@ -470,9 +468,9 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     if (companyId == null) return Future.value(const []);
     return _productUomFutures.putIfAbsent(
       productId,
-      () => _productUomService.getProductUoms(
+      () => _productService.getProductUnits(
+        productId,
         companyId: companyId,
-        productId: productId,
         activeOnly: true,
       ),
     );
@@ -688,7 +686,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     // A packaging barcode resolves to one selected selling unit, while the
     // line quantity and price remain normalized to the stock base unit.
     if (product == null) {
-      final unit = await _productUomService.findByBarcode(
+      final unit = await _productService.findProductUnitByBarcode(
         companyId: _companyId!,
         barcode: cleanBarcode,
       );
