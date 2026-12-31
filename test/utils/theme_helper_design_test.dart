@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/utils/theme_helper.dart';
 
@@ -23,6 +24,8 @@ void main() {
         expect(theme.appBarTheme.foregroundColor, theme.colorScheme.onSurface);
       }
       expect(ThemeHelper.primaryColor, neutralPrimary);
+      expect(ThemeHelper.getColorByType('asset'), neutralPrimary);
+      expect(ThemeHelper.getColorByType('expense'), neutralPrimary);
     });
 
     test('light surfaces use the neutral workspace palette', () {
