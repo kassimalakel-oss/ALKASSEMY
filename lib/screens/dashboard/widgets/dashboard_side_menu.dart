@@ -504,60 +504,80 @@ class DashboardSideMenu extends StatelessWidget {
       {required String title, required List<Widget> items}) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-          padding: const EdgeInsets.only(left: 8, top: 8, bottom: 4),
-          child: Text(title,
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600))),
+        padding: const EdgeInsetsDirectional.only(start: 8, top: 10, bottom: 5),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF57606A),
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       ...items,
     ]);
   }
 
-  Widget _buildMenuItem(
-      {required BuildContext context,
-      required IconData icon,
-      required IconData selectedIcon,
-      required String title,
-      required int index}) {
+  Widget _buildMenuItem({
+    required BuildContext context,
+    required IconData icon,
+    required IconData selectedIcon,
+    required String title,
+    required int index,
+  }) {
     final isSelected = selectedIndex == index;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10)),
+        color: isSelected ? colors.surfaceContainerHighest : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
+        border: isSelected
+            ? BorderDirectional(
+                start: BorderSide(color: colors.onSurfaceVariant, width: 2),
+              )
+            : null,
+      ),
       child: ListTile(
-        leading: Icon(isSelected ? selectedIcon : icon,
-            color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
-        title: Text(title,
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 14,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+        leading: Icon(
+          isSelected ? selectedIcon : icon,
+          color: colors.onSurfaceVariant,
+          size: 20,
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 14,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
         selected: isSelected,
-        selectedTileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        selectedTileColor: colors.surfaceContainerHighest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         onTap: () => onItemSelected(index),
       ),
     );
   }
 
-  Widget _buildSubMenuItem(
-      {required BuildContext context,
-      required IconData icon,
-      required String title,
-      required VoidCallback onTap}) {
+  Widget _buildSubMenuItem({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 2, left: 8),
+      margin: const EdgeInsetsDirectional.only(start: 8, bottom: 2),
       child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
-        title: Text(title,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
+        leading: Icon(icon, color: colors.onSurfaceVariant, size: 18),
+        title: Text(
+          title,
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+        ),
         dense: true,
         visualDensity: VisualDensity.compact,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         onTap: onTap,
       ),
     );
