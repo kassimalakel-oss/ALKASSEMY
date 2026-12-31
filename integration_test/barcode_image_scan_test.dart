@@ -38,7 +38,7 @@ Future<String> fixture(String value, String modules) async {
   img.dispose(); pic.dispose();
   if(data==null) throw StateError('PNG encoding failed');
   final dir=await Directory.systemTemp.createTemp('barcode_mlkit_');
-  final file=File('\${dir.path}/$value.png');
+  final file=File('${dir.path}/$value.png');
   await file.writeAsBytes(data.buffer.asUint8List());
   return file.path;
 }
@@ -46,7 +46,7 @@ void main(){
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   group('Android ML Kit image decoding',(){
     for(final item in [('5901234123457',true),('96385074',false)]){
-      testWidgets('decodes \${item.$1} from a generated PNG',(tester) async {
+      testWidgets('decodes ${item.$1} from a generated PNG',(tester) async {
         final value=item.$1, is13=item.$2;
         final path=await fixture(value,is13?ean13(value):ean8(value));
         final controller=MobileScannerController(formats:[is13?BarcodeFormat.ean13:BarcodeFormat.ean8]);
