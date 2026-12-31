@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/models/product_uom_model.dart';
+import 'package:alqasemysoft/models/purchase_item_model.dart';
+import 'package:alqasemysoft/models/sales_invoice_item_model.dart';
 
 void main() {
   group('ProductUomModel conversions', () {
@@ -69,6 +71,50 @@ void main() {
       final halfUnitPack = unit(name: 'half-pack', factor: 0.5);
       expect(halfUnitPack.toBaseQuantity(2.5), closeTo(1.25, 0.000001));
       expect(halfUnitPack.fromBaseQuantity(1.25), closeTo(2.5, 0.000001));
+    });
+
+    test('base-unit lines omit partial UoM snapshots from transaction payloads', () {
+      final createdAt = DateTime.utc(2026, 12, 31);
+      final purchaseBaseLine = PurchaseItemModel(
+        purchaseId: 'purchase-1',
+        productId: 'product-1',
+        quantity: 3,
+        unitPrice: 2,
+        createdAt: createdAt,
+      ).toJson();
+      final salesBaseLine = SalesInvoiceItemModel(
+        invoiceId: 'invoice-1',
+        productId: 'product-1',
+        quantity: 3,
+        unitPrice: 4,
+        createdAt: createdAt,
+      ).toJson();
+
+      for (final payload in [purchaseBaseLine, salesBaseLine]) {
+        expect(payload.containsKey('selected_unit_id'), isFalse);
+        expect(payload.containsKey('selected_unit_name'), isFalse);
+        expect(payload.containsKey('selected_quantity'), isFalse);
+        expect(payload.containsKey('unit_factor_to_base'), isFalse);
+      }
+    });
+
+    test('packaging lines serialize a complete transaction-time snapshot', () {
+      final line = PurchaseItemModel(
+        purchaseId: 'purchase-1',
+        productId: 'product-1',
+        quantity: 24,
+        unitPrice: 5,
+        selectedUnitId: 'uom-carton',
+        selectedUnitName: 'Carton',
+        selectedQuantity: 1,
+        unitFactorToBase: 24,
+        createdAt: DateTime.utc(2026, 12, 31),
+      ).toJson();
+
+      expect(line['selected_unit_id'], 'uom-carton');
+      expect(line['selected_unit_name'], 'Carton');
+      expect(line['selected_quantity'], 1);
+      expect(line['unit_factor_to_base'], 24);
     });
 
     test('rejects zero, negative and non-finite conversion factors', () {
