@@ -303,16 +303,6 @@ class ProductProvider extends ChangeNotifier {
     return _service.saveProductUnit(unit);
   }
 
-  Future<ProductModel> updateProductBaseUnit({
-    required String productId,
-    required String unitName,
-  }) {
-    return _service.updateProductBaseUnit(
-      productId: productId,
-      unitName: unitName,
-    );
-  }
-
   // ============================================================
   // 🔍 البحث والفلترة
   // ============================================================
