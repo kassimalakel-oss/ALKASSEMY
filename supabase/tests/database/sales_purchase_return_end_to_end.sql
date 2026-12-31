@@ -543,21 +543,38 @@ BEGIN
   END IF;
   SELECT id INTO v_sales_item_id FROM public.sales_invoice_items WHERE invoice_id=v_sales_id;
   IF NOT EXISTS (SELECT 1 FROM public.sales_invoices
-      WHERE id=v_sales_id AND total_amount=820 AND status='confirmed' AND is_posted=true)
-     OR NOT EXISTS (SELECT 1 FROM public.stock_movements
-      WHERE reference_id=v_sales_id AND reference_type='sale' AND type='sale_out')
-     OR NOT EXISTS (SELECT 1 FROM public.party_transactions
-      WHERE reference_id=v_sales_id AND reference_type='sales_invoice' AND is_posted=true)
-     OR (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=v_sales_id)<>1
-     OR NOT EXISTS (
-       SELECT 1 FROM public.sales_invoice_items
-        WHERE invoice_id=v_sales_id AND quantity=2 AND unit_price=410
-          AND selected_unit_id=v_uom AND selected_unit_name='Carton'
-          AND selected_quantity=0.2 AND unit_factor_to_base=10
-     )
-     OR (SELECT count(*) FROM public.financial_document_revision_lines
-          WHERE document_type='sales_invoice' AND document_id=v_sales_id)<>1 THEN
-    RAISE EXCEPTION 'Sales invoice revision did not preserve aligned header, stock, party and active line rows';
+      WHERE id=v_sales_id AND total_amount=820 AND status='confirmed' AND is_posted=true) THEN
+    RAISE EXCEPTION 'Sales revision header mismatch: %',
+      (SELECT to_jsonb(si) FROM public.sales_invoices si WHERE si.id=v_sales_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.stock_movements
+      WHERE reference_id=v_sales_id AND reference_type='sale' AND type='sale_out') THEN
+    RAISE EXCEPTION 'Sales revision stock movement missing: %',
+      (SELECT COALESCE(jsonb_agg(to_jsonb(sm)),'[]'::jsonb) FROM public.stock_movements sm WHERE sm.reference_id=v_sales_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.party_transactions
+      WHERE reference_id=v_sales_id AND reference_type='sales_invoice' AND is_posted=true) THEN
+    RAISE EXCEPTION 'Sales revision posted party transaction missing: %',
+      (SELECT COALESCE(jsonb_agg(to_jsonb(pt)),'[]'::jsonb) FROM public.party_transactions pt WHERE pt.reference_id=v_sales_id);
+  END IF;
+  IF (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=v_sales_id)<>1 THEN
+    RAISE EXCEPTION 'Sales revision active line count mismatch: %',
+      (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=v_sales_id);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sales_invoice_items
+     WHERE invoice_id=v_sales_id AND quantity=2 AND unit_price=410
+       AND selected_unit_id=v_uom AND selected_unit_name='Carton'
+       AND selected_quantity=0.2 AND unit_factor_to_base=10
+  ) THEN
+    RAISE EXCEPTION 'Sales revision line/UoM snapshot mismatch: %',
+      (SELECT COALESCE(jsonb_agg(to_jsonb(si)),'[]'::jsonb) FROM public.sales_invoice_items si WHERE si.invoice_id=v_sales_id);
+  END IF;
+  IF (SELECT count(*) FROM public.financial_document_revision_lines
+       WHERE document_type='sales_invoice' AND document_id=v_sales_id)<>1 THEN
+    RAISE EXCEPTION 'Sales revision immutable line history mismatch: %',
+      (SELECT count(*) FROM public.financial_document_revision_lines
+        WHERE document_type='sales_invoice' AND document_id=v_sales_id);
   END IF;
 
   -- A stale writer must be rejected without a second posting.
