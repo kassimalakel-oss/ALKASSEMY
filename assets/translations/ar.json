@@ -5709,5 +5709,6 @@
   "uom_pending_sync": "محفوظ محلياً — بانتظار المزامنة.",
   "uom_activate_title": "إعادة تفعيل الوحدة",
   "uom_activate_confirm": "هل تريد إعادة تفعيل الوحدة {}؟",
-  "uom_inactive_label": "غير نشطة"
+  "uom_inactive_label": "غير نشطة",
+  "camera_start_failed": "تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا ثم أعد المحاولة."
 }
