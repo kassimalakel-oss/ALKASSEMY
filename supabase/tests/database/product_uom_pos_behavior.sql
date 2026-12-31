@@ -101,7 +101,7 @@ BEGIN
     RAISE EXCEPTION 'POS_RETURN_UOM_CREATE_FAILED: %',return_result;
   END IF;
   return_retry := public.create_pos_return_full_v1_core(
-    transaction_id,session_id,c,b,w,actor,'UOM-POS-RETURN-001',
+    v_transaction_id,session_id,c,b,w,actor,'UOM-POS-RETURN-001',
     return_items,'UoM POS return test',
     'e4444444-4444-4444-8444-444444444444','YER',1
   );
