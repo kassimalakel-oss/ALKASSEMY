@@ -427,33 +427,30 @@ class DashboardSideMenu extends StatelessWidget {
       SettingsProvider settings,
       bool isDark,
       Color primaryColor) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.1),
-          border: Border(
-              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1)))),
+        color: colors.surface,
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+      ),
       child: Column(children: [
         Container(
-            width: 70,
-            height: 70,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5))
-                ]),
-            child: Icon(Icons.account_balance, size: 40, color: primaryColor)),
+              color: colors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(Icons.account_balance_outlined,
+                size: 30, color: colors.onSurfaceVariant)),
         const SizedBox(height: 12),
         Text(
             companyProvider.companyName.isNotEmpty
                 ? companyProvider.companyName
                 : 'ALQASEMYSOFT',
-            style: const TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: colors.onSurface, fontWeight: FontWeight.w700),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis),
@@ -462,11 +459,11 @@ class DashboardSideMenu extends StatelessWidget {
           Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
+                  color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(20)),
               child: Text(
                   '${settings.currencyCode} (${settings.currencySymbol})',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12))),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant))),
         const SizedBox(height: 12),
         FutureBuilder<Map<String, dynamic>?>(
             future: authService.getUserProfile(),
@@ -475,29 +472,26 @@ class DashboardSideMenu extends StatelessWidget {
                 final data = snapshot.data!;
                 return Column(children: [
                   Text(data['full_name'] ?? '',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurface,
                           fontWeight: FontWeight.w500),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 2),
                   Text(data['email'] ?? '',
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 11),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 4),
                   Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12)),
                       child: Text(
                           data['role'] == 'admin'
                               ? 'admin'.tr()
                               : 'viewer'.tr(),
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 10))),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant))),
                 ]);
               }
               return const SizedBox.shrink();
@@ -513,7 +507,7 @@ class DashboardSideMenu extends StatelessWidget {
           padding: const EdgeInsets.only(left: 8, top: 8, bottom: 4),
           child: Text(title,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                   fontWeight: FontWeight.w600))),
       ...items,
@@ -536,14 +530,14 @@ class DashboardSideMenu extends StatelessWidget {
           borderRadius: BorderRadius.circular(10)),
       child: ListTile(
         leading: Icon(isSelected ? selectedIcon : icon,
-            color: Colors.white, size: 22),
+            color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         title: Text(title,
             style: TextStyle(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
         selected: isSelected,
-        selectedTileColor: Colors.white.withValues(alpha: 0.1),
+        selectedTileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         onTap: () => onItemSelected(index),
       ),
@@ -558,9 +552,9 @@ class DashboardSideMenu extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 2, left: 8),
       child: ListTile(
-        leading: Icon(icon, color: Colors.white70, size: 18),
+        leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
         title: Text(title,
-            style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
         dense: true,
         visualDensity: VisualDensity.compact,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -577,9 +571,9 @@ class DashboardSideMenu extends StatelessWidget {
           border: Border(
               top: BorderSide(color: Colors.white.withValues(alpha: 0.1)))),
       child: ListTile(
-        leading: const Icon(Icons.logout, color: Colors.redAccent, size: 22),
+        leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         title: Text('logout'.tr(),
-            style: const TextStyle(color: Colors.redAccent, fontSize: 14)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         onTap: () async {
           final confirm = await showDialog<bool>(
@@ -600,7 +594,7 @@ class DashboardSideMenu extends StatelessWidget {
                       TextButton(
                           onPressed: () => Navigator.pop(ctx, true),
                           child: Text('logout'.tr(),
-                              style: const TextStyle(color: Colors.red))),
+                              style: TextStyle(color: Theme.of(ctx).colorScheme.onSurface))),
                     ],
                   ));
           if (confirm == true) {
