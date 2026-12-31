@@ -50,7 +50,7 @@ BEGIN
   purchase_id := (created->>'purchase_id')::uuid;
   SELECT document_version INTO version_before FROM public.purchases WHERE id=purchase_id;
   SELECT count(*) INTO movement_count FROM public.stock_movements
-    WHERE reference_id=purchase_id AND reference_type='purchase';
+    WHERE reference_id=purchase_id;
   IF NOT EXISTS(SELECT 1 FROM public.purchase_items WHERE purchase_id=purchase_id
       AND quantity=8 AND unit_price=280 AND selected_unit_id=unit_id
       AND selected_unit_name='Carton' AND selected_quantity=0.8
