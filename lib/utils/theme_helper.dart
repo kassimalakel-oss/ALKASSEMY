@@ -750,32 +750,9 @@ class ThemeHelper {
   // Accounting Type Colors
   // ============================================================
 
-  static Color getColorByType(
-    String type,
-  ) {
-    switch (type.toLowerCase()) {
-      case 'asset':
-        return successColor;
-
-      case 'liability':
-        return errorColor;
-
-      case 'equity':
-        return infoColor;
-
-      case 'revenue':
-        return const Color(
-          0xFF8B5CF6,
-        );
-
-      case 'expense':
-        return warningColor;
-
-      default:
-        return const Color(
-          0xFF64748B,
-        );
-    }
+  static Color getColorByType(String type) {
+    // Accounting categories are distinguished by labels and icons, not color.
+    return secondaryColor;
   }
 
   // ============================================================
