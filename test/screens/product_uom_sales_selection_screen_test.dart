@@ -1,14 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:alqasemysoft/models/product_uom_model.dart';
 import 'package:alqasemysoft/screens/products/product_uom_selection_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Load localization assets before entering the widget test's fake-async zone.
+  // Mock the platform store used by easy_localization in widget tests.
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
   });
 
