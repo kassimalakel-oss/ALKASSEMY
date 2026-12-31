@@ -8,6 +8,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('invoice unit picker returns the chosen packaging unit', (tester) async {
+    await EasyLocalization.ensureInitialized();
     final units = [
       ProductUomModel(
         id: 'piece-1',
@@ -91,6 +92,7 @@ void main() {
   });
 
   testWidgets('purchase picker uses purchase prices for packaging choices', (tester) async {
+    await EasyLocalization.ensureInitialized();
     final box = ProductUomModel(
       id: 'box-12',
       companyId: 'company-1',

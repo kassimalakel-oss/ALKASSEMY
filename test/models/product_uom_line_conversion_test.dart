@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alqasemysoft/models/product_uom_model.dart';
+import 'package:alqasemysoft/models/purchase_item_model.dart';
+import 'package:alqasemysoft/models/sales_invoice_item_model.dart';
 
 void main() {
   group('ProductUomLineConversion', () {
