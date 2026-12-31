@@ -988,6 +988,32 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_purchase_return_end_to_end.sql
 
+      # Each UoM path gets a fresh, transaction-scoped synthetic fixture.
+      # Every SQL test ends with ROLLBACK; no production business rows are loaded or changed.
+      - name: Run isolated purchase UoM create, edit, retry and stock behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_purchase_behavior.sql
+
+      - name: Run isolated sales UoM create, edit, retry and posting behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_sales_behavior.sql
+
+      - name: Run isolated returns UoM create, edit, retry and stock behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_returns_behavior.sql
+
+      - name: Run isolated POS sale and return UoM replay and stock behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/product_uom_pos_behavior.sql
+
       - name: Seed sales revision concurrency fixture
         env:
           PGPASSWORD: postgres
