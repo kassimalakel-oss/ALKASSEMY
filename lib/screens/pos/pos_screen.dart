@@ -7,7 +7,6 @@ import '../../services/product_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/barcode_service.dart';
-import '../../services/product_uom_service.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/permission_provider.dart';
 import '../../models/pos_transaction_item_model.dart';
@@ -35,7 +34,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   final _taxController = TextEditingController(text: '5');
 
   final BarcodeService _barcodeService = BarcodeService();
-  final ProductUomService _productUomService = ProductUomService();
+  final ProductService _productService = ProductService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
 
   final List<PosTransactionItemModel> _cartItems = [];
@@ -149,7 +148,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     if (!mounted) return;
 
     if (productModel == null) {
-      final unit = await _productUomService.findByBarcode(
+      final unit = await _productService.findProductUnitByBarcode(
         companyId: _companyId!,
         barcode: cleanBarcode,
       );
@@ -242,9 +241,9 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     if (companyId == null) return Future.value(const []);
     return _productUomFutures.putIfAbsent(
       productId,
-      () => _productUomService.getProductUoms(
+      () => _productService.getProductUnits(
+        productId,
         companyId: companyId,
-        productId: productId,
         activeOnly: true,
       ),
     );
