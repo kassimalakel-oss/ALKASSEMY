@@ -1,8 +1,11 @@
 name: Android Release APK
 
 on:
-  # Release APK builds are intentionally manual while the application is under investigation.
+  # Manual builds remain available; branch pushes also validate the current source revision.
   workflow_dispatch:
+  push:
+    branches:
+      - offline-first-payments-release-2026-12-27
 
 permissions:
   contents: read
@@ -58,8 +61,21 @@ jobs:
           done
           echo "Signing files restored; secret values were not printed."
 
-      - name: Install dependencies
+      - name: Clean generated Flutter and Android build state
+        run: flutter clean
+
+      - name: Resolve dependencies
         run: flutter pub get
+
+      - name: Verify removed integration_test plugin is not registered
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -nE 'integration_test|IntegrationTestPlugin' pubspec.yaml pubspec.lock android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java; then
+            echo "Unexpected integration_test dependency or generated Android plugin registration remains."
+            exit 1
+          fi
+          echo "Dependency manifests and checked-in Android plugin registrant are clean."
 
       - name: Build signed Android release APK (retry transient repository failures)
         shell: bash
