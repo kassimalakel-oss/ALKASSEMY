@@ -8,6 +8,7 @@ on:
       - kassimalakel-oss-patch-1
       - Alqasemysoft-erp
       - ui-odoo-design-port-2026-12-29
+      - windows-github-ui-redesign-2026-12-31
   pull_request:
     branches:
       - phone-update-2026-12-23
