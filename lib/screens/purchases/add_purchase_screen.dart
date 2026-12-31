@@ -23,6 +23,7 @@ import '../../models/party_model.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_model.dart';
 import '../../models/product_uom_model.dart';
+import '../../screens/products/product_uom_selection_screen.dart';
 import '../../models/branch_model.dart';
 import '../../models/purchase_item_model.dart';
 import '../../models/tax_setting_model.dart';
@@ -383,6 +384,42 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       _priceControllers[index].text = selectedPrice.toStringAsFixed(4);
       _syncPaymentValues();
     });
+  }
+
+  Future<void> _handleProductSelected(int index, String? productId) async {
+    _updateItem(index, productId: productId);
+    if (productId == null || _companyId == null) return;
+
+    try {
+      final units = await _getProductUoms(productId);
+      if (!mounted || index >= _items.length || _items[index].productId != productId) {
+        return;
+      }
+      final product = _products.firstWhere((item) => item.id == productId);
+      final selected = await Navigator.of(context).push<ProductUomModel>(
+        MaterialPageRoute(
+          builder: (_) => ProductUomSelectionScreen(
+            productName: product.displayName,
+            baseUnitName: product.unit,
+            units: units,
+            transactionType: ProductUomTransactionType.purchase,
+            currencySymbol: _currencySymbol,
+          ),
+        ),
+      );
+      if (selected != null &&
+          mounted &&
+          index < _items.length &&
+          _items[index].productId == productId) {
+        _changeItemUnit(index, selected);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
   }
 
   void _addItem() {
@@ -1780,7 +1817,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       selectedProductId: _items[i].productId,
       currencySymbol: _currencySymbol,
       isDark: isDark,
-      onProductSelected: (productId) => _updateItem(i, productId: productId),
+      onProductSelected: (productId) => _handleProductSelected(i, productId),
       onCreateNew: _addItem,
       convertPrice: _convertPrice,
     );
