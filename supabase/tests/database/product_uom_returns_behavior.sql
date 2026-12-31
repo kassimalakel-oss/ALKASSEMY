@@ -56,7 +56,7 @@ BEGIN
     RAISE EXCEPTION 'RETURN_UOM_PURCHASE_SEED_FAILED: %',purchase_result;
   END IF;
   purchase_id := (purchase_result->>'purchase_id')::uuid;
-  SELECT id INTO purchase_line_id FROM public.purchase_items WHERE purchase_id=purchase_id;
+  SELECT pi.id INTO purchase_line_id FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id;
 
   sale_payload := jsonb_build_object(
     'header',jsonb_build_object('company_id',c,'branch_id',b,'warehouse_id',w,
