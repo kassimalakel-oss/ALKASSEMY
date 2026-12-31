@@ -159,6 +159,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
 
   Future<void> _openResult(GlobalSearchResult result) async {
+    final scope = WorkspaceNavigationScope.maybeOf(context);
+    final navigator = Navigator.of(context);
     late Widget screen;
     switch (result.kind) {
       case GlobalSearchKind.product:
@@ -224,7 +226,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       case GlobalSearchKind.fiscalPeriod:
         final auth = context.read<AuthService>();
         final companyId = await auth.getCurrentCompanyId();
-        if (companyId == null) return;
+        if (companyId == null || !mounted) return;
         screen = PeriodManagementScreen(companyId: companyId, userId: auth.currentUserId);
         break;
       case GlobalSearchKind.notification:
@@ -262,11 +264,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         }
         break;
     }
-    final scope = WorkspaceNavigationScope.maybeOf(context);
+    if (!mounted) return;
     if (scope != null) {
       scope.openPage(screen, result.title);
     } else {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+      navigator.push(MaterialPageRoute(builder: (_) => screen));
     }
   }
 
