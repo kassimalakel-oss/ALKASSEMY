@@ -92,14 +92,19 @@ void main() {
         createdAt: DateTime.utc(2026, 12, 31),
       );
 
-      for (final line in [salesLine, purchaseLine]) {
-        final json = line.toJson();
-        expect(json['quantity'], 24);
-        expect(json['unit_price'], 1.5);
-        expect(json['selected_quantity'], 2);
-        expect(json['unit_factor_to_base'], 12);
-        expect(line.subtotal, 36);
-      }
+      final salesJson = salesLine.toJson();
+      expect(salesJson['quantity'], 24);
+      expect(salesJson['unit_price'], 1.5);
+      expect(salesJson['selected_quantity'], 2);
+      expect(salesJson['unit_factor_to_base'], 12);
+      expect(salesLine.subtotal, 36);
+
+      final purchaseJson = purchaseLine.toJson();
+      expect(purchaseJson['quantity'], 24);
+      expect(purchaseJson['unit_price'], 1.5);
+      expect(purchaseJson['selected_quantity'], 2);
+      expect(purchaseJson['unit_factor_to_base'], 12);
+      expect(purchaseLine.subtotal, 36);
     });
 
     test('rejects invalid conversion factors and negative quantities/prices', () {
