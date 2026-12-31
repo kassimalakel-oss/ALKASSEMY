@@ -189,7 +189,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   void _navigateToEditScreen() {
     if (_invoice == null ||
         !Provider.of<PermissionProvider>(context, listen: false)
-            .hasPermission('sales.update')) return;
+            .hasPermission('sales.update')) {
+      return;
+    }
     final screen = EditSalesInvoiceScreen(invoiceId: _invoice!.id!);
     final workspace = WorkspaceNavigationScope.maybeOf(context);
     if (workspace != null) {
