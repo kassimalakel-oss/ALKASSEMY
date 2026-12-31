@@ -900,6 +900,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           tooltip: 'display_currency'.tr(),
           onSelected: (code) async {
             final messenger = ScaffoldMessenger.of(context);
+            final colorScheme = Theme.of(context).colorScheme;
             final changed = await settings.changeDisplayCurrency(code);
             if (!mounted) return;
             if (changed) {
@@ -908,7 +909,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('no_exchange_rate_found'.tr()),
-                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
                 ),
               );
             }
@@ -1236,7 +1237,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildNotificationIcon() {
     return Consumer<NotificationService>(builder: (context, ns, _) {
       final unreadCount = ns.unreadCount;
-      final isDark = Theme.of(context).brightness == Brightness.dark;
       return Stack(children: [
         IconButton(
           icon: Icon(
@@ -1274,7 +1274,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _showLogoutDialog(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
