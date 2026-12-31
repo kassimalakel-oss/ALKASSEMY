@@ -1563,7 +1563,28 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
                                     if (snapshot.connectionState != ConnectionState.done) {
                                       return const LinearProgressIndicator();
                                     }
-                                    if (units.isEmpty) return const SizedBox.shrink();
+                                    if (units.isEmpty) {
+                                      final product = _products.firstWhere(
+                                        (p) => p.id == _items[i].productId,
+                                      );
+                                      return InputDecorator(
+                                        decoration: InputDecoration(
+                                          labelText: 'uom_selected_unit'.tr(),
+                                          border: const OutlineInputBorder(),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.scale, size: 18),
+                                            const SizedBox(width: 8),
+                                            Expanded(child: Text(product.unit)),
+                                            Text(
+                                              'uom_management_title'.tr(),
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
                                     ProductUomModel? baseUnit;
                                     for (final unit in units) { if (unit.isBase) { baseUnit = unit; break; } }
                                     final selectedId = _items[i].selectedUnitId ?? baseUnit?.id;
