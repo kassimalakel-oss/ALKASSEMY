@@ -27,7 +27,7 @@ BEGIN
     RAISE EXCEPTION 'Could not declare sales invoice UoM snapshot record';
   END IF;
 
-  IF position('resolve_product_uom_snapshot(v_company_id,v_product_id,v_quantity,v_item)' IN v_patched)=0 THEN
+  IF position('public.resolve_product_uom_snapshot(' IN v_patched)=0 THEN
     IF position(v_insert_marker IN v_patched)=0 THEN
       RAISE EXCEPTION 'Sales invoice item INSERT marker was not found';
     END IF;
@@ -35,7 +35,7 @@ BEGIN
       E'    SELECT * INTO v_uom\n    FROM public.resolve_product_uom_snapshot(v_company_id,v_product_id,v_quantity,v_item);\n\n' ||
       v_insert_marker);
   END IF;
-  IF position('resolve_product_uom_snapshot(v_company_id,v_product_id,v_quantity,v_item)' IN v_patched)=0 THEN
+  IF position('public.resolve_product_uom_snapshot(' IN v_patched)=0 THEN
     RAISE EXCEPTION 'Could not add validated UoM resolution to sales invoice line loop';
   END IF;
 
