@@ -463,7 +463,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             alignment: AlignmentDirectional.centerEnd,
                             child: TextButton(
                               onPressed: () => Navigator.pop(dialogContext),
-                              child: Text('done'.tr()),
+                              child: Text('confirm'.tr()),
                             ),
                           ),
                         ],
