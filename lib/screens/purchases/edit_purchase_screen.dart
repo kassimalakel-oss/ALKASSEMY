@@ -430,6 +430,15 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
             break;
           }
         }
+        matchedProduct ??= ProductModel(
+          id: barcodeProduct.productId,
+          code: barcodeProduct.productCode,
+          name: barcodeProduct.productName,
+          purchasePrice: 0,
+          companyId: companyId,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
       } else {
         selectedUnit = await _productUomService.findByBarcode(
           companyId: companyId,
@@ -718,9 +727,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
                     label: 'barcode_search'.tr(),
                     icon: Icons.qr_code,
                     keyboardType: TextInputType.number,
-                    onChanged: (v) {
-                      if (v.length >= 8) _searchAndAddByBarcode(v);
-                    },
+                    onSubmitted: _searchAndAddByBarcode,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1276,6 +1283,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
     VoidCallback? onTap,
     String? Function(String?)? validator,
     void Function(String)? onChanged,
+    void Function(String)? onSubmitted,
   }) {
     return TextFormField(
       controller: controller,
@@ -1308,6 +1316,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       onTap: onTap,
       validator: validator,
       onChanged: onChanged,
+      onFieldSubmitted: onSubmitted,
     );
   }
 
