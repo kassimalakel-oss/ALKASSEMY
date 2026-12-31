@@ -38,7 +38,6 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final companyProvider = Provider.of<CompanyProvider>(context);
     final settings = context.watch<SettingsProvider>();
-    final primaryColor = ThemeHelper.primaryColor;
 
     return AppBar(
       leading: scaffoldKey != null
@@ -107,7 +106,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: InkWell(
               onTap: onProfileTap,
               borderRadius: BorderRadius.circular(20),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 16,
                 backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Icon(
