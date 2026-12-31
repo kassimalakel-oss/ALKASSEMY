@@ -1203,8 +1203,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     final pc = ThemeHelper.primaryColor;
     const sc = ThemeHelper.secondaryColor;
 
-    if (!permissionProvider.hasPermission('sales.create') &&
-        !permissionProvider.isAdmin) {
+    if (!permissionProvider.hasPermission('sales.create')) {
       return _buildPermissionDenied(isDark, pc);
     }
 

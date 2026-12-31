@@ -264,10 +264,8 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
     final baseCurrencySymbol =
         baseCurrency?.symbol ?? _baseCurrencySymbol ?? '﷼';
 
-    final canView = permissionProvider.hasPermission('purchases.view') ||
-        permissionProvider.isAdmin;
-    final canEdit = permissionProvider.hasPermission('purchases.update') ||
-        permissionProvider.isAdmin;
+    final canView = permissionProvider.hasPermission('purchases.view');
+    final canEdit = permissionProvider.hasPermission('purchases.update');
 
     if (!canView && !_isLoading) {
       return Scaffold(

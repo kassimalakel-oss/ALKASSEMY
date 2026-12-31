@@ -927,8 +927,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     final primaryColor = ThemeHelper.primaryColor;
     const secondaryColor = ThemeHelper.secondaryColor;
 
-    if (!permissionProvider.hasPermission('purchases.create') &&
-        !permissionProvider.isAdmin) {
+    if (!permissionProvider.hasPermission('purchases.create')) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(

@@ -1145,8 +1145,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
     final primaryColor = ThemeHelper.primaryColor;
     const secondaryColor = ThemeHelper.secondaryColor;
 
-    final canEdit = permissionProvider.hasPermission('sales.update') ||
-        permissionProvider.isAdmin;
+    final canEdit = permissionProvider.hasPermission('sales.update');
 
     if (!canEdit) {
       return Scaffold(

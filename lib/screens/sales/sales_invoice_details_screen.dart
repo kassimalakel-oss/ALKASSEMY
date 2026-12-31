@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/currency_provider.dart';
+import '../../providers/permission_provider.dart';
 import '../../services/sales_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/exchange_rate_service.dart';
@@ -186,7 +187,9 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   }
 
   void _navigateToEditScreen() {
-    if (_invoice == null) return;
+    if (_invoice == null ||
+        !Provider.of<PermissionProvider>(context, listen: false)
+            .hasPermission('sales.update')) return;
     final screen = EditSalesInvoiceScreen(invoiceId: _invoice!.id!);
     final workspace = WorkspaceNavigationScope.maybeOf(context);
     if (workspace != null) {
@@ -252,6 +255,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // دوال بناء الواجهة
   // ============================================================
   AppBar _buildAppBar(Color pc, bool isDark) {
+    final canEdit = context.watch<PermissionProvider>().hasPermission('sales.update');
     return AppBar(
       leading: IconButton(
         tooltip: 'back'.tr(),
@@ -358,7 +362,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
             },
           ),
         if (!_isLoading && _invoice != null) ...[
-          IconButton(
+          if (canEdit) IconButton(
               icon: const Icon(Icons.edit, color: Colors.white),
               tooltip: 'edit'.tr(),
               onPressed: _navigateToEditScreen),
@@ -1089,9 +1093,10 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
   // أزرار الإجراءات
   // ============================================================
   Widget _buildActionButtons(bool isDark, Color pc) {
+    final canEdit = context.watch<PermissionProvider>().hasPermission('sales.update');
     return Row(
       children: [
-        Expanded(
+        if (canEdit) Expanded(
           child: ElevatedButton.icon(
             onPressed: _navigateToEditScreen,
             icon: const Icon(Icons.edit),
@@ -1107,7 +1112,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        if (canEdit) const SizedBox(width: 12),
         Expanded(
           child: ElevatedButton.icon(
             onPressed: _navigateToPrintScreen,
