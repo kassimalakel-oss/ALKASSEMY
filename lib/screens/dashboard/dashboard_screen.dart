@@ -454,10 +454,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       height: 46,
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
           bottom: BorderSide(
-            color: isDark ? Colors.white12 : const Color(0xFFE7E7E7),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       ),
@@ -494,7 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         size: 16,
                         color: selected
                             ? ThemeHelper.primaryColor
-                            : (isDark ? Colors.white70 : Colors.black54)),
+                            : Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 7),
                     Text(item.title,
                         style: TextStyle(
@@ -503,7 +503,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               selected ? FontWeight.w600 : FontWeight.w400,
                           color: selected
                               ? ThemeHelper.primaryColor
-                              : (isDark ? Colors.white70 : Colors.black87),
+                              : Theme.of(context).colorScheme.onSurface,
                         )),
                     if (WorkspaceTabIndexes.isClosable(
                       index: index,
@@ -722,7 +722,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text('exit'.tr(),
-                    style: const TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
               ),
             ],
           ),
@@ -781,11 +781,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 floatingActionButton: (!isDesktop && _selectedIndex == 0)
                     ? FloatingActionButton.extended(
                         onPressed: () => _navigateToPos(context),
-                        backgroundColor: ThemeHelper.successColor,
-                        icon: const Icon(Icons.point_of_sale,
-                            color: Colors.white),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        icon: const Icon(Icons.point_of_sale),
                         label: Text('pos'.tr(),
-                            style: const TextStyle(color: Colors.white)))
+                            style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)))
                     : null,
                 bottomNavigationBar: _buildBottomNavigationBar(
                   isMobile,
@@ -869,7 +868,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _buildDesktopNavigationRail(),
           Container(
             width: 1,
-            color: isDark ? Colors.white10 : const Color(0xFFE8E8E8),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
           Expanded(
             child: Container(
