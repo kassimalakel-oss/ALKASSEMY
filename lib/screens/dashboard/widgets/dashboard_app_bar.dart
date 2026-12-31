@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/company_provider.dart';
 import '../../../providers/settings_provider.dart';
-import '../../../utils/theme_helper.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
