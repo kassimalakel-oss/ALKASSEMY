@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/product_service.dart';
 import '../models/product_model.dart';
+import '../models/product_uom_model.dart';
 import '../models/product_inventory_model.dart';
 
 class ProductProvider extends ChangeNotifier {
@@ -280,6 +281,36 @@ class ProductProvider extends ChangeNotifier {
       _isLoadingOutOfStock = false;
       notifyListeners();
     }
+  }
+
+  // ============================================================
+  // Product catalogue units of measure
+  // ============================================================
+
+  Future<List<ProductUomModel>> loadProductUnits(
+    String productId, {
+    required String companyId,
+    bool activeOnly = true,
+  }) {
+    return _service.getProductUnits(
+      productId,
+      companyId: companyId,
+      activeOnly: activeOnly,
+    );
+  }
+
+  Future<ProductUomModel> saveProductUnit(ProductUomModel unit) {
+    return _service.saveProductUnit(unit);
+  }
+
+  Future<ProductModel> updateProductBaseUnit({
+    required String productId,
+    required String unitName,
+  }) {
+    return _service.updateProductBaseUnit(
+      productId: productId,
+      unitName: unitName,
+    );
   }
 
   // ============================================================
