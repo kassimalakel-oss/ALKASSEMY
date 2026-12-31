@@ -154,9 +154,9 @@ class ThemeHelper {
      * إذا وصل اسم ثيم غير موجود نعود إلى اللون الحالي
      * ثم إلى default.
      */
-    final Color color = themeColor != null
-        ? (_themeColors[themeColor] ?? primaryColor)
-        : primaryColor;
+    // Primer-inspired neutral chrome; saved legacy accent preference remains
+    // persisted for compatibility but no longer recolors navigation or controls.
+    const Color color = Color(0xFF57606A);
 
     final bool isDark = brightness == Brightness.dark;
 
