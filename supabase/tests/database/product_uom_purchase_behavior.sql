@@ -51,10 +51,10 @@ BEGIN
   SELECT document_version INTO version_before FROM public.purchases WHERE id=purchase_id;
   SELECT count(*) INTO movement_count FROM public.stock_movements
     WHERE reference_id=purchase_id;
-  IF NOT EXISTS(SELECT 1 FROM public.purchase_items WHERE purchase_id=purchase_id
-      AND quantity=8 AND unit_price=280 AND selected_unit_id=unit_id
-      AND selected_unit_name='Carton' AND selected_quantity=0.8
-      AND unit_factor_to_base=10)
+  IF NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id
+      AND pi.quantity=8 AND pi.unit_price=280 AND pi.selected_unit_id=unit_id
+      AND pi.selected_unit_name='Carton' AND pi.selected_quantity=0.8
+      AND pi.unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8
      OR movement_count<>1 THEN
     RAISE EXCEPTION 'PURCHASE_UOM_CREATE_INVARIANT_FAILED: line snapshot, stock base quantity, or movement count mismatch';
@@ -83,11 +83,11 @@ BEGIN
 
   SELECT document_version INTO version_after FROM public.purchases WHERE id=purchase_id;
   IF version_after<=version_before
-     OR NOT EXISTS(SELECT 1 FROM public.purchase_items WHERE purchase_id=purchase_id
-       AND quantity=10 AND unit_price=300 AND selected_unit_id=unit_id
-       AND selected_quantity=1 AND unit_factor_to_base=10)
+     OR NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id
+       AND pi.quantity=10 AND pi.unit_price=300 AND pi.selected_unit_id=unit_id
+       AND pi.selected_quantity=1 AND pi.unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>10
-     OR (SELECT count(*) FROM public.purchase_items WHERE purchase_id=purchase_id)<>1 THEN
+     OR (SELECT count(*) FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id)<>1 THEN
     RAISE EXCEPTION 'PURCHASE_UOM_UPDATE_INVARIANT_FAILED: revision, snapshot or stock mismatch';
   END IF;
 
