@@ -985,7 +985,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return AppBar(
       automaticallyImplyLeading: false,
       toolbarHeight: 62,
-      backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       foregroundColor: foreground,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -1246,9 +1246,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               unreadCount > 0
                   ? Icons.notifications_active
                   : Icons.notifications_outlined,
-              color: unreadCount > 0
-                  ? Colors.yellow
-                  : (isDark ? Colors.white70 : Colors.white)),
+              color: Theme.of(context).colorScheme.onSurfaceVariant),
           onPressed: () {
             _openWorkspacePage(
                 const NotificationsScreen(), 'notifications'.tr());
@@ -1265,7 +1263,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
-                      color: Colors.red, shape: BoxShape.circle),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant, shape: BoxShape.circle),
                   constraints:
                       const BoxConstraints(minWidth: 18, minHeight: 18),
                   child: Text(unreadCount > 99 ? '99+' : unreadCount.toString(),
@@ -1304,7 +1302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     context, '/login', (route) => false);
               }
             },
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
             child: Text('logout'.tr()),
           ),
         ],
