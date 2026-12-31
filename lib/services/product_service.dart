@@ -11,6 +11,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../config/supabase_config.dart';
 import '../models/product_model.dart';
+import '../models/product_uom_model.dart';
+import 'product_uom_service.dart';
 import '../data/offline/offline_cache_repository.dart';
 import '../models/product_inventory_model.dart';
 import '../services/subscription_service.dart';
@@ -24,6 +26,7 @@ class ProductService {
   final SupabaseClient _supabase = SupabaseConfig.client;
   final SubscriptionService _subscriptionService = SubscriptionService();
   final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+  final ProductUomService _productUomService = ProductUomService();
   final PeriodService _periodService = PeriodService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
 
@@ -34,6 +37,72 @@ class ProductService {
 
   void setAuthService(AuthService authService) {
     _authService = authService;
+  }
+
+  // ============================================================
+  // Product catalogue owns the public UoM API. Screens and providers
+  // must go through this service instead of bypassing the item catalogue.
+  // ============================================================
+
+  Future<List<ProductUomModel>> getProductUnits(
+    String productId, {
+    required String companyId,
+    bool activeOnly = true,
+  }) {
+    return _productUomService.getProductUoms(
+      companyId: companyId,
+      productId: productId,
+      activeOnly: activeOnly,
+    );
+  }
+
+  Future<ProductUomModel> saveProductUnit(ProductUomModel unit) {
+    return _productUomService.saveProductUom(unit);
+  }
+
+  Future<ProductUomModel> deactivateProductUnit({
+    required String companyId,
+    required String unitId,
+  }) {
+    return _productUomService.deactivateProductUom(
+      companyId: companyId,
+      unitId: unitId,
+    );
+  }
+
+  Future<ProductUomModel?> findProductUnitByBarcode({
+    required String companyId,
+    required String barcode,
+  }) {
+    return _productUomService.findByBarcode(
+      companyId: companyId,
+      barcode: barcode,
+    );
+  }
+
+  /// Updates the product's canonical base-unit label. The database trigger
+  /// mirrors this change to the single base row in product_uoms atomically.
+  Future<ProductModel> updateProductBaseUnit({
+    required String productId,
+    required String unitName,
+  }) async {
+    final normalized = unitName.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(unitName, 'unitName', 'Base unit name is required.');
+    }
+    final updated = await updateProduct(productId, {'unit': normalized});
+    if (updated == null) {
+      throw StateError('Could not update the product base unit.');
+    }
+    final units = await getProductUnits(
+      productId,
+      companyId: updated.companyId,
+      activeOnly: false,
+    );
+    if (!units.any((unit) => unit.isBase && unit.name == normalized)) {
+      throw StateError('The product base unit was updated but its UoM record was not confirmed.');
+    }
+    return updated;
   }
 
   // ============================================================
