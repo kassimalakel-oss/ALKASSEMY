@@ -31,7 +31,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
   final _barcodeController = TextEditingController();
   final _nameController = TextEditingController();
   final _nameArController = TextEditingController();
-  final _unitController = TextEditingController();
   final _purchasePriceController = TextEditingController();
   final _sellingPriceController = TextEditingController();
   // 🔧 quantity يبقى كـ controller (للعرض) — لكن readOnly بالواجهة
@@ -55,7 +54,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _barcodeController.text = widget.product.barcode ?? '';
     _nameController.text = widget.product.name;
     _nameArController.text = widget.product.nameAr ?? '';
-    _unitController.text = widget.product.unit;
     _purchasePriceController.text = widget.product.purchasePrice.toString();
     _sellingPriceController.text = widget.product.sellingPrice.toString();
     _quantityController.text = widget.product.quantity.toString();
@@ -79,8 +77,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
         'name': _nameController.text,
         'name_ar':
             _nameArController.text.isNotEmpty ? _nameArController.text : null,
-        'unit':
-            _unitController.text.isNotEmpty ? _unitController.text : 'piece',
         'purchase_price': double.tryParse(_purchasePriceController.text) ?? 0,
         if (widget.product.purchasePriceCurrencyCode != null)
           'purchase_price_currency_code': widget.product.purchasePriceCurrencyCode,
@@ -159,7 +155,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _barcodeController.dispose();
     _nameController.dispose();
     _nameArController.dispose();
-    _unitController.dispose();
     _purchasePriceController.dispose();
     _sellingPriceController.dispose();
     _quantityController.dispose();
@@ -301,14 +296,13 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       isDark: isDark,
                       primaryColor: primaryColor),
                   const SizedBox(height: 16),
-                  _buildTextField(
-                      controller: _unitController,
-                      label: 'unit'.tr(),
-                      icon: Icons.scale,
-                      isDark: isDark,
-                      primaryColor: primaryColor),
                   const SizedBox(height: 8),
+                  // The catalogue's UoM manager is the only editor for
+                  // the base unit and its derived packaging units. Saving the
+                  // base label updates products.unit and the base product_uoms
+                  // row through the database synchronization trigger.
                   ProductUomManagementCard(
+                    key: ValueKey('product-uoms-${widget.product.id}'),
                     companyId: widget.product.companyId,
                     productId: widget.product.id!,
                     baseUnitName: widget.product.unit,
