@@ -68,15 +68,9 @@ class DashboardSideMenu extends StatelessWidget {
     return Container(
       width: isCompact ? 280 : 320,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? [
-                  primaryColor.withValues(alpha: 0.9),
-                  secondaryColor.withValues(alpha: 0.9)
-                ]
-              : [primaryColor, secondaryColor],
+        color: Theme.of(context).colorScheme.surface,
+        border: BorderDirectional(
+          end: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
       ),
       child: Column(children: [
