@@ -7,8 +7,12 @@ import 'package:alqasemysoft/screens/products/product_uom_selection_screen.dart'
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('invoice unit picker returns the chosen packaging unit', (tester) async {
+  // Load localization assets before entering the widget test's fake-async zone.
+  setUpAll(() async {
     await EasyLocalization.ensureInitialized();
+  });
+
+  testWidgets('invoice unit picker returns the chosen packaging unit', (tester) async {
     final units = [
       ProductUomModel(
         id: 'piece-1',
