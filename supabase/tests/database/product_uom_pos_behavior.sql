@@ -19,7 +19,7 @@ DECLARE
   pos_retry jsonb;
   return_result jsonb;
   return_retry jsonb;
-  transaction_id uuid;
+  v_transaction_id uuid;
   transaction_item_id uuid;
   pos_return_id uuid;
 BEGIN
@@ -71,17 +71,17 @@ BEGIN
     RAISE EXCEPTION 'POS_UOM_RETRY_FAILED: %',pos_retry;
   END IF;
 
-  transaction_id := (pos_result->>'transaction_id')::uuid;
-  SELECT id INTO transaction_item_id FROM public.pos_transaction_items
-    WHERE transaction_id=transaction_id;
+  v_transaction_id := (pos_result->>'transaction_id')::uuid;
+  SELECT id INTO transaction_item_id FROM public.pos_transaction_items pti
+    WHERE pti.transaction_id=v_transaction_id;
   IF NOT EXISTS(SELECT 1 FROM public.pos_transaction_items
-      WHERE transaction_id=transaction_id AND quantity=2 AND unit_price=400
+      WHERE transaction_id=v_transaction_id AND quantity=2 AND unit_price=400
         AND selected_unit_id=unit_id AND selected_unit_name='Carton'
         AND selected_quantity=0.2 AND unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8
      OR (SELECT total_sales FROM public.pos_sessions WHERE id=session_id)<>800
      OR (SELECT count(*) FROM public.stock_movements
-         WHERE reference_type='pos_transaction' AND reference_id=transaction_id)<>1 THEN
+         WHERE reference_type='pos_transaction' AND reference_id=v_transaction_id)<>1 THEN
     RAISE EXCEPTION 'POS_UOM_CREATE_STOCK_OR_TOTAL_FAILED';
   END IF;
 
