@@ -121,3 +121,27 @@ jobs:
           flutter test --no-pub --reporter expanded test/screens/product_uom_purchase_selection_screen_test.dart
           flutter test --no-pub --reporter expanded --exclude-tags product-uom-picker
           git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
+
+  android-barcode-image-decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Start Android emulator and decode generated barcode images
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: flutter test integration_test/barcode_image_scan_test.dart -d emulator-5554 --reporter expanded
