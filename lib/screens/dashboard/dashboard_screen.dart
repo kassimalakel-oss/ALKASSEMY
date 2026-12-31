@@ -711,7 +711,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final shouldPop = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             title: Text('exit_app'.tr()),
             content: Text('confirm_exit_app'.tr()),
             actions: [
@@ -722,7 +722,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text('exit'.tr(),
-                    style: const TextStyle(color: Colors.red)),
+                    style: const TextStyle(color: Theme.of(context).colorScheme.onSurface)),
               ),
             ],
           ),
@@ -948,14 +948,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.currency_exchange,
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF333333), size: 18),
+                    color: Theme.of(context).colorScheme.onSurface, size: 18),
                 const SizedBox(width: 5),
                 Text(
                   selectedCode,
                   style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : const Color(0xFF333333),
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -980,7 +978,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       List<String> titles,
       bool isDark,
       bool isTablet) {
-    final foreground = isDark ? Colors.white : const Color(0xFF292929);
+    final foreground = Theme.of(context).colorScheme.onSurface;
     final companyName = companyProvider.companyName.isNotEmpty
         ? companyProvider.companyName
         : 'ALQASEMYSOFT';
@@ -1042,7 +1040,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 10,
-                          color: isDark ? Colors.white54 : Colors.black54)),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
             ),
           ),
@@ -1060,8 +1058,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       hintText: 'search'.tr(),
                       prefixIcon: const Icon(Icons.search, size: 19),
                       filled: true,
-                      fillColor:
-                          isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF5F5F5),
+                      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       contentPadding: const EdgeInsets.symmetric(vertical: 0),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5),
@@ -1133,7 +1130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   leading: const Text('🇸🇦'),
                   title: Text('arabic'.tr()),
                   trailing: context.locale.languageCode == 'ar'
-                      ? const Icon(Icons.check, size: 18, color: Colors.green)
+                      ? const Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.onSurface)
                       : null)),
           PopupMenuItem<String>(
               value: 'en',
@@ -1223,7 +1220,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             value: 'logout',
             child: ListTile(
                 leading: const Icon(Icons.logout, size: 20, color: Colors.red),
-                title: Text('logout'.tr(), style: const TextStyle(color: Colors.red)))),
+                title: Text('logout'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)))),
       ],
     );
   }
