@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:alqasemysoft/services/barcode_capture_resolver.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 
@@ -74,11 +75,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   void _onDetect(BarcodeCapture capture) {
     if (_hasScanned || !mounted) return;
 
-    final barcode = capture.barcodes
-        .map((item) => item.rawValue)
-        .whereType<String>()
-        .firstWhere((value) => value.trim().isNotEmpty, orElse: () => '');
-    _returnBarcode(barcode);
+    final barcode = firstUsableBarcodeValue(capture);
+    if (barcode != null) _returnBarcode(barcode);
   }
 
   @override
