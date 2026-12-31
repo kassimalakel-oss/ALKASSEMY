@@ -34,7 +34,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
   @override
   void initState() {
     super.initState();
-    _baseUnitName = _baseUnitName;
+    _baseUnitName = widget.baseUnitName;
     _load();
   }
 
@@ -380,7 +380,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
               ],
             ),
             Text(
-              'uom_base_unit'.tr(args: [widget.baseUnitName]),
+              'uom_base_unit'.tr(args: [_baseUnitName]),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -402,7 +402,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                           ? 'uom_base_label'.tr()
                           : 'uom_conversion_label'.tr(args: [
                               unit.factorToBase.toString(),
-                              widget.baseUnitName,
+                              _baseUnitName,
                             ]),
                       if (!unit.isActive) 'uom_inactive_label'.tr(),
                       if (unit.isPendingSync) 'uom_pending_sync'.tr(),
