@@ -187,6 +187,8 @@ class ThemeHelper {
       onSecondary: Colors.white,
       outline: borderColor,
       outlineVariant: borderColor,
+      onSurface: primaryTextColor,
+      onSurfaceVariant: secondaryTextColor,
     );
 
     return ThemeData(
