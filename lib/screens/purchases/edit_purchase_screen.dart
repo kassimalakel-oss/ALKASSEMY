@@ -371,7 +371,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
   }
 
   Future<void> _searchAndAddByBarcode(String barcode) async {
-    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\\s+'), '');
+    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\s+'), '');
     final companyId = widget.purchase.companyId;
     if (cleanBarcode.isEmpty || companyId == null || companyId.isEmpty) return;
 
@@ -407,7 +407,8 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
         }
       }
 
-      if (matchedProduct == null) {
+      final product = matchedProduct;
+      if (product == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('barcode_not_found'.tr()),
@@ -419,15 +420,15 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
 
       final factor = selectedUnit?.factorToBase ?? 1.0;
       final selectedPrice = _convertPrice(
-        selectedUnit?.purchasePrice ?? (matchedProduct.purchasePrice * factor),
+        selectedUnit?.purchasePrice ?? (product.purchasePrice * factor),
       );
       final basePrice = selectedPrice / factor;
-      final expiry = matchedProduct.expiryDate;
+      final expiry = product.expiryDate;
       setState(() {
         _items.add(PurchaseItemModel(
           purchaseId: widget.purchase.id ?? '',
-          productId: matchedProduct!.id,
-          productName: matchedProduct.displayName,
+          productId: product.id,
+          productName: product.displayName,
           quantity: factor,
           unitPrice: basePrice,
           discountPercent: 0,
@@ -454,7 +455,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${'product_added'.tr()}: ${matchedProduct.displayName}'),
+          content: Text('${'product_added'.tr()}: ${product.displayName}'),
           backgroundColor: Colors.green,
         ),
       );
@@ -807,7 +808,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
                   icon: Icon(Icons.qr_code_scanner,
                       color: Colors.teal.shade700, size: 28),
                   onPressed: _openBarcodeScanner,
-                  tooltip: 'scan_barcode'.tr(),
+                  tooltip: 'barcode'.tr(),
                 ),
               ],
             ),
@@ -1028,7 +1029,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'search'.tr(),
+              tooltip: 'barcode'.tr(),
               icon: const Icon(Icons.search),
               onPressed: () => _searchAndAddByBarcode(_barcodeSearchController.text),
             ),
