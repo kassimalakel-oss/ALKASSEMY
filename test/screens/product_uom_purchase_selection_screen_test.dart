@@ -42,5 +42,5 @@ void main() {
 
     expect(find.textContaining('16.00'), findsOneWidget);
     expect(find.textContaining('20.00'), findsNothing);
-  });
+  }, tags: ['product-uom-picker']);
 }
