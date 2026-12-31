@@ -56,6 +56,21 @@ void main() {
           closeTo(selectedQuantity * selectedPrice, 0.000001));
     });
 
+    test('supports fractional quantities and fractional packaging factors', () {
+      final kilogram = unit(name: 'kg', factor: 1000, sellingPrice: 8);
+      const selectedKilograms = 0.25;
+      final grams = kilogram.toBaseQuantity(selectedKilograms);
+      final pricePerGram = kilogram.toBaseUnitPrice(8);
+
+      expect(grams, closeTo(250, 0.000001));
+      expect(grams * pricePerGram,
+          closeTo(selectedKilograms * 8, 0.000001));
+
+      final halfUnitPack = unit(name: 'half-pack', factor: 0.5);
+      expect(halfUnitPack.toBaseQuantity(2.5), closeTo(1.25, 0.000001));
+      expect(halfUnitPack.fromBaseQuantity(1.25), closeTo(2.5, 0.000001));
+    });
+
     test('rejects zero, negative and non-finite conversion factors', () {
       expect(
         () => unit(name: 'box', factor: 0),
