@@ -118,7 +118,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             child: MobileScanner(
               controller: _controller,
               onDetect: _onDetect,
-              errorBuilder: (context, error, child) {
+              errorBuilder: (context, error) {
+                debugPrint('[BarcodeScanner] Camera initialization error: $error');
                 final details = error.errorDetails?.message;
                 final diagnostic = details == null || details.trim().isEmpty
                     ? error.errorCode.name
