@@ -63,7 +63,6 @@ class DashboardSideMenu extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
 
     return Container(
       width: isCompact ? 280 : 320,
@@ -589,7 +588,7 @@ class DashboardSideMenu extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
           border: Border(
-              top: BorderSide(color: Colors.white.withValues(alpha: 0.1)))),
+              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant))),
       child: ListTile(
         leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         title: Text('logout'.tr(),
@@ -603,10 +602,10 @@ class DashboardSideMenu extends StatelessWidget {
                         isDark ? ThemeHelper.darkCard : Colors.white,
                     title: Text('logout'.tr(),
                         style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87)),
+                            color: Theme.of(context).colorScheme.onSurface)),
                     content: Text('confirm_logout'.tr(),
                         style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black54)),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(ctx, false),
