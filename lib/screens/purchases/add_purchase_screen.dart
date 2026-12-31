@@ -404,6 +404,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
             units: units,
             transactionType: ProductUomTransactionType.purchase,
             currencySymbol: _currencySymbol,
+            convertPrice: _convertPrice,
           ),
         ),
       );

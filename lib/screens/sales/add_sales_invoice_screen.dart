@@ -535,6 +535,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
             units: units,
             transactionType: ProductUomTransactionType.sale,
             currencySymbol: _currencySymbol,
+            convertPrice: _convertPrice,
           ),
         ),
       );

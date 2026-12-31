@@ -16,6 +16,7 @@ class ProductUomSelectionScreen extends StatelessWidget {
     required this.units,
     required this.transactionType,
     required this.currencySymbol,
+    required this.convertPrice,
   });
 
   final String productName;
@@ -23,6 +24,7 @@ class ProductUomSelectionScreen extends StatelessWidget {
   final List<ProductUomModel> units;
   final ProductUomTransactionType transactionType;
   final String currencySymbol;
+  final double Function(double) convertPrice;
 
   String _priceLabel(ProductUomModel unit) {
     final price = transactionType == ProductUomTransactionType.sale
@@ -32,7 +34,7 @@ class ProductUomSelectionScreen extends StatelessWidget {
     final label = transactionType == ProductUomTransactionType.sale
         ? 'selling_price'.tr()
         : 'purchase_price'.tr();
-    return '$label: ${price.toStringAsFixed(2)} $currencySymbol';
+    return '$label: ${convertPrice(price).toStringAsFixed(2)} $currencySymbol';
   }
 
   @override
