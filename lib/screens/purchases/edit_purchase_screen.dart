@@ -370,6 +370,116 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
     });
   }
 
+  Future<void> _searchAndAddByBarcode(String barcode) async {
+    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\\s+'), '');
+    final companyId = widget.purchase.companyId;
+    if (cleanBarcode.isEmpty || companyId == null || companyId.isEmpty) return;
+
+    try {
+      final barcodeProduct = await _barcodeService.findByBarcode(
+        companyId: companyId,
+        barcode: cleanBarcode,
+      );
+      if (!mounted) return;
+
+      ProductUomModel? selectedUnit;
+      ProductModel? matchedProduct;
+      if (barcodeProduct != null) {
+        for (final candidate in _products) {
+          if (candidate.id == barcodeProduct.productId) {
+            matchedProduct = candidate;
+            break;
+          }
+        }
+      } else {
+        selectedUnit = await _productUomService.findByBarcode(
+          companyId: companyId,
+          barcode: cleanBarcode,
+        );
+        if (!mounted) return;
+        if (selectedUnit != null) {
+          for (final candidate in _products) {
+            if (candidate.id == selectedUnit.productId) {
+              matchedProduct = candidate;
+              break;
+            }
+          }
+        }
+      }
+
+      if (matchedProduct == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('barcode_not_found'.tr()),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final factor = selectedUnit?.factorToBase ?? 1.0;
+      final selectedPrice = _convertPrice(
+        selectedUnit?.purchasePrice ?? (matchedProduct.purchasePrice * factor),
+      );
+      final basePrice = selectedPrice / factor;
+      final expiry = matchedProduct.expiryDate;
+      setState(() {
+        _items.add(PurchaseItemModel(
+          purchaseId: widget.purchase.id ?? '',
+          productId: matchedProduct!.id,
+          productName: matchedProduct.displayName,
+          quantity: factor,
+          unitPrice: basePrice,
+          discountPercent: 0,
+          taxRate: _taxRate,
+          createdAt: DateTime.now(),
+          expiryDate: expiry,
+          selectedUnitId: selectedUnit?.id,
+          selectedUnitName: selectedUnit?.name,
+          selectedQuantity: selectedUnit == null ? null : 1,
+          unitFactorToBase: selectedUnit == null ? null : factor,
+        ));
+        _quantityControllers.add(TextEditingController(text: '1'));
+        _priceControllers.add(
+          TextEditingController(text: selectedPrice.toStringAsFixed(4)),
+        );
+        _expiryDateControllers.add(TextEditingController(
+          text: expiry != null ? _formatDate(expiry) : '',
+        ));
+        _expiryDates.add(expiry);
+        _expiryDateFocusNodes.add(FocusNode());
+        _barcodeSearchController.clear();
+        _updatePaymentStatus();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${'product_added'.tr()}: ${matchedProduct.displayName}'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openBarcodeScanner() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (result != null && result.isNotEmpty && mounted) {
+      _barcodeSearchController.text = result;
+      await _searchAndAddByBarcode(result);
+    }
+  }
+
   String _formatDate(DateTime d) {
     final locale = context.locale;
     if (locale.languageCode == 'ar') {
@@ -899,6 +1009,33 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
               icon: const Icon(Icons.add_circle, color: Colors.green),
               onPressed: _addItem,
               tooltip: 'add_product'.tr(),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _barcodeSearchController,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  labelText: 'barcode'.tr(),
+                  prefixIcon: const Icon(Icons.qr_code_scanner),
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: _searchAndAddByBarcode,
+              ),
+            ),
+            IconButton(
+              tooltip: 'search'.tr(),
+              icon: const Icon(Icons.search),
+              onPressed: () => _searchAndAddByBarcode(_barcodeSearchController.text),
+            ),
+            IconButton(
+              tooltip: 'scan_barcode'.tr(),
+              icon: const Icon(Icons.camera_alt),
+              onPressed: _openBarcodeScanner,
             ),
           ],
         ),
