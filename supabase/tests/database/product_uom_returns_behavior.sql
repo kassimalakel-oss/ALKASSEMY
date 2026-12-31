@@ -28,7 +28,7 @@ DECLARE
   sr_retry jsonb;
   sr_edit_result jsonb;
   sr_edit_retry jsonb;
-  purchase_id uuid;
+  v_purchase_id uuid;
   sale_id uuid;
   purchase_line_id uuid;
   sale_line_id uuid;
@@ -55,8 +55,8 @@ BEGIN
   IF COALESCE((purchase_result->>'success')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'RETURN_UOM_PURCHASE_SEED_FAILED: %',purchase_result;
   END IF;
-  purchase_id := (purchase_result->>'purchase_id')::uuid;
-  SELECT pi.id INTO purchase_line_id FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id;
+  v_purchase_id := (purchase_result->>'purchase_id')::uuid;
+  SELECT pi.id INTO purchase_line_id FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id;
 
   sale_payload := jsonb_build_object(
     'header',jsonb_build_object('company_id',c,'branch_id',b,'warehouse_id',w,
@@ -81,7 +81,7 @@ BEGIN
 
   pr_payload := jsonb_build_object(
     'header',jsonb_build_object('company_id',c,'branch_id',b,'warehouse_id',w,
-      'party_id',supplier,'purchase_id',purchase_id,'period_id','e4444444-4444-4444-8444-444444444444',
+      'party_id',supplier,'purchase_id',v_purchase_id,'period_id','e4444444-4444-4444-8444-444444444444',
       'created_by',actor,'return_date',current_date,'currency','YER',
       'exchange_rate',1,'bonus_amount',0,'reason','UoM purchase return test'),
     'items',jsonb_build_array(jsonb_build_object('source_item_id',purchase_line_id,
