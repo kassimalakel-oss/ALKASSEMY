@@ -921,6 +921,27 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225215500_reassert_purchase_revision_inventory_debit.sql
 
+      # This older, late-applied reassertion rewrites the purchase revision RPC.
+      # Reapply the UoM snapshot patches after it so the end-to-end test exercises
+      # the final effective function definition, not an earlier definition.
+      - name: Reapply purchase revision UoM line isolation after final RPC rewrite
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231100000_fix_purchase_revision_uom_snapshot_loop.sql
+
+      - name: Reapply purchase revision UoM binding after final RPC rewrite
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231103000_reassert_purchase_revision_uom_line_binding.sql
+
+      - name: Reapply purchase revision UoM persistence after final RPC rewrite
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231110000_persist_purchase_revision_uom_payload_snapshot.sql
+
       - name: Apply authorized sales-return revision reactivation guard in isolated database
         env:
           PGPASSWORD: postgres
