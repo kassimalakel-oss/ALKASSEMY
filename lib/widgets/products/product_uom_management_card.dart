@@ -62,56 +62,6 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     }
   }
 
-  Future<void> _editBaseUnit() async {
-    final controller = TextEditingController(text: _baseUnitName);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('unit'.tr()),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: 'unit'.tr(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('save'.tr()),
-          ),
-        ],
-      ),
-    );
-    final nextName = controller.text.trim();
-    controller.dispose();
-    if (accepted != true || nextName.isEmpty || nextName == _baseUnitName) {
-      return;
-    }
-
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await _service.updateProductBaseUnit(
-        productId: widget.productId,
-        unitName: nextName,
-      );
-      if (!mounted) return;
-      setState(() => _baseUnitName = nextName);
-      await _load();
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   Future<void> _editOrAddUnit({ProductUomModel? existing}) async {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: existing?.name ?? '');
@@ -409,17 +359,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
                     ].join(' · '),
                   ),
                   trailing: unit.isBase
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'edit'.tr(),
-                              onPressed: _saving ? null : _editBaseUnit,
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                            Chip(label: Text('uom_base_label'.tr())),
-                          ],
-                        )
+                      ? Chip(label: Text('uom_base_label'.tr()))
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
