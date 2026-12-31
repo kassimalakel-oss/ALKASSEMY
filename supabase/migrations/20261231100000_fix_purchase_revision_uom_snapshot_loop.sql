@@ -24,8 +24,7 @@ BEGIN
     RETURN;
   END IF;
 
-  -- The function validates line items in an earlier loop, then reuses v_item
-  -- for the reversing journal JSON. Locate the later persistence loop only.
+  -- Locate the persistence loop after the old purchase lines are removed.
   v_marker_pos := strpos(
     v_definition,
     'DELETE FROM public.purchase_items WHERE purchase_id=v_purchase_id;'
@@ -55,26 +54,30 @@ BEGIN
   v_end := v_end + length('END LOOP;') - 1;
 
   v_loop := substr(v_definition, v_start, v_end - v_start + 1);
-  -- Rename only the standalone JSON variable. The trailing character class
-  -- prevents names such as v_item_discount_percent from being rewritten.
+  -- Rename only the standalone JSON variable. Do not alter identifiers such
+  -- as v_item_discount_percent or any other variable with the same prefix.
   v_loop := regexp_replace(
     v_loop,
     '(^|[^[:alnum:]_])v_item([^[:alnum:]_]|$)',
     E'\\1v_line_item\\2',
     'g'
   );
+
+  -- Validate the actual token boundaries rather than requiring a particular
+  -- punctuation shape at the resolver call site.
   IF position('FOR v_line_item IN' IN v_loop) = 0
      OR position('v_line_item->>' IN v_loop) = 0
-     OR position('v_line_item)' IN v_loop) = 0 THEN
-    RAISE EXCEPTION 'Could not rename the purchase revision line JSON variable';
+     OR regexp_like(v_loop, '(^|[^[:alnum:]_])v_item([^[:alnum:]_]|$)') THEN
+    RAISE EXCEPTION 'Could not safely rename the purchase revision line JSON variable';
   END IF;
+
   v_patched := overlay(
     v_definition PLACING v_loop FROM v_start FOR (v_end - v_start + 1)
   );
   v_patched := replace(
     v_patched,
-    E'  v_item jsonb;\n',
-    E'  v_item jsonb;\n  v_line_item jsonb;\n'
+    E'  v_item jsonb;\\n',
+    E'  v_item jsonb;\\n  v_line_item jsonb;\\n'
   );
 
   IF v_patched = v_definition OR position('v_line_item jsonb;' IN v_patched) = 0 THEN
