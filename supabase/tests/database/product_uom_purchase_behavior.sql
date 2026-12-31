@@ -59,7 +59,7 @@ BEGIN
   SELECT document_version INTO version_before FROM public.purchases WHERE id=v_purchase_id;
   SELECT count(*) INTO movement_count FROM public.stock_movements
     WHERE reference_id=v_purchase_id AND reference_type='purchase';
-  SELECT count(*), max(quantity), max(unit_price), max(selected_unit_id),
+  SELECT count(*), max(quantity), max(unit_price), (array_agg(selected_unit_id))[1],
          max(selected_unit_name), max(selected_quantity), max(unit_factor_to_base)
     INTO line_count, actual_quantity, actual_unit_price, actual_unit_id,
          actual_unit_name, actual_selected_quantity, actual_factor
