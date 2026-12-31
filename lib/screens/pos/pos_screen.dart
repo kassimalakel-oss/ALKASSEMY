@@ -202,6 +202,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
 
       await _addToCart(existingProduct);
       _barcodeSearchController.clear();
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
