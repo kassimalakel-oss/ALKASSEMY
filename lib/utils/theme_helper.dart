@@ -260,8 +260,8 @@ class ThemeHelper {
             if (states.contains(
               WidgetState.selected,
             )) {
-              return IconThemeData(
-                color: const Color(0xFF57606A),
+              return const IconThemeData(
+                color: Color(0xFF57606A),
               );
             }
 
@@ -315,7 +315,7 @@ class ThemeHelper {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
+          borderSide: const BorderSide(
             color: color,
             width: 2,
           ),
@@ -346,7 +346,7 @@ class ThemeHelper {
           color: secondaryTextColor,
           fontWeight: FontWeight.w500,
         ),
-        floatingLabelStyle: TextStyle(
+        floatingLabelStyle: const TextStyle(
           color: color,
           fontWeight: FontWeight.w600,
         ),
