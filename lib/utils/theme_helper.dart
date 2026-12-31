@@ -38,11 +38,11 @@ class ThemeHelper {
   // Background / Surface
   // ============================================================
 
-  static const Color darkBackground = Color(0xFF17151B);
+  static const Color darkBackground = Color(0xFF0D1117);
 
-  static const Color darkCard = Color(0xFF24212A);
+  static const Color darkCard = Color(0xFF161B22);
 
-  static const Color lightBackground = Color(0xFFF6F5F7);
+  static const Color lightBackground = Color(0xFFF6F8FA);
 
   static const Color lightCard = Colors.white;
 
@@ -50,9 +50,9 @@ class ThemeHelper {
   // Semantic Colors
   // ============================================================
 
-  static const Color secondaryColor = Color(0xFF3F3540);
+  static const Color secondaryColor = Color(0xFF57606A);
 
-  static const Color accentColor = Color(0xFF017E84);
+  static const Color accentColor = Color(0xFF57606A);
 
   static const Color successColor = Color(0xFF10B981);
 
@@ -109,8 +109,7 @@ class ThemeHelper {
   // Current Theme
   // ============================================================
 
-  static Color get primaryColor =>
-      _themeColors[_currentThemeColor] ?? _themeColors['default']!;
+  static Color get primaryColor => const Color(0xFF57606A);
 
   static String get currentThemeColorName => _currentThemeColor;
 
@@ -166,21 +165,28 @@ class ThemeHelper {
     final Color surfaceColor = isDark ? darkCard : lightCard;
 
     final Color borderColor =
-        isDark ? const Color(0xFF3B3540) : const Color(0xFFE7E3E8);
+        isDark ? const Color(0xFF30363D) : const Color(0xFFD0D7DE);
 
     final Color primaryTextColor =
-        isDark ? const Color(0xFFF5F2F6) : const Color(0xFF27232A);
+        isDark ? const Color(0xFFE6EDF3) : const Color(0xFF24292F);
 
     final Color secondaryTextColor =
-        isDark ? const Color(0xFFB7AFBA) : const Color(0xFF6E6670);
+        isDark ? const Color(0xFF8B949E) : const Color(0xFF57606A);
 
     final Color inputFillColor =
-        isDark ? darkBackground : const Color(0xFFF3F1F4);
+        isDark ? const Color(0xFF0D1117) : const Color(0xFFF6F8FA);
 
     final ColorScheme colorScheme = ColorScheme.fromSeed(
-      seedColor: color,
+      seedColor: const Color(0xFF57606A),
       brightness: brightness,
       surface: surfaceColor,
+    ).copyWith(
+      primary: const Color(0xFF57606A),
+      onPrimary: Colors.white,
+      secondary: const Color(0xFF57606A),
+      onSecondary: Colors.white,
+      outline: borderColor,
+      outlineVariant: borderColor,
     );
 
     return ThemeData(
@@ -231,7 +237,7 @@ class ThemeHelper {
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surfaceColor,
-        selectedItemColor: color,
+        selectedItemColor: const Color(0xFF57606A),
         unselectedItemColor:
             isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
         type: BottomNavigationBarType.fixed,
@@ -244,9 +250,7 @@ class ThemeHelper {
 
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceColor,
-        indicatorColor: color.withValues(
-          alpha: 0.12,
-        ),
+        indicatorColor: borderColor.withValues(alpha: 0.55),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith(
@@ -255,7 +259,7 @@ class ThemeHelper {
               WidgetState.selected,
             )) {
               return IconThemeData(
-                color: color,
+                color: const Color(0xFF57606A),
               );
             }
 
@@ -277,7 +281,7 @@ class ThemeHelper {
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           side: BorderSide(
             color: borderColor,
             width: 0.8,
@@ -297,39 +301,39 @@ class ThemeHelper {
           vertical: 13,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(6),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: borderColor,
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: color,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(
             color: errorColor,
             width: 1.5,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(
             color: errorColor,
             width: 2,
           ),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: borderColor.withValues(
               alpha: 0.60,
@@ -378,7 +382,7 @@ class ThemeHelper {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: color,
+          backgroundColor: const Color(0xFF57606A),
           foregroundColor: Colors.white,
 
           // الإصلاح الأساسي
@@ -390,7 +394,7 @@ class ThemeHelper {
           ),
 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
           ),
 
           elevation: 0,
@@ -416,7 +420,7 @@ class ThemeHelper {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: color,
+          foregroundColor: const Color(0xFF57606A),
 
           // الإصلاح الأساسي
           minimumSize: const Size(0, 54),
@@ -427,12 +431,12 @@ class ThemeHelper {
           ),
 
           side: BorderSide(
-            color: color,
-            width: 1.5,
+            color: borderColor,
+            width: 1,
           ),
 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
           ),
 
           textStyle: const TextStyle(
@@ -448,7 +452,7 @@ class ThemeHelper {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: color,
+          foregroundColor: const Color(0xFF57606A),
           minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(
             horizontal: 14,
@@ -491,7 +495,7 @@ class ThemeHelper {
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(10),
         ),
         elevation: 24,
         titleTextStyle: TextStyle(
@@ -534,7 +538,7 @@ class ThemeHelper {
         actionTextColor: const Color(0xFF7DD3FC),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
         ),
         elevation: 8,
       ),
@@ -552,7 +556,7 @@ class ThemeHelper {
           vertical: 4,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
 
@@ -561,14 +565,14 @@ class ThemeHelper {
       // ========================================================
 
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: color,
+        backgroundColor: const Color(0xFF57606A),
         foregroundColor: Colors.white,
         elevation: 4,
         focusElevation: 5,
         hoverElevation: 5,
         highlightElevation: 6,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
 
@@ -663,10 +667,10 @@ class ThemeHelper {
       // ========================================================
 
       tabBarTheme: TabBarThemeData(
-        labelColor: color,
+        labelColor: const Color(0xFF57606A),
         unselectedLabelColor:
             isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-        indicatorColor: color,
+        indicatorColor: const Color(0xFF57606A),
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: borderColor,
         labelStyle: const TextStyle(
@@ -686,7 +690,7 @@ class ThemeHelper {
         surfaceTintColor: Colors.transparent,
         elevation: 8,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
 
@@ -707,7 +711,7 @@ class ThemeHelper {
           ),
           shape: WidgetStateProperty.all(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
             ),
           ),
         ),
@@ -720,7 +724,7 @@ class ThemeHelper {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF334155) : const Color(0xFF1E293B),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(6),
         ),
         textStyle: const TextStyle(
           color: Colors.white,
