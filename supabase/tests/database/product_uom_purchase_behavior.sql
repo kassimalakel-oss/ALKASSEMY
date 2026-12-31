@@ -21,6 +21,14 @@ DECLARE
   version_before integer;
   version_after integer;
   movement_count integer;
+  line_count integer;
+  stock_quantity numeric;
+  actual_quantity numeric;
+  actual_unit_price numeric;
+  actual_unit_id uuid;
+  actual_unit_name text;
+  actual_selected_quantity numeric;
+  actual_factor numeric;
 BEGIN
   INSERT INTO public.product_uoms(id,company_id,product_id,name,kind,factor_to_base,
     purchase_price,selling_price,is_base,is_active)
@@ -50,14 +58,29 @@ BEGIN
   v_purchase_id := (created->>'purchase_id')::uuid;
   SELECT document_version INTO version_before FROM public.purchases WHERE id=v_purchase_id;
   SELECT count(*) INTO movement_count FROM public.stock_movements
-    WHERE reference_id=v_purchase_id;
-  IF NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id
-      AND pi.quantity=8 AND pi.unit_price=280 AND pi.selected_unit_id=unit_id
-      AND pi.selected_unit_name='Carton' AND pi.selected_quantity=0.8
-      AND pi.unit_factor_to_base=10)
-     OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8
-     OR movement_count<>1 THEN
-    RAISE EXCEPTION 'PURCHASE_UOM_CREATE_INVARIANT_FAILED: line snapshot, stock base quantity, or movement count mismatch';
+    WHERE reference_id=v_purchase_id AND reference_type='purchase';
+  SELECT count(*), max(quantity), max(unit_price), max(selected_unit_id),
+         max(selected_unit_name), max(selected_quantity), max(unit_factor_to_base)
+    INTO line_count, actual_quantity, actual_unit_price, actual_unit_id,
+         actual_unit_name, actual_selected_quantity, actual_factor
+  FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id;
+  SELECT COALESCE((SELECT ps.quantity FROM public.product_stock ps
+    WHERE ps.company_id=c AND ps.product_id=product AND ps.warehouse_id=w),-999)
+    INTO stock_quantity;
+  IF line_count<>1 THEN
+    RAISE EXCEPTION 'PURCHASE_UOM_CREATE_LINE_COUNT_FAILED: actual=% expected=1 purchase=%',line_count,v_purchase_id;
+  END IF;
+  IF actual_quantity IS DISTINCT FROM 8 OR actual_unit_price IS DISTINCT FROM 280
+     OR actual_unit_id IS DISTINCT FROM unit_id OR actual_unit_name IS DISTINCT FROM 'Carton'
+     OR actual_selected_quantity IS DISTINCT FROM 0.8 OR actual_factor IS DISTINCT FROM 10 THEN
+    RAISE EXCEPTION 'PURCHASE_UOM_CREATE_SNAPSHOT_FAILED: qty=% price=% unit=% name=% selected_qty=% factor=%',
+      actual_quantity,actual_unit_price,actual_unit_id,actual_unit_name,actual_selected_quantity,actual_factor;
+  END IF;
+  IF stock_quantity IS DISTINCT FROM 8 THEN
+    RAISE EXCEPTION 'PURCHASE_UOM_CREATE_STOCK_FAILED: actual=% expected=8',stock_quantity;
+  END IF;
+  IF movement_count<>1 THEN
+    RAISE EXCEPTION 'PURCHASE_UOM_CREATE_MOVEMENT_FAILED: actual=% expected=1 purchase=%',movement_count,v_purchase_id;
   END IF;
 
   edit_payload := jsonb_build_object('operation','update','purchase_id',v_purchase_id,
