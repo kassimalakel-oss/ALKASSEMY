@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:alqasemysoft/models/product_uom_model.dart';
@@ -14,7 +14,9 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  testWidgets('purchase picker uses purchase prices for packaging choices', (tester) async {
+  testWidgets('purchase picker uses purchase prices for packaging choices', (
+    tester,
+  ) async {
     final box = ProductUomModel(
       id: 'box-12',
       companyId: 'company-1',
