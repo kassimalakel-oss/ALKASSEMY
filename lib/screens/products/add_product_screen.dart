@@ -23,7 +23,7 @@ import '../../services/warehouse_service.dart';
 import '../../models/branch_model.dart';
 import '../../models/warehouse_model.dart';
 import '../../models/product_model.dart';
-import 'edit_product_screen.dart';
+import '../../widgets/products/product_uom_management_card.dart';
 import '../../utils/theme_helper.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 import '../warehouses/add_warehouse_screen.dart';
@@ -443,10 +443,34 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
           if (!mounted) return;
           if (manageUnits == true && created.id != null) {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EditProductScreen(product: created),
+            await showDialog<void>(
+              context: context,
+              builder: (dialogContext) => Dialog(
+                child: SizedBox(
+                  width: 620,
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ProductUomManagementCard(
+                            companyId: created.companyId,
+                            productId: created.id!,
+                            baseUnitName: created.unit,
+                          ),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              child: Text('done'.tr()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             );
             if (!mounted) return;
