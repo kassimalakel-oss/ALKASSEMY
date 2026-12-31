@@ -55,27 +55,27 @@ class _AppearanceScreenState extends State<AppearanceScreen>
     return {
       'default': {
         'name': getName('theme_default', 'Default (Odoo Purple)'),
-        'color': const Color(0xFF714B67),
+        'color': const ThemeHelper.secondaryColor,
         'icon': Icons.auto_awesome_rounded,
       },
       'ocean': {
         'name': getName('theme_ocean', 'theme_ocean'.tr()),
-        'color': const Color(0xFF3B82F6),
+        'color': const ThemeHelper.secondaryColor,
         'icon': Icons.water_drop_rounded,
       },
       'emerald': {
         'name': getName('theme_emerald', 'theme_emerald'.tr()),
-        'color': const Color(0xFF0F9D78),
+        'color': const ThemeHelper.secondaryColor,
         'icon': Icons.diamond_rounded,
       },
       'amethyst': {
         'name': getName('theme_amethyst', 'theme_amethyst'.tr()),
-        'color': const Color(0xFF8B5CF6),
+        'color': const ThemeHelper.secondaryColor,
         'icon': Icons.auto_awesome_rounded,
       },
       'sunset': {
         'name': getName('theme_sunset', 'theme_sunset'.tr()),
-        'color': const Color(0xFFDA6B55),
+        'color': const ThemeHelper.secondaryColor,
         'icon': Icons.wb_twilight_rounded,
       },
     };
