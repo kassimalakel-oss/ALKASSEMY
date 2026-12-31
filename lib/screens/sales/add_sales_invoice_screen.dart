@@ -487,7 +487,8 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     final selectedQuantity = ProductUomLineConversion.selectedQuantity(
       currentBaseQuantity: old.quantity,
       currentSelectedQuantity: old.selectedQuantity ?? old.quantity,
-      alreadyHasSelectedUnit: old.selectedUnitId != null,
+      alreadyHasSelectedUnit: old.selectedUnitId != null ||
+          (double.tryParse(_quantityControllers[index].text.trim()) ?? 1) != 1,
       factorToBase: factor,
     );
     final baseQuantity = ProductUomLineConversion.baseQuantity(
@@ -1641,7 +1642,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
                                     for (final unit in units) { if (unit.isBase) { baseUnit = unit; break; } }
                                     final selectedId = _items[i].selectedUnitId ?? baseUnit?.id;
                                     return DropdownButtonFormField<String>(
-                                      key: ValueKey(_items[i].productId),
+                                      key: ValueKey('${_items[i].productId}:$selectedId'),
                                       initialValue: units.any((u) => u.id == selectedId) ? selectedId : null,
                                       decoration: InputDecoration(labelText: 'uom_selected_unit'.tr(), border: const OutlineInputBorder()),
                                       items: units.where((unit) => unit.id != null).map((unit) => DropdownMenuItem<String>(

@@ -372,7 +372,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
     final selectedQuantity = ProductUomLineConversion.selectedQuantity(
       currentBaseQuantity: old.quantity,
       currentSelectedQuantity: old.selectedQuantity ?? old.quantity,
-      alreadyHasSelectedUnit: old.selectedUnitId != null,
+      alreadyHasSelectedUnit: old.selectedUnitId != null ||
+          (double.tryParse(_quantityControllers[index].text.trim()) ?? 1) != 1,
       factorToBase: factor,
     );
     final baseQuantity = ProductUomLineConversion.baseQuantity(
@@ -1447,7 +1448,7 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                                           _items[i].selectedUnitId ??
                                           baseUnit?.id;
                                       return DropdownButtonFormField<String>(
-                                        key: ValueKey(_items[i].productId),
+                                        key: ValueKey('${_items[i].productId}:$selectedId'),
                                         initialValue:
                                             units.any((u) => u.id == selectedId)
                                             ? selectedId
