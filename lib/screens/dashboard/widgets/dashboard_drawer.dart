@@ -205,7 +205,7 @@ class DashboardDrawer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: needsAttention
                     ? Border.all(
-                        color: Colors.orange.withValues(alpha: 0.4), width: 1)
+                        color: const Color(0xFF8C959F).withValues(alpha: 0.4), width: 1)
                     : null),
             child: Theme(
                 data: Theme.of(context)
@@ -891,7 +891,7 @@ class DashboardDrawer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: needsAttention
                     ? Border.all(
-                        color: Colors.orange.withValues(alpha: 0.4), width: 1)
+                        color: const Color(0xFF8C959F).withValues(alpha: 0.4), width: 1)
                     : null),
             child: Theme(
                 data: Theme.of(context)
@@ -903,7 +903,7 @@ class DashboardDrawer extends StatelessWidget {
                       needsAttention
                           ? Icons.warning_amber_rounded
                           : Icons.workspace_premium,
-                      color: needsAttention ? Colors.orange : Colors.white70,
+                      color: needsAttention ? const Color(0xFF8C959F) : Colors.white70,
                       size: 20),
                   title: isCompact
                       ? const SizedBox.shrink()
@@ -953,7 +953,7 @@ class DashboardDrawer extends StatelessWidget {
                                       : Text('upgrade'.tr(),
                                           style: const TextStyle(fontSize: 11)),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.orange,
+                                      backgroundColor: const Color(0xFF8C959F),
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 8),
