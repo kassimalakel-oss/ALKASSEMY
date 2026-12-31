@@ -48,7 +48,7 @@ Future<void> _save(
     companyId: _companyId,
     profile: _profile,
     role: 'admin',
-    permissions: const ['dashboard.view', 'sales.create', 'system.owner'],
+    permissions: const ['dashboard.view', 'sales.view', 'sales.create', 'purchases.view', 'purchases.create', 'system.owner'],
     emailConfirmed: true,
   );
 }
@@ -75,8 +75,21 @@ void main() {
       expect(restored, isNotNull);
       expect(restored!['user_id'], _userId);
       expect(restored['company_id'], _companyId);
-      expect(restored['permissions'], ['dashboard.view', 'sales.create']);
+      expect(restored['permissions'], ['dashboard.view', 'purchases.create', 'purchases.view', 'sales.create', 'sales.view']);
       expect(await cache.verify(_email, 'old-password'), isTrue);
+    });
+
+    test('retains sales and purchase view/create grants after network loss', () async {
+      await _save(cache);
+      final offlineSnapshot = await cache.readForIdentity(
+        expectedUserId: _userId,
+        expectedEmail: _email,
+        expectedCompanyId: _companyId,
+      );
+      expect(offlineSnapshot, isNotNull);
+      final grants = offlineSnapshot!['permissions'] as List;
+      expect(grants, containsAll(['sales.view', 'purchases.view']));
+      expect(grants, containsAll(['sales.create', 'purchases.create']));
     });
 
     test('rejects a profile whose user id differs from the snapshot user', () async {
