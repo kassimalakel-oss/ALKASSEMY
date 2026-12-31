@@ -43,7 +43,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       leading: scaffoldKey != null
           ? IconButton(
-              icon: const Icon(Icons.menu, color: Colors.white),
+              icon: const Icon(Icons.menu),
               onPressed: () => scaffoldKey!.currentState?.openDrawer(),
             )
           : null,
@@ -52,27 +52,27 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(color: Colors.white),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           if (showCompanyInfo && companyProvider.companyName.isNotEmpty) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 companyProvider.companyName,
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
+                style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
           ],
         ],
       ),
       centerTitle: true,
-      backgroundColor: primaryColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
       actions: [
         if (showCurrency && settings.currencyCode.isNotEmpty)
@@ -80,40 +80,40 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               settings.currencyCode,
-              style: const TextStyle(fontSize: 12, color: Colors.white),
+              style: Theme.of(context).textTheme.labelSmall,
             ),
           ),
         if (additionalActions != null) ...additionalActions!,
         if (showNotifications)
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+            icon: const Icon(Icons.notifications_outlined),
             onPressed: onNotificationTap ?? () {},
             tooltip: 'notifications'.tr(),
           ),
         if (showSearch)
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: const Icon(Icons.search),
             onPressed: onSearchTap ?? () {},
             tooltip: 'search_tooltip'.tr(),
           ),
         if (showProfile)
           Padding(
-            padding: const EdgeInsets.only(left: 16, right: 8),
+            padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
             child: InkWell(
               onTap: onProfileTap,
               borderRadius: BorderRadius.circular(20),
               child: const CircleAvatar(
                 radius: 16,
-                backgroundColor: Colors.white24,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Icon(
                   Icons.person,
                   size: 18,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
