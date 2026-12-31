@@ -5709,5 +5709,6 @@
   "uom_pending_sync": "Enregistré localement — en attente de synchronisation.",
   "uom_activate_title": "Réactiver l’unité",
   "uom_activate_confirm": "Voulez-vous réactiver l’unité {} ?",
-  "uom_inactive_label": "Inactive"
+  "uom_inactive_label": "Inactive",
+  "camera_start_failed": "Impossible de démarrer la caméra. Vérifiez l’autorisation et réessayez."
 }
