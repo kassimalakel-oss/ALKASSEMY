@@ -82,7 +82,7 @@ BEGIN
     RAISE EXCEPTION 'SALES_UOM_CREATE_INVARIANT_FAILED: snapshot, stock or posting mismatch';
   END IF;
 
-  edit_payload := jsonb_build_object('operation','update','invoice_id',invoice_id,
+  edit_payload := jsonb_build_object('operation','update','invoice_id',v_invoice_id,
     'expected_version',version_before,
     'header',jsonb_build_object('company_id',c,'branch_id',b,'warehouse_id',w,
       'party_id',customer,'period_id','e4444444-4444-4444-8444-444444444444',
