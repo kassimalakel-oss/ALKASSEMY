@@ -750,7 +750,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
                                   style: TextStyle(
                                       fontSize: 12,
                                       color: p.paymentStatusColor))),
-                          if (canView)
+                          if (canDelete)
                             IconButton(
                                 icon: const Icon(Icons.cancel_outlined,
                                     size: 18, color: Colors.red),

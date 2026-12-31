@@ -1089,7 +1089,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
                           ),
                         ),
                       ),
-                      if (canView)
+                      if (canDelete)
                         IconButton(
                           icon: const Icon(
                             Icons.delete,
