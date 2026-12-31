@@ -44,7 +44,7 @@ Future<String> fixture(String value, String modules) async {
 }
 void main(){
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  group('Android ML Kit image decoding',(){
+  // This integration test invokes the native ML Kit image analyzer on Android.\n  group('Android ML Kit image decoding', () {
     for(final item in [('5901234123457',true),('96385074',false)]){
       testWidgets('decodes ${item.$1} from a generated PNG',(tester) async {
         final value=item.$1, is13=item.$2;
