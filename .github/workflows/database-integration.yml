@@ -43,6 +43,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate unique migration versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+
+          versions = defaultdict(list)
+          for path in Path("supabase/migrations").glob("*.sql"):
+              version = path.name.split("_", 1)[0]
+              if not version.isdigit():
+                  raise SystemExit(f"Invalid migration filename: {path.name}")
+              versions[version].append(path.name)
+
+          duplicates = {version: names for version, names in versions.items() if len(names) > 1}
+          if duplicates:
+              for version, names in sorted(duplicates.items()):
+                  print(f"Duplicate migration version {version}: {', '.join(sorted(names))}")
+              raise SystemExit("Migration version collision detected; refusing database tests.")
+          print(f"Migration filename validation: PASS ({sum(map(len, versions.values()))} unique migrations)")
+          PY
+
       - name: Validate IPv4 session-pooler connection
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
