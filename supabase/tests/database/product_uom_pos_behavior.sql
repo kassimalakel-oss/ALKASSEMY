@@ -7,7 +7,7 @@ DECLARE
   w uuid := 'e5555555-5555-4555-8555-555555555555';
   actor uuid := 'e1111111-1111-4111-8111-111111111111';
   supplier uuid := 'e6666666-6666-4666-8666-666666666666';
-  customer uuid := 'e7777777-7777-4777-8777-777777777777';
+  customer uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   product uuid := 'e8888888-8888-4888-8888-888888888888';
   unit_id uuid := 'eaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
   session_id uuid := 'eaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa12';
