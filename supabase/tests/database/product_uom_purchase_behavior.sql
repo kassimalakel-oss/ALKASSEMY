@@ -17,7 +17,7 @@ DECLARE
   retried jsonb;
   edited jsonb;
   edited_retry jsonb;
-  purchase_id uuid;
+  v_purchase_id uuid;
   version_before integer;
   version_after integer;
   movement_count integer;
@@ -47,11 +47,11 @@ BEGIN
     RAISE EXCEPTION 'PURCHASE_UOM_RETRY_FAILED: %',retried;
   END IF;
 
-  purchase_id := (created->>'purchase_id')::uuid;
-  SELECT document_version INTO version_before FROM public.purchases WHERE id=purchase_id;
+  v_purchase_id := (created->>'purchase_id')::uuid;
+  SELECT document_version INTO version_before FROM public.purchases WHERE id=v_purchase_id;
   SELECT count(*) INTO movement_count FROM public.stock_movements
-    WHERE reference_id=purchase_id;
-  IF NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id
+    WHERE reference_id=v_purchase_id;
+  IF NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id
       AND pi.quantity=8 AND pi.unit_price=280 AND pi.selected_unit_id=unit_id
       AND pi.selected_unit_name='Carton' AND pi.selected_quantity=0.8
       AND pi.unit_factor_to_base=10)
@@ -60,7 +60,7 @@ BEGIN
     RAISE EXCEPTION 'PURCHASE_UOM_CREATE_INVARIANT_FAILED: line snapshot, stock base quantity, or movement count mismatch';
   END IF;
 
-  edit_payload := jsonb_build_object('operation','update','purchase_id',purchase_id,
+  edit_payload := jsonb_build_object('operation','update','purchase_id',v_purchase_id,
     'expected_version',version_before,
     'header',jsonb_build_object('company_id',c,'branch_id',b,'warehouse_id',w,
       'party_id',supplier,'period_id','e4444444-4444-4444-8444-444444444444',
