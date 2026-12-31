@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class BarcodeScannerScreen extends StatefulWidget {
   const BarcodeScannerScreen({super.key});
 
@@ -11,30 +12,70 @@ class BarcodeScannerScreen extends StatefulWidget {
 }
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    facing: CameraFacing.back,
-  );
+  late final MobileScannerController _controller;
   bool _hasScanned = false;
+  bool _isRestarting = false;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+    );
+  }
+
+  Future<void> _retryCamera() async {
+    if (_isRestarting || !mounted) return;
+    setState(() => _isRestarting = true);
+
+    try {
+      await _controller.stop();
+      await _controller.start();
+    } catch (error, stackTrace) {
+      debugPrint('[BarcodeScanner] Camera retry failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRestarting = false);
+    }
+  }
+
+  Future<void> _toggleTorch() async {
+    try {
+      await _controller.toggleTorch();
+    } catch (error) {
+      debugPrint('[BarcodeScanner] Torch unavailable: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
   }
 
   void _onDetect(BarcodeCapture capture) {
     if (_hasScanned || !mounted) return;
 
-    final barcode = capture.barcodes.first.rawValue;
-    if (barcode == null || barcode.isEmpty) return;
+    final barcode = capture.barcodes
+        .map((item) => item.rawValue)
+        .whereType<String>()
+        .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+    if (barcode.isEmpty) return;
 
-    setState(() => _hasScanned = true);
-
-    debugPrint('✅ تم مسح الباركود: $barcode');
-    
-    // ✅ إرجاع الرقم للشاشة السابقة وإغلاق الكاميرا
+    _hasScanned = true;
+    debugPrint('[BarcodeScanner] Barcode detected.');
     Navigator.pop(context, barcode);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -46,27 +87,93 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         backgroundColor: Colors.teal.shade700,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: Icon(
-              _controller.torchState.value == TorchState.on
-                  ? Icons.flash_on
-                  : Icons.flash_off,
-              color: Colors.yellow,
+          ValueListenableBuilder<TorchState>(
+            valueListenable: _controller.torchState,
+            builder: (context, state, child) => IconButton(
+              tooltip: 'torch'.tr(),
+              icon: Icon(
+                state == TorchState.on ? Icons.flash_on : Icons.flash_off,
+                color: Colors.yellow,
+              ),
+              onPressed: _toggleTorch,
             ),
-            onPressed: () => _controller.toggleTorch(),
           ),
         ],
       ),
       body: Stack(
         children: [
-          MobileScanner(controller: _controller, onDetect: _onDetect),
-          Center(
-            child: Container(
-              width: 280,
-              height: 180,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.green, width: 3),
-                borderRadius: BorderRadius.circular(12),
+          MobileScanner(
+            controller: _controller,
+            onDetect: _onDetect,
+            errorBuilder: (context, error, child) {
+              final details = error.errorDetails?.message;
+              final diagnostic = details == null || details.trim().isEmpty
+                  ? error.errorCode.name
+                  : '${error.errorCode.name}: $details';
+
+              return ColoredBox(
+                color: Colors.black,
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.camera_alt_outlined,
+                          color: Colors.white,
+                          size: 48,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'camera_start_failed'.tr(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SelectableText(
+                          diagnostic,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: _isRestarting ? null : _retryCamera,
+                          icon: _isRestarting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh),
+                          label: Text('retry'.tr()),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          IgnorePointer(
+            child: Center(
+              child: Container(
+                width: 280,
+                height: 180,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.green, width: 3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
