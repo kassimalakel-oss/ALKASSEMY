@@ -76,7 +76,8 @@ void main() {
 
     await tester.pumpWidget(localization);
     await tester.tap(find.text('Open picker'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Sample product'), findsOneWidget);
     expect(find.text('Piece'), findsOneWidget);
@@ -84,7 +85,8 @@ void main() {
     expect(find.text('Box'), findsOneWidget);
 
     await tester.tap(find.text('Box'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(selected?.id, 'box-12');
     expect(selected?.factorToBase, 12);
@@ -121,7 +123,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.textContaining('16.00'), findsOneWidget);
     expect(find.textContaining('20.00'), findsNothing);
