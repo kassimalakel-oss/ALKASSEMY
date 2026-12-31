@@ -46,7 +46,7 @@ dependencies:
   
   # باركود ومسح ضوئي
   barcode_scan2: ^4.3.3
-  mobile_scanner: ^3.5.7
+  mobile_scanner: ^5.1.1
   barcode_widget: ^2.0.4
   qr_flutter: ^4.1.0
   
