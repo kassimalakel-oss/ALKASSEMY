@@ -387,7 +387,50 @@ class PermissionProvider extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('❌ Error loading database-authorized permissions: $e');
-      _userPermissions = [];
+
+      // A transient transport failure after a successful online login must
+      // not erase the last server-authorized permission snapshot. Ask
+      // AuthService to re-resolve permissions; it owns the identity- and
+      // company-bound secure offline snapshot and restores it only for
+      // network failures. Authorization/RLS/profile errors remain fail-closed.
+      var restored = false;
+      if (_authService.currentUser?.id == userId) {
+        try {
+          await _authService.refreshPermissions();
+          final profile = _authService.userProfile;
+          final authCompanyId = _authService.companyId;
+          final authUserId = _authService.currentUser?.id;
+          final snapshot = _authService.userPermissions;
+          if (authUserId == userId &&
+              authCompanyId != null &&
+              authCompanyId.isNotEmpty &&
+              profile?['is_active'] == true &&
+              profile?['company_id']?.toString() == authCompanyId &&
+              snapshot != null) {
+            _userPermissions = snapshot
+                .where((value) =>
+                    value.isNotEmpty && value != 'system.owner')
+                .toSet()
+                .toList()
+              ..sort();
+            _userRole = _authService.userRole;
+            _companyId = authCompanyId;
+            _userRoleId = profile?['role_id']?.toString();
+            restored = true;
+          }
+        } catch (restoreError) {
+          debugPrint(
+            '❌ Unable to restore trusted offline permissions: $restoreError',
+          );
+        }
+      }
+
+      if (!restored) {
+        _userPermissions = [];
+        _userRole = null;
+        _userRoleId = null;
+        _companyId = null;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
