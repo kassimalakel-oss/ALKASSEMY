@@ -21,7 +21,6 @@ import '../../models/branch_model.dart';
 import '../../models/sales_invoice_model.dart';
 import '../../models/sales_invoice_item_model.dart';
 import '../../models/product_uom_model.dart';
-import '../../services/product_uom_service.dart';
 import '../../models/tax_setting_model.dart';
 import '../../utils/theme_helper.dart';
 import '../products/barcode_scanner_screen.dart';
@@ -85,7 +84,6 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
-  final ProductUomService _productUomService = ProductUomService();
   final BarcodeService _barcodeService = BarcodeService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
 
@@ -516,9 +514,9 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
     if (companyId == null || companyId.isEmpty) return Future.value(const []);
     return _productUomFutures.putIfAbsent(
       productId,
-      () => _productUomService.getProductUoms(
+      () => _productService.getProductUnits(
+        productId,
         companyId: companyId,
-        productId: productId,
         activeOnly: true,
       ),
     );
@@ -593,7 +591,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
           updatedAt: DateTime.now(),
         );
       } else {
-        selectedUnit = await _productUomService.findByBarcode(
+        selectedUnit = await _productService.findProductUnitByBarcode(
           companyId: companyId,
           barcode: cleanBarcode,
         );
