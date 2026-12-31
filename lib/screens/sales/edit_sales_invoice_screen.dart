@@ -583,6 +583,15 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
             break;
           }
         }
+        matchedProduct ??= ProductModel(
+          id: barcodeProduct.productId,
+          code: barcodeProduct.productCode,
+          name: barcodeProduct.productName,
+          sellingPrice: barcodeProduct.sellingPrice ?? 0,
+          companyId: companyId,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
       } else {
         selectedUnit = await _productUomService.findByBarcode(
           companyId: companyId,
@@ -594,6 +603,16 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
             if (candidate.id == selectedUnit.productId) {
               matchedProduct = candidate;
               break;
+            }
+          }
+          if (matchedProduct == null) {
+            final refreshedProducts = await _productService.getProducts(companyId);
+            if (!mounted) return;
+            for (final candidate in refreshedProducts) {
+              if (candidate.id == selectedUnit.productId) {
+                matchedProduct = candidate;
+                break;
+              }
             }
           }
         }
