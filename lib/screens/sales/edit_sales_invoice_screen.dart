@@ -10,6 +10,7 @@ import '../../services/sales_service.dart';
 import '../../services/party_service.dart';
 import '../../services/warehouse_service.dart';
 import '../../services/product_service.dart';
+import '../../services/barcode_service.dart';
 import '../../services/tax_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/exchange_rate_service.dart';
@@ -23,6 +24,7 @@ import '../../models/product_uom_model.dart';
 import '../../services/product_uom_service.dart';
 import '../../models/tax_setting_model.dart';
 import '../../utils/theme_helper.dart';
+import '../products/barcode_scanner_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
 class EditSalesInvoiceScreen extends StatefulWidget {
@@ -39,6 +41,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
   final _dateController = TextEditingController();
   final _dueDateController = TextEditingController();
   final _paidAmountController = TextEditingController();
+  final _barcodeSearchController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
   DateTime? _dueDate;
@@ -83,6 +86,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
   final BranchService _branchService = BranchService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final ProductUomService _productUomService = ProductUomService();
+  final BarcodeService _barcodeService = BarcodeService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
 
   String get _currencySymbol =>
@@ -558,6 +562,106 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
     });
   }
 
+  Future<void> _searchAndAddByBarcode(String barcode) async {
+    final cleanBarcode = barcode.trim().replaceAll(RegExp(r'\\s+'), '');
+    final companyId = _companyId;
+    if (cleanBarcode.isEmpty || companyId == null || companyId.isEmpty) return;
+
+    try {
+      final barcodeProduct = await _barcodeService.findByBarcode(
+        companyId: companyId,
+        barcode: cleanBarcode,
+      );
+      if (!mounted) return;
+
+      ProductUomModel? selectedUnit;
+      ProductModel? matchedProduct;
+      if (barcodeProduct != null) {
+        for (final candidate in _products) {
+          if (candidate.id == barcodeProduct.productId) {
+            matchedProduct = candidate;
+            break;
+          }
+        }
+      } else {
+        selectedUnit = await _productUomService.findByBarcode(
+          companyId: companyId,
+          barcode: cleanBarcode,
+        );
+        if (!mounted) return;
+        if (selectedUnit != null) {
+          for (final candidate in _products) {
+            if (candidate.id == selectedUnit.productId) {
+              matchedProduct = candidate;
+              break;
+            }
+          }
+        }
+      }
+
+      final product = matchedProduct;
+      if (product == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('barcode_not_found'.tr()),
+          backgroundColor: Colors.red,
+        ));
+        return;
+      }
+
+      final factor = selectedUnit?.factorToBase ?? 1.0;
+      final selectedPrice = _convertPrice(
+        selectedUnit?.sellingPrice ?? (product.sellingPrice * factor),
+      );
+      setState(() {
+        _items.add(SalesInvoiceItemModel(
+          invoiceId: widget.invoiceId,
+          productId: product.id,
+          productName: product.displayName,
+          quantity: factor,
+          unitPrice: selectedPrice / factor,
+          discountPercent: 0,
+          taxRate: _taxRate,
+          createdAt: DateTime.now(),
+          expiryDate: product.expiryDate,
+          selectedUnitId: selectedUnit?.id,
+          selectedUnitName: selectedUnit?.name,
+          selectedQuantity: selectedUnit == null ? null : 1,
+          unitFactorToBase: selectedUnit == null ? null : factor,
+        ));
+        _quantityControllers.add(TextEditingController(text: '1'));
+        _priceControllers.add(
+          TextEditingController(text: selectedPrice.toStringAsFixed(4)),
+        );
+        _discountControllers.add(TextEditingController(text: '0'));
+        _barcodeSearchController.clear();
+        _syncPaymentValues();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${'product_added'.tr()}: ${product.displayName}'),
+        backgroundColor: Colors.green,
+      ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: Colors.red,
+        ));
+      }
+    }
+  }
+
+  Future<void> _openBarcodeScanner() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (result != null && result.isNotEmpty && mounted) {
+      _barcodeSearchController.text = result;
+      await _searchAndAddByBarcode(result);
+    }
+  }
+
   void _addItem() {
     final qtyController = TextEditingController(text: '1');
     final priceController = TextEditingController(text: '0');
@@ -893,6 +997,7 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
     _dateController.dispose();
     _dueDateController.dispose();
     _paidAmountController.dispose();
+    _barcodeSearchController.dispose();
     for (var c in _quantityControllers) {
       c.dispose();
     }
@@ -1348,6 +1453,28 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
                               onPressed: _addItem,
                               tooltip: 'add_product'.tr())
                         ]),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _barcodeSearchController,
+                                textInputAction: TextInputAction.search,
+                                decoration: InputDecoration(
+                                  labelText: 'barcode_search'.tr(),
+                                  prefixIcon: const Icon(Icons.qr_code),
+                                  border: const OutlineInputBorder(),
+                                ),
+                                onSubmitted: _searchAndAddByBarcode,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'scan_barcode'.tr(),
+                              icon: const Icon(Icons.qr_code_scanner),
+                              onPressed: _openBarcodeScanner,
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 8),
                         if (_items.isEmpty)
                           Card(
