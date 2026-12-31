@@ -91,5 +91,5 @@ void main() {
     expect(selected?.id, 'box-12');
     expect(selected?.factorToBase, 12);
     expect(selected?.sellingPrice, 20);
-  });
+  }, tags: ['product-uom-picker']);
 }
