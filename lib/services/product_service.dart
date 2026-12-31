@@ -80,31 +80,6 @@ class ProductService {
     );
   }
 
-  /// Updates the product's canonical base-unit label. The database trigger
-  /// mirrors this change to the single base row in product_uoms atomically.
-  Future<ProductModel> updateProductBaseUnit({
-    required String productId,
-    required String unitName,
-  }) async {
-    final normalized = unitName.trim();
-    if (normalized.isEmpty) {
-      throw ArgumentError.value(unitName, 'unitName', 'Base unit name is required.');
-    }
-    final updated = await updateProduct(productId, {'unit': normalized});
-    if (updated == null) {
-      throw StateError('Could not update the product base unit.');
-    }
-    final units = await getProductUnits(
-      productId,
-      companyId: updated.companyId,
-      activeOnly: false,
-    );
-    if (!units.any((unit) => unit.isBase && unit.name == normalized)) {
-      throw StateError('The product base unit was updated but its UoM record was not confirmed.');
-    }
-    return updated;
-  }
-
   // ============================================================
   // 🆕 مساعدات داخلية (إصلاح مشكلة NULL مقابل '' وتحديد المخزن)
   // ============================================================
