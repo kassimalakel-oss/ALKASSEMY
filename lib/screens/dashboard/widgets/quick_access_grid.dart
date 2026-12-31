@@ -53,7 +53,7 @@ class QuickAccessGrid extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
-    final permissionProvider = Provider.of<PermissionProvider>(context, listen: false);
+    final permissionProvider = Provider.of<PermissionProvider>(context);
     final items = _getItems(context).where((item) => item.requireAnyPermission ? item.requiredPermissions.any(permissionProvider.hasPermission) : item.requiredPermissions.every(permissionProvider.hasPermission)).toList();
 
     int crossAxisCount;
