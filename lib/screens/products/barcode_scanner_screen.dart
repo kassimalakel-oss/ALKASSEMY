@@ -99,8 +99,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         foregroundColor: Colors.white,
         actions: [
           if (!kIsWeb)
-            ValueListenableBuilder<TorchState>(
-              valueListenable: _controller.torchState,
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
               builder: (context, state, child) => IconButton(
                 tooltip: 'torch'.tr(),
                 icon: Icon(
@@ -151,8 +151,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                           SelectableText(
                             diagnostic,
                             textAlign: TextAlign.center,
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(
+                                                        style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 12,
                             ),
