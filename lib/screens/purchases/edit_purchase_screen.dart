@@ -21,7 +21,6 @@ import '../../models/purchase_item_model.dart';
 import '../../models/tax_setting_model.dart';
 import '../../models/purchase_model.dart';
 import '../../models/product_uom_model.dart';
-import '../../services/product_uom_service.dart';
 import '../products/barcode_scanner_screen.dart';
 import '../dashboard/workspace_navigation_scope.dart';
 
@@ -88,7 +87,6 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
   final TaxService _taxService = TaxService();
   final BranchService _branchService = BranchService();
   final BarcodeService _barcodeService = BarcodeService();
-  final ProductUomService _productUomService = ProductUomService();
   final Map<String, Future<List<ProductUomModel>>> _productUomFutures = {};
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
 
@@ -326,9 +324,9 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
     if (companyId == null || companyId.isEmpty) return Future.value(const []);
     return _productUomFutures.putIfAbsent(
       productId,
-      () => _productUomService.getProductUoms(
+      () => _productService.getProductUnits(
+        productId,
         companyId: companyId,
-        productId: productId,
         activeOnly: true,
       ),
     );
@@ -440,7 +438,7 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
           updatedAt: DateTime.now(),
         );
       } else {
-        selectedUnit = await _productUomService.findByBarcode(
+        selectedUnit = await _productService.findProductUnitByBarcode(
           companyId: companyId,
           barcode: cleanBarcode,
         );
