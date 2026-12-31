@@ -81,13 +81,13 @@ BEGIN
     RAISE EXCEPTION 'PURCHASE_UOM_UPDATE_RETRY_FAILED: %',edited_retry;
   END IF;
 
-  SELECT document_version INTO version_after FROM public.purchases WHERE id=purchase_id;
+  SELECT document_version INTO version_after FROM public.purchases WHERE id=v_purchase_id;
   IF version_after<=version_before
-     OR NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id
+     OR NOT EXISTS(SELECT 1 FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id
        AND pi.quantity=10 AND pi.unit_price=300 AND pi.selected_unit_id=unit_id
        AND pi.selected_quantity=1 AND pi.unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>10
-     OR (SELECT count(*) FROM public.purchase_items pi WHERE pi.purchase_id=purchase_id)<>1 THEN
+     OR (SELECT count(*) FROM public.purchase_items pi WHERE pi.purchase_id=v_purchase_id)<>1 THEN
     RAISE EXCEPTION 'PURCHASE_UOM_UPDATE_INVARIANT_FAILED: revision, snapshot or stock mismatch';
   END IF;
 
@@ -97,7 +97,7 @@ BEGIN
     RAISE EXCEPTION 'PURCHASE_UOM_STALE_VERSION_ACCEPTED';
   EXCEPTION WHEN SQLSTATE '40001' THEN NULL;
   END;
-  IF NOT EXISTS(SELECT 1 FROM public.purchases WHERE id=purchase_id AND document_version=version_after)
+  IF NOT EXISTS(SELECT 1 FROM public.purchases WHERE id=v_purchase_id AND document_version=version_after)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>10 THEN
     RAISE EXCEPTION 'PURCHASE_UOM_STALE_VERSION_SIDE_EFFECT';
   END IF;
