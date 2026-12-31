@@ -21,7 +21,7 @@ DECLARE
   sale_retry jsonb;
   edit_result jsonb;
   edit_retry jsonb;
-  invoice_id uuid;
+  v_invoice_id uuid;
   sale_item_id uuid;
   version_before integer;
   version_after integer;
@@ -70,11 +70,11 @@ BEGIN
     RAISE EXCEPTION 'SALES_UOM_RETRY_FAILED: %',sale_retry;
   END IF;
 
-  invoice_id := (sale_result->>'invoice_id')::uuid;
-  SELECT id INTO sale_item_id FROM public.sales_invoice_items WHERE invoice_id=invoice_id;
+  v_invoice_id := (sale_result->>'invoice_id')::uuid;
+  SELECT si.id INTO sale_item_id FROM public.sales_invoice_items si WHERE si.invoice_id=v_invoice_id;
   SELECT document_version,journal_entry_id INTO version_before,journal_id
-    FROM public.sales_invoices WHERE id=invoice_id;
-  IF NOT EXISTS(SELECT 1 FROM public.sales_invoice_items WHERE invoice_id=invoice_id
+    FROM public.sales_invoices WHERE id=v_invoice_id;
+  IF NOT EXISTS(SELECT 1 FROM public.sales_invoice_items WHERE invoice_id=v_invoice_id
       AND quantity=2 AND unit_price=400 AND selected_unit_id=unit_id
       AND selected_unit_name='Carton' AND selected_quantity=0.2 AND unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8
@@ -107,7 +107,7 @@ BEGIN
   END IF;
 
   SELECT document_version,journal_entry_id INTO version_after,journal_id
-    FROM public.sales_invoices WHERE id=invoice_id;
+    FROM public.sales_invoices WHERE id=v_invoice_id;
   SELECT count(*) INTO unbalanced FROM (
     SELECT sum(COALESCE(jd.base_currency_debit,jd.debit*COALESCE(jd.exchange_rate,1))) debit,
            sum(COALESCE(jd.base_currency_credit,jd.credit*COALESCE(jd.exchange_rate,1))) credit
@@ -115,12 +115,12 @@ BEGIN
     GROUP BY jd.entry_id
   ) j WHERE abs(debit-credit)>0.01;
   IF version_after<=version_before
-     OR NOT EXISTS(SELECT 1 FROM public.sales_invoice_items WHERE invoice_id=invoice_id
+     OR NOT EXISTS(SELECT 1 FROM public.sales_invoice_items WHERE invoice_id=v_invoice_id
        AND quantity=2 AND unit_price=410 AND selected_unit_id=unit_id
        AND selected_unit_name='Carton' AND selected_quantity=0.2 AND unit_factor_to_base=10)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8
      OR unbalanced<>0
-     OR (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=invoice_id)<>1 THEN
+     OR (SELECT count(*) FROM public.sales_invoice_items WHERE invoice_id=v_invoice_id)<>1 THEN
     RAISE EXCEPTION 'SALES_UOM_UPDATE_INVARIANT_FAILED: revision snapshot, stock or balanced journal mismatch';
   END IF;
 
@@ -130,7 +130,7 @@ BEGIN
     RAISE EXCEPTION 'SALES_UOM_STALE_VERSION_ACCEPTED';
   EXCEPTION WHEN SQLSTATE '40001' THEN NULL;
   END;
-  IF NOT EXISTS(SELECT 1 FROM public.sales_invoices WHERE id=invoice_id AND document_version=version_after)
+  IF NOT EXISTS(SELECT 1 FROM public.sales_invoices WHERE id=v_invoice_id AND document_version=version_after)
      OR (SELECT quantity FROM public.product_stock WHERE company_id=c AND product_id=product AND warehouse_id=w)<>8 THEN
     RAISE EXCEPTION 'SALES_UOM_STALE_VERSION_SIDE_EFFECT';
   END IF;
