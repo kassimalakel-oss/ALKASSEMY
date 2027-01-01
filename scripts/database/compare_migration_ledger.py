@@ -34,7 +34,7 @@ def normalize_sql(source: str) -> str:
             pending_space
             and out
             and first not in ",;.)]."
-            and previous not in "([."
+            and previous not in "([.,
         ):
             out.append(" ")
         out.append(token)
@@ -143,6 +143,17 @@ def normalize_sql(source: str) -> str:
         current_code.clear()
 
     for token in out:
+        if (
+            token.startswith("'")
+            and re.fullmatch(r"'[a-z_][a-z_0-9$]*'", token, re.IGNORECASE)
+            and re.search(
+                r"\bSET\s+search_path\s+(?:TO|=)\s*(?:[a-z_][a-z_0-9$]*\s*,\s*)*$",
+                "".join(current_code),
+                re.IGNORECASE,
+            )
+        ):
+            current_code.append(token[1:-1])
+            continue
         if token.startswith(("'", '"', "$")):
             flush_code()
             code_segments.append(token)
