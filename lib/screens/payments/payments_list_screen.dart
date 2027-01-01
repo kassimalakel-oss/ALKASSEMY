@@ -322,7 +322,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           'filter_by_branch'.tr(),
           style: TextStyle(color: isDark ? Colors.white : Colors.black87),
@@ -451,8 +451,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                           : RefreshIndicator(
                               onRefresh: _refreshData,
                               color: pc,
-                              backgroundColor:
-                                  isDark ? ThemeHelper.darkCard : Colors.white,
+                              backgroundColor: Theme.of(context).colorScheme.surface,
                               child: Column(
                                 children: [
                                   _buildBranchInfo(isDark),
@@ -476,9 +475,10 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
           ? null
           : FloatingActionButton(
               onPressed: _navigateToAddPayment,
-              backgroundColor: pc,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
               tooltip: 'add_payment'.tr(),
-              child: const Icon(Icons.add, color: Colors.white),
+              child: const Icon(Icons.add),
             ),
     );
   }
@@ -490,8 +490,8 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
     return AppBar(
       title: Text('payments'.tr()),
       centerTitle: true,
-      backgroundColor: pc,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
       actions: [
         // ✅ زر إشعارات
@@ -503,7 +503,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                   ns.unreadCount > 0
                       ? Icons.notifications_active
                       : Icons.notifications_outlined,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 onPressed: () {
                   final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -548,25 +548,25 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
         // ✅ فلتر الفرع
         if (_branches.length > 1)
           IconButton(
-            icon: const Icon(Icons.store, color: Colors.white),
+            icon: Icon(Icons.store, color: Theme.of(context).colorScheme.onSurface),
             onPressed: () => _showBranchFilterDialog(isDark),
             tooltip: 'filter_by_branch'.tr(),
           ),
         // ✅ فلتر النوع
         IconButton(
-          icon: const Icon(Icons.filter_list, color: Colors.white),
+          icon: Icon(Icons.filter_list, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => _showFilterDialog(isDark),
           tooltip: 'filter_payments'.tr(),
         ),
         // ✅ بحث
         IconButton(
-          icon: const Icon(Icons.search, color: Colors.white),
+          icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => _showSearchDialog(isDark),
           tooltip: 'search_payment'.tr(),
         ),
         // ✅ تحديث
         IconButton(
-          icon: const Icon(Icons.refresh, color: Colors.white),
+          icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
           onPressed: _refreshData,
           tooltip: 'refresh'.tr(),
         ),
@@ -580,8 +580,8 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
       appBar: AppBar(
         title: Text('payments'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: Center(
@@ -734,8 +734,8 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isDark ? 2 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -861,7 +861,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           'search_payment'.tr(),
           style: TextStyle(color: isDark ? Colors.white : Colors.black87),
@@ -919,7 +919,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           'filter_payments'.tr(),
           style: TextStyle(color: isDark ? Colors.white : Colors.black87),

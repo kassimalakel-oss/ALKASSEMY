@@ -165,22 +165,22 @@ class _StockMovementsListScreenState extends State<StockMovementsListScreen>
       appBar: AppBar(
         title: Text('stock_movements'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: Theme.of(context).colorScheme.onSurface),
             onPressed: () => _showFilterDialog(isDark),
             tooltip: 'filter'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
             onPressed: () => _showSearchDialog(isDark),
             tooltip: 'search'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
             onPressed: _refreshData,
             tooltip: 'refresh'.tr(),
           ),
@@ -195,15 +195,15 @@ class _StockMovementsListScreenState extends State<StockMovementsListScreen>
                   : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: primaryColor,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       child: _buildMovementsList(isDark, primaryColor),
                     )),
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToAddMovement,
-        backgroundColor: primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
         tooltip: 'add_movement'.tr(),
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -339,8 +339,8 @@ class _StockMovementsListScreenState extends State<StockMovementsListScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isDark ? 2 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -445,7 +445,7 @@ class _StockMovementsListScreenState extends State<StockMovementsListScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
               Icon(Icons.search, color: ThemeHelper.primaryColor),
@@ -519,7 +519,7 @@ class _StockMovementsListScreenState extends State<StockMovementsListScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
               Icon(Icons.filter_list, color: ThemeHelper.primaryColor),

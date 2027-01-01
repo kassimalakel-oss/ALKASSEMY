@@ -144,8 +144,8 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
       appBar: AppBar(
         title: Text('sales_returns'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -154,12 +154,12 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           Consumer<NotificationService>(
@@ -169,7 +169,7 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
                           ns.unreadCount > 0
                               ? Icons.notifications_active
                               : Icons.notifications_outlined,
-                          color: Colors.white),
+                          color: Theme.of(context).colorScheme.onSurface),
                       onPressed: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -197,11 +197,11 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
                                   textAlign: TextAlign.center))),
                   ])),
           IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
+              icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
               onPressed: () => _showSearchDialog(isDark, pc),
               tooltip: 'search'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
@@ -215,15 +215,15 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
                   : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       child: _buildList(settings, isDark, pc),
                     ),
       floatingActionButton: FloatingActionButton(
         onPressed: _navigateToAddReturn,
-        backgroundColor: pc,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
         tooltip: 'add_return'.tr(),
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -283,10 +283,13 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
           final r = _filteredReturns[i];
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
-            elevation: isDark ? 2 : 2,
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            elevation: 0,
+            color: Theme.of(context).colorScheme.surface,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
             child: InkWell(
               onTap: () => _navigateToDetails(r),
               borderRadius: BorderRadius.circular(12),
@@ -357,7 +360,7 @@ class _SalesReturnsListScreenState extends State<SalesReturnsListScreen>
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             title: Row(children: [
               Icon(Icons.search, color: pc),
               const SizedBox(width: 8),
