@@ -120,20 +120,19 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('assign_branches'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadData,
             tooltip: 'refresh'.tr(),
           ),
@@ -145,26 +144,26 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
               ? _buildErrorWidget(primaryColor)
               : Column(
                   children: [
-                    _buildUserInfoCard(isDark, primaryColor),
+                    _buildUserInfoCard(primaryColor),
                     const SizedBox(height: 16),
-                    _buildHeaderSection(isDark, primaryColor),
+                    _buildHeaderSection(primaryColor),
                     const SizedBox(height: 16),
                     Expanded(
-                      child: _buildBranchesList(isDark, primaryColor),
+                      child: _buildBranchesList(primaryColor),
                     ),
-                    _buildSaveButton(isDark, primaryColor),
+                    _buildSaveButton(),
                     const SizedBox(height: 16),
                   ],
                 ),
     );
   }
 
-  Widget _buildUserInfoCard(bool isDark, Color primaryColor) {
+  Widget _buildUserInfoCard(Color primaryColor) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -204,7 +203,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -212,7 +211,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
                   _userEmail ?? '',
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 if (_userRole != null) ...[
@@ -243,7 +242,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
     );
   }
 
-  Widget _buildHeaderSection(bool isDark, Color primaryColor) {
+  Widget _buildHeaderSection(Color primaryColor) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -255,7 +254,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const Spacer(),
@@ -264,7 +263,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
               '${_selectedBranchIds.length}/${_allBranches.length}',
               style: TextStyle(
                 fontSize: 12,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
         ],
@@ -272,7 +271,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
     );
   }
 
-  Widget _buildBranchesList(bool isDark, Color primaryColor) {
+  Widget _buildBranchesList(Color primaryColor) {
     if (_allBranches.isEmpty) {
       return Center(
         child: Column(
@@ -282,14 +281,14 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
             Icon(
               Icons.store,
               size: 64,
-              color: isDark ? Colors.grey[600] : Colors.grey[400],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
               'no_branches_available'.tr(),
               style: TextStyle(
                 fontSize: 16,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -307,13 +306,13 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
           elevation: 0,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
               color: isSelected
                   ? primaryColor
-                  : (isDark ? Colors.grey[800]! : Colors.grey[200]!),
+                  : Theme.of(context).colorScheme.outlineVariant,
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -332,7 +331,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
               branch.displayName,
               style: TextStyle(
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             subtitle: Column(
@@ -342,7 +341,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
                   '${'code'.tr()}: ${branch.code}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 if (branch.address != null)
@@ -350,7 +349,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
                     branch.address!,
                     style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? Colors.grey[500] : Colors.grey[500],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -364,20 +363,20 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       'headquarters'.tr(),
                       style: TextStyle(
                         fontSize: 10,
-                        color: Colors.green.shade700,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   )
                 : null,
             controlAffinity: ListTileControlAffinity.leading,
-            activeColor: Colors.green,
+            activeColor: Theme.of(context).colorScheme.onSurfaceVariant,
             checkboxShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(4),
             ),
@@ -387,7 +386,7 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
     );
   }
 
-  Widget _buildSaveButton(bool isDark, Color primaryColor) {
+  Widget _buildSaveButton() {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -396,20 +395,20 @@ class _AssignUserBranchesScreenState extends State<AssignUserBranchesScreen> {
         child: ElevatedButton(
           onPressed: _isSaving ? null : _saveAssignments,
           style: ElevatedButton.styleFrom(
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: primaryColor.withValues(alpha: 0.6),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            elevation: isDark ? 2 : 4,
+            elevation: 0,
           ),
           child: _isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     strokeWidth: 2,
                   ),
                 )
