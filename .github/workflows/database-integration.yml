@@ -96,7 +96,7 @@ jobs:
           SELECT version,
                  COALESCE(name, ''),
                  COALESCE(array_length(statements, 1), 0),
-                 replace(encode(convert_to(statements[1], 'UTF8'), 'base64'), chr(10), '')
+                 replace(encode(convert_to(array_to_string(statements, E'\\n;\\n'), 'UTF8'), 'base64'), chr(10), '')
           FROM supabase_migrations.schema_migrations
           ORDER BY version;
           SQL
@@ -108,8 +108,9 @@ jobs:
                 ELSE lower(r[1])
               END AS function_name
             FROM supabase_migrations.schema_migrations m
+            CROSS JOIN LATERAL unnest(m.statements) AS migration_statement(statement)
             CROSS JOIN LATERAL regexp_matches(
-              m.statements[1],
+              migration_statement.statement,
               '(?i)create[[:space:]]+(?:or[[:space:]]+replace[[:space:]]+)?function[[:space:]]+([a-z_][a-z0-9_$]*(?:[.][a-z_][a-z0-9_$]*)?)',
               'g'
             ) r
