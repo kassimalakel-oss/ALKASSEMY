@@ -384,10 +384,15 @@ def main() -> int:
         for function_name, historical_entry in sorted(latest_historical_functions.items()):
             repository_entry = latest_repository_functions.get(function_name)
             live_entries = live_functions.get(function_name, [])
+            repository_matches_history = (
+                repository_entry is not None
+                and sorted(repository_entry["blocks"]) == sorted(historical_entry["blocks"])
+            )
             detail = {
                 "function": function_name,
                 "latest_repository_version": repository_entry["version"] if repository_entry else None,
                 "latest_historical_version": historical_entry["version"],
+                "repository_matches_history": repository_matches_history,
                 "identity_arguments": live_entries[0]["identity_args"] if len(live_entries) == 1 else None,
             }
             if not live_entries:
@@ -414,14 +419,38 @@ def main() -> int:
                     detail["status"] = "matches_history_only"
                 else:
                     detail["status"] = "matches_neither"
+            if detail["status"] == "matches_repository_and_history":
+                detail["classification"] = "fully_consistent"
+            elif detail["status"] == "matches_repository_only":
+                if (
+                    repository_entry is not None
+                    and repository_entry["version"] > historical_entry["version"]
+                ):
+                    detail["classification"] = "forward_repository_definition_matches_live"
+                else:
+                    detail["classification"] = "repository_live_definition_not_in_history"
+            elif detail["status"] == "matches_history_only":
+                detail["classification"] = "repository_source_differs_from_live_and_history"
+            elif detail["status"] == "matches_neither":
+                detail["classification"] = (
+                    "live_definition_drift_not_in_repository_or_history"
+                    if repository_matches_history
+                    else "three_way_definition_divergence"
+                )
+            elif detail["status"] == "missing_live_function":
+                detail["classification"] = "function_missing_from_live_catalog"
+            else:
+                detail["classification"] = "overload_or_source_ambiguity"
             live_details.append(detail)
 
         live_status_counts = Counter(item["status"] for item in live_details)
+        live_classification_counts = Counter(item["classification"] for item in live_details)
         live_function_comparison = {
             "historical_function_names": len(latest_historical_functions),
             "repository_function_names": len(latest_repository_functions),
             "live_function_names_exported": len(live_functions),
             "status_counts": dict(sorted(live_status_counts.items())),
+            "classification_counts": dict(sorted(live_classification_counts.items())),
             "details": live_details,
         }
 
