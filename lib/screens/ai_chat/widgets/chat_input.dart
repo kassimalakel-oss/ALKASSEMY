@@ -104,7 +104,7 @@ class _ChatInputState extends State<ChatInput> {
                             color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.send,
                           color: Theme.of(context).colorScheme.onPrimary,
                           size: 20,

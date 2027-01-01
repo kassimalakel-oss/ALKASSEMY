@@ -36,7 +36,7 @@ class ChatMessageWidget extends StatelessWidget {
               child: const Icon(
                 Icons.auto_awesome,
                 size: 18,
-                color: Colors.blue,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(width: 8),
@@ -73,7 +73,7 @@ class ChatMessageWidget extends StatelessWidget {
                       ? Text(
                           message.text,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontSize: 15,
                           ),
                         )
