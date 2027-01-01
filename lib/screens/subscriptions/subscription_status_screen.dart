@@ -73,8 +73,8 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
       appBar: AppBar(
         title: Text('subscription_status'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -83,12 +83,12 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           IconButton(
@@ -139,7 +139,7 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
   ) {
     if (subscription == null) {
       return Card(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -153,7 +153,7 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
@@ -161,7 +161,7 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
                 'choose_plan_to_subscribe'.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 16),
@@ -344,7 +344,7 @@ class _SubscriptionStatusScreenState extends State<SubscriptionStatusScreen>
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],

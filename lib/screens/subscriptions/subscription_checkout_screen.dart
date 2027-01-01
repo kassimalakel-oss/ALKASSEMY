@@ -204,8 +204,8 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
       appBar: AppBar(
         title: Text('checkout'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -214,12 +214,12 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
         ],
@@ -235,8 +235,9 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
               ),
-              elevation: 4,
+              elevation: 0,
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -245,13 +246,13 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: primaryColor.withValues(alpha: 0.1),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         _getPlanIcon(),
                         size: 32,
-                        color: primaryColor,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -266,7 +267,7 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
                     Text(
                       widget.planType,
                       style: TextStyle(
-                        color: Colors.grey[600],
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 14,
                       ),
                     ),

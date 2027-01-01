@@ -371,7 +371,7 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
     final primaryColor = ThemeHelper.primaryColor;
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : Colors.grey[50],
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: _isLoading
             ? Center(
@@ -415,7 +415,7 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -427,7 +427,7 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 16,
-                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.5,
                           ),
                         ),
@@ -437,7 +437,7 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
-                            color: isDark ? Colors.grey[500] : Colors.grey[500],
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.5,
                           ),
                         ),
@@ -450,19 +450,13 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[800] : Colors.white,
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: primaryColor.withValues(alpha: 0.3),
-                                width: 2,
+                                color: Theme.of(context).colorScheme.outlineVariant,
+                                width: 1,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              
                             ),
                             child: Column(
                               children: [
@@ -485,7 +479,7 @@ class _SubscriptionExpiredScreenState extends State<SubscriptionExpiredScreen>
                                           Text(
                                             _recommendedPlan!.typeName,
                                             style: TextStyle(
-                                              color: Colors.grey[600],
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontSize: 14,
                                             ),
                                           ),

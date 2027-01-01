@@ -163,12 +163,12 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
           children: [
             _detailRow('status'.tr(), statusText, statusColor),
             const Divider(),
-            _detailRow('amount'.tr(), _formatUsd(amount), Colors.black),
+            _detailRow('amount'.tr(), _formatUsd(amount), Theme.of(context).colorScheme.onSurface),
             _detailRow('transaction_number'.tr(), transactionRef, Colors.black),
             _detailRow(
                 'request_date'.tr(),
                 createdAt.toLocal().toString().substring(0, 16),
-                Colors.grey[600]!),
+                Theme.of(context).colorScheme.onSurfaceVariant),
             if (payment['sender_name'] != null)
               _detailRow(
                   'sender_name'.tr(), payment['sender_name'], Colors.black),
@@ -403,8 +403,8 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
       appBar: AppBar(
         title: Text('subscription_plans'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (pendingPayments.isNotEmpty)
@@ -465,8 +465,12 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 16),
+                      color: Theme.of(context).colorScheme.surface,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                      ),
+                      elevation: 0,
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -679,7 +683,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
       child: Row(children: [
         Icon(icon, size: 18, color: Colors.grey[600]),
         const SizedBox(width: 8),
-        Expanded(child: Text(label, style: TextStyle(color: Colors.grey[600]))),
+        Expanded(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
       ]),
     );
