@@ -145,8 +145,8 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
       appBar: !inWorkspace ? AppBar(
         title: Text('warehouses'.tr()),
         centerTitle: false,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Consumer<NotificationService>(
@@ -158,7 +158,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
                       notificationService.unreadCount > 0
                           ? Icons.notifications_active
                           : Icons.notifications_outlined,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     onPressed: () {
                       Navigator.push(
@@ -186,7 +186,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
                               ? '99+'
                               : notificationService.unreadCount.toString(),
                           style: const TextStyle(
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 10,
                               fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
