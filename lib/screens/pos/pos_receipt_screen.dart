@@ -296,18 +296,18 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('pos_receipt'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (_transaction != null) ...[
             IconButton(
-              icon: const Icon(Icons.print, color: Colors.white),
+              icon: Icon(Icons.print, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _printReceipt,
               tooltip: 'print'.tr(),
             ),
             IconButton(
-              icon: const Icon(Icons.share, color: Colors.white),
+              icon: Icon(Icons.share, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _shareReceipt,
               tooltip: 'share'.tr(),
             ),
@@ -318,12 +318,12 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
         ],
@@ -380,14 +380,8 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [
-                        primaryColor.withValues(alpha: 0.9),
-                        primaryColor.withValues(alpha: 0.7)
-                      ]
-                    : [primaryColor, primaryColor.withValues(alpha: 0.8)],
-              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -395,23 +389,23 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.currency_exchange,
-                      color: Colors.white, size: 20),
+                  child: Icon(Icons.currency_exchange,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('base_currency'.tr(),
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 12)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                     Text(
                       '${settings.currencyCode} (${settings.currencySymbol})',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
@@ -618,8 +612,8 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
             icon: const Icon(Icons.print),
             label: Text('print_receipt'.tr()),
             style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),

@@ -254,8 +254,8 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
             title: Text('close_session'.tr()),
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0),
         body: Center(
             child:
@@ -278,7 +278,8 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
       return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-              title: Text('close_session'.tr()), backgroundColor: primaryColor),
+              title: Text('close_session'.tr()), backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.onSurface),
           body: Center(child: CircularProgressIndicator(color: primaryColor)));
     }
     if (_session == null) {
@@ -304,8 +305,8 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
           title: Text('close_session_title'.tr()),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0),
       body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -360,7 +361,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                 Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(8)),
                     child: const Icon(Icons.currency_exchange,
                         color: Colors.white, size: 20)),
@@ -368,7 +369,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('base_currency'.tr(),
                       style:
-                          const TextStyle(color: Colors.white70, fontSize: 12)),
+                          TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                   Text('${settings.currencyCode} (${settings.currencySymbol})',
                       style: const TextStyle(
                           color: Colors.white,

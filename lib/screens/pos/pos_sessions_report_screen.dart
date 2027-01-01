@@ -83,8 +83,8 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('sessions_report'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -93,12 +93,12 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           Consumer<NotificationService>(
@@ -108,7 +108,7 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                             ns.unreadCount > 0
                                 ? Icons.notifications_active
                                 : Icons.notifications_outlined,
-                            color: Colors.white),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant),
                         onPressed: () => Navigator.of(context)
                             .push(MaterialPageRoute(
                                 builder: (_) => const NotificationsScreen()))
@@ -134,7 +134,7 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                                   textAlign: TextAlign.center))),
                   ])),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _loadSessions,
               tooltip: 'refresh'.tr()),
         ],

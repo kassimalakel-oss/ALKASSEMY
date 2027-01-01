@@ -515,8 +515,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('pos'.tr()),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -553,8 +553,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('pos'.tr()),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(child: CircularProgressIndicator(color: primaryColor)),
@@ -565,8 +565,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('pos_title'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -575,12 +575,12 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           Consumer<NotificationService>(
@@ -591,7 +591,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                     ns.unreadCount > 0
                         ? Icons.notifications_active
                         : Icons.notifications_outlined,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   onPressed: () => Navigator.of(context)
                       .push(
@@ -630,7 +630,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.lock, color: Colors.white),
+            icon: Icon(Icons.lock, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _closeSession,
             tooltip: 'close_session'.tr(),
           ),

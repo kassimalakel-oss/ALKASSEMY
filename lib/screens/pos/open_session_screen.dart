@@ -150,8 +150,8 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
         appBar: AppBar(
             title: Text('open_session'.tr()),
             centerTitle: true,
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0),
         body: Center(
             child:
@@ -174,8 +174,8 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('open_new_session'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -189,7 +189,7 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 12, color: Colors.white),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
         ],
@@ -234,7 +234,7 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
                     Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
+                            color: Theme.of(context).colorScheme.surface,
                             borderRadius: BorderRadius.circular(8)),
                         child: const Icon(Icons.currency_exchange,
                             color: Colors.white, size: 20)),
@@ -353,8 +353,8 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
                     onPressed:
                         _isLoading || !canOpenSession ? null : _openSession,
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                         disabledBackgroundColor:
                             primaryColor.withValues(alpha: 0.6),
                         shape: RoundedRectangleBorder(
