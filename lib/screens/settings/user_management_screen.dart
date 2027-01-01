@@ -309,23 +309,8 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     return role.displayName;
   }
 
-  Color _getRoleColor(String? roleId) {
-    if (roleId == null) return Colors.grey;
-    const roleColors = {
-      'admin': Colors.red,
-      'manager': Colors.orange,
-      'accountant': Colors.blue,
-      'viewer': Colors.purple
-    };
-    final role = _roles.firstWhere((r) => r.id == roleId,
-        orElse: () => RoleModel(
-            companyId: '',
-            name: '',
-            nameAr: '',
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now()));
-    return Theme.of(context).colorScheme.onSurfaceVariant;
-  }
+  Color _getRoleColor(String? roleId) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
 
   String _getStatusText(bool isActive) =>
       isActive ? 'active'.tr() : 'inactive'.tr();
