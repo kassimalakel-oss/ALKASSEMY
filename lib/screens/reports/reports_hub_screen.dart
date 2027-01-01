@@ -218,8 +218,8 @@ class ReportsHubScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text('reports_hub'.tr()),
         centerTitle: false,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (settings.currencyCode.isNotEmpty)
@@ -227,12 +227,15 @@ class ReportsHubScreen extends StatelessWidget {
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -325,72 +328,48 @@ class ReportsHubScreen extends StatelessWidget {
     Color pc,
     SettingsProvider settings,
   ) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  pc.withValues(alpha: 0.9),
-                  ThemeHelper.secondaryColor.withValues(alpha: 0.9)
-                ]
-              : [pc, ThemeHelper.secondaryColor],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: pc.withValues(alpha: isDark ? 0.3 : 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.analytics_outlined,
-                color: Colors.white, size: 32),
+            child: Icon(Icons.analytics_outlined,
+                color: theme.colorScheme.onSurfaceVariant, size: 24),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'reports_hub'.tr(),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold),
-                ),
+                Text('reports_hub'.tr(),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    )),
                 const SizedBox(height: 4),
-                Text(
-                  'reports_hub_description'.tr(),
-                  style: const TextStyle(color: Colors.white70, fontSize: 14),
-                ),
+                Text('reports_hub_description'.tr(),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )),
               ],
             ),
           ),
           if (MediaQuery.of(context).size.width >= 600)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold),
+            Text(
+              '${settings.currencyCode} (${settings.currencySymbol})',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
         ],
@@ -400,25 +379,24 @@ class ReportsHubScreen extends StatelessWidget {
 
   Widget _buildSectionTitle(BuildContext context, bool isDark,
       {required String title, required IconData icon}) {
+    final theme = Theme.of(context);
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
-            color: ThemeHelper.primaryColor.withValues(alpha: 0.1),
+            color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: ThemeHelper.primaryColor, size: 20),
+          child: Icon(icon,
+              color: theme.colorScheme.onSurfaceVariant, size: 18),
         ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87,
-          ),
-        ),
+        const SizedBox(width: 10),
+        Text(title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            )),
       ],
     );
   }
@@ -436,30 +414,29 @@ class ReportsHubScreen extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: theme.cardColor,
+      color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: 0.55),
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: isDark ? 0.2 : 0.09),
-                  borderRadius: BorderRadius.circular(14),
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, color: color, size: 25),
+                child: Icon(icon,
+                    color: theme.colorScheme.onSurfaceVariant, size: 21),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -470,10 +447,10 @@ class ReportsHubScreen extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w650,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Text(
                       description,
                       maxLines: 2,
@@ -486,12 +463,12 @@ class ReportsHubScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Icon(
                 Directionality.of(context) == ui.TextDirection.rtl
                     ? Icons.arrow_back_ios_new_rounded
                     : Icons.arrow_forward_ios_rounded,
-                size: 16,
+                size: 14,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
