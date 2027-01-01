@@ -443,7 +443,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(label, style: TextStyle(color: colors.onSurfaceVariant)),
-        Text(value, style: TextStyle(fontWeight: isBold ? FontWeight.bold : FontWeight.normal, color: colors.onSurface)),
+        Text(value, style: TextStyle(fontWeight: isBold ? FontWeight.bold : FontWeight.normal, color: valueColor ?? colors.onSurface)),
       ]),
     );
   }
