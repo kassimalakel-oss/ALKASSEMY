@@ -72,7 +72,6 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen>
     // ✅ الاستماع للتغييرات
     final settings = context.watch<SettingsProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
 
     // ✅ تحويل الرصيد إلى العملة المعروضة
     final displayBalance = settings.convertToDisplayCurrency(_currentBalance);
