@@ -951,7 +951,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
           style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurfaceVariant[600])),
+              color: Theme.of(context).colorScheme.onSurfaceVariant)),
     );
   }
 

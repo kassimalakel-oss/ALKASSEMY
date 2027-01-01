@@ -961,7 +961,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
           Container(
               width: 1,
               height: 40,
-              color: isDark ? Colors.grey[700] : Colors.grey.shade300),
+              color: Theme.of(context).colorScheme.outlineVariant),
           _buildMiniSummary(
               label: 'expenses'.tr(),
               value: settings.formatMoney(_totalExpenses),
@@ -1001,7 +1001,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
     return Column(children: [
       Icon(icon, color: color, size: 20),
       const SizedBox(height: 4),
-      Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+      Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       const SizedBox(height: 2),
       Text(value,
           style: TextStyle(
