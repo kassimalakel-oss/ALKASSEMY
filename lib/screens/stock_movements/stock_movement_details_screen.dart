@@ -22,7 +22,7 @@ class StockMovementDetailsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildInfoCard(),
+            _buildInfoCard(context),
             const SizedBox(height: 16),
             _buildQuantityCard(),
             if (movement.notes != null && movement.notes!.isNotEmpty)
@@ -59,7 +59,7 @@ class StockMovementDetailsScreen extends StatelessWidget {
     return 'not_specified'.tr();
   }
 
-  Widget _buildInfoCard() {
+  Widget _buildInfoCard(BuildContext context) {
     return Card(
       elevation: 0,
       color: Theme.of(context).colorScheme.surface,
