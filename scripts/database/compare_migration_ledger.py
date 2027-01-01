@@ -118,7 +118,7 @@ def normalize_sql(source: str) -> str:
                     emit(source[i:])
                     break
                 body = normalize_sql(source[body_start:close])
-                emit(tag + body + tag)
+                emit("$dollar$" + body + "$dollar$")
                 i = close + len(tag)
                 continue
 
@@ -139,7 +139,19 @@ def normalize_sql(source: str) -> str:
             flags=re.IGNORECASE,
         )
         code = re.sub(r"\bSECURITY\s+INVOKER\b", "", code, flags=re.IGNORECASE)
-        code_segments.append(code)
+        code = re.sub(
+            r"\bSET\s+search_path\s*=\s*",
+            "SET search_path TO ",
+            code,
+            flags=re.IGNORECASE,
+        )
+        code = re.sub(
+            r"\bCREATE\s+OR\s+REPLACE\s+FUNCTION\b",
+            "CREATE FUNCTION",
+            code,
+            flags=re.IGNORECASE,
+        )
+        code_segments.append(code.lower())
         current_code.clear()
 
     for token in out:
