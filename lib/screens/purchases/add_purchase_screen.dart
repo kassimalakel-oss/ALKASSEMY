@@ -402,13 +402,17 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
 
   Future<void> _handleProductSelected(int index, String? productId) async {
     _updateItem(index, productId: productId);
-    if (productId == null || _companyId == null) return;
+    await _openProductUomSelection(index);
+  }
 
+  /// Opens the product catalogue unit picker without resetting the invoice line.
+  Future<void> _openProductUomSelection(int index) async {
+    if (index < 0 || index >= _items.length || _companyId == null) return;
+    final productId = _items[index].productId;
+    if (productId == null) return;
     try {
       final units = await _getProductUoms(productId);
-      if (!mounted || index >= _items.length || _items[index].productId != productId) {
-        return;
-      }
+      if (!mounted || index >= _items.length || _items[index].productId != productId) return;
       final product = _products.firstWhere((item) => item.id == productId);
       final selected = await Navigator.of(context).push<ProductUomModel>(
         MaterialPageRoute(
@@ -422,18 +426,11 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
           ),
         ),
       );
-      if (selected != null &&
-          mounted &&
-          index < _items.length &&
-          _items[index].productId == productId) {
+      if (selected != null && mounted && index < _items.length && _items[index].productId == productId) {
         _changeItemUnit(index, selected);
       }
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -1410,6 +1407,15 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
                                       child: _buildSearchableProductDropdown(i),
                                     ),
                                     const SizedBox(width: 8),
+                                    IconButton(
+                                      tooltip: 'uom_selected_unit'.tr(),
+                                      icon: const Icon(Icons.inventory_2_outlined),
+                                      color: ThemeHelper.primaryColor,
+                                      onPressed: _items[i].productId == null
+                                          ? null
+                                          : () => _openProductUomSelection(i),
+                                    ),
+                                    const SizedBox(width: 4),
                                     IconButton(
                                       icon: const Icon(
                                         Icons.delete,
