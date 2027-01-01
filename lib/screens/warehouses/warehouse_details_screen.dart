@@ -153,7 +153,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.inventory_2,
+                  child: Icon(Icons.inventory_2,
                       color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
                 ),
                 const SizedBox(width: 12),
