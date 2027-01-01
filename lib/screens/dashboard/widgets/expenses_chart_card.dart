@@ -63,7 +63,7 @@ class ExpensesChartCard extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.trending_down,
+                child: Icon(Icons.trending_down,
                     color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18)),
             const SizedBox(width: 8),
             Expanded(

@@ -307,26 +307,6 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
-  Color _getPlanColor(String code) {
-    switch (code.toLowerCase()) {
-      case 'bronze':
-        return const Color(0xFFCD7F32);
-      case 'silver':
-        return const Color(0xFFC0C0C0);
-      case 'gold':
-        return const Color(0xFFFFD700);
-      case 'diamond':
-        return const Color(0xFF00B0FF);
-      default:
-        return ThemeHelper.primaryColor;
-    }
-  }
-
-  List<Color> _getPlanColors(String code) {
-    final c = _getPlanColor(code);
-    return [c.withValues(alpha: 0.9), c.withValues(alpha: 0.6)];
-  }
-
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'tr_local_e6bf98'.tr();
