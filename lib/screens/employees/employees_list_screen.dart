@@ -627,7 +627,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       ),
       itemCount: _filteredEmployees.length,
       itemBuilder: (context, index) =>
-          _buildEmployeeCard(_filteredEmployees[index], canView, isDark),
+          _buildEmployeeCard(context, _filteredEmployees[index], canView, isDark),
     );
   }
 
@@ -636,7 +636,6 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   // ============================================================
   Widget _buildEmployeeCard(BuildContext context, EmployeeModel employee, bool canView, bool isDark) {
     final settings = _settings;
-    final pc = ThemeHelper.primaryColor;
     final hasAdvance = _advancesCache.containsKey(employee.id) &&
         _advancesCache[employee.id]! > 0;
     final advanceAmount = _advancesCache[employee.id];
@@ -671,7 +670,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                       child: Center(
                         child: Text(
                           _getInitials(employee),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
