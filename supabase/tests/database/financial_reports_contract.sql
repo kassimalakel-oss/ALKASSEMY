@@ -25,7 +25,10 @@ BEGIN
   IF position('reporting_base_amount_v1' in v_cash_flow_definition)=0
      OR position('opening_cash_balance' in v_cash_flow_definition)=0
      OR position('period_id IS NULL' in v_cash_flow_definition)=0
-     OR position('is_deleted' in v_cash_flow_definition)=0 THEN
+     OR position('is_deleted' in v_cash_flow_definition)=0
+     OR position('cash_delta*(abs(p.debit_base)+abs(p.credit_base))/NULLIF(ec.counterpart_weight,0)' in v_cash_flow_definition)=0
+     OR position("p.account_type='asset' AND p.code LIKE '15%'" in v_cash_flow_definition)=0
+     OR position("p.account_type='equity' OR (p.account_type='liability' AND p.code LIKE '25%')" in v_cash_flow_definition)=0 THEN
     RAISE EXCEPTION 'Cash flow RPC must reconcile base-currency movements and cumulative opening balances';
   END IF;
 

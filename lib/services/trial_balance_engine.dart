@@ -18,21 +18,111 @@ import 'package:easy_localization/easy_localization.dart';
 /// metadata; closing debit/credit columns follow the signed ledger net.
 String resolveTrialBalanceNormalBalance({
   required String accountType,
-  String? configuredNormalBalance,
+  bool isContra = false,
 }) {
-  final configured = configuredNormalBalance?.trim().toLowerCase();
-  if (configured == 'debit' || configured == 'credit') return configured!;
-  return const ['liability', 'equity', 'revenue'].contains(
-    accountType.trim().toLowerCase(),
-  )
+  final typeNormal = const ['liability', 'equity', 'revenue'].contains(accountType.trim().toLowerCase())
       ? 'credit'
       : 'debit';
+  if (!isContra) return typeNormal;
+  return typeNormal == 'credit' ? 'debit' : 'credit';
 }
 
 Map<String, double> calculateTrialBalanceClosingSides(double netBalance) => {
       'debit': netBalance > 0 ? netBalance : 0.0,
       'credit': netBalance < 0 ? -netBalance : 0.0,
     };
+
+
+bool isReportingPeriodMovement(String? entryPeriodId, String selectedPeriodId) =>
+    entryPeriodId == null || entryPeriodId == selectedPeriodId;
+
+double calculateBalanceSheetAccountAmount({
+  required String normalBalance,
+  required double debitBalance,
+  required double creditBalance,
+  required bool isContra,
+}) {
+  final normalAmount = normalBalance.toLowerCase() == 'credit'
+      ? creditBalance - debitBalance
+      : debitBalance - creditBalance;
+  return isContra ? -normalAmount : normalAmount;
+}
+
+String classifyCashFlowCounterpartCategory({
+  required String accountType,
+  required String accountCode,
+}) {
+  final type = accountType.trim().toLowerCase();
+  final code = accountCode.trim();
+  if (type == 'asset' && code.startsWith('15')) return 'investing';
+  if (type == 'equity' || (type == 'liability' && code.startsWith('25'))) return 'financing';
+  return 'operating';
+}
+
+class CashFlowCounterpartLine {
+  final String accountId, accountCode, accountName, accountType;
+  final double debitBase, creditBase;
+  const CashFlowCounterpartLine({
+    required this.accountId, required this.accountCode, required this.accountName,
+    required this.accountType, required this.debitBase, required this.creditBase,
+  });
+  double get weight => debitBase.abs() + creditBase.abs();
+}
+
+class CashFlowAllocationLine {
+  final String accountId, accountCode, accountName, category;
+  final double amount;
+  const CashFlowAllocationLine({
+    required this.accountId, required this.accountCode, required this.accountName,
+    required this.category, required this.amount,
+  });
+}
+
+class CashFlowAllocation {
+  final double operating, investing, financing;
+  final List<CashFlowAllocationLine> lines;
+  const CashFlowAllocation({
+    required this.operating, required this.investing,
+    required this.financing, required this.lines,
+  });
+  double get net => operating + investing + financing;
+}
+
+CashFlowAllocation allocateCashFlowByCounterpart({
+  required double cashDelta,
+  required List<CashFlowCounterpartLine> counterparts,
+}) {
+  const epsilon = 0.0000001;
+  if (cashDelta.abs() <= epsilon) {
+    return const CashFlowAllocation(operating: 0, investing: 0, financing: 0, lines: []);
+  }
+  final totalWeight = counterparts.fold<double>(0, (total, line) => total + line.weight);
+  if (totalWeight <= epsilon) throw StateError('Cash movement has no counterpart lines');
+  var operating = 0.0, investing = 0.0, financing = 0.0;
+  final lines = <CashFlowAllocationLine>[];
+  for (final counterpart in counterparts) {
+    if (counterpart.weight <= epsilon) continue;
+    final category = classifyCashFlowCounterpartCategory(
+      accountType: counterpart.accountType, accountCode: counterpart.accountCode,
+    );
+    final amount = cashDelta * counterpart.weight / totalWeight;
+    if (category == 'investing') {
+      investing += amount;
+    } else if (category == 'financing') {
+      financing += amount;
+    } else {
+      operating += amount;
+    }
+    lines.add(CashFlowAllocationLine(
+      accountId: counterpart.accountId, accountCode: counterpart.accountCode,
+      accountName: counterpart.accountName, category: category, amount: amount,
+    ));
+  }
+  return CashFlowAllocation(
+    operating: operating, investing: investing, financing: financing, lines: lines,
+  );
+}
+
 
 class TrialBalanceEngine {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -57,6 +147,9 @@ class TrialBalanceEngine {
     String? branchId,
     String? costCenterId,
     List<String>? excludedEntryTypes,
+    bool includeAllPeriodMovements = false,
+    bool includeInactiveAccounts = false,
+    bool includeParentAccounts = true,
   }) async {
     try {
       final period = await _periodService.getPeriodById(periodId);
@@ -78,12 +171,13 @@ class TrialBalanceEngine {
       debugPrint(
           '📊 Generating trial balance for period: ${period.periodName}');
 
-      final allAccounts = await _supabase
-          .from('chart_of_accounts')
-          .select('*')
-          .eq('company_id', companyId)
-          .or('is_active.is.null,is_active.eq.true')
-          .order('code');
+      var accountQuery = _supabase.from('chart_of_accounts')
+          .select('*').eq('company_id', companyId);
+      if (!includeInactiveAccounts) accountQuery = accountQuery.or('is_active.is.null,is_active.eq.true');
+      final fetchedAccounts = await accountQuery.order('code');
+      final allAccounts = includeParentAccounts
+          ? fetchedAccounts
+          : fetchedAccounts.where((account) => account['is_parent'] != true).toList();
 
       if (allAccounts.isEmpty) {
         debugPrint('⚠️ No active accounts found');
@@ -141,7 +235,7 @@ class TrialBalanceEngine {
       for (var entry in entries) {
         if (entry['is_deleted'] == true) continue;
         final entryPeriodId = entry['period_id']?.toString();
-        if (entryPeriodId != null && entryPeriodId != period.id) continue;
+        if (!includeAllPeriodMovements && !isReportingPeriodMovement(entryPeriodId, period.id)) continue;
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
         final entryDate = DateTime.parse(entry['date']);
         final details = entry['journal_details'] as List? ?? [];
@@ -209,6 +303,8 @@ class TrialBalanceEngine {
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
+        includeInactiveAccounts: includeInactiveAccounts,
+        includeParentAccounts: includeParentAccounts,
       );
 
       debugPrint('📊 Retrieved ${openingBalances.length} opening balances');
@@ -225,7 +321,7 @@ class TrialBalanceEngine {
             (account['account_type'] ?? account['type'] ?? '').toString();
         final normalBalance = resolveTrialBalanceNormalBalance(
           accountType: accountType,
-          configuredNormalBalance: account['normal_balance']?.toString(),
+          isContra: account['is_contra'] == true,
         );
 
         final opening =
@@ -250,6 +346,7 @@ class TrialBalanceEngine {
           accountName: accountName,
           accountType: accountType,
           normalBalance: normalBalance,
+          isContra: account['is_contra'] == true,
           openingDebitBalance: openingDebit,
           openingCreditBalance: openingCredit,
           periodDebitBalance: periodDebit,
@@ -302,6 +399,8 @@ class TrialBalanceEngine {
     required String displayCurrency,
     required bool useBaseSnapshots,
     required List<String> excludedEntryTypes,
+    required bool includeInactiveAccounts,
+    required bool includeParentAccounts,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -309,7 +408,7 @@ class TrialBalanceEngine {
     try {
       // ✅ استخدام الكاش
       final cacheKey =
-          '${companyId}_${period.id}_${displayCurrency}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}';
+          '${companyId}_${period.id}_${displayCurrency}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}_${excludedEntryTypes.join(',')}_${includeInactiveAccounts}_${includeParentAccounts}';
 
       if (_openingBalancesCache != null &&
           _openingBalancesCache!.containsKey(cacheKey)) {
@@ -331,6 +430,8 @@ class TrialBalanceEngine {
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
+        includeInactiveAccounts: includeInactiveAccounts,
+        includeParentAccounts: includeParentAccounts,
       );
 
       // ✅ تخزين في الكاش
@@ -353,17 +454,21 @@ class TrialBalanceEngine {
     required String displayCurrency,
     required bool useBaseSnapshots,
     required List<String> excludedEntryTypes,
+    required bool includeInactiveAccounts,
+    required bool includeParentAccounts,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
   }) async {
     try {
       // ✅ جلب جميع الحسابات النشطة
-      final accounts = await _supabase
-          .from('chart_of_accounts')
-          .select('id')
-          .eq('company_id', companyId)
-          .or('is_active.is.null,is_active.eq.true');
+      var accountsQuery = _supabase.from('chart_of_accounts')
+          .select('id,is_parent').eq('company_id', companyId);
+      if (!includeInactiveAccounts) accountsQuery = accountsQuery.or('is_active.is.null,is_active.eq.true');
+      final fetchedAccounts = await accountsQuery;
+      final accounts = includeParentAccounts
+          ? fetchedAccounts
+          : fetchedAccounts.where((account) => account['is_parent'] != true).toList();
 
       final Map<String, Map<String, double>> balances = {};
       for (var account in accounts) {
@@ -568,10 +673,6 @@ class TrialBalanceEngine {
           .eq('is_posted', true)
           .or('is_deleted.is.null,is_deleted.eq.false');
 
-      for (var type in excludedTypes) {
-        query = query.neq('entry_type', type);
-      }
-
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -591,6 +692,10 @@ class TrialBalanceEngine {
       _exchangeRateCache.clear();
 
       for (var entry in entries) {
+        final entryType = entry['entry_type']?.toString();
+        if (entryType != null && excludedTypes.contains(entryType)) continue;
+        final entryPeriodId = entry['period_id']?.toString();
+        if (!isReportingPeriodMovement(entryPeriodId, period.id)) continue;
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
         final entryDate = DateTime.parse(entry['date']);
         final details = entry['journal_details'] as List? ?? [];
@@ -601,7 +706,7 @@ class TrialBalanceEngine {
             continue;
           }
           final account = line['account'];
-          if (account == null) continue;
+          if (account == null || account['is_active'] == false || account['is_parent'] == true) continue;
 
           final accountType =
               account['type'] ?? account['account_type'] ?? '';
@@ -709,6 +814,9 @@ class TrialBalanceEngine {
         companyId: companyId,
         periodId: periodId,
         asOfDate: period.endDate,
+        includeAllPeriodMovements: true,
+        includeInactiveAccounts: true,
+        includeParentAccounts: false,
         baseCurrencyCode: displayCurrency,
         cashBoxId: cashBoxId,
         branchId: branchId,
@@ -727,9 +835,12 @@ class TrialBalanceEngine {
       for (var account in trialBalance.accounts) {
         if (account.debitBalance == 0 && account.creditBalance == 0) continue;
 
-        final amount = account.normalBalance == 'debit'
-            ? account.debitBalance
-            : account.creditBalance;
+        final amount = calculateBalanceSheetAccountAmount(
+          normalBalance: account.normalBalance,
+          debitBalance: account.debitBalance,
+          creditBalance: account.creditBalance,
+          isContra: account.isContra,
+        );
 
         if (amount == 0) continue;
 
@@ -754,6 +865,20 @@ class TrialBalanceEngine {
         }
       }
 
+      final incomeStatement = await generateIncomeStatement(
+        companyId: companyId, periodId: periodId,
+        baseCurrencyCode: displayCurrency, cashBoxId: cashBoxId,
+        branchId: branchId, costCenterId: costCenterId,
+        excludedEntryTypes: excludedTypes,
+      );
+      if (incomeStatement.netIncome.abs() > 0.0000001) {
+        equityAccounts.add(BalanceSheetItem(
+          accountId: 'NET', accountCode: 'NET',
+          accountName: 'صافي ربح الفترة', accountType: 'equity',
+          amount: incomeStatement.netIncome, currencyCode: displayCurrency,
+        ));
+        totalEquity += incomeStatement.netIncome;
+      }
       assetAccounts.sort((a, b) => a.accountCode.compareTo(b.accountCode));
       liabilityAccounts.sort((a, b) => a.accountCode.compareTo(b.accountCode));
       equityAccounts.sort((a, b) => a.accountCode.compareTo(b.accountCode));
@@ -792,195 +917,120 @@ class TrialBalanceEngine {
   // 📊 توليد التدفقات النقدية
   // ============================================================
   Future<CashFlowReport> generateCashFlow({
-    required String companyId,
-    required String periodId,
-    String? baseCurrencyCode,
-    String? cashBoxId,
-    String? branchId,
-    String? costCenterId,
-    List<String>? excludedEntryTypes,
+    required String companyId, required String periodId,
+    String? baseCurrencyCode, String? cashBoxId, String? branchId,
+    String? costCenterId, List<String>? excludedEntryTypes,
   }) async {
     try {
       final period = await _periodService.getPeriodById(periodId);
-      if (period == null) {
-        throw Exception('tr_local_ad632b'.tr());
-      }
-
-      final baseCurrency =
-          await _currencyService.getCompanyBaseCurrency(companyId);
+      if (period == null) throw Exception('tr_local_ad632b'.tr());
+      final baseCurrency = await _currencyService.getCompanyBaseCurrency(companyId);
       final displayCurrency = baseCurrencyCode ?? baseCurrency?.code ?? 'USD';
-
       final excludedTypes = excludedEntryTypes ?? ['CLOSING', 'OPENING'];
-
-      debugPrint(
-          '💵 Generating cash flow statement for period: ${period.periodName}');
-
-      final cashAccounts = await _supabase
-          .from('chart_of_accounts')
-          .select('id, code, name_ar')
-          .eq('company_id', companyId)
-          .inFilter('code', ['1100', '1110', '1120', '1130', '1140'])
-          .or('is_active.is.null,is_active.eq.true');
-
-      final cashAccountIds =
-          cashAccounts.map((a) => a['id'] as String).toList();
-
+      final cashAccountsRaw = await _supabase.from('chart_of_accounts')
+          .select('id,is_parent,is_active').eq('company_id', companyId)
+          .eq('type', 'asset').like('code', '11%');
+      final cashAccounts = cashAccountsRaw.where((a) => a['is_active'] != false && a['is_parent'] != true).toList();
+      final cashAccountIds = cashAccounts.map((a) => a['id'] as String).toList();
       if (cashAccountIds.isEmpty) {
-        debugPrint('⚠️ No cash accounts found');
         return CashFlowReport(
-          periodId: periodId,
-          periodName: period.periodName,
-          startDate: period.startDate,
-          endDate: period.endDate,
-          operatingCashFlow: 0,
-          investingCashFlow: 0,
-          financingCashFlow: 0,
-          netCashFlow: 0,
-          openingCashBalance: 0,
-          closingCashBalance: 0,
-          baseCurrencyCode: displayCurrency,
-          details: [],
-          cashBoxId: cashBoxId,
-          branchId: branchId,
-          costCenterId: costCenterId,
+          periodId: periodId, periodName: period.periodName,
+          startDate: period.startDate, endDate: period.endDate,
+          operatingCashFlow: 0, investingCashFlow: 0, financingCashFlow: 0,
+          netCashFlow: 0, openingCashBalance: 0, closingCashBalance: 0,
+          baseCurrencyCode: displayCurrency, details: const [],
+          cashBoxId: cashBoxId, branchId: branchId, costCenterId: costCenterId,
         );
       }
-
-      // ✅ استعلام بدون period_id، يعتمد على التاريخ
-      var query = _supabase
-          .from('journal_entries')
-          .select('''
-            *,
-            journal_details (
-              *,
-              account:chart_of_accounts(*)
-            )
-          ''')
-          .eq('company_id', companyId)
+      var query = _supabase.from('journal_entries').select('''
+        *, journal_details (*, account:chart_of_accounts(*))
+      ''').eq('company_id', companyId)
           .gte('date', period.startDate.toIso8601String().split('T').first)
           .lte('date', period.endDate.toIso8601String().split('T').first)
           .eq('is_posted', true)
           .or('is_deleted.is.null,is_deleted.eq.false');
-
-      for (var type in excludedTypes) {
-        query = query.neq('entry_type', type);
-      }
-
-      if (branchId != null && branchId.isNotEmpty) {
-        query = query.eq('branch_id', branchId);
-      }
-      if (costCenterId != null && costCenterId.isNotEmpty) {
-        query = query.eq('cost_center_id', costCenterId);
-      }
-
+      if (branchId != null && branchId.isNotEmpty) query = query.eq('branch_id', branchId);
+      if (costCenterId != null && costCenterId.isNotEmpty) query = query.eq('cost_center_id', costCenterId);
       final entries = await query;
-
-      double operatingCashFlow = 0;
-      double investingCashFlow = 0;
-      double financingCashFlow = 0;
-      List<CashFlowDetail> details = [];
-
+      var operatingCashFlow = 0.0, investingCashFlow = 0.0, financingCashFlow = 0.0;
+      final cashFlowDetails = <CashFlowDetail>[];
       _exchangeRateCache.clear();
-
-      for (var entry in entries) {
+      for (final entry in entries) {
+        if (entry['is_deleted'] == true) continue;
+        final entryType = entry['entry_type']?.toString();
+        if (entryType != null && excludedTypes.contains(entryType)) continue;
+        final entryPeriodId = entry['period_id']?.toString();
+        if (!isReportingPeriodMovement(entryPeriodId, period.id)) continue;
+        final entryDate = DateTime.parse(entry['date'].toString());
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
-        final entryDate = DateTime.parse(entry['date']);
-        final detailsList = entry['journal_details'] as List? ?? [];
-
-        for (var line in detailsList) {
+        final lines = entry['journal_details'] as List? ?? [];
+        var cashDelta = 0.0;
+        final counterparts = <CashFlowCounterpartLine>[];
+        for (final line in lines) {
           if (cashBoxId != null && cashBoxId.isNotEmpty &&
-              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
-            continue;
-          }
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) continue;
           final account = line['account'];
-          if (account == null) continue;
-
-          final accountId = account['id'] as String;
-          final accountType =
-              account['type'] ?? account['account_type'] ?? '';
-          final isCashAccount = cashAccountIds.contains(accountId);
-
-          if (!isCashAccount) continue;
-
-          double debit = (line['debit'] ?? 0).toDouble();
-          double credit = (line['credit'] ?? 0).toDouble();
-          final lineCurrency =
-              line['currency_code'] as String? ?? entryCurrency;
-
+          if (account == null || account['is_active'] == false || account['is_parent'] == true) continue;
+          final accountId = account['id']?.toString() ?? '';
+          final accountCode = account['code']?.toString() ?? '';
+          final accountType = (account['type'] ?? account['account_type'] ?? '').toString().toLowerCase();
+          final lineCurrency = line['currency_code'] as String? ?? entryCurrency;
+          final debit = (line['debit'] ?? 0).toDouble();
+          final credit = (line['credit'] ?? 0).toDouble();
           final useBaseSnapshots = displayCurrency == baseCurrency?.code;
           final debitSnapshot = line['base_currency_debit'];
           final creditSnapshot = line['base_currency_credit'];
-          debit = useBaseSnapshots && debitSnapshot is num
+          final debitBase = useBaseSnapshots && debitSnapshot is num
               ? debitSnapshot.toDouble()
               : await _convertToDisplayCurrency(
-                  amount: debit,
-                  lineCurrency: lineCurrency,
-                  displayCurrency: displayCurrency,
-                  companyId: companyId,
-                  date: entryDate,
-                );
-          credit = useBaseSnapshots && creditSnapshot is num
+                  amount: debit, lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency, companyId: companyId, date: entryDate);
+          final creditBase = useBaseSnapshots && creditSnapshot is num
               ? creditSnapshot.toDouble()
               : await _convertToDisplayCurrency(
-                  amount: credit,
-                  lineCurrency: lineCurrency,
-                  displayCurrency: displayCurrency,
-                  companyId: companyId,
-                  date: entryDate,
-                );
-
-          final netCash = debit - credit;
-
-          if (accountType == 'asset' && netCash < 0) {
-            investingCashFlow += netCash;
-          } else if (accountType == 'liability' || accountType == 'equity') {
-            financingCashFlow += netCash;
+                  amount: credit, lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency, companyId: companyId, date: entryDate);
+          if (accountType == 'asset' && accountCode.startsWith('11')) {
+            cashDelta += debitBase - creditBase;
           } else {
-            operatingCashFlow += netCash;
+            counterparts.add(CashFlowCounterpartLine(
+              accountId: accountId, accountCode: accountCode,
+              accountName: (account['name_ar'] ?? account['name'] ?? 'غير معروف').toString(),
+              accountType: accountType, debitBase: debitBase, creditBase: creditBase,
+            ));
           }
-
-          details.add(CashFlowDetail(
+        }
+        if (cashDelta.abs() <= 0.0000001) continue;
+        final allocation = allocateCashFlowByCounterpart(cashDelta: cashDelta, counterparts: counterparts);
+        operatingCashFlow += allocation.operating;
+        investingCashFlow += allocation.investing;
+        financingCashFlow += allocation.financing;
+        for (final detail in allocation.lines) {
+          cashFlowDetails.add(CashFlowDetail(
             date: entryDate,
-            description: entry['description'] ?? '',
-            amount: netCash,
-            type: _getCashFlowType(accountType, netCash),
-            reference: entry['reference'],
+            description: '${entry['description'] ?? ''} - ${detail.accountName}',
+            amount: detail.amount, type: _getCashFlowType(detail.category, detail.amount),
+            category: detail.category, reference: entry['reference']?.toString(),
             currencyCode: displayCurrency,
           ));
         }
       }
-
       final openingBalance = await _getOpeningCashBalance(
-        companyId: companyId,
-        period: period,
-        cashAccountIds: cashAccountIds,
-        displayCurrency: displayCurrency,
-        useBaseSnapshots: displayCurrency == baseCurrency?.code,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
+        companyId: companyId, period: period, cashAccountIds: cashAccountIds,
+        displayCurrency: displayCurrency, useBaseSnapshots: displayCurrency == baseCurrency?.code,
+        excludedEntryTypes: excludedTypes, cashBoxId: cashBoxId,
+        branchId: branchId, costCenterId: costCenterId,
       );
-
-      final netCashFlow =
-          operatingCashFlow + investingCashFlow + financingCashFlow;
+      final netCashFlow = operatingCashFlow + investingCashFlow + financingCashFlow;
       final closingCashBalance = openingBalance + netCashFlow;
-
       return CashFlowReport(
-        periodId: periodId,
-        periodName: period.periodName,
-        startDate: period.startDate,
-        endDate: period.endDate,
-        operatingCashFlow: operatingCashFlow,
-        investingCashFlow: investingCashFlow,
-        financingCashFlow: financingCashFlow,
-        netCashFlow: netCashFlow,
-        openingCashBalance: openingBalance,
-        closingCashBalance: closingCashBalance,
-        baseCurrencyCode: displayCurrency,
-        details: details,
-        cashBoxId: cashBoxId,
-        branchId: branchId,
-        costCenterId: costCenterId,
+        periodId: periodId, periodName: period.periodName,
+        startDate: period.startDate, endDate: period.endDate,
+        operatingCashFlow: operatingCashFlow, investingCashFlow: investingCashFlow,
+        financingCashFlow: financingCashFlow, netCashFlow: netCashFlow,
+        openingCashBalance: openingBalance, closingCashBalance: closingCashBalance,
+        baseCurrencyCode: displayCurrency, details: cashFlowDetails,
+        cashBoxId: cashBoxId, branchId: branchId, costCenterId: costCenterId,
       );
     } catch (e) {
       debugPrint('❌ Error generating cash flow: $e');
@@ -997,6 +1047,7 @@ class TrialBalanceEngine {
     required List<String> cashAccountIds,
     required String displayCurrency,
     required bool useBaseSnapshots,
+    required List<String> excludedEntryTypes,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -1029,6 +1080,8 @@ class TrialBalanceEngine {
 
       for (var entry in entries) {
         if (entry['is_deleted'] == true) continue;
+        final entryType = entry['entry_type']?.toString();
+        if (entryType != null && excludedEntryTypes.contains(entryType)) continue;
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
         final entryDate = DateTime.parse(entry['date']);
         final details = entry['journal_details'] as List? ?? [];
@@ -1103,6 +1156,7 @@ class AccountTrialBalance {
   final String accountName;
   final String accountType;
   final String normalBalance;
+  final bool isContra;
 
   final double openingDebitBalance;
   final double openingCreditBalance;
@@ -1118,6 +1172,7 @@ class AccountTrialBalance {
     required this.accountName,
     required this.accountType,
     required this.normalBalance,
+    this.isContra = false,
     this.openingDebitBalance = 0,
     this.openingCreditBalance = 0,
     this.periodDebitBalance = 0,
@@ -1341,6 +1396,7 @@ class CashFlowDetail {
   final String type;
   final String? reference;
   final String? currencyCode;
+  final String? category;
 
   CashFlowDetail({
     required this.date,
@@ -1349,6 +1405,7 @@ class CashFlowDetail {
     required this.type,
     this.reference,
     this.currencyCode,
+    this.category,
   });
 
   String get displayCurrency => currencyCode ?? 'USD';

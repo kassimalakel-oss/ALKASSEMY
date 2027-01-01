@@ -48,25 +48,43 @@ void main() {
       expect(account.signedClosingBalance, 1150.0);
     });
 
-    test('trial balance uses configured normal side with SQL fallback', () {
-      expect(
-        resolveTrialBalanceNormalBalance(
-          accountType: 'asset',
-          configuredNormalBalance: 'credit',
-        ),
-        'credit',
-      );
-      expect(
-        resolveTrialBalanceNormalBalance(
-          accountType: 'liability',
-          configuredNormalBalance: 'debit',
-        ),
-        'debit',
-      );
-      expect(
-        resolveTrialBalanceNormalBalance(accountType: 'revenue'),
-        'credit',
-      );
+    test('trial balance normal side follows account type and contra metadata like the RPC', () {
+      expect(resolveTrialBalanceNormalBalance(accountType: 'asset'), 'debit');
+      expect(resolveTrialBalanceNormalBalance(accountType: 'liability'), 'credit');
+      expect(resolveTrialBalanceNormalBalance(accountType: 'asset', isContra: true), 'credit');
+      expect(resolveTrialBalanceNormalBalance(accountType: 'revenue', isContra: true), 'debit');
+    });
+
+    test('trial balance current-period movements match RPC scope and prior periods remain opening', () {
+      expect(isReportingPeriodMovement(null, 'period-current'), isTrue);
+      expect(isReportingPeriodMovement('period-current', 'period-current'), isTrue);
+      expect(isReportingPeriodMovement('period-previous', 'period-current'), isFalse);
+    });
+
+    test('balance sheet contra amount follows the RPC signed normal-side formula', () {
+      expect(calculateBalanceSheetAccountAmount(normalBalance: 'credit', debitBalance: 0, creditBalance: 400, isContra: true), -400);
+      expect(calculateBalanceSheetAccountAmount(normalBalance: 'debit', debitBalance: 900, creditBalance: 100, isContra: false), 800);
+    });
+
+    test('cash flow allocation matches RPC counterpart weights and categories', () {
+      final allocation = allocateCashFlowByCounterpart(cashDelta: 200, counterparts: const [
+        CashFlowCounterpartLine(accountId: 'inventory', accountCode: '1501', accountName: 'Inventory', accountType: 'asset', debitBase: 60, creditBase: 0),
+        CashFlowCounterpartLine(accountId: 'loan', accountCode: '2501', accountName: 'Loan payable', accountType: 'liability', debitBase: 0, creditBase: 40),
+        CashFlowCounterpartLine(accountId: 'revenue', accountCode: '4101', accountName: 'Revenue', accountType: 'revenue', debitBase: 0, creditBase: 100),
+      ]);
+      expect(allocation.investing, 60);
+      expect(allocation.financing, 40);
+      expect(allocation.operating, 100);
+      expect(allocation.net, 200);
+      expect(allocation.lines.map((line) => line.category), ['investing', 'financing', 'operating']);
+    });
+
+    test('cash flow allocation handles negative movement and rejects unclassified entries', () {
+      final allocation = allocateCashFlowByCounterpart(cashDelta: -50, counterparts: const [
+        CashFlowCounterpartLine(accountId: 'expense', accountCode: '5101', accountName: 'Expense', accountType: 'expense', debitBase: 50, creditBase: 0),
+      ]);
+      expect(allocation.operating, -50);
+      expect(() => allocateCashFlowByCounterpart(cashDelta: 25, counterparts: const []), throwsStateError);
     });
 
     test('trial balance closing columns follow signed ledger net', () {
