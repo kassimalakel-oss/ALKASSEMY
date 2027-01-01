@@ -293,8 +293,8 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
           _isEditing ? 'edit_branch'.tr() : 'add_new_branch'.tr(),
         ),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: Form(
@@ -310,11 +310,9 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: pc.withValues(alpha: isDark ? 0.15 : 0.08),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: pc.withValues(alpha: 0.2),
-                    ),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: Column(
                     children: [
@@ -344,14 +342,8 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      pc,
-                      pc.withValues(alpha: 0.8),
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: InkWell(
@@ -364,14 +356,14 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                       children: [
                         const Icon(
                           Icons.contacts_outlined,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 22,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'import_from_contacts'.tr(),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
@@ -379,7 +371,7 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                         const SizedBox(width: 8),
                         const Icon(
                           Icons.arrow_forward_ios,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 14,
                         ),
                       ],

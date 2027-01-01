@@ -452,7 +452,7 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
                             children: [
                               CircleAvatar(
                                 radius: 32,
-                                backgroundColor: pc.withValues(alpha: 0.15),
+                                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 child: Text(
                                   _userName?.substring(0, 1).toUpperCase() ??
                                       'U',

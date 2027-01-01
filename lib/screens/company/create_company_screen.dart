@@ -151,8 +151,8 @@ class _CreateCompanyScreenState extends State<CreateCompanyScreen> {
       appBar: AppBar(
         title: Text(isEditing ? 'edit_company'.tr() : 'tr_local_a5fb90'.tr()),
         centerTitle: true,
-        backgroundColor: const Color(0xFF1A237E),
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
       ),
       body: Form(
         key: _formKey,
@@ -166,7 +166,7 @@ class _CreateCompanyScreenState extends State<CreateCompanyScreen> {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1A237E).withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -310,18 +310,18 @@ class _CreateCompanyScreenState extends State<CreateCompanyScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.shade200),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, color: Colors.blue, size: 24),
+                      Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'tr_local_aef6e6'.tr(),
-                          style: const TextStyle(color: Colors.blue),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -376,7 +376,8 @@ class _CreateCompanyScreenState extends State<CreateCompanyScreen> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _saveCompany,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1A237E),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
