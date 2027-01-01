@@ -135,7 +135,6 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
     final permissionProvider = context.watch<PermissionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
 
     final canOpenSession =
         permissionProvider.hasPermission('pos.open_session') ||

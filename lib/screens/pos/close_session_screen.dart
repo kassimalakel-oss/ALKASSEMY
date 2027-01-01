@@ -239,7 +239,6 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
     final permissionProvider = context.watch<PermissionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
 
     final canCloseSession =
         permissionProvider.hasPermission('pos.close_session') ||
