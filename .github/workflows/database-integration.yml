@@ -1040,3 +1040,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/offline_stock_adjustment_contract.sql
+      - name: Apply consolidated missing-migration recovery in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
+
+      - name: Verify consolidated worker and journal recovery contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
