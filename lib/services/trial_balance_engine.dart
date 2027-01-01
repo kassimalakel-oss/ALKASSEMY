@@ -62,7 +62,7 @@ class TrialBalanceEngine {
           .from('chart_of_accounts')
           .select('*')
           .eq('company_id', companyId)
-          .eq('is_active', true)
+          .or('is_active.is.null,is_active.eq.true')
           .order('code');
 
       if (allAccounts.isEmpty) {
@@ -348,7 +348,7 @@ class TrialBalanceEngine {
           .from('chart_of_accounts')
           .select('id')
           .eq('company_id', companyId)
-          .eq('is_active', true);
+          .or('is_active.is.null,is_active.eq.true');
 
       final Map<String, Map<String, double>> balances = {};
       for (var account in accounts) {
