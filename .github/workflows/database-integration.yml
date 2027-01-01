@@ -89,14 +89,14 @@ jobs:
 
       - name: Audit production migration ledger against repository files
         env:
-          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           PGSSLMODE: require
         run: |
           psql "$SUPABASE_DB_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 <<'SQL' > /tmp/production-migration-ledger.tsv
           SELECT version,
                  COALESCE(name, ''),
                  COALESCE(array_length(statements, 1), 0),
-                 replace(encode(convert_to(statements[1], 'UTF8'), 'base64'), E'\\n', '')
+                 replace(encode(convert_to(statements[1], 'UTF8'), 'base64'), chr(10), '')
           FROM supabase_migrations.schema_migrations
           ORDER BY version;
           SQL
@@ -109,7 +109,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: alqasemy-migration-ledger-audit-\${{ github.sha }}
+          name: alqasemy-migration-ledger-audit-${{ github.sha }}
           path: /tmp/migration-ledger-audit.json
           if-no-files-found: warn
           retention-days: 30
