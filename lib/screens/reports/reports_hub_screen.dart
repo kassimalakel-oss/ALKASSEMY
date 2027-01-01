@@ -24,6 +24,8 @@ import 'warehouse_valuation_screen.dart';
 
 // تقارير المبيعات والمشتريات
 import 'sales_report_screen.dart';
+import 'sales_analysis_report_screen.dart';
+import 'item_sales_report_screen.dart';
 import 'purchase_report_screen.dart';
 import 'statement_reports_screen.dart';
 
@@ -143,6 +145,30 @@ class ReportsHubScreen extends StatelessWidget {
             color: Colors.green,
             screen: const SalesReportScreen(),
             description: 'sales_report_desc'.tr(),
+            category: 'tr_local_035b54'.tr(),
+          ),
+          ReportItem(
+            title: context.locale.languageCode == 'ar'
+                ? 'تحليل المبيعات'
+                : 'Sales analysis',
+            icon: Icons.query_stats,
+            color: Colors.blueGrey,
+            screen: const SalesAnalysisReportScreen(),
+            description: context.locale.languageCode == 'ar'
+                ? 'تحليل اتجاه المبيعات والتحصيل والخصومات والضرائب'
+                : 'Analyze sales trends, collections, discounts and tax',
+            category: 'tr_local_035b54'.tr(),
+          ),
+          ReportItem(
+            title: context.locale.languageCode == 'ar'
+                ? 'مبيعات الأصناف'
+                : 'Item sales',
+            icon: Icons.inventory_2_outlined,
+            color: Colors.teal,
+            screen: const ItemSalesReportScreen(),
+            description: context.locale.languageCode == 'ar'
+                ? 'كميات وقيم الأصناف المباعة من الفواتير ونقاط البيع'
+                : 'Item quantities and sales from invoices and POS',
             category: 'tr_local_035b54'.tr(),
           ),
           ReportItem(

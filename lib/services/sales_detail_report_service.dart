@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import '../config/supabase_config.dart';
 
-/// Read-only reporting queries for sales analytics and item performance.
-/// All monetary totals remain grouped by transaction currency.
+/// Read-only sales item report across invoices and POS transactions.
+/// Quantities are grouped by their transaction-time selected unit and money
+/// remains grouped by transaction currency.
 class SalesDetailReportService {
   final _db = SupabaseConfig.client;
 
@@ -28,54 +29,134 @@ class SalesDetailReportService {
         invoiceQuery = invoiceQuery.eq('branch_id', branchId);
       }
       final invoices = List<Map<String, dynamic>>.from(await invoiceQuery);
-      if (invoices.isEmpty) return [];
 
-      final currencyByInvoice = <String, String>{
-        for (final invoice in invoices)
-          invoice['id'].toString(): (invoice['currency'] ?? 'YER').toString(),
-      };
-      final invoiceIds = currencyByInvoice.keys.toList();
-      final rows = await _db
-          .from(SupabaseConfig.tableSalesInvoiceItems)
-          .select('invoice_id, product_id, product_name, quantity, selected_quantity, selected_unit_name, unit_price, discount_amount, tax_amount, total')
-          .inFilter('invoice_id', invoiceIds);
+      dynamic posQuery = _db
+          .from('pos_transactions')
+          .select('id, currency, created_at, customer_id')
+          .eq('company_id', companyId)
+          .eq('status', 'completed')
+          .eq('is_voided', false)
+          .gte('created_at', startDate.toIso8601String().split('T').first)
+          .lt(
+            'created_at',
+            DateTime(endDate.year, endDate.month, endDate.day)
+                .add(const Duration(days: 1))
+                .toIso8601String()
+                .split('T')
+                .first,
+          );
+      if (partyId != null && partyId.isNotEmpty) {
+        posQuery = posQuery.eq('customer_id', partyId);
+      }
+      if (branchId != null && branchId.isNotEmpty) {
+        posQuery = posQuery.eq('branch_id', branchId);
+      }
+      final posTransactions = List<Map<String, dynamic>>.from(await posQuery);
+
+      final currencyByDocument = <String, String>{};
+      for (final invoice in invoices) {
+        currencyByDocument['invoice:${invoice['id']}'] =
+            (invoice['currency'] ?? 'YER').toString();
+      }
+      for (final transaction in posTransactions) {
+        currencyByDocument['pos:${transaction['id']}'] =
+            (transaction['currency'] ?? 'YER').toString();
+      }
+
+      final invoiceIds = invoices.map((row) => row['id'].toString()).toList();
+      final posIds =
+          posTransactions.map((row) => row['id'].toString()).toList();
+
+      final invoiceRows = invoiceIds.isEmpty
+          ? <Map<String, dynamic>>[]
+          : List<Map<String, dynamic>>.from(await _db
+              .from(SupabaseConfig.tableSalesInvoiceItems)
+              .select(
+                'invoice_id, product_id, product_name, quantity, selected_quantity, selected_unit_name, unit_price, discount_amount, tax_amount, total',
+              )
+              .inFilter('invoice_id', invoiceIds));
+
+      final posRows = posIds.isEmpty
+          ? <Map<String, dynamic>>[]
+          : List<Map<String, dynamic>>.from(await _db
+              .from('pos_transaction_items')
+              .select(
+                'transaction_id, product_id, product_name, quantity, selected_quantity, selected_unit_name, unit_price, discount_amount, tax_amount, total',
+              )
+              .inFilter('transaction_id', posIds));
+
+      final rows = <Map<String, dynamic>>[
+        ...invoiceRows.map((row) => <String, dynamic>{
+              ...row,
+              '_document_id': row['invoice_id'],
+              '_document_type': 'invoice',
+            }),
+        ...posRows.map((row) => <String, dynamic>{
+              ...row,
+              '_document_id': row['transaction_id'],
+              '_document_type': 'pos',
+            }),
+      ];
 
       final grouped = <String, Map<String, dynamic>>{};
-      for (final raw in rows) {
-        final row = Map<String, dynamic>.from(raw);
+      for (final row in rows) {
         final productId = (row['product_id'] ?? '').toString();
         final productName = (row['product_name'] ?? '').toString();
-        final currency = currencyByInvoice[row['invoice_id']?.toString()] ?? 'YER';
+        final currency = currencyByDocument[
+                '${row['_document_type']}:${row['_document_id']}'] ??
+            'YER';
         final unitName = (row['selected_unit_name'] ?? '').toString();
-        final key = '${productId.isEmpty ? productName : productId}|$currency|$unitName';
+        final productKey = productId.isEmpty ? productName : productId;
+        final key = '$productKey|$currency|$unitName';
         final quantity = (row['selected_quantity'] as num?)?.toDouble() ??
-            (row['quantity'] as num?)?.toDouble() ?? 0;
-        final price = (row['unit_price'] as num?)?.toDouble() ?? 0;
-        final discount = (row['discount_amount'] as num?)?.toDouble() ?? 0;
-        final tax = (row['tax_amount'] as num?)?.toDouble() ?? 0;
+            (row['quantity'] as num?)?.toDouble() ??
+            0;
+        final discount =
+            (row['discount_amount'] as num?)?.toDouble() ?? 0;
         final total = (row['total'] as num?)?.toDouble() ??
-            (quantity * price - discount + tax);
+            (quantity * ((row['unit_price'] as num?)?.toDouble() ?? 0) -
+                discount +
+                ((row['tax_amount'] as num?)?.toDouble() ?? 0));
+        final documentKey =
+            '${row['_document_type']}:${row['_document_id']}';
+
         final current = grouped.putIfAbsent(key, () => {
-          'product_id': productId,
-          'product_name': productName.isEmpty ? '—' : productName,
-          'currency': currency,
-          'quantity': 0.0,
-          'sales_total': 0.0,
-          'discount_total': 0.0,
-          'invoice_count': <String>{},
-          'unit_name': unitName,
-        });
+              'product_id': productId,
+              'product_name': productName.isEmpty ? '—' : productName,
+              'currency': currency,
+              'quantity': 0.0,
+              'sales_total': 0.0,
+              'discount_total': 0.0,
+              'documents': <String>{},
+              'unit_name': unitName,
+              'invoice_documents': <String>{},
+              'pos_documents': <String>{},
+            });
         current['quantity'] = (current['quantity'] as double) + quantity;
         current['sales_total'] = (current['sales_total'] as double) + total;
-        current['discount_total'] = (current['discount_total'] as double) + discount;
-        (current['invoice_count'] as Set<String>).add(row['invoice_id'].toString());
+        current['discount_total'] =
+            (current['discount_total'] as double) + discount;
+        (current['documents'] as Set<String>).add(documentKey);
+        if (row['_document_type'] == 'pos') {
+          (current['pos_documents'] as Set<String>).add(documentKey);
+        } else {
+          (current['invoice_documents'] as Set<String>).add(documentKey);
+        }
       }
+
       final result = grouped.values.map((item) {
         final copy = Map<String, dynamic>.from(item);
-        copy['invoice_count'] = (item['invoice_count'] as Set<String>).length;
+        copy['document_count'] = (item['documents'] as Set<String>).length;
+        copy['invoice_count'] =
+            (item['invoice_documents'] as Set<String>).length;
+        copy['pos_count'] = (item['pos_documents'] as Set<String>).length;
+        copy.remove('documents');
+        copy.remove('invoice_documents');
+        copy.remove('pos_documents');
         return copy;
-      }).toList();
-      result.sort((a, b) => (b['sales_total'] as double).compareTo(a['sales_total'] as double));
+      }).toList()
+        ..sort((a, b) =>
+            (b['sales_total'] as double).compareTo(a['sales_total'] as double));
       return result;
     } catch (error, stack) {
       debugPrint('Sales item report failed: $error\n$stack');

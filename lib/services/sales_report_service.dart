@@ -5,6 +5,7 @@ import '../config/supabase_config.dart';
 import '../models/sales_invoice_model.dart';
 import '../models/party_model.dart';
 import '../models/pos_transaction_model.dart';
+import '../utils/exchange_rate_math.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class SalesReportService {
@@ -190,6 +191,7 @@ class SalesReportService {
           'currency': inv.currency, // 🆕
           'currency_symbol': inv.currencySymbol, // 🆕
           'base_amount': inv.baseAmount, // 🆕
+          'exchange_rate': inv.exchangeRate,
           'formatted_total': inv.formattedTotal, // 🆕
           'formatted_base_amount': inv.formattedBaseAmount, // 🆕
         });
@@ -218,11 +220,12 @@ class SalesReportService {
           'status_name': '_pdf_fragment_0185'.tr(),
           'currency': currency, // 🆕
           'currency_symbol': currencySymbol, // 🆕
-          'base_amount': pos.totalAmount * (pos.exchangeRate), // 🆕
+          'base_amount': ExchangeRateMath.toBase(pos.totalAmount, pos.exchangeRate), // 🆕
+          'exchange_rate': pos.exchangeRate,
           'formatted_total':
               '${pos.totalAmount.toStringAsFixed(2)} $currencySymbol', // 🆕
           'formatted_base_amount':
-              '${(pos.totalAmount * (pos.exchangeRate)).toStringAsFixed(2)} ﷼', // 🆕
+              '${ExchangeRateMath.toBase(pos.totalAmount, pos.exchangeRate).toStringAsFixed(2)} ﷼', // 🆕
         });
       }
 
