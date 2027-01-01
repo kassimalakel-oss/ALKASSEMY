@@ -119,7 +119,7 @@ void main() {
 
     test('owner employee provisioning supplies all required employee fields', () {
       final migration = File(
-        'supabase/migrations/20261226190000_registration_employee_profile_required_fields.sql',
+        'supabase/migrations/20261226155658_registration_employee_profile_required_fields.sql',
       ).readAsStringSync();
 
       expect(migration, contains('hire_date'));
