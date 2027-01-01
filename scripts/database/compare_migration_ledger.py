@@ -194,7 +194,7 @@ def normalize_function_definition(source: str) -> str:
         flags=re.IGNORECASE,
     )
     header = re.sub(
-        r"(\bDEFAULT\s+'(?:''|[^'])*')\s*::\s*text\b",
+        r"(\bDEFAULT\s*'(?:''|[^'])*')\s*::\s*text\b",
         r"\1",
         header,
         flags=re.IGNORECASE,
