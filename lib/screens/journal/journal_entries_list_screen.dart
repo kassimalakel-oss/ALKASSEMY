@@ -178,8 +178,8 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
         appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('journal_entries'.tr()),
           centerTitle: false,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
           actions: const [
             CurrencySelector(),
@@ -213,8 +213,8 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
       appBar: !inWorkspace ? AppBar(
         title: Text('journal_entries'.tr()),
         centerTitle: false,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           const CurrencySelector(),
@@ -227,7 +227,7 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
                     ns.unreadCount > 0
                         ? Icons.notifications_active
                         : Icons.notifications_outlined,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   onPressed: () => Navigator.push(
                           context,
@@ -258,11 +258,11 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
             ),
           ),
           IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
+              icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: () => _showSearchDialog(isDark),
               tooltip: 'search'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
