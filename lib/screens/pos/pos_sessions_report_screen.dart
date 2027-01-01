@@ -171,13 +171,17 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                         final s = _sessions[i];
                         return Card(
                           margin: const EdgeInsets.only(bottom: 12),
-                          color: isDark ? ThemeHelper.darkCard : Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.outlineVariant,
+                              ),
+                            ),
                           child: ExpansionTile(
                             leading: Icon(
                                 s.isOpen ? Icons.lock_open : Icons.lock,
-                                color: s.isOpen ? Colors.green : Colors.red),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant),
                             title: Text(s.sessionNumber,
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold,
