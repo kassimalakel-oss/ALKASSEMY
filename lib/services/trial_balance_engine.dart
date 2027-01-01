@@ -102,9 +102,6 @@ class TrialBalanceEngine {
         query = query.neq('entry_type', type);
       }
 
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -122,11 +119,18 @@ class TrialBalanceEngine {
       _exchangeRateCache.clear();
 
       for (var entry in entries) {
+        if (entry['is_deleted'] == true) continue;
+        final entryPeriodId = entry['period_id']?.toString();
+        if (entryPeriodId != null && entryPeriodId != period.id) continue;
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
         final entryDate = DateTime.parse(entry['date']);
         final details = entry['journal_details'] as List? ?? [];
 
         for (var line in details) {
+          if (cashBoxId != null && cashBoxId.isNotEmpty &&
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final account = line['account'];
           if (account == null) continue;
 
@@ -181,6 +185,7 @@ class TrialBalanceEngine {
         period: period,
         displayCurrency: displayCurrency,
         useBaseSnapshots: displayCurrency == baseCurrency?.code,
+        excludedEntryTypes: excludedTypes,
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
@@ -196,8 +201,13 @@ class TrialBalanceEngine {
         final accountId = account['id'] as String;
         final accountCode = account['code'] ?? '';
         final accountName = account['name_ar'] ?? account['name'] ?? '';
-        final accountType = account['account_type'] ?? '';
-        final normalBalance = account['normal_balance'] ?? 'debit';
+        final accountType = account['account_type'] ?? account['type'] ?? '';
+        final isContra = account['is_contra'] == true;
+        final isCreditType = const ['liability', 'equity', 'revenue']
+            .contains(accountType);
+        final normalBalance = isContra
+            ? (isCreditType ? 'debit' : 'credit')
+            : (isCreditType ? 'credit' : 'debit');
 
         final opening =
             openingBalances[accountId] ?? {'debit': 0.0, 'credit': 0.0};
@@ -276,6 +286,7 @@ class TrialBalanceEngine {
     required FiscalPeriodModel period,
     required String displayCurrency,
     required bool useBaseSnapshots,
+    required List<String> excludedEntryTypes,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -301,6 +312,7 @@ class TrialBalanceEngine {
         endDate: period.startDate,
         displayCurrency: displayCurrency,
         useBaseSnapshots: useBaseSnapshots,
+        excludedEntryTypes: excludedEntryTypes,
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
@@ -325,6 +337,7 @@ class TrialBalanceEngine {
     required DateTime endDate,
     required String displayCurrency,
     required bool useBaseSnapshots,
+    required List<String> excludedEntryTypes,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -355,7 +368,8 @@ class TrialBalanceEngine {
               currency_code,
               base_currency_debit,
               base_currency_credit,
-              exchange_rate
+              exchange_rate,
+              cash_box_id
             )
           ''')
           .eq('company_id', companyId)
@@ -363,12 +377,8 @@ class TrialBalanceEngine {
           .eq('is_posted', true)
           .or('is_deleted.is.null,is_deleted.eq.false');
 
-      // استثناء قيود الإقفال والافتتاح
-      query = query.neq('entry_type', 'CLOSING');
-      query = query.neq('entry_type', 'OPENING');
-
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
+      for (final type in excludedEntryTypes) {
+        query = query.neq('entry_type', type);
       }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
@@ -383,8 +393,13 @@ class TrialBalanceEngine {
 
       // ✅ تجميع الأرصدة
       for (var entry in entries) {
+        if (entry['is_deleted'] == true) continue;
         final details = entry['journal_details'] as List? ?? [];
         for (var line in details) {
+          if (cashBoxId != null && cashBoxId.isNotEmpty &&
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final accountId = line['account_id'] as String;
           if (!balances.containsKey(accountId)) continue;
 
@@ -452,7 +467,7 @@ class TrialBalanceEngine {
       companyId: companyId,
       date: date,
     );
-    return amount * rate;
+    return amount / rate;
   }
 
   Future<double> _getExchangeRate({
