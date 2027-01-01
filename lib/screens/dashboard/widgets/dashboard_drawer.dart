@@ -7,7 +7,6 @@ import '../../../providers/settings_provider.dart';
 import '../../../providers/permission_provider.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../services/auth_service.dart';
-import '../../../utils/theme_helper.dart';
 import '../../../widgets/usage_limits_widget.dart';
 import '../../accounts/add_account_screen.dart';
 import '../../journal/add_journal_entry_screen.dart';
@@ -1478,7 +1477,7 @@ class DashboardDrawer extends StatelessWidget {
         Padding(
             padding: const EdgeInsets.only(left: 16, top: 16, bottom: 8),
             child: Text(title,
-                style: const TextStyle(
+                style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
