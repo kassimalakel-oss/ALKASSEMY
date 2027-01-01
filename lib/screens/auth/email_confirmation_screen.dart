@@ -115,8 +115,8 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
       appBar: AppBar(
         title: Text('email_confirmation'.tr()),
         centerTitle: true,
-        backgroundColor: const Color(0xFF1A237E),
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         automaticallyImplyLeading: false,
       ),
       body: Padding(
@@ -129,13 +129,13 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: const Color(0xFF1A237E).withValues(alpha: 0.1),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.mark_email_read_outlined,
                 size: 60,
-                color: Color(0xFF1A237E),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
@@ -178,9 +178,9 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.blue[50],
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.blue[200]!),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
               child: Column(
                 children: [
@@ -229,7 +229,7 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
             ElevatedButton(
               onPressed: _isChecking ? null : _checkConfirmationStatus,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1A237E),
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

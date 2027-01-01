@@ -66,13 +66,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF1A237E), Color(0xFF0D47A1)],
-          ),
-        ),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
         child: SafeArea(
           child: Column(
             children: [
@@ -85,7 +79,8 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                         borderRadius: BorderRadius.circular(25),
                         boxShadow: [
                           BoxShadow(
@@ -98,7 +93,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                       child: const Icon(
                         Icons.account_balance,
                         size: 45,
-                        color: Color(0xFF1A237E),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -113,7 +108,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'choose_company_to_start'.tr(),
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14),
                     ),
                   ],
                 ),
@@ -122,8 +117,9 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
               // Content
               Expanded(
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(30),
                       topRight: Radius.circular(30),
@@ -201,12 +197,12 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isSelected ? 4 : 1,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: isSelected
-                ? const BorderSide(color: Color(0xFF1A237E), width: 2)
-                : BorderSide.none,
+                ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
+                : BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: RadioListTile<String>(
             value: company.id!,
@@ -232,7 +228,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                   ),
               ],
             ),
-            activeColor: const Color(0xFF1A237E),
+            activeColor: Theme.of(context).colorScheme.primary,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             secondary: isSelected

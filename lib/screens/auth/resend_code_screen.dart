@@ -128,8 +128,8 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
       appBar: AppBar(
         title: Text('email_confirmation'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         automaticallyImplyLeading: false,
         elevation: 0,
       ),
@@ -143,13 +143,13 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.mark_email_read_outlined,
                 size: 60,
-                color: primaryColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
@@ -159,7 +159,7 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : primaryColor,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 16),
@@ -175,7 +175,7 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark ? Colors.grey[800] : Colors.grey[100],
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -184,7 +184,7 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : primaryColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -192,12 +192,10 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.blue.shade900.withValues(alpha: 0.3)
-                    : Colors.blue[50],
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isDark ? Colors.blue.shade700 : Colors.blue[200]!,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ),
               child: Column(
