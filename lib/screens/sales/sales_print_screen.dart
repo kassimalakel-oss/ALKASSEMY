@@ -393,7 +393,6 @@ class _PrintPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
     return Scaffold(

@@ -431,7 +431,7 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
                     '${_companyData?['name'] ?? 'company'.tr()} | ${_branchData?['name'] ?? 'main_branch'.tr()}',
                     style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? Colors.white70 : Colors.black87),
+                        color: Theme.of(context).colorScheme.onSurface),
                     overflow: TextOverflow.ellipsis)),
             // العملة
             if (_purchase != null)
@@ -444,14 +444,14 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
                       '${'currency'.tr()}: ${_purchase!.currency}${!_purchase!.isBaseCurrency ? ' (1 = ${_purchase!.exchangeRate.toStringAsFixed(2)} ${sp.currencyCode})' : ''}',
                       style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? Colors.white70 : Colors.black87))),
+                          color: Theme.of(context).colorScheme.onSurface))),
             // المستخدم
             if (_userData != null)
               Text(
                   '${'printed_by'.tr()}: ${_userData!['full_name'] ?? _userData!['name'] ?? '---'}',
                   style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? Colors.white70 : Colors.black87)),
+                      color: Theme.of(context).colorScheme.onSurface)),
           ],
         ),
       ),
@@ -572,7 +572,6 @@ class _PrintPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
     return Scaffold(
       appBar: AppBar(
