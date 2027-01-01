@@ -90,14 +90,14 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.account_balance,
                         size: 45,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'ALQASEMYSOFT',
                       style: TextStyle(
                         color: Colors.white,

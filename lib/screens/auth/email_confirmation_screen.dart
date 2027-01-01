@@ -132,7 +132,7 @@ class _EmailConfirmationScreenState extends State<EmailConfirmationScreen> {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mark_email_read_outlined,
                 size: 60,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
