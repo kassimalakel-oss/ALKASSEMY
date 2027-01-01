@@ -132,7 +132,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230160000_product_units_and_line_unit_snapshots.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134925_product_units_and_line_unit_snapshots.sql
 
       - name: Verify product units and retail packaging schema contract
         env:
@@ -144,61 +144,61 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230183000_product_uom_atomic_create_snapshots.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134928_product_uom_atomic_create_snapshots.sql
 
       - name: Apply product unit revision and return snapshot migration in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230190000_product_uom_revision_return_snapshots.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134934_product_uom_revision_return_snapshots.sql
 
       - name: Apply POS return unit snapshot migration in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230200000_product_uom_pos_return_snapshots.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134937_product_uom_pos_return_snapshots.sql
 
       - name: Apply offline product unit master-data sync migration in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230210000_product_uom_offline_master_sync.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134940_product_uom_offline_master_sync.sql
 
       - name: Repair idempotent product base-unit trigger behavior in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230213000_product_uom_base_trigger_idempotency.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134942_product_uom_base_trigger_idempotency.sql
 
       - name: Preserve historical offline product unit snapshots in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230214000_product_uom_historical_snapshot_semantics.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134945_product_uom_historical_snapshot_semantics.sql
 
       - name: Isolate purchase revision UoM line payload in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231100000_fix_purchase_revision_uom_snapshot_loop.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134956_fix_purchase_revision_uom_snapshot_loop.sql
 
       - name: Reassert purchase revision UoM line binding in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231103000_reassert_purchase_revision_uom_line_binding.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134959_reassert_purchase_revision_uom_line_binding.sql
 
       - name: Persist validated purchase revision UoM payload snapshot in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231110000_persist_purchase_revision_uom_payload_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231135002_persist_purchase_revision_uom_payload_snapshot.sql
 
       - name: Apply cross-table product and packaging barcode migration in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230220000_product_uom_cross_barcode_integrity.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134953_product_uom_cross_barcode_integrity.sql
 
       - name: Verify offline product unit master-data sync contract
         env:
@@ -222,13 +222,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230133000_company_backup_permissions.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230063253_company_backup_permissions.sql
 
       - name: Apply private company backup Storage migration in isolated database
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230143000_company_backup_storage.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261230063207_company_backup_storage.sql
 
       - name: Verify company backup Storage security contract
         env:
@@ -240,9 +240,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261229010000_atomic_idempotent_party_opening_balance.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261229011000_private_atomic_party_opening_balance.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261229012000_fix_party_opening_balance_chart_account_validation.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228223207_atomic_idempotent_party_opening_balance.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228223303_private_atomic_party_opening_balance.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228223350_fix_party_opening_balance_chart_account_validation.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/party_opening_balance_atomic_contract.sql
 
       - name: Inspect voucher and journal schema in isolated PostgreSQL
@@ -467,10 +467,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226290000_reporting_ledger_trial_balance_integrity.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226300000_fix_reporting_trial_balance_sql_ambiguity.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226350000_party_scoped_account_ledger.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226360000_trial_balance_normal_balance_by_type.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225222321_reporting_ledger_trial_balance_integrity.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225222430_fix_reporting_trial_balance_sql_ambiguity.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225223126_party_scoped_account_ledger.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225223430_trial_balance_normal_balance_by_type.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227150229_fix_reporting_opening_balance_period_scope.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227152323_unify_income_and_cash_flow_reporting.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270101120000_align_balance_sheet_rpc_period_scope.sql
@@ -607,7 +607,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231130000_persist_return_uom_payload_snapshots.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231135008_persist_return_uom_payload_snapshots.sql
 
 
       - name: Apply verified warehouse moving-average cost migration
@@ -638,7 +638,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231120000_persist_sales_revision_uom_payload_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231135005_persist_sales_revision_uom_payload_snapshot.sql
 
       - name: Persist POS base currency transaction totals
         env:
@@ -656,7 +656,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227234500_register_initial_balance_movement_direction.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228060031_register_initial_balance_movement_direction.sql
 
       - name: Backfill historical purchase costs and completed POS stock movements
         env:
@@ -743,37 +743,37 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227220000_idempotent_offline_stock_adjustment_sync.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228060019_idempotent_offline_stock_adjustment_sync.sql
 
       - name: Apply FIFO and FEFO stock movement batch allocation engine
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225223200_fifo_fefo_stock_batch_allocations.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225210135_fifo_fefo_stock_batch_allocations.sql
 
       - name: Restore exact batch allocations for stock reversals
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226230000_restore_original_stock_batch_allocations_on_reversal.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225210210_restore_original_stock_batch_allocations_on_reversal.sql
 
       - name: Scope return batch allocation trigger to return movements
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227235000_scope_return_batch_trigger_to_return_movements.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228060038_scope_return_batch_trigger_to_return_movements.sql
 
       - name: Apply canonical atomic stock transfer synchronization
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227233000_atomic_idempotent_stock_transfer.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228060026_atomic_idempotent_stock_transfer.sql
 
       - name: Register canonical stock transfer movement directions
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261227235500_register_stock_transfer_movement_directions.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261228060043_register_stock_transfer_movement_directions.sql
 
       - name: Verify canonical atomic stock transfer contract
         env:
@@ -935,7 +935,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225215500_reassert_purchase_revision_inventory_debit.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225185809_reassert_purchase_revision_inventory_debit.sql
 
       # This older, late-applied reassertion rewrites the purchase revision RPC.
       # Reapply the UoM snapshot patches after it so the end-to-end test exercises
@@ -944,19 +944,19 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231100000_fix_purchase_revision_uom_snapshot_loop.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134956_fix_purchase_revision_uom_snapshot_loop.sql
 
       - name: Reapply purchase revision UoM binding after final RPC rewrite
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231103000_reassert_purchase_revision_uom_line_binding.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231134959_reassert_purchase_revision_uom_line_binding.sql
 
       - name: Reapply purchase revision UoM persistence after final RPC rewrite
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231110000_persist_purchase_revision_uom_payload_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261231135002_persist_purchase_revision_uom_payload_snapshot.sql
 
       - name: Apply authorized sales-return revision reactivation guard in isolated database
         env:
@@ -1027,7 +1027,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225214200_product_inventory_integrity_batch_tracking.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261225185814_product_inventory_integrity_batch_tracking.sql
 
       - name: Verify product batch and barcode integrity contract
         env:

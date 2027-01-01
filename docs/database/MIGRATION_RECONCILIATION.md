@@ -1,6 +1,6 @@
 # Supabase migration-history reconciliation
 
-Status: **19 unique historical filenames aligned; 3 ambiguous migration files intentionally held**
+Status: **106 unique historical filenames aligned; 3 ambiguous migration files intentionally held**
 
 This report compares migration filenames on `pre-rls-hardening-2026-12-25`
 with the versions/names returned by the Supabase migration inventory for
@@ -208,3 +208,114 @@ Until the 87 version drifts and the three absent historical bodies are resolved:
 
 No production schema, data, RLS policy, migration-history row, or cron job was
 changed during this audit.
+
+
+## Canonical migration filename reconciliation (2027-01-01)
+
+On branch `windows-github-ui-redesign-2026-12-31` at base commit `1db3dd9977b7eca995748be5025a7842a6db4655`, the 87 repository filenames whose version prefixes differed from the Supabase ledger were mapped to the exact recorded production versions by their unique migration names. The SQL blob for each file is preserved byte-for-byte; only its path/version prefix changes. No target version collides with another repository migration version.
+
+Four filename-order inversions are corrected by restoring the actual production order:
+- `reassert_purchase_revision_inventory_debit` (185809) precedes `product_inventory_integrity_batch_tracking` (185814).
+- `atomic_pos_sale_accounting_posting` (25210154) precedes `remove_remaining_yer_currency_fallbacks` (26173653).
+- `atomic_pos_transaction_cancellation` (25210200) precedes `registration_selected_base_currency_atomic` (26155056).
+- `company_backup_storage` (30063207) precedes `company_backup_permissions` (30063253).
+
+Read-only catalog/content verification at this audit point:
+- 53/53 targeted function names from the drifted migration set are present in the live catalog.
+- 15/15 key indexes are present, along with the expected stock/POS/UoM/audit/branch trigger families.
+- All inspected tenant-facing tables in scope have RLS enabled; the company-backup Storage bucket is non-public and its three intended Storage policies exist.
+- Data invariants checked for the affected data migrations hold: no eligible unlinked duplicate POS or purchase movements remain without a compensating reversal; no posted journal entry remains without a period; every product has exactly one base UoM; all five transaction-line tables have the four selected-unit snapshot columns.
+
+The migration ledger exposes names and versions but no historical SQL checksum/body. This is therefore an effects-and-catalog verification, not a cryptographic proof that every historical SQL byte sequence equals the originally deployed file. Repository SQL blobs are preserved exactly during the rename. The four order inversions are corrected to match the ledger. No production migration, data mutation, RLS change, or migration-history repair was performed here.
+
+### Exact version mapping for the 87 reconciled files
+
+| Previous repository filename prefix | Recorded production version | Migration name |
+|---|---:|---|
+| `20261225215500_reassert_purchase_revision_inventory_debit.sql` | `20261225185809` | `reassert_purchase_revision_inventory_debit` |
+| `20261225214200_product_inventory_integrity_batch_tracking.sql` | `20261225185814` | `product_inventory_integrity_batch_tracking` |
+| `20261225223200_fifo_fefo_stock_batch_allocations.sql` | `20261225210135` | `fifo_fefo_stock_batch_allocations` |
+| `20261225224500_reverse_proven_duplicate_stock_movements.sql` | `20261225210138` | `reverse_proven_duplicate_stock_movements` |
+| `20261226183000_atomic_pos_sale_accounting_posting.sql` | `20261225210154` | `atomic_pos_sale_accounting_posting` |
+| `20261226200000_atomic_pos_transaction_cancellation.sql` | `20261225210200` | `atomic_pos_transaction_cancellation` |
+| `20261226210000_atomic_pos_return_cancellation.sql` | `20261225210203` | `atomic_pos_return_cancellation` |
+| `20261226220000_atomic_pos_session_closing.sql` | `20261225210207` | `atomic_pos_session_closing` |
+| `20261226230000_restore_original_stock_batch_allocations_on_reversal.sql` | `20261225210210` | `restore_original_stock_batch_allocations_on_reversal` |
+| `20261226231500_restore_pos_return_source_batches.sql` | `20261225210214` | `restore_pos_return_source_batches` |
+| `20261226233000_restore_invoice_and_purchase_return_batches.sql` | `20261225210216` | `restore_invoice_and_purchase_return_batches` |
+| `20261226240000_guard_pos_return_source_values.sql` | `20261225210219` | `guard_pos_return_source_values` |
+| `20261226250000_guard_atomic_sales_purchase_return_cancellation.sql` | `20261225210222` | `guard_atomic_sales_purchase_return_cancellation` |
+| `20261226270000_restore_return_inventory_cogs_accounting.sql` | `20261225215217` | `restore_return_inventory_cogs_accounting` |
+| `20261226280000_return_revision_reversal_integrity.sql` | `20261225220229` | `return_revision_reversal_integrity` |
+| `20261226290000_reporting_ledger_trial_balance_integrity.sql` | `20261225222321` | `reporting_ledger_trial_balance_integrity` |
+| `20261226300000_fix_reporting_trial_balance_sql_ambiguity.sql` | `20261225222430` | `fix_reporting_trial_balance_sql_ambiguity` |
+| `20261226310000_balance_sheet_natural_balances_and_posted_parents.sql` | `20261225222541` | `balance_sheet_natural_balances_and_posted_parents` |
+| `20261226320000_fix_balance_sheet_net_income_sign.sql` | `20261225222619` | `fix_balance_sheet_net_income_sign` |
+| `20261226330000_cumulative_opening_and_ytd_balance_sheet.sql` | `20261225222751` | `cumulative_opening_and_ytd_balance_sheet` |
+| `20261226340000_include_unassigned_period_lines_and_contra_sign.sql` | `20261225222949` | `include_unassigned_period_lines_and_contra_sign` |
+| `20261226350000_party_scoped_account_ledger.sql` | `20261225223126` | `party_scoped_account_ledger` |
+| `20261226360000_trial_balance_normal_balance_by_type.sql` | `20261225223430` | `trial_balance_normal_balance_by_type` |
+| `20261226370000_enforce_journal_posting_period.sql` | `20261225233738` | `enforce_journal_posting_period` |
+| `20261226380000_reconcile_posted_journal_periods.sql` | `20261225233810` | `reconcile_posted_journal_periods` |
+| `20261226390000_harden_company_rbac_authority.sql` | `20261226095331` | `harden_company_rbac_authority` |
+| `20261226400000_harden_company_branch_membership.sql` | `20261226103239` | `harden_company_branch_membership` |
+| `20261226410000_harden_platform_identity_branch_defaults.sql` | `20261226103715` | `harden_platform_identity_branch_defaults` |
+| `20261226420000_enable_companies_rls.sql` | `20261226103741` | `enable_companies_rls` |
+| `20261226430000_complete_company_user_branch_service_contract.sql` | `20261226104542` | `complete_company_user_branch_service_contract` |
+| `20261226431000_fix_headquarters_deactivation_order.sql` | `20261226104641` | `fix_headquarters_deactivation_order` |
+| `20261226432000_normalize_platform_identity_and_orphan_branches.sql` | `20261226105005` | `normalize_platform_identity_and_orphan_branches` |
+| `20261226433000_lock_platform_profile_tenant_scope.sql` | `20261226105111` | `lock_platform_profile_tenant_scope` |
+| `20261226434000_enforce_branch_delegation_and_preserve_access.sql` | `20261226105405` | `enforce_branch_delegation_and_preserve_access` |
+| `20261226435000_allow_safe_inactive_branch_cleanup.sql` | `20261226105502` | `allow_safe_inactive_branch_cleanup` |
+| `20261226436000_protect_self_and_principal_branch_assignments.sql` | `20261226105605` | `protect_self_and_principal_branch_assignments` |
+| `20261226437000_fix_branch_actor_self_guard.sql` | `20261226105651` | `fix_branch_actor_self_guard` |
+| `20261226438000_restrict_company_rbac_table_grants.sql` | `20261226105930` | `restrict_company_rbac_table_grants` |
+| `20261226439000_immutable_branch_identity.sql` | `20261226110308` | `immutable_branch_identity` |
+| `20261226440000_secure_user_metadata_sync_rpc.sql` | `20261226110844` | `secure_user_metadata_sync_rpc` |
+| `20261226441000_guard_company_owner_identity.sql` | `20261226111213` | `guard_company_owner_identity` |
+| `20261226442000_guard_company_principal_tenant_membership.sql` | `20261226111411` | `guard_company_principal_tenant_membership` |
+| `20261226443000_scope_branch_reads_and_revoke_hard_delete.sql` | `20261226111549` | `scope_branch_reads_and_revoke_hard_delete` |
+| `20261226444000_atomic_branch_create_and_hq_authority.sql` | `20261226112118` | `atomic_branch_create_and_hq_authority` |
+| `20261226445000_secure_branch_serial_trigger.sql` | `20261226112222` | `secure_branch_serial_trigger` |
+| `20261226446000_protect_branch_financial_identity.sql` | `20261226112413` | `protect_branch_financial_identity` |
+| `20261226447000_generate_branch_code_server_side.sql` | `20261226112938` | `generate_branch_code_server_side` |
+| `20261226448000_scope_user_metadata_batch_lookup.sql` | `20261226113311` | `scope_user_metadata_batch_lookup` |
+| `20261226184700_registration_selected_base_currency_atomic.sql` | `20261226155056` | `registration_selected_base_currency_atomic` |
+| `20261226174000_remove_legacy_yer_currency_defaults.sql` | `20261226173539` | `remove_legacy_yer_currency_defaults` |
+| `20261226174500_remove_remaining_yer_currency_fallbacks.sql` | `20261226173653` | `remove_remaining_yer_currency_fallbacks` |
+| `20261227065211_integration_delivery_stale_recovery.sql` | `20261227065156` | `integration_delivery_stale_recovery` |
+| `20261227065630_integration_webhook_endpoint_management_read_api.sql` | `20261227065438` | `integration_webhook_endpoint_management_read_api` |
+| `20261227220000_idempotent_offline_stock_adjustment_sync.sql` | `20261228060019` | `idempotent_offline_stock_adjustment_sync` |
+| `20261227233000_atomic_idempotent_stock_transfer.sql` | `20261228060026` | `atomic_idempotent_stock_transfer` |
+| `20261227234500_register_initial_balance_movement_direction.sql` | `20261228060031` | `register_initial_balance_movement_direction` |
+| `20261227235000_scope_return_batch_trigger_to_return_movements.sql` | `20261228060038` | `scope_return_batch_trigger_to_return_movements` |
+| `20261227235500_register_stock_transfer_movement_directions.sql` | `20261228060043` | `register_stock_transfer_movement_directions` |
+| `20261229010000_atomic_idempotent_party_opening_balance.sql` | `20261228223207` | `atomic_idempotent_party_opening_balance` |
+| `20261229011000_private_atomic_party_opening_balance.sql` | `20261228223303` | `private_atomic_party_opening_balance` |
+| `20261229012000_fix_party_opening_balance_chart_account_validation.sql` | `20261228223350` | `fix_party_opening_balance_chart_account_validation` |
+| `20261229013000_scope_voucher_party_role_to_voucher_kind.sql` | `20261229131232` | `scope_voucher_party_role_to_voucher_kind` |
+| `20261229014000_fix_pos_party_ledger_identity.sql` | `20261229131621` | `fix_pos_party_ledger_identity` |
+| `20261229015000_validate_pos_customer_party_role.sql` | `20261229132204` | `validate_pos_customer_party_role` |
+| `20261229016000_require_active_pos_customer_party.sql` | `20261229132214` | `require_active_pos_customer_party` |
+| `20261230100000_enable_row_level_audit_logging.sql` | `20261229222341` | `enable_row_level_audit_logging` |
+| `20261230101000_deduplicate_audit_triggers_and_correct_actor_attribution.sql` | `20261229222359` | `deduplicate_audit_triggers_and_correct_actor_attribution` |
+| `20261230102000_restrict_audit_trigger_function_execution.sql` | `20261229222414` | `restrict_audit_trigger_function_execution` |
+| `20261230110000_complete_audit_actor_device_and_ip_attribution.sql` | `20261229225556` | `complete_audit_actor_device_and_ip_attribution` |
+| `20261230120000_company_wide_default_role_provisioning.sql` | `20261229231817` | `company_wide_default_role_provisioning` |
+| `20261230121000_complete_default_role_permission_sets.sql` | `20261229231828` | `complete_default_role_permission_sets` |
+| `20261230122000_role_permission_templates_least_privilege.sql` | `20261229232002` | `role_permission_templates_least_privilege` |
+| `20261230143000_company_backup_storage.sql` | `20261230063207` | `company_backup_storage` |
+| `20261230133000_company_backup_permissions.sql` | `20261230063253` | `company_backup_permissions` |
+| `20261230160000_product_units_and_line_unit_snapshots.sql` | `20261231134925` | `product_units_and_line_unit_snapshots` |
+| `20261230183000_product_uom_atomic_create_snapshots.sql` | `20261231134928` | `product_uom_atomic_create_snapshots` |
+| `20261230190000_product_uom_revision_return_snapshots.sql` | `20261231134934` | `product_uom_revision_return_snapshots` |
+| `20261230200000_product_uom_pos_return_snapshots.sql` | `20261231134937` | `product_uom_pos_return_snapshots` |
+| `20261230210000_product_uom_offline_master_sync.sql` | `20261231134940` | `product_uom_offline_master_sync` |
+| `20261230213000_product_uom_base_trigger_idempotency.sql` | `20261231134942` | `product_uom_base_trigger_idempotency` |
+| `20261230214000_product_uom_historical_snapshot_semantics.sql` | `20261231134945` | `product_uom_historical_snapshot_semantics` |
+| `20261230220000_product_uom_cross_barcode_integrity.sql` | `20261231134953` | `product_uom_cross_barcode_integrity` |
+| `20261231100000_fix_purchase_revision_uom_snapshot_loop.sql` | `20261231134956` | `fix_purchase_revision_uom_snapshot_loop` |
+| `20261231103000_reassert_purchase_revision_uom_line_binding.sql` | `20261231134959` | `reassert_purchase_revision_uom_line_binding` |
+| `20261231110000_persist_purchase_revision_uom_payload_snapshot.sql` | `20261231135002` | `persist_purchase_revision_uom_payload_snapshot` |
+| `20261231120000_persist_sales_revision_uom_payload_snapshot.sql` | `20261231135005` | `persist_sales_revision_uom_payload_snapshot` |
+| `20261231130000_persist_return_uom_payload_snapshots.sql` | `20261231135008` | `persist_return_uom_payload_snapshots` |
