@@ -696,7 +696,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
     Color primaryColor,
   ) {
     return Container(
-      color: isDark ? ThemeHelper.darkBackground : Colors.grey.shade50,
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: [
           // ✅ حقل البحث المدمج مع الباركود
@@ -709,17 +709,17 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                   child: TextField(
                     controller: _searchController,
                     style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
                       hintText: 'search'.tr(),
                       hintStyle: TextStyle(
-                        color: isDark ? Colors.grey[500] : Colors.grey,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       prefixIcon: Icon(
                         Icons.search,
                         size: 20,
-                        color: isDark ? Colors.grey[400] : null,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -727,11 +727,11 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(
-                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                          color: Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
                       filled: true,
-                      fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+                      fillColor: Theme.of(context).colorScheme.surface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -746,16 +746,16 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                   child: TextField(
                     controller: _barcodeSearchController,
                     style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
                       hintText: 'scan_barcode'.tr(),
                       hintStyle: TextStyle(
-                        color: isDark ? Colors.grey[500] : Colors.grey,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       prefixIcon: const Icon(Icons.qr_code, size: 20),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.camera_alt, color: Colors.green),
+                        icon: Icon(Icons.camera_alt, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         onPressed: _openScanner,
                         tooltip: 'open_camera'.tr(),
                       ),
@@ -765,11 +765,11 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(
-                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                          color: Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
                       filled: true,
-                      fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+                      fillColor: Theme.of(context).colorScheme.surface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -795,7 +795,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
               itemBuilder: (_, i) {
                 final p = _products[i];
                 return Card(
-                  color: isDark ? ThemeHelper.darkCard : Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   child: InkWell(
                     onTap: () => _addToCart(p),
                     borderRadius: BorderRadius.circular(8),
@@ -819,7 +819,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
-                              color: isDark ? Colors.white70 : Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           // ✅ استخدام formatMoney
@@ -851,7 +851,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.12),
@@ -910,7 +910,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? Colors.white : Colors.black87,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1004,7 +1004,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: isDark ? Colors.white : Colors.black87,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                             ),
@@ -1075,7 +1075,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       '${'discount_percent'.tr()}:',
                       style: TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1083,7 +1083,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       child: TextFormField(
                         controller: _discountController,
                         style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                         decoration: InputDecoration(
                           suffixText: '%',
@@ -1115,7 +1115,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       '${'tax_rate'.tr()}:',
                       style: TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1123,7 +1123,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                       child: TextFormField(
                         controller: _taxController,
                         style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                         decoration: InputDecoration(
                           suffixText: '%',
@@ -1228,7 +1228,7 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
             style: TextStyle(
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
               fontSize: 13,
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           Text(

@@ -129,9 +129,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
         builder: (ctx) => AlertDialog(
           backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
           title: Text('cash_difference_warning'.tr(),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
           content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,9 +175,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
         title: Text('confirm_close_session'.tr(),
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         content: Text(
             '${'confirm_close_message'.tr()}\n${'actual_cash'.tr()}: ${actualCash.toStringAsFixed(2)}',
             style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
@@ -314,9 +318,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Card(
-              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
               child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
@@ -326,7 +332,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                         style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87)),
+                            color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 8),
                     Text(
                         '${'opened_at'.tr()}: ${_formatDateTime(_session!.openedAt)}',
@@ -372,9 +378,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
               ]),
             ),
             Card(
-              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
               child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -384,11 +392,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black87)),
+                                color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         ..._paymentSummary.map((p) => ListTile(
                               leading: Icon(p['icon'] as IconData,
-                                  color: p['color'] as Color),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant),
                               title: Text(p['method'] as String,
                                   style: TextStyle(
                                       color: isDark
@@ -419,8 +427,8 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold))),
                         ListTile(
-                            leading: const Icon(Icons.summarize,
-                                color: Colors.green),
+                            leading: Icon(Icons.summarize,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant),
                             title: Text('total_sales'.tr(),
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold,
@@ -437,9 +445,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
             ),
             const SizedBox(height: 16),
             Card(
-              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
               child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -449,11 +459,11 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black87)),
+                                color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         ListTile(
                             leading:
-                                const Icon(Icons.calculate, color: Colors.blue),
+                                Icon(Icons.calculate, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             title: Text('expected_cash'.tr(),
                                 style: TextStyle(
                                     color: isDark
@@ -475,7 +485,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                           controller: _actualCashController,
                           enabled: canCloseSession,
                           style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87),
+                              color: Theme.of(context).colorScheme.onSurface),
                           decoration: InputDecoration(
                               labelText: 'actual_cash'.tr(),
                               labelStyle: TextStyle(
@@ -486,9 +496,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                               border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10)),
                               filled: true,
-                              fillColor: isDark
-                                  ? const Color(0xFF2C2C2C)
-                                  : Colors.white),
+                              fillColor: Theme.of(context).colorScheme.surface),
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
                         ),
@@ -530,7 +538,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
             TextFormField(
                 controller: _notesController,
                 enabled: canCloseSession,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 decoration: InputDecoration(
                     labelText: 'notes'.tr(),
                     labelStyle:
@@ -540,7 +548,7 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10)),
                     filled: true,
-                    fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white),
+                    fillColor: Theme.of(context).colorScheme.surface),
                 maxLines: 2),
             const SizedBox(height: 24),
             SizedBox(
