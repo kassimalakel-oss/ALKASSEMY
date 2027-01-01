@@ -600,7 +600,7 @@ class PurchaseReportService {
     for (final purchase in eligiblePurchases) {
       final date = asDate(purchase['date']);
       if (date == null) {
-        throw StateError('Purchase has no valid date: ' + (purchase['id'] ?? '').toString());
+        throw StateError('Purchase has no valid date: ${purchase['id'] ?? ''}');
       }
       final purchaseId = (purchase['id'] ?? '').toString();
       final currency = (purchase['currency'] ?? 'YER').toString().trim().toUpperCase();
@@ -623,8 +623,7 @@ class PurchaseReportService {
           movements.add({
             'date': date, 'type': 'payment',
             'type_name': 'tr_local_d6137f',
-            'reference': 'tr_local_d6137f - ' +
-                (purchase['purchase_number'] ?? '').toString(),
+            'reference': 'tr_local_d6137f - ${purchase['purchase_number'] ?? ''}',
             'direction': 'credit', 'amount': legacyPaid, 'currency': currency,
             'purchase_id': purchaseId, 'status': 'completed',
             'payment_status': purchase['payment_status'],
@@ -637,7 +636,7 @@ class PurchaseReportService {
     void addPayment(Map<String, dynamic> payment) {
       final date = asDate(payment['payment_date'] ?? payment['date']);
       if (date == null) {
-        throw StateError('Payment has no valid date: ' + (payment['id'] ?? '').toString());
+        throw StateError('Payment has no valid date: ${payment['id'] ?? ''}');
       }
       final amount = (payment['amount'] as num?)?.toDouble() ?? 0;
       if (amount == 0) return;
@@ -703,8 +702,7 @@ class PurchaseReportService {
       effectiveDate: effectiveDate,
     );
     if (rate == null || !rate.isFinite || rate <= 0) {
-      throw StateError('Missing historical exchange rate: ' + fromCurrency +
-          ' -> ' + toCurrency + ' on ' + effectiveDate.toIso8601String());
+      throw StateError('Missing historical exchange rate: $fromCurrency -> $toCurrency on ${effectiveDate.toIso8601String()}');
     }
     return rate;
   }
