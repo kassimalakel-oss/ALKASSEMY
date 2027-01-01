@@ -5711,5 +5711,6 @@
   "uom_activate_confirm": "Voulez-vous réactiver l’unité {} ?",
   "uom_inactive_label": "Inactive",
   "camera_start_failed": "Impossible de démarrer la caméra. Vérifiez l’autorisation et réessayez.",
-  "barcode_scanner_computer_hint": "Branchez un lecteur de codes-barres USB ou Bluetooth et scannez ici, ou utilisez la caméra de l’ordinateur."
+  "barcode_scanner_computer_hint": "Branchez un lecteur de codes-barres USB ou Bluetooth et scannez ici, ou utilisez la caméra de l’ordinateur.",
+  "uom_add_after_product_save": "Enregistrez d’abord l’article, puis gérez ses unités et emballages ici."
 }
