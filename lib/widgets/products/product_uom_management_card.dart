@@ -276,7 +276,7 @@ class _ProductUomManagementCardState extends State<ProductUomManagementCard> {
     if (confirm != true) return;
     setState(() => _saving = true);
     try {
-      final saved = await _service.saveProductUom(ProductUomModel(
+      final saved = await _service.saveProductUnit(ProductUomModel(
         id: unit.id,
         companyId: unit.companyId,
         productId: unit.productId,
