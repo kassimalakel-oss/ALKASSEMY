@@ -439,3 +439,51 @@ The safe next validation is a deterministic ordered replay in an isolated
 database from a verified pre-migration baseline if one can be recovered, plus
 the existing production-schema upgrade replay for forward migrations. Do not
 claim clean-from-empty replay readiness until that baseline and replay pass.
+
+
+## Function-level migration and live-catalog audit (2027-01-02)
+
+The read-only production audit on branch
+`windows-github-ui-redesign-2026-12-31`, commit
+`535681743a388baa2bfbe05f0bb07c2e62b0caa0`, reports:
+
+- 250 production migration-ledger rows and 252 repository migration files.
+- Structural inventory passes: zero missing repository files, zero filename/name
+  mismatches, zero duplicate repository versions, and two expected repository-only
+  forward migrations.
+- Three duplicate migration names remain in the production ledger; the historical
+  entries were not deleted or merged.
+- 204 migration bodies match after SQL normalization; 43 migration bodies still
+  require historical-source review, with three additional order/layout-only
+  candidates.
+- 235 live function overloads were exported for the audit; all 235 have an
+  explicit `search_path` configuration.
+- Function comparison: 195 fully consistent; 29 definitions explained by later
+  migration rewrite candidates; two worker-secret functions intentionally dropped
+  by the recovery migration; one forward repository definition matches the live
+  catalog; one repository-only balance-sheet change remains pending; four
+  overload/source cases remain ambiguous.
+- No unexplained live function-definition drift remains in this comparison.
+  Three repository-vs-ledger function text differences were manually inspected:
+  identical CASE branches, optional `AS` on a derived-table alias, and an
+  equivalent negated boolean comparison. They are text differences, not a
+  confirmed accounting-behavior divergence.
+
+The audit is structural and function-focused, not proof that every table,
+constraint, trigger, RLS policy, or storage policy matches every historical SQL
+statement. Its overall content status therefore remains
+`review_required`; do not declare the migration chain fully reconciled.
+
+### Isolated upgrade-schema comparison
+
+The Database Integration workflow now captures a second schema-only dump after
+its selected migration steps and contract tests, then stores a unified diff
+against the production schema snapshot. The artifact is named
+`alqasemy-isolated-upgrade-schema-diff-<commit>` and includes both schema
+dumps, checksums, the diff, and a scope manifest. Differences are retained for
+review rather than treated as automatic failure.
+
+This is an upgrade replay from a production schema snapshot. It is not a
+clean-from-empty replay of the complete historical migration chain; the missing
+bootstrap baseline still prevents that claim. The workflow performs no
+production writes, data changes, or RLS changes.
