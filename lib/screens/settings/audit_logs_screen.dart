@@ -160,32 +160,18 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
     }
   }
 
-  Color _getActionColor(String action) {
-    switch (action) {
-      case AuditLogModel.actionInsert:
-        return Colors.green;
-      case AuditLogModel.actionUpdate:
-        return Colors.blue;
-      case AuditLogModel.actionDelete:
-        return Colors.red;
-      case AuditLogModel.actionPost:
-        return Colors.purple;
-      case AuditLogModel.actionCancel:
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
-  }
+  Color _getActionColor(String action) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
 
   void _showFilterDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
               Icon(Icons.filter_list, color: pc, size: 24),
@@ -193,7 +179,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               Text(
                 'filter_audit_logs'.tr(),
                 style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -284,7 +270,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                             '${_formatDate(_startDate ?? DateTime.now())} - ${_formatDate(_endDate ?? DateTime.now())}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: isDark ? Colors.white70 : Colors.black54,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -321,7 +307,11 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               },
               icon: const Icon(Icons.check, size: 18),
               label: Text('apply'.tr()),
-              style: ElevatedButton.styleFrom(backgroundColor: pc),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                elevation: 0,
+              ),
             ),
           ],
         ),
@@ -346,13 +336,13 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surface,
       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
       items: items,
       onChanged: onChanged,
@@ -392,7 +382,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: isDark ? Colors.grey[400] : Colors.grey,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -440,7 +430,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                 color: log.actionColor.withValues(alpha: isDark ? 0.3 : 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(log.actionIcon, color: log.actionColor, size: 24),
+              child: Icon(log.actionIcon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -583,7 +573,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
         Icon(
           icon,
           size: 18,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
         SizedBox(
@@ -603,7 +593,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               ? Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.grey[800] : Colors.grey[100],
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -611,7 +601,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                     style: TextStyle(
                       fontSize: 11,
                       fontFamily: 'monospace',
-                      color: isDark ? Colors.grey[300] : Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 )
@@ -619,8 +609,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                   value,
                   style: TextStyle(
                     fontSize: 13,
-                    color: valueColor ??
-                        (isDark ? Colors.white70 : Colors.black54),
+                    color: valueColor ?? Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
         ),
@@ -645,22 +634,22 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
       appBar: AppBar(
         title: Text('audit_logs'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _showFilterDialog,
             tooltip: 'filter'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: () => _showSearchDialog(isDark),
             tooltip: 'search'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _refreshData,
             tooltip: 'refresh'.tr(),
           ),
@@ -677,8 +666,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                       : RefreshIndicator(
                           onRefresh: _refreshData,
                           color: pc,
-                          backgroundColor:
-                              isDark ? ThemeHelper.darkCard : Colors.white,
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                           child: _buildLogsList(isDark),
                         ),
     );
@@ -704,8 +692,9 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               icon: const Icon(Icons.refresh),
               label: Text('retry'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: pc,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                elevation: 0,
               ),
             ),
           ],
@@ -724,14 +713,14 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
             Icon(
               Icons.history,
               size: 64,
-              color: dark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
               'no_audit_logs'.tr(),
               style: TextStyle(
                 fontSize: 18,
-                color: dark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -739,7 +728,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               'no_audit_logs_message'.tr(),
               style: TextStyle(
                 fontSize: 14,
-                color: dark ? Colors.grey[500] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -823,9 +812,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                     width: 45,
                     height: 45,
                     decoration: BoxDecoration(
-                      color: log.actionColor.withValues(
-                        alpha: dark ? 0.3 : 0.1,
-                      ),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -877,7 +864,7 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
                             Icon(
                               Icons.access_time,
                               size: 12,
-                              color: dark ? Colors.grey[500] : Colors.grey,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -918,15 +905,15 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: dark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
-              Icon(Icons.search, color: ThemeHelper.primaryColor),
+              Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 8),
               Text(
                 'search_audit_logs'.tr(),
                 style: TextStyle(
-                  color: dark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -949,11 +936,11 @@ class _AuditLogsScreenState extends State<AuditLogsScreen>
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: dark ? Colors.grey[700]! : Colors.grey[300]!,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ),
               filled: true,
-              fillColor: dark ? const Color(0xFF2C2C2C) : Colors.white,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
             onChanged: (v) {
               _searchQuery = v;

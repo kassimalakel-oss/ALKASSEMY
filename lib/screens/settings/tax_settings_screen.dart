@@ -130,7 +130,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     if (!mounted) return;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final nameController = TextEditingController();
     final nameArController = TextEditingController();
     final rateController = TextEditingController();
@@ -142,7 +142,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
               Icon(Icons.add_circle_outline, color: pc),
@@ -248,7 +248,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                         value: TaxSettingModel.typeCustom,
                         child: Row(
                           children: [
-                            const Icon(Icons.tune, size: 18, color: Colors.teal),
+                            Icon(Icons.tune, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             const SizedBox(width: 8),
                             Text('custom_tax'.tr()),
                           ],
@@ -335,7 +335,11 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
               },
               icon: const Icon(Icons.add, size: 18),
               label: Text('add'.tr()),
-              style: ElevatedButton.styleFrom(backgroundColor: pc),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                elevation: 0,
+              ),
             ),
           ],
         ),
@@ -366,7 +370,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
         hintStyle:
             TextStyle(color: isDark ? Colors.grey[600] : Colors.grey[400]),
         prefixIcon: Icon(icon,
-            color: isDark ? Colors.grey[400] : Colors.grey[600], size: 20),
+            color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         suffixText: suffixText,
         suffixStyle:
             TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
@@ -385,7 +389,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
           borderSide: const BorderSide(color: Colors.red),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       validator: validator,
     );
@@ -416,7 +420,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
         filled: true,
         fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surface,
       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
       items: items,
       onChanged: onChanged,
@@ -438,7 +442,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
         backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
         title: Row(
           children: [
-            const Icon(Icons.star, color: Colors.orange, size: 28),
+            Icon(Icons.star, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 28),
             const SizedBox(width: 8),
             Text(
               'set_as_default'.tr(),
@@ -470,7 +474,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
                       'default_tax_info'.tr(),
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? Colors.white70 : Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -661,7 +665,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
     final _ = context.locale;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -673,12 +677,12 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
+            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _addTaxSetting,
             tooltip: 'add_tax'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _refreshData,
             tooltip: 'refresh'.tr(),
           ),
@@ -747,7 +751,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
             Icon(
               Icons.receipt,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -763,7 +767,7 @@ class _TaxSettingsScreenState extends State<TaxSettingsScreen>
               'no_taxes_message'.tr(),
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[500] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
