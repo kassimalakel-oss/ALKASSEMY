@@ -141,7 +141,7 @@ class ChatMessageWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.green,
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
@@ -153,7 +153,7 @@ class ChatMessageWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.red,
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
@@ -167,7 +167,7 @@ class ChatMessageWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 1),
             child: Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.black87,
                 fontSize: 14,
               ),
@@ -180,7 +180,7 @@ class ChatMessageWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -192,7 +192,7 @@ class ChatMessageWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.orange,
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
@@ -211,14 +211,14 @@ class ChatMessageWidget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: RichText(
                 text: TextSpan(
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.black87,
                     fontSize: 15,
                   ),
                   children: [
                     TextSpan(
                       text: '$title: ',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -232,7 +232,7 @@ class ChatMessageWidget extends StatelessWidget {
           }
           return Text(
             line,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.black87,
               fontSize: 15,
             ),
@@ -240,7 +240,7 @@ class ChatMessageWidget extends StatelessWidget {
         } else {
           return Text(
             line,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.black87,
               fontSize: 15,
             ),

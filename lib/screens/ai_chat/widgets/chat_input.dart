@@ -96,7 +96,7 @@ class _ChatInputState extends State<ChatInput> {
                     provider.isLoading ? Theme.of(context).colorScheme.outlineVariant : Theme.of(context).colorScheme.primary,
                 child: IconButton(
                   icon: provider.isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
