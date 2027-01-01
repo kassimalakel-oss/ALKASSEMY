@@ -610,7 +610,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     final _ = context.locale;
 
     final pp = Provider.of<PermissionProvider>(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     if (!pp.hasPermission('roles.view') && !pp.isAdmin) {
