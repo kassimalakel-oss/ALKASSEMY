@@ -368,7 +368,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               Icon(
                 Icons.close,
                 size: 12,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
           ],
@@ -381,10 +381,10 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
     final PartyModel? selected = await showDialog<PartyModel>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           'filter_by_party'.tr(),
-          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         ),
         content: SizedBox(
           width: double.maxFinite,
@@ -398,7 +398,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                 title: Text(
                   'all_parties'.tr(),
                   style:
-                      TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 ),
                 leading: Radio<PartyModel?>(
                   value: null,
@@ -417,14 +417,14 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                       title: Text(
                         party.displayName,
                         style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       subtitle: Text(
                         party.rolesDisplayAr,
                         style: TextStyle(
                           fontSize: 12,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       leading: Radio<PartyModel?>(
@@ -445,7 +445,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             onPressed: () => Navigator.pop(ctx, null),
             child: Text(
               'close'.tr(),
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -536,10 +536,10 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
         Container(
           width: 350,
           decoration: BoxDecoration(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             border: Border(
               right: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey.shade200,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
           ),
@@ -567,18 +567,18 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             decoration: InputDecoration(
               hintText: 'search_account'.tr(),
               prefixIcon: Icon(
                 Icons.search,
-                color: isDark ? Colors.grey[400] : Colors.grey,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
                       icon: Icon(
                         Icons.clear,
-                        color: isDark ? Colors.grey[400] : Colors.grey,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       onPressed: () => setState(() => _searchQuery = ''),
                     )
@@ -640,13 +640,13 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          color: isDark ? Colors.grey[800] : Colors.grey.shade50,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Row(
             children: [
               Icon(
                 Icons.account_tree,
                 size: 16,
-                color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 4),
               Text(
@@ -654,7 +654,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                     .tr(args: [_filteredAccounts.length.toString()]),
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -697,7 +697,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                           ? FontWeight.bold
                           : FontWeight.normal,
                       fontSize: 13,
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   subtitle: Text(
@@ -730,7 +730,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             Icon(
               Icons.book,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -738,7 +738,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -747,7 +747,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               'select_account_description'.tr(),
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[500] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -768,7 +768,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             color: pc.withValues(alpha: isDark ? 0.15 : 0.05),
             border: Border(
               bottom: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey.shade200,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
           ),
@@ -798,14 +798,14 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     Text(
                       '${_selectedAccount!.code} - ${_selectedAccount!.name}',
                       style: TextStyle(
                         fontSize: 14,
-                        color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     if (_selectedParty != null)
@@ -864,14 +864,14 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             Icon(
               Icons.receipt_long,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey.shade400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant.shade400,
             ),
             const SizedBox(height: 16),
             Text(
               'no_transactions'.tr(),
               style: TextStyle(
                 fontSize: 18,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -901,11 +901,11 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             DataTable(
               columnSpacing: 24,
               headingRowColor: WidgetStateProperty.all(
-                isDark ? Colors.grey[800]! : Colors.grey.shade100,
+                Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
               headingTextStyle: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               dataTextStyle: TextStyle(
                 color: isDark ? Colors.white70 : Colors.black87,
@@ -920,7 +920,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               ],
               rows: _buildDataRows(settings, isDark),
             ),
-            Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
             _buildSummaryCards(settings, isDark),
           ],
         ),
@@ -938,7 +938,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
     rows.add(
       DataRow(
         color: WidgetStateProperty.all(
-          isDark ? Colors.grey[800] : Colors.grey.shade50,
+          Theme.of(context).colorScheme.surfaceContainerHighest,
         ),
         cells: [
           const DataCell(Text('—')),
@@ -1075,7 +1075,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             label,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 4),

@@ -28,16 +28,16 @@ import 'period_selection_screen.dart';
 
 // Extension لقراءة الثيم من Context بسهولة
 extension ThemeExtensions on BuildContext {
-  Color get primaryColor => Theme.of(this).primaryColor;
+  ColorScheme get colorScheme => Theme.of(this).colorScheme;
+  Color get primaryColor => colorScheme.primary;
   Color get scaffoldBackgroundColor => Theme.of(this).scaffoldBackgroundColor;
   Brightness get brightness => Theme.of(this).brightness;
   bool get isDark => brightness == Brightness.dark;
-  Color get cardColor => isDark ? ThemeHelper.darkCard : Colors.white;
-  Color get borderColor =>
-      isDark ? const Color(0xFF334155) : Colors.grey.shade200;
-  Color get textPrimary => isDark ? Colors.white : Colors.black87;
-  Color get textSecondary => isDark ? Colors.grey[400]! : Colors.grey[600]!;
-  Color get textHint => isDark ? Colors.grey[500]! : Colors.grey[400]!;
+  Color get cardColor => colorScheme.surface;
+  Color get borderColor => colorScheme.outlineVariant;
+  Color get textPrimary => colorScheme.onSurface;
+  Color get textSecondary => colorScheme.onSurfaceVariant;
+  Color get textHint => colorScheme.onSurfaceVariant;
 }
 
 class TrialBalanceScreen extends StatefulWidget {
@@ -598,7 +598,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      color: isDark ? Colors.grey[900] : Colors.grey.shade100,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -613,7 +613,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.calendar_today,
-                      size: 14, color: isDark ? Colors.grey[400] : Colors.grey),
+                      size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     '${'from'.tr()}: ${_formatDate(_startDate)}',
@@ -629,7 +629,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.calendar_today,
-                      size: 14, color: isDark ? Colors.grey[400] : Colors.grey),
+                      size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     '${'to'.tr()}: ${_formatDate(_endDate)}',
@@ -708,7 +708,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
         ),
         headingTextStyle: TextStyle(
           fontWeight: FontWeight.bold,
-          color: isDark ? Colors.white : Colors.black87,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
         dataTextStyle: TextStyle(
           color: isDark ? Colors.white70 : Colors.black87,
@@ -821,13 +821,13 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                         Colors.blue, sp),
                     _buildMobileRow('credit'.tr(), item.openingBalanceCredit,
                         Colors.purple, sp),
-                    const Divider(color: Colors.grey),
+                    Divider(color: Theme.of(context).colorScheme.outlineVariant),
                     _buildSectionTitle('period_movements'.tr(), isDark),
                     _buildMobileRow(
                         'debit'.tr(), item.periodDebit, Colors.red, sp),
                     _buildMobileRow(
                         'credit'.tr(), item.periodCredit, Colors.green, sp),
-                    const Divider(color: Colors.grey),
+                    Divider(color: Theme.of(context).colorScheme.outlineVariant),
                     _buildSectionTitle('closing_balances'.tr(), isDark),
                     _buildMobileRow(
                         'debit'.tr(), item.closingBalanceDebit, Colors.red, sp,
@@ -852,7 +852,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
         title,
         style: TextStyle(
           fontWeight: FontWeight.bold,
-          color: isDark ? Colors.grey[400] : Colors.grey,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -883,7 +883,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[900] : Colors.grey.shade100,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         border: Border(
             top: BorderSide(
                 color: isDark ? Colors.grey[700]! : Colors.grey.shade300)),
@@ -901,7 +901,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   Text(sp.formatMoneyWithDisplayCurrency(_totalOpeningDebit),

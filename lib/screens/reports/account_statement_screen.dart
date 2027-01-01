@@ -547,10 +547,10 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
         Container(
           width: 300,
           decoration: BoxDecoration(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             border: Border(
               right: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey.shade200,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
           ),
@@ -665,14 +665,14 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
             ],
           ),
         ),
-        Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+        Divider(color: Theme.of(context).colorScheme.outlineVariant),
         Expanded(
           child: _accounts.isEmpty
               ? Center(
                   child: Text(
                     'no_accounts'.tr(),
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 )
@@ -704,13 +704,13 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
                         account.getDisplayName(context),
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       subtitle: Text(
                         account.code,
                         style: TextStyle(
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       trailing: _buildMoneyWidget(
@@ -740,7 +740,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
             Icon(
               Icons.receipt_long,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -748,7 +748,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -757,7 +757,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
               'select_account_description'.tr(),
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[500] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -829,7 +829,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
         color: pc.withValues(alpha: isDark ? 0.15 : 0.05),
         border: Border(
           bottom: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey.shade200,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       ),
@@ -859,14 +859,14 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
                   '${_selectedAccount!.code} - ${_selectedAccount!.name}',
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -893,14 +893,14 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
             Icon(
               Icons.receipt_long,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
               'no_transactions'.tr(),
               style: TextStyle(
                 fontSize: 18,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 16),
@@ -940,7 +940,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
               ),
               headingTextStyle: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               dataTextStyle: TextStyle(
                 color: isDark ? Colors.white70 : Colors.black87,
@@ -964,7 +964,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
               rows: _buildDataRows(settings, isDark),
             ),
           ),
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _buildSummaryCards(settings, isDark, pc),
         ],
       ),
@@ -978,7 +978,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
     rows.add(
       DataRow(
         color: WidgetStateProperty.all(
-          isDark ? Colors.grey[800] : Colors.grey.shade50,
+          Theme.of(context).colorScheme.surfaceContainerHighest,
         ),
         cells: [
           const DataCell(Text('—')),
@@ -1126,7 +1126,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
             label,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 4),
