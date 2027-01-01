@@ -103,6 +103,16 @@ $function$;"""
         self.assertEqual(sum(blocks.values()), 1)
         self.assertEqual(residual, "")
 
+    def test_compact_sql_fragment_ignores_formatting_but_preserves_literal_spaces(self):
+        self.assertEqual(
+            compact_sql_fragment("SELECT a, 'two words'"),
+            compact_sql_fragment(" select a,'two words' "),
+        )
+        self.assertNotEqual(
+            compact_sql_fragment("SELECT a, 'two words'"),
+            compact_sql_fragment("SELECT a, 'twowords'"),
+        )
+
     def test_generic_pg_get_functiondef_replacement_is_detected(self):
         ledger = {
             "20261226173539": {

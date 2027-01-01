@@ -552,8 +552,8 @@ def main() -> int:
             live_entries = live_functions.get(function_name, [])
             repository_matches_history = (
                 repository_entry is not None
-                and sorted(normalize_function_definition(block) for block in repository_entry["blocks"])
-                == sorted(normalize_function_definition(block) for block in historical_entry["blocks"])
+                and sorted(compact_sql_fragment(normalize_function_definition(block)) for block in repository_entry["blocks"])
+                == sorted(compact_sql_fragment(normalize_function_definition(block)) for block in historical_entry["blocks"])
             )
             detail = {
                 "function": function_name,
@@ -576,8 +576,14 @@ def main() -> int:
                 live_definition = normalize_function_definition(live_entries[0]["definition"])
                 repository_definition = normalize_function_definition(repository_entry["blocks"][0])
                 historical_definition = normalize_function_definition(historical_entry["blocks"][0])
-                matches_repository = live_definition == repository_definition
-                matches_history = live_definition == historical_definition
+                matches_repository = (
+                    compact_sql_fragment(live_definition)
+                    == compact_sql_fragment(repository_definition)
+                )
+                matches_history = (
+                    compact_sql_fragment(live_definition)
+                    == compact_sql_fragment(historical_definition)
+                )
                 detail["later_migration_rewrite_candidates"] = find_later_function_rewrite_candidates(
                     function_name,
                     max(repository_entry["version"], historical_entry["version"]),
