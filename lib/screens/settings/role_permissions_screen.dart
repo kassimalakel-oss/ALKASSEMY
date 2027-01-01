@@ -324,7 +324,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
 
     if (!mounted) return;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final nameController = TextEditingController(text: role.name);
     final nameArController = TextEditingController(text: role.nameAr);
@@ -686,7 +685,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
-              ? _buildErrorWidget(pc)
+              ? _buildErrorWidget()
               : _roles.isEmpty
                   ? _buildEmptyWidget()
                   : RefreshIndicator(
@@ -706,7 +705,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     );
   }
 
-  Widget _buildErrorWidget(Color pc) {
+  Widget _buildErrorWidget() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
