@@ -100,8 +100,6 @@ class _BranchesScreenState extends State<BranchesScreen> {
       return;
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
