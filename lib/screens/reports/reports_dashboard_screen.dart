@@ -175,7 +175,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                                       color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(14),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.grid_view_rounded,
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     ),
