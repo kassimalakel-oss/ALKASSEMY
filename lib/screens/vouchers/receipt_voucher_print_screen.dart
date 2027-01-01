@@ -437,7 +437,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
       return Center(
           child: Text('no_data_to_display'.tr(),
               style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black87)));
+                  TextStyle(color: Theme.of(context).colorScheme.onSurface)));
     }
 
     final provider = context.watch<VoucherProvider>();
@@ -460,7 +460,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
                 '${_companyData?['name'] ?? 'company'.tr()} | ${_branchData?['name'] ?? 'main_branch'.tr()}',
                 style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.white70 : Colors.black87)),
+                    color: Theme.of(context).colorScheme.onSurface)),
             if (_voucher != null)
               Container(
                   padding:
@@ -472,13 +472,13 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
                       '${'currency'.tr()}: ${_voucher!.currency}',
                       style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? Colors.white70 : Colors.black87))),
+                          color: Theme.of(context).colorScheme.onSurface))),
             if (_userData != null)
               Text(
                   '${'printed_by'.tr()}: ${_userData!['full_name'] ?? _userData!['name'] ?? '---'}',
                   style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? Colors.white70 : Colors.black87)),
+                      color: Theme.of(context).colorScheme.onSurface)),
           ],
         ),
       ),
