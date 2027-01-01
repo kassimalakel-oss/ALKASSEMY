@@ -168,7 +168,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -306,7 +306,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: ThemeHelper.primaryColor
+                            color: Theme.of(context).colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),

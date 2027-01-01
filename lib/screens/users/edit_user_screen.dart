@@ -193,7 +193,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -331,7 +331,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: ThemeHelper.primaryColor
+                            color: Theme.of(context).colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -853,8 +853,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                               value: _selectedRole,
                               child: Row(
                                 children: [
-                                  const Icon(Icons.info,
-                                      size: 16, color: Colors.blue),
+                                  Icon(Icons.info, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   const SizedBox(width: 8),
                                   Text('$_currentRoleName (${'current'.tr()})'),
                                 ],

@@ -213,7 +213,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurface, size: 24),
+                        Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
                         SizedBox(width: 10),
                         Text(
                           'إضافة مستخدم جديد',
@@ -510,8 +510,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
           autofocus: true,
           decoration: InputDecoration(
             hintText: 'ابحث بالاسم أو البريد الإلكتروني...',
-            prefixIcon: const Icon(Icons.search),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
           ),
           onChanged: (value) => setState(() => _searchQuery = value),
         ),
@@ -527,7 +530,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1A237E)),
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                elevation: 0),
             child: const Text('إغلاق'),
           ),
         ],
