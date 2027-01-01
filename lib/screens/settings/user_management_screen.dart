@@ -794,7 +794,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                             const SizedBox(height: 8),
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(
-                                  icon: const Icon(Icons.store,
+                                  icon: Icon(Icons.store,
                                       size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   onPressed: () => _assignBranchesToUser(user),
                                   tooltip: 'assign_branches'.tr(),
@@ -802,7 +802,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                                   padding: EdgeInsets.zero),
                               const SizedBox(width: 8),
                               IconButton(
-                                  icon: const Icon(Icons.admin_panel_settings,
+                                  icon: Icon(Icons.admin_panel_settings,
                                       size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   onPressed: () => _assignRoleToUser(user),
                                   tooltip: 'change_role'.tr(),
