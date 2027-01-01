@@ -334,7 +334,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
               ? _buildErrorWidget(isDark)
               : _transaction == null
                   ? _buildNotFoundWidget(isDark)
-                  : _buildReceiptContent(settings, isDark),
+                  : _buildReceiptContent(settings, isDark, primaryColor),
     );
   }
 
@@ -367,7 +367,8 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
     );
   }
 
-  Widget _buildReceiptContent(SettingsProvider settings, bool isDark) {
+  Widget _buildReceiptContent(
+      SettingsProvider settings, bool isDark, Color primaryColor) {
     final t = _transaction!;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),

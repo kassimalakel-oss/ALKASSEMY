@@ -183,7 +183,7 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -343,8 +343,8 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
                     onPressed:
                         _isLoading || !canOpenSession ? null : _openSession,
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                        backgroundColor: primaryColor,
+                        foregroundColor: Colors.white,
                         disabledBackgroundColor:
                             primaryColor.withValues(alpha: 0.6),
                         shape: RoundedRectangleBorder(
