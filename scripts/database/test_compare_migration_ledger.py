@@ -2,7 +2,7 @@
 
 import unittest
 
-from compare_migration_ledger import extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
+from compare_migration_ledger import compact_sql_fragment, extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
