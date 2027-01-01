@@ -6,7 +6,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:alqasemysoft/providers/settings_provider.dart';
 import 'package:alqasemysoft/models/account_model.dart';
 import 'package:alqasemysoft/services/accounting_service.dart';
-import 'package:alqasemysoft/utils/theme_helper.dart';
 import 'package:alqasemysoft/widgets/currency_selector.dart';
 import 'package:alqasemysoft/widgets/currency_display_badge.dart';
 import 'edit_account_screen.dart';
