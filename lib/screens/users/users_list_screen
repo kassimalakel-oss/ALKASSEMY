@@ -210,7 +210,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         colors: [Color(0xFF1A237E), Color(0xFF283593)],
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
