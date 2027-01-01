@@ -118,7 +118,7 @@ class ChatMessageWidget extends StatelessWidget {
               child: Icon(
                 Icons.person,
                 size: 18,
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
               ),
             ),
           ],
