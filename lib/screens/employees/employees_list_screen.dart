@@ -240,8 +240,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
         appBar: AppBar(
           title: Text('employees'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -299,7 +299,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           Consumer<NotificationService>(
@@ -311,9 +311,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                       notificationService.unreadCount > 0
                           ? Icons.notifications_active
                           : Icons.notifications_outlined,
-                      color: notificationService.unreadCount > 0
-                          ? Colors.yellow
-                          : Colors.white,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     onPressed: () {
                       Navigator.push(
@@ -357,12 +355,12 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
             },
           ),
           IconButton(
-            icon: const Icon(Icons.filter_list, color: Colors.white),
+            icon: Icon(Icons.filter_list, color: Theme.of(context).colorScheme.onSurfaceVariant),
             tooltip: 'filter'.tr(),
             onPressed: _showFilterSheet,
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             tooltip: 'refresh'.tr(),
             onPressed: _loadEmployees,
           ),
@@ -402,8 +400,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton.extended(
               onPressed: _navigateToAddEmployee,
-              backgroundColor: pc,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
               icon: const Icon(Icons.add),
               label: Text('add_employee'.tr()),
             )
@@ -419,34 +417,21 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            pc.withValues(alpha: 0.85),
-            ThemeHelper.secondaryColor.withValues(alpha: 0.85)
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: pc.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildStatItem(Icons.people_outline, '${_employees.length}',
-              'total_employees'.tr(), Colors.white),
+              'total_employees'.tr(), Theme.of(context).colorScheme.onSurfaceVariant),
           _buildStatItem(Icons.check_circle_outline, '$_activeCount',
-              'active'.tr(), Colors.greenAccent),
+              'active'.tr(), Theme.of(context).colorScheme.onSurfaceVariant),
           _buildStatItem(Icons.store_outlined, '$_branchesCount',
-              'branches'.tr(), Colors.amberAccent),
+              'branches'.tr(), Theme.of(context).colorScheme.onSurfaceVariant),
           _buildStatItem(Icons.money_off, '$_withAdvancesCount',
-              'has_advances'.tr(), Colors.orangeAccent),
+              'has_advances'.tr(), Theme.of(context).colorScheme.onSurfaceVariant),
         ],
       ),
     );
@@ -679,9 +664,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [pc, ThemeHelper.secondaryColor],
-                        ),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                         shape: BoxShape.circle,
                       ),
                       child: Center(
@@ -690,7 +674,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -706,7 +690,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : pc,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -952,8 +936,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                 icon: const Icon(Icons.add),
                 label: Text('add_employee'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pc,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -1213,8 +1197,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                               Navigator.pop(context);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: pc,
-                              foregroundColor: Colors.white,
+                              backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12)),

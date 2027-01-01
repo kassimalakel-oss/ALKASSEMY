@@ -548,8 +548,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
         appBar: AppBar(
             title: Text('add_employee'.tr()),
             centerTitle: true,
-            backgroundColor: pc,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0),
         body: Center(
             child: Padding(
@@ -582,8 +582,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
       appBar: AppBar(
         title: Text('add_employee'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -592,12 +592,12 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           IconButton(
@@ -693,8 +693,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
                                     ? 'next'.tr()
                                     : 'save_employee'.tr()),
                                 style: ElevatedButton.styleFrom(
-                                    backgroundColor: pc,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 32, vertical: 16),
                                     shape: RoundedRectangleBorder(
@@ -811,8 +811,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
                       ? null
                       : _save,
               style: ElevatedButton.styleFrom(
-                  backgroundColor: pc,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
@@ -914,7 +914,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
             labelText: label,
             labelStyle:
                 TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
-            prefixIcon: Icon(icon, color: isDark ? Colors.grey[400] : pc),
+            prefixIcon: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
             suffixIcon: suffixIcon,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
@@ -1019,7 +1019,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen>
             labelStyle:
                 TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
             prefixIcon:
-                Icon(Icons.store, color: isDark ? Colors.grey[400] : pc),
+                Icon(Icons.store, color: Theme.of(context).colorScheme.onSurfaceVariant),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),

@@ -469,8 +469,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
           appBar: AppBar(
               title: Text('edit_employee'.tr()),
               centerTitle: true,
-              backgroundColor: pc,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
               elevation: 0),
           body: Center(
               child: Padding(
@@ -504,8 +504,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
           appBar: AppBar(
               title: Text('edit_employee'.tr()),
               centerTitle: true,
-              backgroundColor: pc,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
               elevation: 0),
           body: const Center(child: CircularProgressIndicator()));
     }
@@ -515,8 +515,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
       appBar: AppBar(
         title: Text('${'edit_employee'.tr()}: ${widget.employee.fullName}'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -525,12 +525,12 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           IconButton(
@@ -626,8 +626,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
                                       ? 'next'.tr()
                                       : 'save_changes'.tr()),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: pc,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 32, vertical: 16),
                                       shape: RoundedRectangleBorder(
@@ -742,8 +742,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
                           ? null
                           : _save,
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: pc,
-                      foregroundColor: Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
@@ -846,7 +846,7 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
             labelText: label,
             labelStyle:
                 TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
-            prefixIcon: Icon(icon, color: isDark ? Colors.grey[400] : pc),
+            prefixIcon: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
             suffixIcon: suffixIcon,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
@@ -951,7 +951,7 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
             labelStyle:
                 TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
             prefixIcon:
-                Icon(Icons.store, color: isDark ? Colors.grey[400] : pc),
+                Icon(Icons.store, color: Theme.of(context).colorScheme.onSurfaceVariant),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),

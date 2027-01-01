@@ -514,8 +514,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                           ? 'processing'.tr()
                           : 'register_salary_accrual'.tr()),
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: pc,
-                          foregroundColor: Colors.white,
+                          backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12))),
                     ),
@@ -656,7 +656,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           tooltip: 'back'.tr(),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -668,8 +668,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
           },
         ),
         title: Text(e.fullName),
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -683,7 +683,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           IconButton(
@@ -792,10 +792,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
             width: 90,
             height: 90,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  colors: [pc, ThemeHelper.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -809,14 +807,14 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                     style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white))),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant))),
           ),
           const SizedBox(height: 16),
           Text(e.fullName,
               style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : pc),
+                  color: Theme.of(context).colorScheme.onSurface),
               textAlign: TextAlign.center),
           if (e.jobTitle != null) ...[
             const SizedBox(height: 4),
@@ -1126,8 +1124,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                     label:
                         Text(_isLinking ? 'linking'.tr() : 'link_to_user'.tr()),
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: pc,
-                        foregroundColor: Colors.white,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12))),

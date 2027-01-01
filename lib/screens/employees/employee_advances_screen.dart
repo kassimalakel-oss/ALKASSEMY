@@ -915,8 +915,8 @@ class _EmployeeAdvancesScreenState extends State<EmployeeAdvancesScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('employee_advances'.tr()),
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -966,7 +966,7 @@ class _EmployeeAdvancesScreenState extends State<EmployeeAdvancesScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
