@@ -235,7 +235,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
             const SizedBox(height: 16),
             Text('loading_entry_data'.tr(),
                 style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.black54)),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
             Text(
               _getLoadingMessage(),
