@@ -262,29 +262,25 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
         appBar: AppBar(
           title: Text('cash_box_details'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           actions: [
             // ✅ عرض العملة الحالية
             Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.currency_exchange,
-                    size: 14,
-                    color: Colors.white,
-                  ),
+                  Icon(Icons.currency_exchange, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     settings.currencyCode,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -301,19 +297,19 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
         appBar: AppBar(
           title: Text('cash_box_details'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           actions: [
             Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 settings.currencyCode,
-                style: const TextStyle(fontSize: 12, color: Colors.white),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           ],
@@ -362,8 +358,8 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
       appBar: AppBar(
         title: Text('cash_box_details'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           // ✅ عرض العملة الحالية
@@ -371,33 +367,29 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.currency_exchange,
-                  size: 14,
-                  color: Colors.white,
-                ),
+                Icon(Icons.currency_exchange, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Text(
                   settings.currencyCode,
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
           ),
           if (canEdit)
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white),
+              icon: Icon(Icons.edit, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _navigateToEdit,
               tooltip: 'edit'.tr(),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadData,
             tooltip: 'refresh'.tr(),
           ),
@@ -462,8 +454,8 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
 
   Widget _buildHeaderCard(CashBoxModel box, bool isDark, Color pc) {
     return Card(
-      elevation: isDark ? 2 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -494,7 +486,7 @@ class _CashBoxDetailsScreenState extends State<CashBoxDetailsScreen> {
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),

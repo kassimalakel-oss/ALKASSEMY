@@ -171,8 +171,8 @@ class _AddWarehouseScreenState extends State<AddWarehouseScreen>
       appBar: AppBar(
         title: Text('add_warehouse'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: ResponsivePageContent(child: Stack(
@@ -207,11 +207,11 @@ class _AddWarehouseScreenState extends State<AddWarehouseScreen>
                       ),
                       filled: true,
                       fillColor:
-                          isDark ? const Color(0xFF2C2C2C) : Colors.white,
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                     ),
-                    dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+                    dropdownColor: Theme.of(context).colorScheme.surface,
                     style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87),
+                        color: Theme.of(context).colorScheme.onSurface),
                     items: _branches.map((branch) {
                       return DropdownMenuItem(
                         value: branch.id,

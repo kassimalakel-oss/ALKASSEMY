@@ -291,8 +291,8 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
       appBar: AppBar(
         title: Text('warehouse_inventory'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (_inventory.isNotEmpty)
@@ -304,7 +304,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(Icons.print, color: Colors.white),
+                  : Icon(Icons.print, color: Theme.of(context).colorScheme.onSurfaceVariant),
               tooltip: 'print'.tr(),
               onSelected: (value) {
                 if (value == 'print') _printInventory();
@@ -321,7 +321,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
               ],
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadStock,
             tooltip: 'refresh'.tr(),
           ),
@@ -356,7 +356,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
   Widget _buildWarehouseSelector(bool isDark, Color pc) {
     return Container(
       padding: const EdgeInsets.all(12),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: Row(
         children: [
           Icon(Icons.warehouse, color: pc, size: 20),
@@ -376,7 +376,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
               ),
               style: TextStyle(
                   fontSize: 13, color: isDark ? Colors.white : Colors.black87),
-              dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+              dropdownColor: Theme.of(context).colorScheme.surface,
               items: _warehouses
                   .map((w) => DropdownMenuItem(
                         value: w.id,
@@ -400,7 +400,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
   Widget _buildFilterBar(bool isDark, Color pc) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: isDark ? Colors.grey[900] : Colors.grey.shade100,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Column(
         children: [
           // بحث
@@ -422,7 +422,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               filled: true,
-              fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               isDense: true,
             ),
             onChanged: (v) => setState(() => _searchQuery = v),
@@ -505,7 +505,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     final summary = _stockSummary!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: isDark ? Colors.grey[850] : Colors.blue.shade50,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
@@ -572,7 +572,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 14,
-            color: isDark ? Colors.white : Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         subtitle: Text(
@@ -608,7 +608,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
           ],
         ),
         children: [
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _buildDetailRow(
               'purchase_price'.tr(), item.formattedPurchasePrice, isDark),
           _buildDetailRow(
@@ -722,8 +722,8 @@ class _PrintPreviewScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('print_preview'.tr()),
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         actions: [
           IconButton(
               icon: const Icon(Icons.share),

@@ -121,7 +121,7 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
             const SizedBox(width: 8),
             Text('delete_warehouse'.tr(),
                 style:
-                    TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                    TextStyle(color: Theme.of(context).colorScheme.onSurface)),
           ],
         ),
         content: Column(
@@ -206,8 +206,8 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
       appBar: AppBar(
         title: Text('${'edit_warehouse'.tr()}: ${widget.warehouse.name}'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
@@ -373,7 +373,7 @@ class _EditWarehouseScreenState extends State<EditWarehouseScreen>
           borderSide: BorderSide(color: pc, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       validator: validator,
     );

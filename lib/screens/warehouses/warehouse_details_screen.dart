@@ -74,7 +74,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurfaceVariant),
           tooltip: 'back'.tr(),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -87,17 +87,17 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
         ),
         title: Text('${'warehouse_details'.tr()}: ${warehouse.name}'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadStockData,
             tooltip: 'refresh'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
+            icon: Icon(Icons.edit, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: () => _navigateToEdit(context),
             tooltip: 'edit_warehouse'.tr(),
           ),
@@ -137,8 +137,8 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
     final summary = _stockSummary!;
 
     return Card(
-      elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -150,11 +150,11 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: isDark ? 0.3 : 0.1),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.inventory_2,
-                      color: Colors.blue, size: 20),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -162,7 +162,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -218,7 +218,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
             label,
             style: TextStyle(
               fontSize: 10,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
@@ -321,7 +321,7 @@ class _WarehouseDetailsScreenState extends State<WarehouseDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[850] : Colors.grey.shade50,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: item.stockStatusColor.withValues(alpha: 0.3),

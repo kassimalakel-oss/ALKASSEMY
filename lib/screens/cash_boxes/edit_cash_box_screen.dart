@@ -251,8 +251,8 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
         appBar: AppBar(
           title: Text('edit_cash_box'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -295,8 +295,8 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
       appBar: AppBar(
         title: Text('edit_cash_box'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (settings.currencyCode.isNotEmpty)
@@ -304,12 +304,12 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 settings.currencyCode,
-                style: const TextStyle(fontSize: 12, color: Colors.white),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
         ],
@@ -327,17 +327,17 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.grey[850] : Colors.grey[100],
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                        color: Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.code,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 12),
                         Column(
@@ -357,7 +357,7 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black87,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ],
@@ -691,7 +691,7 @@ class _EditCashBoxScreenState extends State<EditCashBoxScreen> {
           ),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       validator: validator,
     );
