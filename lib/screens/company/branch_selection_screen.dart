@@ -98,12 +98,12 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
   // ✅ بناء بطاقة الفرع
   // ============================================================
   Widget _buildBranchCard(BranchModel branch, bool isDark) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: isDark ? 0 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: isDark
@@ -155,7 +155,7 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -295,7 +295,7 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -316,7 +316,7 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
                   Text(
                     'loading_branches'.tr(),
                     style: TextStyle(
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -414,10 +414,10 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
                               icon: Icon(Icons.logout_rounded, color: pc),
                               label: Text(
                                 'sign_out'.tr(),
-                                style: TextStyle(color: pc),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                               ),
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: pc),
+                                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 14,

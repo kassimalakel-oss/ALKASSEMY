@@ -105,7 +105,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -117,7 +117,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
             Text(
               'confirm_delete'.tr(),
               style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -126,7 +126,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
         content: Text(
           'delete_branch_confirmation'.tr(args: [branch.displayName]),
           style: TextStyle(
-            color: isDark ? Colors.grey[300] : Colors.grey[700],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 16,
           ),
         ),
@@ -134,7 +134,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             style: TextButton.styleFrom(
-              foregroundColor: isDark ? Colors.grey[400] : Colors.grey[600],
+              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             child: Text('cancel'.tr()),
           ),
@@ -177,7 +177,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
   // ============================================================
   Widget _buildBranchCard(
       BranchModel branch, int index, bool isCurrent, bool isDark) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final serial = branch.serialNumber ?? (index + 1);
 
     return Card(
@@ -275,7 +275,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
               '${'code'.tr()}: ${branch.code} | ${'serial_number'.tr()}: $serial',
               style: TextStyle(
                 fontSize: 11,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             if (branch.address != null && branch.address!.isNotEmpty)
@@ -285,7 +285,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
                   children: [
                     Icon(Icons.location_on_rounded,
                         size: 14,
-                        color: isDark ? Colors.grey[500] : Colors.grey[400]),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -358,7 +358,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -370,7 +370,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.swap_horiz_rounded),
+            icon: Icon(Icons.swap_horiz_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _switchBranch,
             tooltip: 'switch_branch'.tr(),
           ),
@@ -499,10 +499,10 @@ class _BranchesScreenState extends State<BranchesScreen> {
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: pc.withValues(alpha: isDark ? 0.12 : 0.08),
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: pc.withValues(alpha: 0.15),
+                              color: Theme.of(context).colorScheme.outlineVariant,
                             ),
                           ),
                           child: Row(

@@ -10,16 +10,15 @@ import '../../utils/theme_helper.dart';
 
 // ✅ Extension لقراءة الثيم من Context بسهولة
 extension ThemeExtensions on BuildContext {
-  Color get primaryColor => Theme.of(this).primaryColor;
+  Color get primaryColor => Theme.of(this).colorScheme.onSurfaceVariant;
   Color get scaffoldBackgroundColor => Theme.of(this).scaffoldBackgroundColor;
   Brightness get brightness => Theme.of(this).brightness;
   bool get isDark => brightness == Brightness.dark;
-  Color get cardColor => isDark ? ThemeHelper.darkCard : Colors.white;
-  Color get borderColor =>
-      isDark ? const Color(0xFF334155) : Colors.grey.shade200;
-  Color get textPrimary => isDark ? Colors.white : Colors.black87;
-  Color get textSecondary => isDark ? Colors.grey[400]! : Colors.grey[600]!;
-  Color get textHint => isDark ? Colors.grey[500]! : Colors.grey[400]!;
+  Color get cardColor => Theme.of(this).colorScheme.surface;
+  Color get borderColor => Theme.of(this).colorScheme.outlineVariant;
+  Color get textPrimary => Theme.of(this).colorScheme.onSurface;
+  Color get textSecondary => Theme.of(this).colorScheme.onSurfaceVariant;
+  Color get textHint => Theme.of(this).colorScheme.onSurfaceVariant;
 }
 
 class BranchFormScreen extends StatefulWidget {
@@ -329,7 +328,7 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
-                          color: isDark ? Colors.grey[500] : Colors.grey[500],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -501,22 +500,21 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
               ElevatedButton(
                 onPressed: _isSaving ? null : _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pc,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                   minimumSize: const Size(double.infinity, 54),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: 0,
-                  disabledBackgroundColor:
-                      isDark ? Colors.grey[700] : Colors.grey[300],
+                  disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
                 child: _isSaving
                     ? const SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           strokeWidth: 2.5,
                         ),
                       )
