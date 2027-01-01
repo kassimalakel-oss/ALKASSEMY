@@ -196,7 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -355,7 +355,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'full_name'.tr(),
                   icon: Icons.person,
                   textInputAction: TextInputAction.next,
-                  isDark: isDark,
                   primaryColor: primaryColor,
                   validator: (v) {
                     if (v == null || v.isEmpty) {
@@ -496,7 +495,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       _obscurePassword
                           ? Icons.visibility_off
                           : Icons.visibility,
-                      color: isDark ? Colors.grey[400] : null,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
@@ -524,7 +523,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       _obscureConfirmPassword
                           ? Icons.visibility_off
                           : Icons.visibility,
-                      color: isDark ? Colors.grey[400] : null,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     onPressed: () => setState(() =>
                         _obscureConfirmPassword = !_obscureConfirmPassword),
@@ -654,7 +653,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputAction? textInputAction,
     Widget? suffixIcon,
     void Function(String)? onFieldSubmitted,
-    required bool isDark,
     required Color primaryColor,
     String? Function(String?)? validator,
   }) {
@@ -683,7 +681,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -694,7 +692,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       validator: validator,
     );
