@@ -241,7 +241,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
               _getLoadingMessage(),
               style: TextStyle(
                 fontSize: 12,
-                color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -290,7 +290,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
         // شريط المعلومات العلوي
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: isDark ? Colors.grey[850] : Colors.grey.shade100,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             spacing: 8,
@@ -300,7 +300,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
                 '${_companyData?['name'] ?? 'company'.tr()} | ${_branchData?['name'] ?? 'main_branch'.tr()}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -314,7 +314,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
                   '${'currency'.tr()}: $displayCurrency',
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -323,7 +323,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
                   '${'printed_by'.tr()}: ${_userData!['name'] ?? '---'}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
@@ -334,7 +334,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
         if (_entry != null)
           Container(
             padding: const EdgeInsets.all(12),
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -438,7 +438,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: valueColor ?? (isDark ? Colors.white : Colors.black87),
+              color: valueColor ?? Theme.of(context).colorScheme.onSurface,
             ),
             overflow: TextOverflow.ellipsis,
           ),
