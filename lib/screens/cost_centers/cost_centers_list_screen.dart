@@ -390,7 +390,7 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
                               ),
                               child: Text(
                                 'filter_inactive'.tr(),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
@@ -408,7 +408,7 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
                               ),
                               child: Text(
                                 'filter_sub'.tr(),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
