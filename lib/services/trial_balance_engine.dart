@@ -557,9 +557,6 @@ class TrialBalanceEngine {
         query = query.neq('entry_type', type);
       }
 
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -584,6 +581,10 @@ class TrialBalanceEngine {
         final details = entry['journal_details'] as List? ?? [];
 
         for (var line in details) {
+          if (cashBoxId != null && cashBoxId.isNotEmpty &&
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final account = line['account'];
           if (account == null) continue;
 
@@ -593,20 +594,28 @@ class TrialBalanceEngine {
           final lineCurrency =
               line['currency_code'] as String? ?? entryCurrency;
 
-          double amount = credit - debit;
-          double amountInBase = amount;
-
-          if (lineCurrency != displayCurrency && amount != 0) {
-            final rate = await _getExchangeRate(
-              fromCurrency: lineCurrency,
-              toCurrency: displayCurrency,
-              companyId: companyId,
-              date: entryDate,
-            );
-            if (rate > 0 && rate != 1.0) {
-              amountInBase = amount * rate;
-            }
-          }
+          final useBaseSnapshots = displayCurrency == baseCurrency?.code;
+          final debitSnapshot = line['base_currency_debit'];
+          final creditSnapshot = line['base_currency_credit'];
+          final debitInBase = useBaseSnapshots && debitSnapshot is num
+              ? debitSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: debit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          final creditInBase = useBaseSnapshots && creditSnapshot is num
+              ? creditSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: credit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          final amountInBase = creditInBase - debitInBase;
 
           if (accountType == 'revenue' && amountInBase != 0) {
             revenue += amountInBase;
@@ -839,9 +848,6 @@ class TrialBalanceEngine {
         query = query.neq('entry_type', type);
       }
 
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -864,6 +870,10 @@ class TrialBalanceEngine {
         final detailsList = entry['journal_details'] as List? ?? [];
 
         for (var line in detailsList) {
+          if (cashBoxId != null && cashBoxId.isNotEmpty &&
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final account = line['account'];
           if (account == null) continue;
 
@@ -878,18 +888,27 @@ class TrialBalanceEngine {
           final lineCurrency =
               line['currency_code'] as String? ?? entryCurrency;
 
-          if (lineCurrency != displayCurrency && (debit > 0 || credit > 0)) {
-            final rate = await _getExchangeRate(
-              fromCurrency: lineCurrency,
-              toCurrency: displayCurrency,
-              companyId: companyId,
-              date: entryDate,
-            );
-            if (rate > 0 && rate != 1.0) {
-              debit *= rate;
-              credit *= rate;
-            }
-          }
+          final useBaseSnapshots = displayCurrency == baseCurrency?.code;
+          final debitSnapshot = line['base_currency_debit'];
+          final creditSnapshot = line['base_currency_credit'];
+          debit = useBaseSnapshots && debitSnapshot is num
+              ? debitSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: debit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          credit = useBaseSnapshots && creditSnapshot is num
+              ? creditSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: credit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
 
           final netCash = debit - credit;
 
@@ -917,6 +936,7 @@ class TrialBalanceEngine {
         period: period,
         cashAccountIds: cashAccountIds,
         displayCurrency: displayCurrency,
+        useBaseSnapshots: displayCurrency == baseCurrency?.code,
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
@@ -957,6 +977,7 @@ class TrialBalanceEngine {
     required FiscalPeriodModel period,
     required List<String> cashAccountIds,
     required String displayCurrency,
+    required bool useBaseSnapshots,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -976,9 +997,6 @@ class TrialBalanceEngine {
           .eq('is_posted', true)
           .or('is_deleted.is.null,is_deleted.eq.false');
 
-      if (cashBoxId != null && cashBoxId.isNotEmpty) {
-        query = query.eq('cash_box_id', cashBoxId);
-      }
       if (branchId != null && branchId.isNotEmpty) {
         query = query.eq('branch_id', branchId);
       }
@@ -991,11 +1009,16 @@ class TrialBalanceEngine {
       double balance = 0;
 
       for (var entry in entries) {
+        if (entry['is_deleted'] == true) continue;
         final entryCurrency = entry['currency_code'] as String? ?? 'USD';
         final entryDate = DateTime.parse(entry['date']);
         final details = entry['journal_details'] as List? ?? [];
 
         for (var line in details) {
+          if (cashBoxId != null && cashBoxId.isNotEmpty &&
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final accountId = line['account_id'] as String?;
           if (accountId == null || !cashAccountIds.contains(accountId)) {
             continue;
@@ -1006,27 +1029,35 @@ class TrialBalanceEngine {
           final lineCurrency =
               line['currency_code'] as String? ?? entryCurrency;
 
-          if (lineCurrency != displayCurrency && (debit > 0 || credit > 0)) {
-            final rate = await _getExchangeRate(
-              fromCurrency: lineCurrency,
-              toCurrency: displayCurrency,
-              companyId: companyId,
-              date: entryDate,
-            );
-            if (rate > 0 && rate != 1.0) {
-              debit *= rate;
-              credit *= rate;
-            }
-          }
+          final debitSnapshot = line['base_currency_debit'];
+          final creditSnapshot = line['base_currency_credit'];
+          final debitInBase = useBaseSnapshots && debitSnapshot is num
+              ? debitSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: debit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          final creditInBase = useBaseSnapshots && creditSnapshot is num
+              ? creditSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: credit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
 
-          balance += debit - credit;
+          balance += debitInBase - creditInBase;
         }
       }
 
       return balance;
     } catch (e) {
       debugPrint('❌ Error calculating opening cash balance: $e');
-      return 0;
+      rethrow;
     }
   }
 
