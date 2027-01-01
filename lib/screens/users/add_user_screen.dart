@@ -315,7 +315,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: ThemeHelper.primaryColor,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         )
@@ -349,7 +349,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return TextFormField(
       controller: controller,
@@ -405,7 +405,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
     bool isRequired = false,
     String? Function(T?)? validator,
   }) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return DropdownButtonFormField<T>(
       initialValue: value,

@@ -340,7 +340,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: ThemeHelper.primaryColor,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         )
@@ -374,7 +374,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return TextFormField(
       controller: controller,
@@ -434,7 +434,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
     bool isRequired = false,
     String? Function(T?)? validator,
   }) {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return DropdownButtonFormField<T>(
       initialValue: value,
@@ -480,7 +480,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
   // ✅ بناء زر إعادة تعيين كلمة المرور
   // ============================================================
   Widget _buildResetPasswordSection() {
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -624,7 +624,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
   Widget build(BuildContext context) {
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     // 🔒 التحقق من الصلاحية
     if (!permissionProvider.hasPermission('users.edit')) {
