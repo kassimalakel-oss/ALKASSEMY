@@ -389,8 +389,8 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
         appBar: AppBar(
           title: Text('edit_party'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -427,8 +427,8 @@ class _EditPartyScreenState extends State<EditPartyScreen> {
       appBar: AppBar(
         title: Text('${'edit_party'.tr()}: ${widget.party.displayName}'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
