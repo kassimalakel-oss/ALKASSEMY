@@ -183,8 +183,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
               title: Text('customers'.tr()),
               centerTitle: false,
-              backgroundColor: pc,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
               elevation: 0) : null,
       body: Center(
               child: Column(
@@ -208,8 +208,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('customers'.tr()),
           centerTitle: false,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
           actions: [
             Consumer<NotificationService>(
@@ -219,7 +219,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                               ns.unreadCount > 0
                                   ? Icons.notifications_active
                                   : Icons.notifications_outlined,
-                              color: Colors.white),
+                              color: Theme.of(context).colorScheme.onSurface),
                           onPressed: () => Navigator.of(context)
                               .push(MaterialPageRoute(
                                   builder: (_) => const NotificationsScreen()))
@@ -246,15 +246,15 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                     ])),
             if (canCreate)
               IconButton(
-                  icon: const Icon(Icons.add, color: Colors.white),
+                  icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface),
                   onPressed: _navigateToAddCustomer,
                   tooltip: 'add_customer'.tr()),
             IconButton(
-                icon: const Icon(Icons.search, color: Colors.white),
+                icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
                 onPressed: () => _showSearchDialog(isDark),
                 tooltip: 'search'.tr()),
             IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
+                icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
                 onPressed: _refreshData,
                 tooltip: 'refresh'.tr()),
           ]) : null,
@@ -269,7 +269,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
               IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
               if (canCreate)
                 IconButton(tooltip: 'add_customer'.tr(), onPressed: _navigateToAddCustomer,
-                    icon: Icon(Icons.add, color: pc)),
+                    icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ]),
           ),
         Expanded(child: _isLoading
@@ -290,9 +290,9 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton(
               onPressed: _navigateToAddCustomer,
-              backgroundColor: pc,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               tooltip: 'add_customer'.tr(),
-              child: const Icon(Icons.add, color: Colors.white))
+              child: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface))
           : null,
     );
   }
@@ -377,10 +377,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                               width: 50,
                               height: 50,
                               decoration: BoxDecoration(
-                                  color: c.isCustomer
-                                      ? Colors.blue
-                                          .withValues(alpha: dark ? 0.3 : 0.1)
-                                      : pc.withValues(alpha: dark ? 0.3 : 0.1),
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(12)),
                               child: Center(
                                   child: Text(
@@ -390,9 +387,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                       style: TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.bold,
-                                          color: c.isCustomer
-                                              ? Colors.blue
-                                              : pc)))),
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant)))),
                           const SizedBox(width: 16),
                           Expanded(
                               child: Column(
@@ -408,7 +403,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                         style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
-                                          color: dark ? Colors.white : Colors.black87,
+                                          color: Theme.of(context).colorScheme.onSurface,
                                         ),
                                       ),
                                     ),
@@ -418,8 +413,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: Colors.purple
-                                              .withValues(alpha: 0.1),
+                                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                           borderRadius:
                                               BorderRadius.circular(4),
                                         ),
@@ -427,7 +421,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                           'multi_role'.tr(),
                                           style: const TextStyle(
                                               fontSize: 8,
-                                              color: Colors.purple,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
                                         ),
                                       ),
@@ -436,8 +430,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: Colors.blue
-                                              .withValues(alpha: 0.1),
+                                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                           borderRadius:
                                               BorderRadius.circular(4),
                                         ),
@@ -445,7 +438,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                           'customer'.tr(),
                                           style: const TextStyle(
                                               fontSize: 8,
-                                              color: Colors.blue,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
                                         ),
                                       ),
@@ -481,11 +474,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                        color: c.isActive
-                                            ? Colors.green.withValues(
-                                                alpha: dark ? 0.3 : 0.1)
-                                            : Colors.red.withValues(
-                                                alpha: dark ? 0.3 : 0.1),
+                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                         borderRadius:
                                             BorderRadius.circular(12)),
                                     child: Text(
@@ -494,9 +483,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                             : 'inactive'.tr(),
                                         style: TextStyle(
                                             fontSize: 11,
-                                            color: c.isActive
-                                                ? Colors.green
-                                                : Colors.red,
+                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             fontWeight: FontWeight.bold))),
                                 const SizedBox(height: 8),
                                 // ✅ الرصيد
@@ -536,10 +523,10 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
       builder: (ctx) => AlertDialog(
             backgroundColor: dark ? ThemeHelper.darkCard : Colors.white,
             title: Text('search_customer'.tr(),
-                style: TextStyle(color: dark ? Colors.white : Colors.black87)),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
             content: TextField(
                 autofocus: true,
-                style: TextStyle(color: dark ? Colors.white : Colors.black87),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 decoration: InputDecoration(
                     hintText: 'search_by_name_code_phone_email'.tr(),
                     hintStyle:
