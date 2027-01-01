@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.11
         env:
           POSTGRES_DB: alqasemy_test
           POSTGRES_USER: postgres
@@ -1085,6 +1085,14 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/sales_revision_concurrency_verify.sql
 
+      - name: Remove sales revision concurrency test fixtures
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -c "DROP TRIGGER IF EXISTS trg_test_pause_sales_revision_journal ON public.journal_entries;"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -c "DROP FUNCTION IF EXISTS public.test_pause_sales_revision_journal();"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -c "DROP TABLE IF EXISTS public.sales_revision_concurrency_fixture;"
+
       - name: Run concurrent voucher number allocation tests
         env:
           PGPASSWORD: postgres
@@ -1131,7 +1139,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
 
-      - name: Capture isolated upgrade schema and compare with production snapshot
+      - name: Capture selected-migration reapplication schema and compare with production snapshot
         env:
           PGPASSWORD: postgres
         run: |
@@ -1164,10 +1172,10 @@ jobs:
             echo "branch=${GITHUB_REF_NAME}"
             echo "commit=${GITHUB_SHA}"
             echo "workflow_run_id=${GITHUB_RUN_ID}"
-            echo "comparison=production schema-only snapshot vs isolated schema after selected migrations and contract tests"
+            echo "comparison=production schema-only snapshot vs isolated database after selected historical migration reapplication and contract tests"
             echo "schemas=auth,public,private,integration_private,zakat_private"
             echo "content=schema-only; no table rows"
-            echo "replay_scope=selected migration upgrade replay; not a full empty-database historical replay"
+            echo "replay_scope=selected historical migration reapplication; not a forward-only upgrade replay or full empty-database replay"
             echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
             echo "isolated_schema_sha256=$(sha256sum /tmp/alqasemy-upgraded-schema.sql | awk '{print $1}')"
             echo "diff_exit_code=${diff_status}"
@@ -1175,10 +1183,10 @@ jobs:
             echo "diff_bytes=$(wc -c < /tmp/alqasemy-schema-upgrade.diff)"
           } > /tmp/alqasemy-schema-upgrade-summary.txt
 
-      - name: Archive isolated upgrade schema comparison
+      - name: Archive selected-migration reapplication schema comparison
         uses: actions/upload-artifact@v4
         with:
-          name: alqasemy-isolated-upgrade-schema-diff-${{ github.sha }}
+          name: alqasemy-selected-migration-reapplication-diff-${{ github.sha }}
           path: |
             /tmp/alqasemy-schema.sql
             /tmp/alqasemy-schema.sha256
@@ -1187,5 +1195,86 @@ jobs:
             /tmp/alqasemy-upgraded-schema.sha256
             /tmp/alqasemy-schema-upgrade.diff
             /tmp/alqasemy-schema-upgrade-summary.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create isolated forward-upgrade database from production snapshot
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h 127.0.0.1 -U postgres -T template0 alqasemy_upgrade
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -c "DROP SCHEMA IF EXISTS public CASCADE;"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f /tmp/alqasemy-schema.sql
+
+      - name: Apply only pending forward migrations to isolated upgrade database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101120000_align_balance_sheet_rpc_period_scope.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
+
+      - name: Verify forward-only reporting and worker migration contracts
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/reporting_ledger_trial_balance_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/financial_reports_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/reporting_income_cashflow_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
+
+      - name: Capture forward-only upgrade schema and compare with production snapshot
+        env:
+          PGPASSWORD: postgres
+        run: |
+          pg_dump "postgresql://postgres:postgres@127.0.0.1:5432/alqasemy_upgrade" \
+            --schema-only \
+            --no-owner \
+            --no-privileges \
+            --schema=auth \
+            --schema=public \
+            --schema=private \
+            --schema=integration_private \
+            --schema=zakat_private \
+            --file=/tmp/alqasemy-forward-upgraded-schema.sql
+          sha256sum /tmp/alqasemy-forward-upgraded-schema.sql > /tmp/alqasemy-forward-upgraded-schema.sha256
+          set +e
+          diff -u -L production-schema -L forward-upgraded-schema \
+            /tmp/alqasemy-schema.sql \
+            /tmp/alqasemy-forward-upgraded-schema.sql \
+            > /tmp/alqasemy-forward-upgrade-schema.diff
+          diff_status=$?
+          set -e
+          if [ "$diff_status" -gt 1 ]; then
+            echo "Forward-upgrade schema comparison failed with diff exit code $diff_status."
+            exit "$diff_status"
+          fi
+          {
+            echo "repository=kassimalakel-oss/ALKASSEMY"
+            echo "branch=${GITHUB_REF_NAME}"
+            echo "commit=${GITHUB_SHA}"
+            echo "workflow_run_id=${GITHUB_RUN_ID}"
+            echo "comparison=production schema-only snapshot vs isolated database after only pending forward migrations"
+            echo "schemas=auth,public,private,integration_private,zakat_private"
+            echo "content=schema-only; no table rows"
+            echo "replay_scope=forward-only pending migrations 20270101120000 and 20270101130000; not a full empty-database historical replay"
+            echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
+            echo "forward_schema_sha256=$(sha256sum /tmp/alqasemy-forward-upgraded-schema.sql | awk '{print $1}')"
+            echo "diff_exit_code=${diff_status}"
+            echo "diff_lines=$(wc -l < /tmp/alqasemy-forward-upgrade-schema.diff)"
+            echo "diff_bytes=$(wc -c < /tmp/alqasemy-forward-upgrade-schema.diff)"
+          } > /tmp/alqasemy-forward-upgrade-schema-summary.txt
+
+      - name: Archive forward-only upgrade schema comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: alqasemy-forward-upgrade-schema-diff-${{ github.sha }}
+          path: |
+            /tmp/alqasemy-schema.sql
+            /tmp/alqasemy-schema.sha256
+            /tmp/alqasemy-schema-metadata.txt
+            /tmp/alqasemy-forward-upgraded-schema.sql
+            /tmp/alqasemy-forward-upgraded-schema.sha256
+            /tmp/alqasemy-forward-upgrade-schema.diff
+            /tmp/alqasemy-forward-upgrade-schema-summary.txt
           if-no-files-found: error
           retention-days: 30

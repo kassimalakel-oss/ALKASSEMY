@@ -474,16 +474,47 @@ constraint, trigger, RLS policy, or storage policy matches every historical SQL
 statement. Its overall content status therefore remains
 `review_required`; do not declare the migration chain fully reconciled.
 
-### Isolated upgrade-schema comparison
+### Selected historical migration reapplication diff
 
-The Database Integration workflow now captures a second schema-only dump after
-its selected migration steps and contract tests, then stores a unified diff
-against the production schema snapshot. The artifact is named
-`alqasemy-isolated-upgrade-schema-diff-<commit>` and includes both schema
-dumps, checksums, the diff, and a scope manifest. Differences are retained for
-review rather than treated as automatic failure.
+The first comparison was captured after selected historical migrations were
+reapplied to a schema snapshot that already contained their production effects.
+It produced a 172,696-byte diff (3,095 lines), including older function bodies
+and search-path settings. These changes occurred only in the disposable
+`alqasemy_test` database; they are evidence that reapplying selected historical
+migrations against the current production schema can regress later changes.
+This artifact is retained as
+`alqasemy-selected-migration-reapplication-diff-<commit>`, but it is not a
+valid forward-upgrade result and must not be interpreted as production drift.
 
-This is an upgrade replay from a production schema snapshot. It is not a
-clean-from-empty replay of the complete historical migration chain; the missing
-bootstrap baseline still prevents that claim. The workflow performs no
-production writes, data changes, or RLS changes.
+The workflow now removes the sales-revision concurrency fixture trigger,
+function, and table before taking this historical-reapplication dump. The
+PostgreSQL service is pinned to 17.11 to match the production server minor
+version observed in the snapshot.
+
+### Forward-only schema upgrade comparison
+
+A separate `alqasemy_upgrade` database is restored from the production
+schema-only snapshot. It receives only the two repository migrations absent
+from the production ledger, in version order:
+
+1. `20270101120000_align_balance_sheet_rpc_period_scope.sql`
+2. `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`
+
+The workflow runs the reporting and worker-recovery contracts against this
+forward-only database, then exports its schema and compares it with the
+production snapshot. The artifact is
+`alqasemy-forward-upgrade-schema-diff-<commit>`; it contains both schema
+dumps, checksums, the unified diff, and a scope manifest. Differences are
+retained for review rather than treated as automatic failure.
+
+This is an upgrade replay from the current production schema, not a clean
+replay from an empty database. The verified pre-migration bootstrap schema
+remains unavailable, so the complete historical chain cannot yet be rebuilt
+from zero. Both databases are isolated, schema-only, and perform no production
+writes, data changes, or RLS changes.
+
+
+The selected-migration reapplication diff is a diagnostic of historical
+migration non-idempotence against a current schema snapshot. It is intentionally
+separate from the forward-only artifact, which is the gate for evaluating the
+two pending migrations.
