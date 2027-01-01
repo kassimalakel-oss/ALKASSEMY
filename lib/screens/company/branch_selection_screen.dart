@@ -302,8 +302,8 @@ class _BranchSelectionScreenState extends State<BranchSelectionScreen> {
       appBar: AppBar(
         title: Text('select_work_branch'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: _isLoading

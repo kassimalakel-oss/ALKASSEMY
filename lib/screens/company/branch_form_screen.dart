@@ -354,7 +354,7 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.contacts_outlined,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 22,
@@ -369,7 +369,7 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 14,

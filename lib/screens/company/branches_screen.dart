@@ -182,8 +182,8 @@ class _BranchesScreenState extends State<BranchesScreen> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: isDark ? 0 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+        color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: isCurrent
@@ -365,8 +365,8 @@ class _BranchesScreenState extends State<BranchesScreen> {
       appBar: AppBar(
         title: Text('company_branches'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
