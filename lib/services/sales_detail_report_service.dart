@@ -97,70 +97,79 @@ class SalesDetailReportService {
               '_document_type': 'pos',
             }),
       ];
-
-      final grouped = <String, Map<String, dynamic>>{};
-      for (final row in rows) {
-        final productId = (row['product_id'] ?? '').toString();
-        final productName = (row['product_name'] ?? '').toString();
-        final currency = currencyByDocument[
-                '${row['_document_type']}:${row['_document_id']}'] ??
-            'YER';
-        final unitName = (row['selected_unit_name'] ?? '').toString();
-        final productKey = productId.isEmpty ? productName : productId;
-        final key = '$productKey|$currency|$unitName';
-        final quantity = (row['selected_quantity'] as num?)?.toDouble() ??
-            (row['quantity'] as num?)?.toDouble() ??
-            0;
-        final discount =
-            (row['discount_amount'] as num?)?.toDouble() ?? 0;
-        final total = (row['total'] as num?)?.toDouble() ??
-            (quantity * ((row['unit_price'] as num?)?.toDouble() ?? 0) -
-                discount +
-                ((row['tax_amount'] as num?)?.toDouble() ?? 0));
-        final documentKey =
-            '${row['_document_type']}:${row['_document_id']}';
-
-        final current = grouped.putIfAbsent(key, () => {
-              'product_id': productId,
-              'product_name': productName.isEmpty ? '—' : productName,
-              'currency': currency,
-              'quantity': 0.0,
-              'sales_total': 0.0,
-              'discount_total': 0.0,
-              'documents': <String>{},
-              'unit_name': unitName,
-              'invoice_documents': <String>{},
-              'pos_documents': <String>{},
-            });
-        current['quantity'] = (current['quantity'] as double) + quantity;
-        current['sales_total'] = (current['sales_total'] as double) + total;
-        current['discount_total'] =
-            (current['discount_total'] as double) + discount;
-        (current['documents'] as Set<String>).add(documentKey);
-        if (row['_document_type'] == 'pos') {
-          (current['pos_documents'] as Set<String>).add(documentKey);
-        } else {
-          (current['invoice_documents'] as Set<String>).add(documentKey);
-        }
-      }
-
-      final result = grouped.values.map((item) {
-        final copy = Map<String, dynamic>.from(item);
-        copy['document_count'] = (item['documents'] as Set<String>).length;
-        copy['invoice_count'] =
-            (item['invoice_documents'] as Set<String>).length;
-        copy['pos_count'] = (item['pos_documents'] as Set<String>).length;
-        copy.remove('documents');
-        copy.remove('invoice_documents');
-        copy.remove('pos_documents');
-        return copy;
-      }).toList()
-        ..sort((a, b) =>
-            (b['sales_total'] as double).compareTo(a['sales_total'] as double));
-      return result;
+      return aggregateItemRows(
+        rows: rows,
+        currencyByDocument: currencyByDocument,
+      );
     } catch (error, stack) {
       debugPrint('Sales item report failed: $error\n$stack');
       rethrow;
     }
+  }
+
+  @visibleForTesting
+  static List<Map<String, dynamic>> aggregateItemRows({
+    required List<Map<String, dynamic>> rows,
+    required Map<String, String> currencyByDocument,
+  }) {
+    final grouped = <String, Map<String, dynamic>>{};
+    for (final row in rows) {
+      final productId = (row['product_id'] ?? '').toString();
+      final productName = (row['product_name'] ?? '').toString();
+      final currency = currencyByDocument[
+              '${row['_document_type']}:${row['_document_id']}'] ??
+          'YER';
+      final unitName = (row['selected_unit_name'] ?? '').toString();
+      final productKey = productId.isEmpty ? productName : productId;
+      final key = '$productKey|$currency|$unitName';
+      final quantity = (row['selected_quantity'] as num?)?.toDouble() ??
+          (row['quantity'] as num?)?.toDouble() ??
+          0;
+      final discount = (row['discount_amount'] as num?)?.toDouble() ?? 0;
+      final total = (row['total'] as num?)?.toDouble() ??
+          (quantity * ((row['unit_price'] as num?)?.toDouble() ?? 0) -
+              discount +
+              ((row['tax_amount'] as num?)?.toDouble() ?? 0));
+      final documentKey =
+          '${row['_document_type']}:${row['_document_id']}';
+
+      final current = grouped.putIfAbsent(key, () => {
+            'product_id': productId,
+            'product_name': productName.isEmpty ? '—' : productName,
+            'currency': currency,
+            'quantity': 0.0,
+            'sales_total': 0.0,
+            'discount_total': 0.0,
+            'documents': <String>{},
+            'unit_name': unitName,
+            'invoice_documents': <String>{},
+            'pos_documents': <String>{},
+          });
+      current['quantity'] = (current['quantity'] as double) + quantity;
+      current['sales_total'] = (current['sales_total'] as double) + total;
+      current['discount_total'] =
+          (current['discount_total'] as double) + discount;
+      (current['documents'] as Set<String>).add(documentKey);
+      if (row['_document_type'] == 'pos') {
+        (current['pos_documents'] as Set<String>).add(documentKey);
+      } else {
+        (current['invoice_documents'] as Set<String>).add(documentKey);
+      }
+    }
+
+    final result = grouped.values.map((item) {
+      final copy = Map<String, dynamic>.from(item);
+      copy['document_count'] = (item['documents'] as Set<String>).length;
+      copy['invoice_count'] =
+          (item['invoice_documents'] as Set<String>).length;
+      copy['pos_count'] = (item['pos_documents'] as Set<String>).length;
+      copy.remove('documents');
+      copy.remove('invoice_documents');
+      copy.remove('pos_documents');
+      return copy;
+    }).toList()
+      ..sort((a, b) =>
+          (b['sales_total'] as double).compareTo(a['sales_total'] as double));
+    return result;
   }
 }
