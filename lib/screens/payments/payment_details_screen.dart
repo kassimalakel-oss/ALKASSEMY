@@ -624,7 +624,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                     style: const TextStyle(
                         fontWeight: FontWeight.w500, fontSize: 12))),
                 DataCell(Text(NumberFormat('#,##0.00').format(_payment!.amount),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                         fontSize: 12))),
@@ -636,7 +636,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                         fontWeight: FontWeight.w500, fontSize: 12))),
                 const DataCell(Text('-', style: TextStyle(fontSize: 12))),
                 DataCell(Text(NumberFormat('#,##0.00').format(_payment!.amount),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                         fontSize: 12))),
