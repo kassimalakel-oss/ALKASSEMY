@@ -78,7 +78,11 @@ $function$;"""
                 "20261231134934",
                 ledger,
             ),
-            [{"version": "20261231134956", "name": "fix_purchase_revision_uom_snapshot_loop"}],
+            [{
+                "version": "20261231134956",
+                "name": "fix_purchase_revision_uom_snapshot_loop",
+                "match": "explicit_function_reference",
+            }],
         )
 
     def test_function_extraction_accepts_valid_end_of_file_body(self):
@@ -92,7 +96,7 @@ $function$;"""
             "20261226173539": {
                 "name": "remove_legacy_yer_currency_defaults",
                 "sql": (
-                    b"DO $ BEGIN v_definition := replace(v_definition, "
+                    b"DO $ BEGIN v_definition := pg_get_functiondef(p.oid); v_definition := replace(v_definition, "
                     b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code,''YER'')', "
                     b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code)'); END $;"
                 ),
