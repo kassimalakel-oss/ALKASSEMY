@@ -177,7 +177,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                                     ),
                                     child: const Icon(
                                       Icons.grid_view_rounded,
-                                      color: Color(0xFF1A237E),
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                   title: Text(

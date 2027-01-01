@@ -151,7 +151,7 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                       const SizedBox(height: 16),
                       Text('${'error'.tr()}: $_error',
                           style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black87)),
+                              color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 16),
                       ElevatedButton(
                           onPressed: _loadSessions,
@@ -163,7 +163,7 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                   ? Center(
                       child: Text('no_sessions'.tr(),
                           style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black54)))
+                              color: Theme.of(context).colorScheme.onSurfaceVariant)))
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: _sessions.length,
@@ -185,15 +185,11 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                             title: Text(s.sessionNumber,
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87)),
+                                    color: Theme.of(context).colorScheme.onSurface)),
                             subtitle: Text(
                                 '${s.totalTransactions} ${'transactions'.tr()} - ${s.isOpen ? 'open_status'.tr() : 'closed_status'.tr()}',
                                 style: TextStyle(
-                                    color: isDark
-                                        ? Colors.grey[400]
-                                        : Colors.grey.shade600)),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
                             children: [
                               Padding(
                                 padding: const EdgeInsets.all(16),
@@ -240,9 +236,7 @@ class _PosSessionsReportScreenState extends State<PosSessionsReportScreen>
                                       settings.formatMoney(s.totalWallet),
                                       isDark),
                                   Divider(
-                                      color: isDark
-                                          ? Colors.grey[600]
-                                          : Colors.grey[300]),
+                                      color: Theme.of(context).colorScheme.outlineVariant),
                                   _row(
                                       'expected_cash'.tr(),
                                       settings.formatMoney(s.expectedCash),
