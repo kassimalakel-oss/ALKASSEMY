@@ -139,7 +139,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
 
     if (!mounted) return;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final nameController = TextEditingController();
     final nameArController = TextEditingController();
@@ -184,7 +183,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 label: 'role_description'.tr(),
                 hint: 'role_description_hint'.tr(),
                 icon: Icons.description_outlined,
-                isDark: isDark,
                 pc: pc,
                 maxLines: 2,
               ),
@@ -367,7 +365,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   controller: nameArController,
                   label: 'role_name_ar'.tr(),
                   icon: Icons.translate,
-                  isDark: isDark,
                   pc: pc,
                 ),
                 const SizedBox(height: 12),
@@ -375,7 +372,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   controller: descriptionController,
                   label: 'role_description'.tr(),
                   icon: Icons.description_outlined,
-                  isDark: isDark,
                   pc: pc,
                   maxLines: 2,
                 ),
@@ -626,7 +622,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
           title: Text('roles_permissions'.tr()),
           centerTitle: true,
           backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -692,12 +688,12 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
           : _error != null
               ? _buildErrorWidget(pc)
               : _roles.isEmpty
-                  ? _buildEmptyWidget(isDark, pc)
+                  ? _buildEmptyWidget()
                   : RefreshIndicator(
                       onRefresh: _loadRoles,
                       color: pc,
                       backgroundColor: Theme.of(context).colorScheme.surface,
-                      child: _buildRolesList(isDark, pc),
+                      child: _buildRolesList(),
                     ),
       floatingActionButton: _canCreateRole && _roles.isNotEmpty
           ? FloatingActionButton(
@@ -740,7 +736,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     );
   }
 
-  Widget _buildEmptyWidget(bool isDark, Color pc) {
+  Widget _buildEmptyWidget() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -791,7 +787,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     );
   }
 
-  Widget _buildRolesList(bool isDark, Color pc) {
+  Widget _buildRolesList() {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       itemCount: _roles.length,
@@ -855,7 +851,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                               _buildBadge(
                                 text: 'system'.tr(),
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                isDark: isDark,
                               ),
                             ],
                             if (!isActive) ...[
@@ -863,7 +858,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                               _buildBadge(
                                 text: 'inactive'.tr(),
                                 color: Colors.red,
-                                isDark: isDark,
                               ),
                             ],
                           ],
@@ -898,9 +892,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                             Icon(
                               Icons.lock_outline,
                               size: 12,
-                              color: isDark
-                                  ? Colors.grey[500]
-                                  : Colors.grey.shade600,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -909,9 +901,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                               ),
                               style: TextStyle(
                                 fontSize: 11,
-                                color: isDark
-                                    ? Colors.grey[400]
-                                    : Colors.grey.shade600,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -973,12 +963,11 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
   Widget _buildBadge({
     required String text,
     required Color color,
-    required bool isDark,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.3 : 0.1),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: color.withValues(alpha: 0.5),
