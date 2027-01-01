@@ -932,8 +932,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('new_purchase_invoice'.tr()),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         ),
         body: Center(child: Text('permission_denied_purchases'.tr())),
       );
@@ -944,8 +944,8 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
       appBar: AppBar(
         title: Text('new_purchase_invoice'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Container(
