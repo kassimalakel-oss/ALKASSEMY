@@ -909,7 +909,7 @@ class _EmployeeAdvancesScreenState extends State<EmployeeAdvancesScreen> {
   Widget build(BuildContext context) {
     final e = widget.employee;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
