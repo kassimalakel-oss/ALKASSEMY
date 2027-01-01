@@ -387,7 +387,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
           ? Center(child: CircularProgressIndicator(color: pc))
           : Column(
               children: [
-                _buildQuickStatsBar(context, isDark, pc),
+                _buildQuickStatsBar(context),
                 _buildSearchAndStatsBar(isDesktop, isDark, pc),
                 Expanded(
                   child: _filteredEmployees.isEmpty
@@ -412,7 +412,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   // ============================================================
   // 🆕 شريط إحصائيات سريعة
   // ============================================================
-  Widget _buildQuickStatsBar(BuildContext context, bool isDark, Color pc) {
+  Widget _buildQuickStatsBar(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
