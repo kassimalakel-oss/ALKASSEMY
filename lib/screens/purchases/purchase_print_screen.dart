@@ -494,7 +494,7 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
                             borderRadius: BorderRadius.circular(20)),
                         child: Text(
                             '${'bonus'.tr()}: ${_purchase!.formattedBonus}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 color: Theme.of(context).colorScheme.onTertiaryContainer,
                                 fontWeight: FontWeight.bold))),
@@ -572,7 +572,6 @@ class _PrintPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pc = ThemeHelper.primaryColor;
     return Scaffold(
       appBar: AppBar(
           title: Text('print_preview'.tr()),
