@@ -184,15 +184,11 @@ class DashboardDrawer extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
 
     return Container(
-      decoration: const BoxDecoration(
-          color: Color(0xFF24292F),
-        ),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
       child: Column(children: [
-        _buildDrawerHeader(context, authService, companyProvider, settings,
-            isDark, primaryColor),
+        _buildDrawerHeader(context, authService, companyProvider, settings, isDark),
         Consumer<SubscriptionProvider>(builder: (context, sub, _) {
           final plan = sub.subscriptionCheck?.plan;
           final limits = sub.limitsCheck;
@@ -201,7 +197,7 @@ class DashboardDrawer extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
                 border: needsAttention
                     ? Border.all(
@@ -217,13 +213,13 @@ class DashboardDrawer extends StatelessWidget {
                       needsAttention
                           ? Icons.warning_amber_rounded
                           : Icons.workspace_premium,
-                      color: Colors.white70,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 20),
                   title: isCompact
                       ? const SizedBox.shrink()
                       : Text(plan?.displayName ?? 'subscription'.tr(),
-                          style: const TextStyle(
-                              color: Colors.white,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 12,
                               fontWeight: FontWeight.w600)),
                   subtitle: isCompact
@@ -233,7 +229,7 @@ class DashboardDrawer extends StatelessWidget {
                               ? '${'subscription_remaining'.tr()}: ${sub.subscriptionCheck!.daysRemaining} ${'day'.tr()}'
                               : sub.subscriptionCheck?.message ?? '',
                           style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 10)),
                   initiallyExpanded: false,
                   children: [
@@ -253,8 +249,8 @@ class DashboardDrawer extends StatelessWidget {
                                       : Text('upgrade'.tr(),
                                           style: const TextStyle(fontSize: 11)),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF57606A),
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: Theme.of(context).colorScheme.primary,
+                                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 8),
                                       shape: RoundedRectangleBorder(
@@ -279,8 +275,7 @@ class DashboardDrawer extends StatelessWidget {
       AuthService authService,
       CompanyProvider companyProvider,
       SettingsProvider settings,
-      bool isDark,
-      Color primaryColor) {
+      bool isDark) {
     final isVeryCompact = drawerWidth < 120;
     final iconSize = isVeryCompact ? 32.0 : (isCompact ? 40.0 : 50.0);
     final fontSize = isVeryCompact ? 10.0 : (isCompact ? 12.0 : 14.0);
@@ -294,7 +289,8 @@ class DashboardDrawer extends StatelessWidget {
               width: iconSize,
               height: iconSize,
               decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(isCompact ? 14 : 18),
                   boxShadow: [
                     BoxShadow(
@@ -304,7 +300,7 @@ class DashboardDrawer extends StatelessWidget {
                         offset: const Offset(0, 5))
                   ]),
               child: Icon(Icons.account_balance,
-                  size: iconSize * 0.6, color: primaryColor)),
+                  size: iconSize * 0.6, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         if (!isVeryCompact) const SizedBox(height: 8),
         if (!isVeryCompact)
           Text(
@@ -312,7 +308,7 @@ class DashboardDrawer extends StatelessWidget {
                   ? companyProvider.companyName
                   : 'ALQASEMYSOFT',
               style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: fontSize,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.2)),
@@ -321,11 +317,11 @@ class DashboardDrawer extends StatelessWidget {
           Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(10)),
               child: Text('role_owner'.tr(),
-                  style: const TextStyle(
-                      color: Colors.white,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
                       fontSize: 10,
                       fontWeight: FontWeight.bold))),
         if (!isVeryCompact) const SizedBox(height: 6),
@@ -360,7 +356,7 @@ class DashboardDrawer extends StatelessWidget {
       PermissionProvider pp, AuthService auth, bool isDark) {
     final items = <Widget>[];
     if (auth.isOwner) {
-      items.add(_buildDrawerSection('tr_local_38388a'.tr(), [
+      items.add(_buildDrawerSection(context, 'tr_local_38388a'.tr(), [
         _buildDrawerItem(context, Icons.dashboard_customize, 'admin_dashboard'.tr(),
             () => _navigateTo(context, const AdminDashboardScreen())),
         _buildDrawerItem(context, Icons.business, 'manage_companies'.tr(),
@@ -370,7 +366,7 @@ class DashboardDrawer extends StatelessWidget {
         _buildDrawerItem(context, Icons.workspace_premium, 'manage_plans'.tr(),
             () => _navigateTo(context, const ManagePlansScreen())),
       ]));
-      items.add(Divider(color: Colors.white.withValues(alpha: 0.3)));
+      items.add(Divider(color: Theme.of(context).colorScheme.outlineVariant));
     }
     items.add(_buildDrawerSection('home'.tr(), [
       _buildDrawerItem(context, Icons.dashboard_outlined, 'dashboard'.tr(), 0)
@@ -777,7 +773,7 @@ class DashboardDrawer extends StatelessWidget {
     }
 
     items.add(const SizedBox(height: 20));
-    items.add(Divider(color: Colors.white.withValues(alpha: 0.2)));
+    items.add(Divider(color: Theme.of(context).colorScheme.outlineVariant));
     items.add(
         _buildDrawerItem(context, Icons.person_outline, 'profile'.tr(), 14));
     items.add(_buildDrawerItem(context, Icons.logout, 'logout'.tr(), null,
@@ -786,14 +782,14 @@ class DashboardDrawer extends StatelessWidget {
     return items;
   }
 
-  Widget _buildDrawerSection(String title, List<Widget> items) {
+  Widget _buildDrawerSection(BuildContext context, String title, List<Widget> items) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (!isCompact)
         Padding(
             padding: const EdgeInsetsDirectional.only(start: 16, top: 16, bottom: 8),
             child: Text(title,
-                style: const TextStyle(
-                    color: Colors.white70,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.8))),
@@ -811,8 +807,8 @@ class DashboardDrawer extends StatelessWidget {
       dense: true,
       minVerticalPadding: 8,
       selected: isSelected,
-      selectedTileColor: Colors.white.withValues(alpha: 0.16),
-      selectedColor: Colors.white,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
       ),
@@ -821,7 +817,7 @@ class DashboardDrawer extends StatelessWidget {
         icon,
         color: isLogout
             ? const Color(0xFFFF8A80)
-            : (isSelected ? Colors.white : Colors.white70),
+            : (isSelected ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurfaceVariant),
         size: isCompact ? 24.0 : 21.0,
       ),
       title: isCompact
@@ -831,7 +827,7 @@ class DashboardDrawer extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
+                color: isSelected ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurface,
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -840,7 +836,7 @@ class DashboardDrawer extends StatelessWidget {
           ? null
           : Icon(
               isRtl ? Icons.chevron_left : Icons.chevron_right,
-              color: Colors.white.withValues(alpha: 0.45),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 18,
             ),
       onTap: () {
@@ -953,8 +949,8 @@ class DashboardDrawer extends StatelessWidget {
                                       : Text('upgrade'.tr(),
                                           style: const TextStyle(fontSize: 11)),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF8C959F),
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: Theme.of(context).colorScheme.primary,
+                                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 8),
                                       shape: RoundedRectangleBorder(
@@ -978,7 +974,7 @@ class DashboardDrawer extends StatelessWidget {
       PermissionProvider pp, AuthService auth, bool isDark) {
     final items = <Widget>[];
     if (auth.isOwner) {
-      items.add(_buildDrawerSectionPermanent('tr_local_38388a'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'tr_local_38388a'.tr(), [
         _buildDrawerItemPermanent(
             context,
             Icons.dashboard_customize,
@@ -1480,7 +1476,7 @@ class DashboardDrawer extends StatelessWidget {
     return items;
   }
 
-  Widget _buildDrawerSectionPermanent(String title, List<Widget> items) {
+  Widget _buildDrawerSectionPermanent(BuildContext context, String title, List<Widget> items) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (!isCompact)
         Padding(
@@ -1506,7 +1502,7 @@ class DashboardDrawer extends StatelessWidget {
       selectedTileColor: Colors.white.withValues(alpha: 0.16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       leading: Icon(icon,
-          color: isSelected ? Colors.white : Colors.white70,
+          color: isSelected ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurface,
           size: isCompact ? 24.0 : 22.0),
       title: isCompact
           ? null
@@ -1518,7 +1514,7 @@ class DashboardDrawer extends StatelessWidget {
       trailing: isCompact
           ? null
           : Icon(isRtl ? Icons.chevron_left : Icons.chevron_right,
-              color: Colors.white.withValues(alpha: 0.5), size: 18),
+              color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
       onTap: () {
         if (isLogout) {
           authService.signOut().then((_) {
