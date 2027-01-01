@@ -326,15 +326,15 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
           color: _selectedParty != null
               ? ThemeHelper.primaryColor.withValues(alpha: 0.2)
               : isDark
-                  ? Colors.grey[800]
-                  : Colors.grey[200],
+                  ? Theme.of(context).colorScheme.surfaceContainerHighest
+                  : Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: _selectedParty != null
                 ? ThemeHelper.primaryColor
                 : isDark
-                    ? Colors.grey[700]!
-                    : Colors.grey[300]!,
+                    ? Theme.of(context).colorScheme.outlineVariant
+                    : Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         child: Row(
@@ -346,8 +346,8 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               color: _selectedParty != null
                   ? ThemeHelper.primaryColor
                   : isDark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 4),
             Text(
@@ -359,8 +359,8 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                 color: _selectedParty != null
                     ? ThemeHelper.primaryColor
                     : isDark
-                        ? Colors.grey[400]
-                        : Colors.grey[600],
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             if (_selectedParty != null) ...[
@@ -589,11 +589,11 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ),
               filled: true,
-              fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey.shade50,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
             ),
             onChanged: (v) => setState(() => _searchQuery = v),
           ),
@@ -908,7 +908,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               dataTextStyle: TextStyle(
-                color: isDark ? Colors.white70 : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               columns: [
                 DataColumn(label: Text('date'.tr())),
@@ -947,7 +947,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
               hasOpeningEntry ? 'opening_balance'.tr() : 'opening_balance'.tr(),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.grey[300] : Colors.grey.shade700,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

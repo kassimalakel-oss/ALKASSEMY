@@ -943,7 +943,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               dataTextStyle: TextStyle(
-                color: isDark ? Colors.white70 : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               columns: [
                 DataColumn(label: Text('date'.tr())),
@@ -987,7 +987,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen>
               'opening_balance'.tr(),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.grey[300] : Colors.grey.shade700,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

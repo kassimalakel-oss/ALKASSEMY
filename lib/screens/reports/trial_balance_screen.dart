@@ -620,7 +620,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: isDark ? Colors.white70 : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -636,7 +636,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: isDark ? Colors.white70 : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -661,7 +661,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white70 : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -711,7 +711,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
           color: Theme.of(context).colorScheme.onSurface,
         ),
         dataTextStyle: TextStyle(
-          color: isDark ? Colors.white70 : Colors.black87,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
         columns: [
           const DataColumn(label: Text('')),
@@ -886,7 +886,7 @@ class _TrialBalanceScreenState extends State<TrialBalanceScreen>
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         border: Border(
             top: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey.shade300)),
+                color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: Column(
         children: [
