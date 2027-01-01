@@ -205,6 +205,8 @@ def normalize_function_definition(source: str) -> str:
         header,
         flags=re.IGNORECASE,
     )
+    # The SQL tokenizer can trim the separator before a dollar-quoted body.
+    header = header.rstrip() + " "
     return header + marker + body
 
 
