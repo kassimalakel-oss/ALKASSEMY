@@ -142,3 +142,69 @@ The following migrations are applied to Supabase project `llrgiomzyryyswzxtfan`.
 | `20261225181609` | `expose_inventory_valuation_positions_for_warehouse_reports` | Exposes each product/warehouse valuation and unresolved positions to reports. |
 
 The backfill migration restores missing POS sale movements from completed POS source lines and fills historical purchase cost snapshots only where the source invoice line can be uniquely identified. It deliberately leaves orphaned purchase movements and negative stock balances for reconciliation rather than inventing cost or quantity values.
+
+
+## Full repository-to-production inventory audit (2027-01-01)
+
+Audited against branch `windows-github-ui-redesign-2026-12-31` at
+`73665ea3336b7b8127fa33b0278625910291cf2a` and the read-only Supabase
+migration inventory for project `llrgiomzyryyswzxtfan`.
+
+- Repository migration files: **246**.
+- Production migration ledger rows: **250**.
+- Unique migration names in the repository: **245**.
+- Unique migration names in the production ledger: **247**.
+- Unique names present in both places but with different version prefixes: **87**.
+- Production migration names with no matching repository file: **3**:
+  - `integration_dispatcher_vault_worker_token` (`20261227064813`)
+  - `integration_worker_role_claim_compatibility` (`20261227065007`)
+  - `secure_post_journal_entry_v3_authenticated_access` (`20261228201343`)
+- Repository-only migration: `20270101120000_align_balance_sheet_rpc_period_scope.sql`.
+- Duplicate production migration names:
+  - `atomic_sales_invoice_cancellation`: `20261223204229`, `20261223204242`
+  - `return_stock_generated_column_fix`: `20261224194508`, `20261225210144`
+  - `return_party_ledger_sync`: `20261224194803`, `20261225210147`
+- The repository currently has no duplicate migration version prefixes. It has two
+  distinct `atomic_sales_invoice_cancellation` files; the two return migration
+  names each have only one source file.
+
+The Database Integration workflow currently references 94 migration files and
+all referenced paths exist. Some workflow and contract-test references are tied
+to the repository's current filenames. Any future filename reconciliation must
+update those references in the same commit; renaming files alone is known to
+break the test workflow.
+
+### Production catalog evidence for the three absent migration records
+
+A read-only catalog inspection confirms:
+- `integration_private.api_worker_schedule_cron()` currently creates/reuses the
+  Vault secret `integration-dispatcher-token` and schedules the dispatcher with
+  the `x-integration-worker-token` header.
+- `integration_private.api_schedule_inbound_worker()` uses that same Vault
+  token and the inbound worker schedule exists.
+- The live worker RPC definitions are callable by `service_role`; the inspected
+  worker functions no longer depend on a client-supplied JWT role-claim guard.
+- `public.post_journal_entry_v3(...)` currently grants EXECUTE to
+  `authenticated` and `service_role`.
+
+This verifies selected live effects, not the complete original SQL bodies of the
+three missing migrations. In particular, the production migration inventory
+does not expose SQL checksums or historical bodies. Do not fabricate the
+missing originals or claim full equivalence based only on these catalog facts.
+
+### Single-path release decision
+
+Until the 87 version drifts and the three absent historical bodies are resolved:
+1. Keep all work on this Windows branch; do not create a second migration branch.
+2. Do not run `supabase db push`, `migration repair`, or any production DDL.
+3. Do not bulk-rename the 87 files solely by matching migration names.
+4. Resolve each version drift by comparing the migration SQL with its actual
+   production catalog effects, then update filenames, workflow references and
+   contract-test references together in one reviewed change.
+5. Reconstruct the three missing effects as one clearly named forward recovery
+   migration only after the full affected object set and required grants are
+   verified. It must be safe both on a fresh database and on production where
+   the effects already exist.
+
+No production schema, data, RLS policy, migration-history row, or cron job was
+changed during this audit.
