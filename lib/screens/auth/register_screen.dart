@@ -659,12 +659,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       textInputAction: textInputAction,
       onFieldSubmitted: onFieldSubmitted,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : null,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(
           icon,

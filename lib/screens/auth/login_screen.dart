@@ -507,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                   ),
                   child: authProvider.isLoading
-                      ? const SizedBox(width: 21, height: 21, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
+                      ? SizedBox(width: 21, height: 21, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
                       : Text('login'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
               ),
