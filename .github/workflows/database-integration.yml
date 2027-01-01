@@ -87,6 +87,33 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Audit production migration ledger against repository files
+        env:
+          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          PGSSLMODE: require
+        run: |
+          psql "$SUPABASE_DB_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 <<'SQL' > /tmp/production-migration-ledger.tsv
+          SELECT version,
+                 COALESCE(name, ''),
+                 COALESCE(array_length(statements, 1), 0),
+                 replace(encode(convert_to(statements[1], 'UTF8'), 'base64'), E'\\n', '')
+          FROM supabase_migrations.schema_migrations
+          ORDER BY version;
+          SQL
+          python3 scripts/database/compare_migration_ledger.py \
+            /tmp/production-migration-ledger.tsv \
+            --output /tmp/migration-ledger-audit.json
+          cat /tmp/migration-ledger-audit.json
+
+      - name: Archive migration ledger audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alqasemy-migration-ledger-audit-\${{ github.sha }}
+          path: /tmp/migration-ledger-audit.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Export schema only (no rows)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
