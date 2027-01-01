@@ -433,14 +433,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
             ),
           );
 
-          // Keep the add-product screen open. The unit catalogue action
-          // beside the base-unit field now manages this saved product's UOMs.
-          final workspace = WorkspaceNavigationScope.maybeOf(context);
-          if (workspace != null) {
-            workspace.closeCurrentPage();
-          } else {
-            Navigator.pop(context, true);
-          }
+          // Keep this screen open so the user can manage the saved product's
+          // packaging and alternate units beside the base-unit field.
         }
       } else if (mounted) {
         setState(() => _error = 'product_exists'.tr());
