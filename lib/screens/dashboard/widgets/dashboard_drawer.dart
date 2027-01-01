@@ -895,7 +895,7 @@ class DashboardDrawer extends StatelessWidget {
                       needsAttention
                           ? Icons.warning_amber_rounded
                           : Icons.workspace_premium,
-                      color: needsAttention ? const Color(0xFF8C959F) : Colors.white70,
+                      color: needsAttention ? const Color(0xFF8C959F) : Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 20),
                   title: isCompact
                       ? const SizedBox.shrink()
