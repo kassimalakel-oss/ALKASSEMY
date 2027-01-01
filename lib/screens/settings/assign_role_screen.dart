@@ -616,7 +616,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 strokeWidth: 2,
               ),
             )
@@ -627,9 +627,9 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                 const SizedBox(width: 8),
                 Text(
                   'save_changes'.tr(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
