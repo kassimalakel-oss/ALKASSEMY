@@ -570,8 +570,8 @@ class _EditPurchaseScreenState extends State<EditPurchaseScreen> {
       appBar: AppBar(
         title: Text('edit_purchase_invoice'.tr()),
         centerTitle: true,
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Container(
