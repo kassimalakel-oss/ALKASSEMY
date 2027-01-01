@@ -510,7 +510,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                     overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(value,
-                    style: TextStyle(
+                    style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: ThemeHelper.secondaryColor),
