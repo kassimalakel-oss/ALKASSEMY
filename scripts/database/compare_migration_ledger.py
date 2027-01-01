@@ -155,6 +155,8 @@ def normalize_sql(source: str) -> str:
         # Collapse whitespace only in unquoted SQL tokens; literal contents
         # are stored separately and remain byte-for-byte significant.
         code = re.sub(r"\s+", " ", code).strip()
+        # Whitespace around SQL assignment/comparison equals is insignificant.
+        code = re.sub(r"\s*=\s*", "=", code)
         code_segments.append(code.lower())
         current_code.clear()
 
