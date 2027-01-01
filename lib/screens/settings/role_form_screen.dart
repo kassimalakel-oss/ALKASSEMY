@@ -288,7 +288,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     final _ = context.locale;
 
     final permissionProvider = Provider.of<PermissionProvider>(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     final hasPermission = _isEditing
@@ -553,7 +552,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
               icon: Icons.badge,
               label: 'role_name_ar'.tr(),
               value: _nameArController.text,
-              isDark: isDark,
             ),
             const SizedBox(height: 12),
             _buildInfoRow(
