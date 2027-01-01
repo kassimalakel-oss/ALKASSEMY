@@ -3,14 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../providers/settings_provider.dart';
-import '../../providers/purchase_provider.dart';
 import '../../providers/party_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/purchase_report_service.dart';
-import '../../services/party_service.dart';
 import '../../services/pdf/purchase_report_pdf_generator.dart';
 import '../../services/pdf/warehouse_report_exporter.dart';
 import '../../models/party_model.dart';
+import '../../models/purchase_model.dart';
 import '../../utils/theme_helper.dart';
 
 class PurchaseReportScreen extends StatefulWidget {
@@ -24,7 +23,6 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     with WidgetsBindingObserver {
   final PurchaseReportService _reportService = PurchaseReportService();
   final PurchaseReportPdfGenerator _pdfGenerator = PurchaseReportPdfGenerator();
-  final PartyService _partyService = PartyService();
 
   List<Map<String, dynamic>> _purchases = [];
   Map<String, dynamic> _summary = {};
@@ -36,7 +34,6 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
   bool _isPrinting = false;
   String? _error;
 
-  String? _displayCurrencyCode;
 
   @override
   void initState() {
@@ -87,10 +84,6 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
-  String get _displayCurrency {
-    return _displayCurrencyCode ?? _settings.currencyCode;
-  }
-
   String _getPaymentStatusText(String status) {
     switch (status) {
       case 'paid':
@@ -113,23 +106,6 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     }
   }
 
-  void _toggleCurrency() {
-    setState(() {
-      if (_displayCurrencyCode == null) {
-        _displayCurrencyCode = 'USD';
-      } else if (_displayCurrencyCode == 'USD') {
-        _displayCurrencyCode = 'SAR';
-      } else if (_displayCurrencyCode == 'SAR') {
-        _displayCurrencyCode = 'AED';
-      } else if (_displayCurrencyCode == 'AED') {
-        _displayCurrencyCode = null;
-      } else {
-        _displayCurrencyCode = null;
-      }
-    });
-  }
-
-  // ✅ دالة محسنة باستخدام الـ Providers
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
@@ -139,11 +115,10 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       final partyProvider = Provider.of<PartyProvider>(context, listen: false);
-      final purchaseProvider = Provider.of<PurchaseProvider>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
       if (!mounted) return;
 
-      if (companyId == null) {
+      if (companyId == null || companyId.isEmpty) {
         setState(() {
           _error = 'company_not_selected'.tr();
           _isLoading = false;
@@ -157,136 +132,68 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
           forceRefresh: true,
         );
       }
+      if (!mounted) return;
       _parties = partyProvider.suppliers;
 
-      if (!purchaseProvider.hasPurchases) {
-        await purchaseProvider.loadPurchases(
-          companyId: companyId,
-          forceRefresh: true,
-        );
-      }
-
-      // ✅ معالجة البيانات من الذاكرة المؤقتة
-      var purchases = purchaseProvider.purchases;
-
-      // فلترة المشتريات حسب التاريخ والجهة
-      var filteredPurchases = purchases.where((p) {
-        if (_startDate != null && p.date.isBefore(_startDate!)) return false;
-        if (_endDate != null && p.date.isAfter(_endDate!)) return false;
-        if (_selectedPartyId != null && p.partyId != _selectedPartyId) {
-          return false;
-        }
-        return true;
-      }).toList();
-
-      // ✅ بناء البيانات
-      final purchasesData = filteredPurchases.map((p) {
-        return {
-          'purchase_number': p.purchaseNumber,
-          'date': p.date,
-          'party_name': p.party?.displayName ?? p.partyId ?? 'not_specified'.tr(),
-          'total_amount': p.totalAmount,
-          'paid_amount': p.paidAmount,
-          'remaining_amount': p.remainingAmount,
-          'tax_amount': p.taxAmount,
-          'discount_amount': p.discountAmount,
-          'payment_status': p.paymentStatus,
-          'payment_status_name': _getPaymentStatusText(p.paymentStatus),
-          'status': p.status,
-          'status_name': p.status,
-          'currency': p.currency,
+      final report = await _reportService.getPurchaseReport(
+        companyId: companyId,
+        startDate: _startDate,
+        endDate: _endDate,
+        partyId: _selectedPartyId,
+      );
+      final purchases = (report['purchases'] as List? ?? [])
+          .cast<PurchaseModel>();
+      final purchasesData = purchases.map((purchase) {
+        return <String, dynamic>{
+          'purchase_number': purchase.purchaseNumber,
+          'date': purchase.date,
+          'party_name': purchase.party?.displayName ??
+              purchase.partyId ??
+              'not_specified'.tr(),
+          'total_amount': purchase.totalAmount,
+          'paid_amount': purchase.paidAmount,
+          'remaining_amount': purchase.remainingAmount,
+          'tax_amount': purchase.taxAmount,
+          'discount_amount': purchase.discountAmount,
+          'payment_status': purchase.paymentStatus,
+          'payment_status_name': _getPaymentStatusText(purchase.paymentStatus),
+          'status': purchase.status,
+          'status_name': purchase.status,
+          'currency': purchase.currency,
         };
       }).toList();
 
-      // ✅ حساب الملخص
-      double totalAmount = 0;
-      double totalPaid = 0;
-      double totalRemaining = 0;
-      int paidCount = 0;
-      int unpaidCount = 0;
-
-      for (var p in purchasesData) {
-        totalAmount += (p['total_amount'] as num?)?.toDouble() ?? 0;
-        totalPaid += (p['paid_amount'] as num?)?.toDouble() ?? 0;
-        totalRemaining += (p['remaining_amount'] as num?)?.toDouble() ?? 0;
-        final status = p['payment_status'] as String? ?? '';
-        if (status == 'paid') paidCount++;
-        if (status == 'unpaid') unpaidCount++;
-      }
-
-      if (mounted) {
-        setState(() {
-          _purchases = purchasesData;
-          _summary = {
-            'total_count': purchasesData.length,
-            'paid_count': paidCount,
-            'unpaid_count': unpaidCount,
-            'total_amount': totalAmount,
-            'total_paid': totalPaid,
-            'total_remaining': totalRemaining,
-            'currency_code': _displayCurrency,
-          };
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      debugPrint('❌ Provider method failed, trying direct: $e');
-      await _loadDataDirect();
+      if (!mounted) return;
+      setState(() {
+        _purchases = purchasesData;
+        _summary =
+            Map<String, dynamic>.from(report['summary'] as Map? ?? {});
+        _isLoading = false;
+      });
+    } catch (error) {
+      debugPrint('Purchase report screen failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _isLoading = false;
+      });
     }
   }
 
-  // ✅ طريقة مباشرة (Fallback)
-  Future<void> _loadDataDirect() async {
-    try {
-      final authService = Provider.of<AuthService>(context, listen: false);
-      final companyId = await authService.getCurrentCompanyId();
+  String _formatCurrencyAmount(dynamic amount, dynamic currency) {
+    final value = (amount as num?)?.toDouble() ?? 0;
+    final code = (currency ?? '').toString().trim().toUpperCase();
+    return '${value.toStringAsFixed(2)}${code.isEmpty ? '' : ' $code'}';
+  }
 
-      if (companyId != null) {
-        final parties = await _partyService.getSuppliers(companyId);
-        final report = await _reportService.getPurchaseReport(
-          companyId: companyId,
-          startDate: _startDate,
-          endDate: _endDate,
-          partyId: _selectedPartyId,
-          targetCurrencyCode: _displayCurrency,
-        );
-
-        if (mounted) {
-          setState(() {
-            _parties = parties;
-            _purchases = (report['purchases'] as List?)?.map((p) {
-                  final purchase = p as dynamic;
-                  return {
-                    'purchase_number': purchase.purchaseNumber,
-                    'date': purchase.date,
-                    'party_name': purchase.party?.displayName ?? '',
-                    'total_amount': purchase.totalAmount,
-                    'paid_amount': purchase.paidAmount,
-                    'remaining_amount': purchase.remainingAmount,
-                    'tax_amount': purchase.taxAmount,
-                    'discount_amount': purchase.discountAmount,
-                    'payment_status': purchase.paymentStatus,
-                    'payment_status_name': purchase.paymentStatusName,
-                    'status': purchase.status,
-                    'status_name': purchase.statusName,
-                    'currency': purchase.currency ?? 'YER',
-                  };
-                }).toList() ??
-                [];
-            _summary = (report['summary'] as Map<String, dynamic>?) ?? {};
-            _summary['currency_code'] = _displayCurrency;
-            _isLoading = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
-    }
+  String _formatCurrencyBreakdown(dynamic amounts) {
+    if (amounts is! Map || amounts.isEmpty) return '—';
+    final entries = amounts.entries.toList()
+      ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
+    return entries.map((entry) {
+      final amount = (entry.value as num?)?.toDouble() ?? 0;
+      return '${entry.key}: ${amount.toStringAsFixed(2)}';
+    }).join(' • ');
   }
 
   // ✅ دالة التحديث
@@ -360,13 +267,10 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
 
   @override
   Widget build(BuildContext context) {
-    final settings = _settings;
     final pc = ThemeHelper.primaryColor;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // ✅ مراقبة التغييرات في Providers
-    final purchaseProvider = context.watch<PurchaseProvider>();
-    final partyProvider = context.watch<PartyProvider>();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -376,24 +280,6 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
         backgroundColor: pc,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.currency_exchange, color: Colors.white),
-            onPressed: _toggleCurrency,
-            tooltip: 'change_currency'.tr(),
-          ),
-          if (settings.currencyCode.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(right: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _displayCurrency,
-                style: const TextStyle(fontSize: 11, color: Colors.white),
-              ),
-            ),
           if (_purchases.isNotEmpty) ...[
             IconButton(
               icon: _isPrinting
@@ -425,9 +311,7 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
           ),
         ],
       ),
-      body: _isLoading ||
-              purchaseProvider.isLoadingPurchases ||
-              partyProvider.isLoadingSuppliers
+      body: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
           : _error != null
               ? _buildErrorWidget(pc)
@@ -437,14 +321,14 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
                   backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
                   child: Column(
                     children: [
-                      _buildSummaryCards(settings, isDark),
+                      _buildSummaryCards(isDark),
                       const SizedBox(height: 8),
                       _buildFilters(isDark),
                       const SizedBox(height: 8),
                       Expanded(
                         child: _purchases.isEmpty
                             ? _buildEmptyState(isDark)
-                            : _buildPurchasesTable(settings, isDark),
+                            : _buildPurchasesTable(isDark),
                       ),
                       const SizedBox(height: 8),
                     ],
@@ -576,7 +460,7 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     );
   }
 
-  Widget _buildSummaryCards(SettingsProvider settings, bool isDark) {
+  Widget _buildSummaryCards(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(12),
       child: Wrap(
@@ -606,31 +490,31 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
           ),
           _summaryCard(
             'total_purchases'.tr(),
-            settings.formatMoney(
-                (_summary['total_amount'] as num?)?.toDouble() ?? 0),
+            _formatCurrencyBreakdown(_summary['amounts_by_currency']),
             Icons.shopping_cart,
             Colors.blue,
             isDark,
           ),
           _summaryCard(
             'paid_amount'.tr(),
-            settings
-                .formatMoney((_summary['total_paid'] as num?)?.toDouble() ?? 0),
+            _formatCurrencyBreakdown(_summary['paid_by_currency']),
             Icons.payments,
             Colors.green,
             isDark,
           ),
           _summaryCard(
             'remaining_amount'.tr(),
-            settings.formatMoney(
-                (_summary['total_remaining'] as num?)?.toDouble() ?? 0),
+            _formatCurrencyBreakdown(_summary['remaining_by_currency']),
             Icons.pending,
             Colors.red,
             isDark,
           ),
           _summaryCard(
             'currency'.tr(),
-            _displayCurrency,
+            (_summary['amounts_by_currency'] is Map &&
+                    (_summary['amounts_by_currency'] as Map).isNotEmpty)
+                ? (_summary['amounts_by_currency'] as Map).keys.join(', ')
+                : '—',
             Icons.currency_exchange,
             Colors.purple,
             isDark,
@@ -664,8 +548,10 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
           const SizedBox(height: 8),
           Text(
             value,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -683,7 +569,7 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
     );
   }
 
-  Widget _buildPurchasesTable(SettingsProvider settings, bool isDark) {
+  Widget _buildPurchasesTable(bool isDark) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       elevation: 2,
@@ -714,54 +600,9 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
                 DataColumn(label: Text('invoice_number'.tr())),
                 DataColumn(label: Text('date'.tr())),
                 DataColumn(label: Text('supplier'.tr())),
-                DataColumn(
-                  label: Row(
-                    children: [
-                      Text('total'.tr()),
-                      const SizedBox(width: 4),
-                      Text(
-                        '($_displayCurrency)',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                  numeric: true,
-                ),
-                DataColumn(
-                  label: Row(
-                    children: [
-                      Text('paid_amount'.tr()),
-                      const SizedBox(width: 4),
-                      Text(
-                        '($_displayCurrency)',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                  numeric: true,
-                ),
-                DataColumn(
-                  label: Row(
-                    children: [
-                      Text('remaining_amount'.tr()),
-                      const SizedBox(width: 4),
-                      Text(
-                        '($_displayCurrency)',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                  numeric: true,
-                ),
+                DataColumn(label: Text('total'.tr()), numeric: true),
+                DataColumn(label: Text('paid_amount'.tr()), numeric: true),
+                DataColumn(label: Text('remaining_amount'.tr()), numeric: true),
                 DataColumn(label: Text('status'.tr())),
               ],
               rows: _purchases.map((p) {
@@ -789,7 +630,7 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
                     DataCell(Text(p['party_name'] as String? ?? '')),
                     DataCell(
                       Text(
-                        settings.formatMoney(totalAmount),
+                        _formatCurrencyAmount(totalAmount, p['currency']),
                         style: TextStyle(
                           color: isDark ? Colors.white70 : Colors.black87,
                         ),
@@ -797,13 +638,13 @@ class _PurchaseReportScreenState extends State<PurchaseReportScreen>
                     ),
                     DataCell(
                       Text(
-                        settings.formatMoney(paidAmount),
+                        _formatCurrencyAmount(paidAmount, p['currency']),
                         style: const TextStyle(color: Colors.green),
                       ),
                     ),
                     DataCell(
                       Text(
-                        settings.formatMoney(remainingAmount),
+                        _formatCurrencyAmount(remainingAmount, p['currency']),
                         style: TextStyle(color: remainingColor),
                       ),
                     ),

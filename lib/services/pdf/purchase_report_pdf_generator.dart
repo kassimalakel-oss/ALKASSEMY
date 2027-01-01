@@ -38,12 +38,9 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
       ),
       footer: (ctx) => buildFooter(ctx, user: user),
       build: (context) => [
-        _buildSummaryRow2(summary, settingsProvider),
+        _buildSummaryRow2(summary),
         pw.SizedBox(height: 16),
-        _buildPurchaseTable(
-          purchases: purchases,
-          settingsProvider: settingsProvider,
-        ),
+        _buildPurchaseTable(purchases: purchases),
         pw.SizedBox(height: 20),
         _buildSignature(),
       ],
@@ -174,7 +171,6 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
   // ============================================================
   pw.Widget _buildPurchaseTable({
     required List<Map<String, dynamic>> purchases,
-    required SettingsProvider settingsProvider,
   }) {
     if (purchases.isEmpty) {
       return pw.Container(
@@ -226,6 +222,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
       final remainingAmount =
           (purchase['remaining_amount'] as num?)?.toDouble() ?? 0;
       final paymentStatusName = _safeString(purchase['payment_status_name']);
+      final currency = _safeString(purchase['currency']).toUpperCase();
 
       rows.add(
         pw.TableRow(
@@ -236,13 +233,10 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
             _buildCell(_safeString(purchase['purchase_number'])),
             _buildCell(_formatDate(purchase['date'] as DateTime?)),
             _buildCell(_safeString(purchase['party_name'] ?? purchase['supplier_name'])),
-            _buildCell(formatCurrencyDynamic(
-                totalAmount, settingsProvider.currencySymbol)),
-            _buildCell(formatCurrencyDynamic(
-                paidAmount, settingsProvider.currencySymbol)),
+            _buildCell(_formatCurrency(totalAmount, currency)),
+            _buildCell(_formatCurrency(paidAmount, currency)),
             _buildCell(
-                formatCurrencyDynamic(
-                    remainingAmount, settingsProvider.currencySymbol),
+                _formatCurrency(remainingAmount, currency),
                 color: remainingAmount > 0 ? PdfColors.red : PdfColors.green),
             _buildCell(paymentStatusName),
           ],
@@ -367,50 +361,59 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     );
   }
 
-  pw.Widget _buildSummaryRow2(
-      Map<String, dynamic> summary, SettingsProvider settingsProvider) {
+  pw.Widget _buildSummaryRow2(Map<String, dynamic> summary) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(10),
       decoration: pw.BoxDecoration(
         color: PdfColors.grey100,
         borderRadius: pw.BorderRadius.circular(6),
       ),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+      child: pw.Wrap(
+        alignment: pw.WrapAlignment.spaceAround,
+        spacing: 14,
+        runSpacing: 8,
         children: [
           _summaryItem('عدد الفواتير', '${summary['total_count'] ?? 0}',
               PdfColors.blue900),
+          _summaryItem('مدفوعة', '${summary['paid_count'] ?? 0}',
+              PdfColors.green),
+          _summaryItem('جزئية', '${summary['partial_count'] ?? 0}',
+              PdfColors.orange),
+          _summaryItem('غير مدفوعة', '${summary['unpaid_count'] ?? 0}',
+              PdfColors.red),
           _summaryItem(
-              'مدفوعة', '${summary['paid_count'] ?? 0}', PdfColors.green),
-          _summaryItem(
-              'غير مدفوعة', '${summary['unpaid_count'] ?? 0}', PdfColors.red),
-          _summaryItem(
-            '_pdf_dynamic_label_0030'.tr(),
-            formatCurrencyDynamic(
-              (summary['total_amount'] as num?)?.toDouble() ?? 0,
-              settingsProvider.currencySymbol,
-            ),
+            'إجمالي المشتريات حسب العملة',
+            _formatCurrencyBreakdown(summary['amounts_by_currency']),
             PdfColors.blue900,
           ),
           _summaryItem(
-            '_pdf_dynamic_label_0134'.tr(),
-            formatCurrencyDynamic(
-              (summary['total_paid'] as num?)?.toDouble() ?? 0,
-              settingsProvider.currencySymbol,
-            ),
+            'المدفوع حسب العملة',
+            _formatCurrencyBreakdown(summary['paid_by_currency']),
             PdfColors.green,
           ),
           _summaryItem(
-            '_pdf_dynamic_label_0130'.tr(),
-            formatCurrencyDynamic(
-              (summary['total_remaining'] as num?)?.toDouble() ?? 0,
-              settingsProvider.currencySymbol,
-            ),
+            'المتبقي حسب العملة',
+            _formatCurrencyBreakdown(summary['remaining_by_currency']),
             PdfColors.red,
           ),
         ],
       ),
     );
+  }
+
+  String _formatCurrency(dynamic amount, String currency) {
+    final value = (amount as num?)?.toDouble() ?? 0;
+    return '${value.toStringAsFixed(2)}${currency.isEmpty ? '' : ' $currency'}';
+  }
+
+  String _formatCurrencyBreakdown(dynamic values) {
+    if (values is! Map || values.isEmpty) return '—';
+    final entries = values.entries.toList()
+      ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
+    return entries.map((entry) {
+      final amount = (entry.value as num?)?.toDouble() ?? 0;
+      return '${entry.key}: ${amount.toStringAsFixed(2)}';
+    }).join(' | ');
   }
 
   String _formatDate(DateTime? date) {

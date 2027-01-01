@@ -22,153 +22,159 @@ class PurchaseReportService {
     DateTime? endDate,
     String? partyId,
     String? status,
-    String? targetCurrencyCode, // ✅ دعم العملات
     String? branchId,
   }) async {
     try {
-      String? startDateStr = startDate?.toIso8601String().split('T').first;
-      String? endDateStr = endDate?.toIso8601String().split('T').first;
-
-      dynamic purchaseQuery = _supabase
+      dynamic query = _supabase
           .from(SupabaseConfig.tablePurchases)
           .select('*, party:party_id(*), warehouse:warehouse_id(*)')
           .eq('company_id', companyId);
+
+      if (startDate != null) {
+        query = query.gte(
+          'date',
+          startDate.toIso8601String().split('T').first,
+        );
+      }
+      if (endDate != null) {
+        query = query.lte(
+          'date',
+          endDate.toIso8601String().split('T').first,
+        );
+      }
+      if (partyId != null && partyId.isNotEmpty) {
+        query = query.eq('party_id', partyId);
+      }
       if (branchId != null && branchId.isNotEmpty) {
-        purchaseQuery = purchaseQuery.eq('branch_id', branchId);
+        query = query.eq('branch_id', branchId);
       }
       if (status != null && status.isNotEmpty) {
-        purchaseQuery = purchaseQuery.eq('status', status);
+        query = query.eq('status', status);
       } else {
-        purchaseQuery = purchaseQuery.inFilter('status', [
+        query = query.inFilter('status', [
           PurchaseModel.statusConfirmed,
           PurchaseModel.statusCompleted,
         ]);
       }
-      final response = await purchaseQuery.order('date', ascending: false);
 
-      var purchases =
-          response.map((json) => PurchaseModel.fromJson(json)).toList();
-
-      // تصفية حسب التاريخ
-      if (startDateStr != null) {
-        purchases = purchases
-            .where((p) =>
-                p.date
-                    .toIso8601String()
-                    .split('T')
-                    .first
-                    .compareTo(startDateStr) >=
-                0)
-            .toList();
-      }
-      if (endDateStr != null) {
-        purchases = purchases
-            .where((p) =>
-                p.date
-                    .toIso8601String()
-                    .split('T')
-                    .first
-                    .compareTo(endDateStr) <=
-                0)
-            .toList();
-      }
-      if (partyId != null) {
-        purchases = purchases.where((p) => p.partyId == partyId).toList();
-      }
-      if (status != null) {
-        purchases = purchases.where((p) => p.status == status).toList();
-      }
-
-      // ✅ جلب العملة الأساسية
-      final baseCurrency =
-          await _currencyService.getCompanyBaseCurrency(companyId);
-      final baseCurrencyCode = baseCurrency?.code ?? 'YER';
-      final targetCurrency = targetCurrencyCode ?? baseCurrencyCode;
-
-      // ✅ حساب الإحصائيات مع تحويل العملات
-      double totalAmount = 0,
-          totalPaid = 0,
-          totalRemaining = 0,
-          totalTax = 0,
-          totalDiscount = 0,
-          totalBonus = 0;
-
-      int totalCount = purchases.length;
-      int paidCount = 0, partialCount = 0, unpaidCount = 0;
-
-      // ✅ تجميع العملات المستخدمة
-      final Map<String, double> amountsByCurrency = {};
-
-      for (var p in purchases) {
-        final currency = p.currency;
-
-        // تحويل المبالغ إلى العملة المستهدفة
-        double convertedAmount = p.totalAmount;
-        double convertedPaid = p.paidAmount;
-        double convertedRemaining = p.remainingAmount;
-        double convertedTax = p.taxAmount;
-        double convertedDiscount = p.discountAmount;
-        double convertedBonus = p.bonusAmount;
-
-        if (currency != targetCurrency) {
-          final rate = await _exchangeRateService.getExchangeRateValue(
-            fromCurrencyCode: currency,
-            toCurrencyCode: targetCurrency,
-            companyId: companyId,
-          );
-          if (rate != null && rate > 0) {
-            convertedAmount = p.totalAmount * rate;
-            convertedPaid = p.paidAmount * rate;
-            convertedRemaining = p.remainingAmount * rate;
-            convertedTax = p.taxAmount * rate;
-            convertedDiscount = p.discountAmount * rate;
-            convertedBonus = p.bonusAmount * rate;
-          }
-        }
-
-        totalAmount += convertedAmount;
-        totalPaid += convertedPaid;
-        totalRemaining += convertedRemaining;
-        totalTax += convertedTax;
-        totalDiscount += convertedDiscount;
-        totalBonus += convertedBonus;
-
-        // تجميع المبالغ حسب العملة الأصلية
-        amountsByCurrency[currency] =
-            (amountsByCurrency[currency] ?? 0) + p.totalAmount;
-
-        if (p.paymentStatus == PurchaseModel.paymentPaid) paidCount++;
-        if (p.paymentStatus == PurchaseModel.paymentPartial) partialCount++;
-        if (p.paymentStatus == PurchaseModel.paymentUnpaid) unpaidCount++;
-      }
-
-      // ✅ جلب رمز العملة للعرض
-      final currency = await _currencyService.getCurrencyByCode(targetCurrency);
-      final currencySymbol = currency?.symbol ?? targetCurrency;
+      final response = await query.order('date', ascending: false);
+      final purchases = response
+          .map<PurchaseModel>(
+            (json) => PurchaseModel.fromJson(
+              Map<String, dynamic>.from(json),
+            ),
+          )
+          .toList();
 
       return {
         'purchases': purchases,
-        'summary': {
-          'total_count': totalCount,
-          'paid_count': paidCount,
-          'partial_count': partialCount,
-          'unpaid_count': unpaidCount,
-          'total_amount': totalAmount,
-          'total_paid': totalPaid,
-          'total_remaining': totalRemaining,
-          'total_tax': totalTax,
-          'total_discount': totalDiscount,
-          'total_bonus': totalBonus,
-          'currency_code': targetCurrency,
-          'currency_symbol': currencySymbol,
-          'amounts_by_currency': amountsByCurrency,
-          'base_currency_code': baseCurrencyCode,
-        },
+        'summary': buildCurrencySummary(purchases),
       };
-    } catch (e) {
-      debugPrint('❌ Error getting purchase report: $e');
-      return {'purchases': [], 'summary': {}};
+    } catch (error, stackTrace) {
+      debugPrint('Purchase report query failed: $error\n$stackTrace');
+      rethrow;
     }
+  }
+
+  /// Aggregates each transaction currency independently. Never add native
+  /// amounts from different currencies into one unlabeled total.
+  @visibleForTesting
+  static Map<String, dynamic> buildCurrencySummary(
+    List<PurchaseModel> purchases,
+  ) {
+    final amountsByCurrency = <String, double>{};
+    final paidByCurrency = <String, double>{};
+    final remainingByCurrency = <String, double>{};
+    final taxByCurrency = <String, double>{};
+    final discountByCurrency = <String, double>{};
+    final baseAmountsByCurrency = <String, double>{};
+    final basePaidByCurrency = <String, double>{};
+    final baseRemainingByCurrency = <String, double>{};
+
+    var paidCount = 0;
+    var partialCount = 0;
+    var unpaidCount = 0;
+
+    for (final purchase in purchases) {
+      final currency = purchase.currency.trim().toUpperCase();
+      amountsByCurrency.update(
+        currency,
+        (value) => value + purchase.totalAmount,
+        ifAbsent: () => purchase.totalAmount,
+      );
+      paidByCurrency.update(
+        currency,
+        (value) => value + purchase.paidAmount,
+        ifAbsent: () => purchase.paidAmount,
+      );
+      remainingByCurrency.update(
+        currency,
+        (value) => value + purchase.remainingAmount,
+        ifAbsent: () => purchase.remainingAmount,
+      );
+      taxByCurrency.update(
+        currency,
+        (value) => value + purchase.taxAmount,
+        ifAbsent: () => purchase.taxAmount,
+      );
+      discountByCurrency.update(
+        currency,
+        (value) => value + purchase.discountAmount,
+        ifAbsent: () => purchase.discountAmount,
+      );
+
+      final baseCurrency =
+          purchase.baseCurrencyCode?.trim().toUpperCase();
+      if (baseCurrency != null && baseCurrency.isNotEmpty) {
+        baseAmountsByCurrency.update(
+          baseCurrency,
+          (value) => value + purchase.baseAmount,
+          ifAbsent: () => purchase.baseAmount,
+        );
+        basePaidByCurrency.update(
+          baseCurrency,
+          (value) => value + purchase.basePaidAmount,
+          ifAbsent: () => purchase.basePaidAmount,
+        );
+        baseRemainingByCurrency.update(
+          baseCurrency,
+          (value) => value + purchase.baseRemainingAmount,
+          ifAbsent: () => purchase.baseRemainingAmount,
+        );
+      }
+
+      if (purchase.paymentStatus == PurchaseModel.paymentPaid) {
+        paidCount++;
+      } else if (purchase.paymentStatus == PurchaseModel.paymentPartial) {
+        partialCount++;
+      } else if (purchase.paymentStatus == PurchaseModel.paymentUnpaid) {
+        unpaidCount++;
+      }
+    }
+
+    double? singleCurrencyTotal(Map<String, double> values) =>
+        values.length == 1 ? values.values.first : null;
+
+    return {
+      'total_count': purchases.length,
+      'paid_count': paidCount,
+      'partial_count': partialCount,
+      'unpaid_count': unpaidCount,
+      'amounts_by_currency': amountsByCurrency,
+      'paid_by_currency': paidByCurrency,
+      'remaining_by_currency': remainingByCurrency,
+      'tax_by_currency': taxByCurrency,
+      'discount_by_currency': discountByCurrency,
+      'base_amounts_by_currency': baseAmountsByCurrency,
+      'base_paid_by_currency': basePaidByCurrency,
+      'base_remaining_by_currency': baseRemainingByCurrency,
+      // Backwards-compatible numeric totals exist only for a single currency.
+      'total_amount': singleCurrencyTotal(amountsByCurrency),
+      'total_paid': singleCurrencyTotal(paidByCurrency),
+      'total_remaining': singleCurrencyTotal(remainingByCurrency),
+      'currency_code':
+          amountsByCurrency.length == 1 ? amountsByCurrency.keys.first : null,
+    };
   }
 
   // ============================================================
