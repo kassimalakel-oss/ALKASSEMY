@@ -185,7 +185,7 @@ class _WarehousesListScreenState extends State<WarehousesListScreen>
                           notificationService.unreadCount > 99
                               ? '99+'
                               : notificationService.unreadCount.toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 10,
                               fontWeight: FontWeight.bold),
