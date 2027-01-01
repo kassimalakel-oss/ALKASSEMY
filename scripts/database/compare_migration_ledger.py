@@ -133,12 +133,12 @@ def normalize_sql(source: str) -> str:
             return
         code = "".join(current_code)
         code = re.sub(
-            r"\\bDEFAULT\\s+NULL\\s*::\\s*[A-Za-z_][A-Za-z_0-9]*(?:\\.[A-Za-z_][A-Za-z_0-9]*)?(?:\\[\\])?",
+            r"\bDEFAULT\s+NULL\s*::\s*[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?(?:\[\])?",
             "DEFAULT NULL",
             code,
             flags=re.IGNORECASE,
         )
-        code = re.sub(r"\\bSECURITY\\s+INVOKER\\b", "", code, flags=re.IGNORECASE)
+        code = re.sub(r"\bSECURITY\s+INVOKER\b", "", code, flags=re.IGNORECASE)
         code_segments.append(code)
         current_code.clear()
 
