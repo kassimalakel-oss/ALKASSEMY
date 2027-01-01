@@ -34,7 +34,7 @@ def normalize_sql(source: str) -> str:
             pending_space
             and out
             and first not in ",;.)]."
-            and previous not in "([.,
+            and previous not in "([.,"
         ):
             out.append(" ")
         out.append(token)
