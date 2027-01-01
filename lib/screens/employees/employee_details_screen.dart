@@ -514,8 +514,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                           ? 'processing'.tr()
                           : 'register_salary_accrual'.tr()),
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                          backgroundColor: pc,
+                                                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12))),
                     ),
@@ -804,7 +804,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
             ),
             child: Center(
                 child: Text(_getInitials(e),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurfaceVariant))),
@@ -1124,8 +1124,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                     label:
                         Text(_isLinking ? 'linking'.tr() : 'link_to_user'.tr()),
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                        backgroundColor: pc,
+                                                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12))),

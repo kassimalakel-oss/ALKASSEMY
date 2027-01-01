@@ -387,7 +387,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
           ? Center(child: CircularProgressIndicator(color: pc))
           : Column(
               children: [
-                _buildQuickStatsBar(isDark, pc),
+                _buildQuickStatsBar(context, isDark, pc),
                 _buildSearchAndStatsBar(isDesktop, isDark, pc),
                 Expanded(
                   child: _filteredEmployees.isEmpty
@@ -400,8 +400,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       floatingActionButton: canCreate && !inWorkspace
           ? FloatingActionButton.extended(
               onPressed: _navigateToAddEmployee,
-              backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+              backgroundColor: pc,
+              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: Text('add_employee'.tr()),
             )
@@ -412,7 +412,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   // ============================================================
   // 🆕 شريط إحصائيات سريعة
   // ============================================================
-  Widget _buildQuickStatsBar(bool isDark, Color pc) {
+  Widget _buildQuickStatsBar(BuildContext context, bool isDark, Color pc) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -612,7 +612,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       padding: const EdgeInsets.all(16),
       itemCount: _filteredEmployees.length,
       itemBuilder: (context, index) =>
-          _buildEmployeeCard(_filteredEmployees[index], canView, isDark),
+          _buildEmployeeCard(context, _filteredEmployees[index], canView, isDark),
     );
   }
 
@@ -634,7 +634,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
   // ============================================================
   // 🃏 بطاقة الموظف
   // ============================================================
-  Widget _buildEmployeeCard(EmployeeModel employee, bool canView, bool isDark) {
+  Widget _buildEmployeeCard(BuildContext context, EmployeeModel employee, bool canView, bool isDark) {
     final settings = _settings;
     final pc = ThemeHelper.primaryColor;
     final hasAdvance = _advancesCache.containsKey(employee.id) &&
@@ -936,8 +936,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                 icon: const Icon(Icons.add),
                 label: Text('add_employee'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  backgroundColor: pc,
+                                                   foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -1197,8 +1197,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                               Navigator.pop(context);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                              backgroundColor: pc,
+                                                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12)),

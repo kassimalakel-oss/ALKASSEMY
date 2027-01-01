@@ -626,8 +626,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
                                       ? 'next'.tr()
                                       : 'save_changes'.tr()),
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                      backgroundColor: pc,
+                                                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 32, vertical: 16),
                                       shape: RoundedRectangleBorder(
@@ -742,8 +742,8 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen>
                           ? null
                           : _save,
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      backgroundColor: pc,
+                                                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
