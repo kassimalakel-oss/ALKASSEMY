@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../lib/models/ledger_entry.dart';
-import '../../lib/models/trial_balance_model.dart';
+import 'package:alqasemysoft/models/ledger_entry.dart';
+import 'package:alqasemysoft/models/trial_balance_model.dart';
 
 void main() {
   group('reporting RPC model contracts', () {
