@@ -88,7 +88,7 @@ class ReportsService extends ChangeNotifier {
     } catch (e) {
       _setLoading(false);
       _setError('فشل جلب دفتر الأستاذ: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -151,18 +151,7 @@ class ReportsService extends ChangeNotifier {
       };
     } catch (e) {
       _setError('فشل جلب تفاصيل دفتر الأستاذ: $e');
-      return {
-        'entries': [],
-        'totalEntries': 0,
-        'totalDebit': 0.0,
-        'totalCredit': 0.0,
-        'netMovement': 0.0,
-        'openingBalance': 0.0,
-        'closingBalance': 0.0,
-        'debitByCurrency': {},
-        'creditByCurrency': {},
-        'hasOpeningEntry': false,
-      };
+      rethrow;
     }
   }
 
@@ -215,7 +204,7 @@ class ReportsService extends ChangeNotifier {
     } catch (e) {
       _setLoading(false);
       _setError('فشل جلب حركات الجهة: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -277,15 +266,7 @@ class ReportsService extends ChangeNotifier {
       };
     } catch (e) {
       _setError('فشل جلب كشف حساب الجهة: $e');
-      return {
-        'entries': [],
-        'totalEntries': 0,
-        'totalDebit': 0.0,
-        'totalCredit': 0.0,
-        'openingBalance': 0.0,
-        'closingBalance': 0.0,
-        'hasOpeningEntry': false,
-      };
+      rethrow;
     }
   }
 
