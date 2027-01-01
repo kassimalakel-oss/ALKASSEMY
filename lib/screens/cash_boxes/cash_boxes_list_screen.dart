@@ -259,7 +259,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.currency_exchange,
                   size: 16,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -269,7 +269,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                 ),
                 Text(
                   settings.currencyCode,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.bold,
@@ -279,7 +279,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.refresh,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -467,7 +467,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
-      child: InkWell,
+      child: InkWell(
         onTap: () => _navigateToDetails(
           box,
         ),
@@ -532,7 +532,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                             ),
                             child: Text(
                               'default'.tr(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w600,
