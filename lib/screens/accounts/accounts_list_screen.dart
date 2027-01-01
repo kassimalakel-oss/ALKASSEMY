@@ -556,11 +556,11 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: account.typeLightColor,
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(account.typeIcon,
-                              color: account.typeColor, size: 22),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22),
                         ),
                         title: Text(
                           '${account.code} - ${account.getDisplayName(context)}',
@@ -577,11 +577,11 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                  color: account.typeLightColor,
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(6)),
                               child: Text(account.getTypeName(context),
                                   style: TextStyle(
-                                      fontSize: 10, color: account.typeColor)),
+                                      fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -653,8 +653,9 @@ class _AccountsListScreenState extends State<AccountsListScreen>
               WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: () => _navigateToAddAccount(),
-              backgroundColor: primaryColor,
-              child: const Icon(Icons.add, color: Colors.white),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              child: const Icon(Icons.add),
             )
           : null,
     );
@@ -681,15 +682,9 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       padding: EdgeInsets.symmetric(
           horizontal: paddingHorizontal, vertical: paddingVertical),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: isDark
-              ? [
-                  primaryColor.withValues(alpha: 0.9),
-                  secondaryColor.withValues(alpha: 0.9)
-                ]
-              : [primaryColor, secondaryColor],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         borderRadius: const BorderRadius.only(
             bottomLeft: Radius.circular(24), bottomRight: Radius.circular(24)),
@@ -699,10 +694,10 @@ class _AccountsListScreenState extends State<AccountsListScreen>
           Container(
             padding: EdgeInsets.all(isDesktop ? 12 : 10),
             decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(14)),
             child: Icon(Icons.account_balance,
-                color: Colors.white, size: iconSize),
+                color: Theme.of(context).colorScheme.onSurfaceVariant, size: iconSize),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -713,12 +708,12 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                     style: TextStyle(
                         fontSize: titleSize,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white)),
+                        color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 4),
                 Text(
                   '${_filteredAccounts.length} ${'accounts'.tr()} $currencySymbol',
                   style: TextStyle(
-                      fontSize: isDesktop ? 14 : 13, color: Colors.white70),
+                      fontSize: isDesktop ? 14 : 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -727,18 +722,19 @@ class _AccountsListScreenState extends State<AccountsListScreen>
             padding: EdgeInsets.symmetric(
                 horizontal: isDesktop ? 20 : 14, vertical: isDesktop ? 14 : 10),
             decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
+                color: Theme.of(context).colorScheme.surface,
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                 borderRadius: BorderRadius.circular(14)),
             child: Column(
               children: [
                 Text('total_balance'.tr(),
                     style: TextStyle(
-                        color: Colors.white70, fontSize: isDesktop ? 12 : 11)),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: isDesktop ? 12 : 11)),
                 const SizedBox(height: 4),
                 Text(
                   settings.formatMoney(totalBalance),
                   style: TextStyle(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: balanceSize,
                       fontWeight: FontWeight.bold),
                 ),
@@ -764,32 +760,32 @@ class _AccountsListScreenState extends State<AccountsListScreen>
           title: 'total_assets'.tr(),
           value: _statistics['totalAssets'] ?? 0,
           icon: Icons.account_balance_wallet,
-          color: Colors.green,
-          backgroundColor: Colors.green.withValues(alpha: isDark ? 0.2 : 0.1)),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
       QuickStatCard(
           title: 'total_liabilities'.tr(),
           value: _statistics['totalLiabilities'] ?? 0,
           icon: Icons.credit_card,
-          color: Colors.orange,
-          backgroundColor: Colors.orange.withValues(alpha: isDark ? 0.2 : 0.1)),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
       QuickStatCard(
           title: 'total_equity'.tr(),
           value: _statistics['totalEquity'] ?? 0,
           icon: Icons.account_balance,
-          color: Colors.blue,
-          backgroundColor: Colors.blue.withValues(alpha: isDark ? 0.2 : 0.1)),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
       QuickStatCard(
           title: 'total_revenue'.tr(),
           value: _statistics['totalRevenue'] ?? 0,
           icon: Icons.trending_up,
-          color: Colors.purple,
-          backgroundColor: Colors.purple.withValues(alpha: isDark ? 0.2 : 0.1)),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
       QuickStatCard(
           title: 'total_expenses'.tr(),
           value: _statistics['totalExpenses'] ?? 0,
           icon: Icons.trending_down,
-          color: Colors.red,
-          backgroundColor: Colors.red.withValues(alpha: isDark ? 0.2 : 0.1)),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
     ];
 
     return Padding(
