@@ -346,34 +346,26 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      colors: isDark
-                          ? [
-                              primaryColor.withValues(alpha: 0.9),
-                              secondaryColor.withValues(alpha: 0.9)
-                            ]
-                          : [
-                              primaryColor.withValues(alpha: 0.8),
-                              secondaryColor.withValues(alpha: 0.8)
-                            ]),
-                  borderRadius: BorderRadius.circular(12)),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(8)),
-                    child: const Icon(Icons.currency_exchange,
-                        color: Colors.white, size: 20)),
+                    child: Icon(Icons.currency_exchange,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20)),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('base_currency'.tr(),
                       style:
                           TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                   Text('${settings.currencyCode} (${settings.currencySymbol})',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
+                      style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 16,
                           fontWeight: FontWeight.bold)),
                 ]),
               ]),
