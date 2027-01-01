@@ -102,6 +102,28 @@ jobs:
             --schema=integration_private \
             --schema=zakat_private \
             --file=/tmp/alqasemy-schema.sql
+          sha256sum /tmp/alqasemy-schema.sql > /tmp/alqasemy-schema.sha256
+          {
+            echo "repository=kassimalakel-oss/ALKASSEMY"
+            echo "branch=${GITHUB_REF_NAME}"
+            echo "commit=${GITHUB_SHA}"
+            echo "workflow_run_id=${GITHUB_RUN_ID}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "database_engine=PostgreSQL 17"
+            echo "content=schema-only; no table rows"
+            echo "schemas=auth,public,private,integration_private,zakat_private"
+          } > /tmp/alqasemy-schema-metadata.txt
+
+      - name: Archive production schema snapshot for migration replay (schema only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: alqasemy-production-schema-${{ github.sha }}
+          path: |
+            /tmp/alqasemy-schema.sql
+            /tmp/alqasemy-schema.sha256
+            /tmp/alqasemy-schema-metadata.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Create Supabase API roles in isolated database
         env:
