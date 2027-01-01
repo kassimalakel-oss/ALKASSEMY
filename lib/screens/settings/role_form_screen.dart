@@ -171,7 +171,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     required IconData icon,
     int maxLines = 1,
     String? Function(String?)? validator,
-    required bool isDark,
     required Color primaryColor,
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.sentences,
@@ -182,21 +181,21 @@ class _RoleFormScreenState extends State<RoleFormScreen>
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 14,
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         hintText: hint,
         hintStyle: TextStyle(
-          color: isDark ? Colors.grey[600] : Colors.grey[400],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(
           icon,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           size: 20,
         ),
         border: OutlineInputBorder(
@@ -205,23 +204,23 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: primaryColor, width: 2),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurfaceVariant, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red, width: 2),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.error, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey[50],
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 12,
@@ -232,9 +231,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
   }
 
   Widget _buildInfoCard({
-    required bool isDark,
-    required Color primaryColor,
-  }) {
+      }) {
     if (_isEditing) {
       return const SizedBox.shrink();
     }
@@ -243,17 +240,17 @@ class _RoleFormScreenState extends State<RoleFormScreen>
       margin: const EdgeInsets.only(bottom: 24),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: primaryColor.withValues(alpha: isDark ? 0.15 : 0.05),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: primaryColor.withValues(alpha: 0.3),
+          color: Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
       child: Row(
         children: [
           Icon(
             Icons.info_outline,
-            color: primaryColor,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             size: 24,
           ),
           const SizedBox(width: 12),
@@ -265,7 +262,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                   'role_creation_info'.tr(),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 14,
                   ),
                 ),
@@ -273,7 +270,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                 Text(
                   'role_creation_description'.tr(),
                   style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -292,7 +289,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
 
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     final hasPermission = _isEditing
         ? permissionProvider.hasPermission('roles.update')
@@ -304,8 +301,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         appBar: AppBar(
           title: Text(_getTitle()),
           centerTitle: true,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -317,14 +314,14 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                 Icon(
                   Icons.lock_outline,
                   size: 64,
-                  color: isDark ? Colors.grey[400] : Colors.grey,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'permission_denied_action'.tr(),
                   style: TextStyle(
                     fontSize: 18,
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -333,7 +330,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                   'admin_only'.tr(),
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey[500] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -355,8 +352,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         actions: [
           if (_isEditing)
             IconButton(
-              icon: const Icon(Icons.info_outline, color: Colors.white),
-              onPressed: () => _showRoleInfo(isDark, primaryColor),
+              icon: Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              onPressed: () => _showRoleInfo(),
               tooltip: 'role_info'.tr(),
             ),
         ],
@@ -369,14 +366,15 @@ class _RoleFormScreenState extends State<RoleFormScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // بطاقة معلومات (لإنشاء دور جديد فقط)
-              _buildInfoCard(isDark: isDark, primaryColor: primaryColor),
+              _buildInfoCard(),
 
               // بطاقة نموذج الدور
               Card(
-                elevation: isDark ? 3 : 2,
-                color: isDark ? ThemeHelper.darkCard : Colors.white,
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -389,9 +387,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: primaryColor.withValues(
-                                alpha: isDark ? 0.2 : 0.1,
-                              ),
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
@@ -406,7 +402,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ],
@@ -422,7 +418,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                         validator: (v) => v == null || v.trim().isEmpty
                             ? 'field_required'.tr()
                             : null,
-                        isDark: isDark,
                         primaryColor: primaryColor,
                       ),
                       const SizedBox(height: 16),
@@ -436,8 +431,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                         validator: (v) => v == null || v.trim().isEmpty
                             ? 'field_required'.tr()
                             : null,
-                        isDark: isDark,
-                        primaryColor: primaryColor,
+                                    primaryColor: primaryColor,
                         textCapitalization: TextCapitalization.none,
                       ),
                       const SizedBox(height: 16),
@@ -449,8 +443,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                         hint: 'role_description_hint'.tr(),
                         icon: Icons.description_outlined,
                         maxLines: 3,
-                        isDark: isDark,
-                        primaryColor: primaryColor,
+                                  primaryColor: primaryColor,
                       ),
                     ],
                   ),
@@ -460,11 +453,11 @@ class _RoleFormScreenState extends State<RoleFormScreen>
               const SizedBox(height: 32),
 
               // زر الحفظ
-              _buildSaveButton(isDark, primaryColor),
+              _buildSaveButton(),
 
               // زر الإلغاء
               const SizedBox(height: 12),
-              _buildCancelButton(isDark),
+              _buildCancelButton(),
 
               const SizedBox(height: 32),
             ],
@@ -474,25 +467,25 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     );
   }
 
-  Widget _buildSaveButton(bool isDark, Color primaryColor) {
+  Widget _buildSaveButton() {
     return ElevatedButton(
       onPressed: _isSaving ? null : _saveRole,
       style: ElevatedButton.styleFrom(
         backgroundColor: Theme.of(context).colorScheme.surface,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
-        disabledBackgroundColor: primaryColor.withValues(alpha: 0.6),
+        disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
-        elevation: isDark ? 2 : 4,
+        elevation: 0,
       ),
       child: _isSaving
-          ? const SizedBox(
+          ? SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onSurface,
                 strokeWidth: 2,
               ),
             )
@@ -516,7 +509,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     );
   }
 
-  Widget _buildCancelButton(bool isDark) {
+  Widget _buildCancelButton() {
     return TextButton(
       onPressed: () => Navigator.pop(context),
       style: TextButton.styleFrom(
@@ -529,25 +522,25 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         'cancel'.tr(),
         style: TextStyle(
           fontSize: 14,
-          color: isDark ? Colors.white70 : Colors.black54,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  void _showRoleInfo(bool isDark, Color primaryColor) {
+  void _showRoleInfo() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Row(
           children: [
-            Icon(Icons.info_outline, color: primaryColor),
+            Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(width: 8),
             Text(
               'role_info'.tr(),
               style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -575,7 +568,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                 icon: Icons.description,
                 label: 'role_description'.tr(),
                 value: _descriptionController.text,
-                isDark: isDark,
               ),
             ],
             if (widget.role != null) ...[
@@ -606,7 +598,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
             child: Text(
               'close'.tr(),
               style: TextStyle(
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -619,7 +611,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     required IconData icon,
     required String label,
     required String value,
-    required bool isDark,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,7 +618,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         Icon(
           icon,
           size: 16,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -638,7 +629,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               if (value.isNotEmpty) ...[
@@ -647,7 +638,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                   value,
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
