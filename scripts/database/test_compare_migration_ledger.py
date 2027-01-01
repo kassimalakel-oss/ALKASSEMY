@@ -97,14 +97,14 @@ $function$;"""
                 "name": "remove_legacy_yer_currency_defaults",
                 "sql": (
                     b"DO $ BEGIN v_definition := pg_get_functiondef(p.oid); v_definition := replace(v_definition, "
-                    b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code,''YER'')', "
-                    b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code)'); END $;"
+                    b"'COALESCE(NULLIF(cs.base_currency_code, ''''), cur.code, ''YER'')', "
+                    b"'COALESCE(NULLIF(cs.base_currency_code, ''''), cur.code)'); END $;"
                 ),
             }
         }
-        repository = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code,''),c.code,'YER') $dollar$"
+        repository = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code, ''), cur.code, 'YER') $dollar$"
         historical = repository
-        live = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code,''),c.code) $dollar$"
+        live = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code, ''), cur.code) $dollar$"
         candidates = find_later_function_rewrite_candidates(
             "public.fx",
             "20261225223430",
