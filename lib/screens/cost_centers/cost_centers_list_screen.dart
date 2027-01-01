@@ -338,8 +338,11 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
     return Padding(
       padding: EdgeInsets.only(left: indent, bottom: 8),
       child: Card(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
         child: InkWell(
           // ✅ النقر على البطاقة يفتح التفاصيل
           onTap: () => _navigateToDetails(center),
@@ -354,7 +357,7 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
                   width: 4,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: center.isActive ? Colors.green : Colors.red,
+                    color: Theme.of(context).colorScheme.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -382,14 +385,14 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.2),
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 'filter_inactive'.tr(),
                                 style: const TextStyle(
                                   fontSize: 10,
-                                  color: Colors.red,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -400,14 +403,14 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.purple.withValues(alpha: 0.2),
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 'filter_sub'.tr(),
                                 style: const TextStyle(
                                   fontSize: 10,
-                                  color: Colors.purple,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
