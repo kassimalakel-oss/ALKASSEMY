@@ -403,16 +403,7 @@ class ReportsService extends ChangeNotifier {
       _setLoading(false);
 
       if (response == null) {
-        return {
-          'success': true,
-          'revenue': [],
-          'expenses': [],
-          'totalRevenue': 0.0,
-          'totalExpenses': 0.0,
-          'netIncome': 0.0,
-          'isProfit': false,
-          'isLoss': false,
-        };
+        throw StateError('Income statement RPC returned null');
       }
 
       final revenue = response['revenue'] as List? ?? [];
@@ -499,16 +490,7 @@ class ReportsService extends ChangeNotifier {
       _setLoading(false);
 
       if (response == null) {
-        return {
-          'success': true,
-          'assets': [],
-          'liabilities': [],
-          'equity': [],
-          'totalAssets': 0.0,
-          'totalLiabilities': 0.0,
-          'totalEquity': 0.0,
-          'isBalanced': true,
-        };
+        throw StateError('Balance sheet RPC returned null');
       }
 
       final assets = response['assets'] as List? ?? [];
@@ -594,16 +576,7 @@ class ReportsService extends ChangeNotifier {
       _setLoading(false);
 
       if (response == null) {
-        return {
-          'success': true,
-          'operatingCashFlow': 0.0,
-          'investingCashFlow': 0.0,
-          'financingCashFlow': 0.0,
-          'netCashFlow': 0.0,
-          'openingCashBalance': 0.0,
-          'closingCashBalance': 0.0,
-          'details': [],
-        };
+        throw StateError('Cash flow RPC returned null');
       }
 
       final details = response['details'] as List? ?? [];
@@ -705,8 +678,12 @@ class ReportsService extends ChangeNotifier {
 
       _setLoading(false);
 
+      final failedReports = results
+          .where((result) => result is! Map || result['success'] != true)
+          .toList();
+
       return {
-        'success': true,
+        'success': failedReports.isEmpty,
         'trialBalance': results[0],
         'incomeStatement': results[1],
         'balanceSheet': results[2],
@@ -714,6 +691,12 @@ class ReportsService extends ChangeNotifier {
         'periodId': periodId,
         'startDate': _dateToString(startDate),
         'endDate': _dateToString(endDate),
+        if (failedReports.isNotEmpty)
+          'error': failedReports
+              .map((result) => result is Map
+                  ? (result['error'] ?? 'Financial report failed').toString()
+                  : 'Financial report failed')
+              .join('; '),
       };
     } catch (e) {
       _setLoading(false);
