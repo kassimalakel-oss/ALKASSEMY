@@ -232,8 +232,8 @@ class _CostCenterFormScreenState extends State<CostCenterFormScreen> {
           isEdit ? 'cost_center_edit_title'.tr() : 'cost_center_add_title'.tr(),
         ),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (isEdit)
