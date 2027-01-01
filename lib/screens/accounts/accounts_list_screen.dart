@@ -380,8 +380,8 @@ class _AccountsListScreenState extends State<AccountsListScreen>
         appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
           title: Text('accounts'.tr()),
           centerTitle: false,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ) : null,
         body: Center(
@@ -409,8 +409,8 @@ class _AccountsListScreenState extends State<AccountsListScreen>
       appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('accounts'.tr()),
         centerTitle: false,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Consumer<NotificationService>(
@@ -421,7 +421,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
                     ns.unreadCount > 0
                         ? Icons.notifications_active
                         : Icons.notifications_outlined,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   onPressed: () => Navigator.push(
                     context,
@@ -453,7 +453,7 @@ class _AccountsListScreenState extends State<AccountsListScreen>
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _refreshAccounts,
             tooltip: 'refresh'.tr(),
           ),
