@@ -215,7 +215,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     // الاستماع لتغييرات اللغة.
     final _ = context.locale;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
     if (!_hasSettingsView && !_isLoading) {
@@ -627,9 +626,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
