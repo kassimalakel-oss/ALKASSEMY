@@ -380,7 +380,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                     onRefresh: _refreshData,
                     color: pc,
                     backgroundColor:
-                        isDark ? ThemeHelper.darkCard : Colors.white,
+                        Theme.of(context).colorScheme.surfaceContainerLow,
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(16),
@@ -420,7 +420,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
   Widget _buildSelectionCard(Color pc, bool isDark) {
     return Card(
       elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -445,7 +445,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF1A237E),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -473,7 +473,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                   backgroundColor: pc,
                   foregroundColor: Colors.white,
                   disabledBackgroundColor:
-                      isDark ? Colors.grey[700] : Colors.grey.shade300,
+                      Theme.of(context).colorScheme.outlineVariant,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -501,7 +501,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -509,14 +509,14 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
           borderSide: BorderSide(color: ThemeHelper.primaryColor, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey.shade50,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surfaceContainerLow,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
       items: _products
           .map((p) => DropdownMenuItem(
@@ -547,7 +547,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -555,14 +555,14 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
           borderSide: BorderSide(color: ThemeHelper.primaryColor, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey.shade50,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surfaceContainerLow,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
       items: _warehouses
           .map((w) => DropdownMenuItem(
@@ -619,14 +619,14 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
           Icon(
             Icons.receipt_long,
             size: 64,
-            color: isDark ? Colors.grey[600] : Colors.grey[400],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
           Text(
             'select_product_warehouse'.tr(),
             style: TextStyle(
               fontSize: 16,
-              color: isDark ? Colors.grey[500] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
@@ -643,14 +643,14 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
           Icon(
             Icons.inventory_2,
             size: 64,
-            color: isDark ? Colors.grey[600] : Colors.grey[400],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
           Text(
             'no_stock_data'.tr(),
             style: TextStyle(
               fontSize: 16,
-              color: isDark ? Colors.grey[500] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
@@ -667,7 +667,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
 
     return Card(
       elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -702,14 +702,14 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color:
-                              isDark ? Colors.white : const Color(0xFF1A237E),
+                              Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       Text(
                         '${'warehouse'.tr()}: ${warehouse?['name'] ?? ''}',
                         style: TextStyle(
                           fontSize: 13,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -761,7 +761,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                 Container(
                   width: 1,
                   height: 40,
-                  color: isDark ? Colors.grey[700] : Colors.grey[300],
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
                 _summaryTile(
                   'selling_price'.tr(),
@@ -775,7 +775,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                 Container(
                   width: 1,
                   height: 40,
-                  color: isDark ? Colors.grey[700] : Colors.grey[300],
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
                 _summaryTile(
                   'profit'.tr(),
@@ -791,7 +791,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
               ],
             ),
             const SizedBox(height: 16),
-            Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -851,7 +851,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
           label,
           style: TextStyle(
             fontSize: 10,
-            color: isDark ? Colors.grey[400] : Colors.grey[600],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -872,7 +872,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
 
     return Card(
       elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -898,7 +898,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const Spacer(),
@@ -929,7 +929,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                 child: Text(
                   'no_movements'.tr(),
                   style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -940,16 +940,16 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
               child: DataTable(
                 columnSpacing: 20,
                 headingRowColor: WidgetStateProperty.all(
-                  isDark ? Colors.grey[800] : Colors.grey[50],
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
                 headingTextStyle: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: isDark ? Colors.white : const Color(0xFF1A237E),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 dataTextStyle: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.white70 : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 columns: columns,
                 rows: movements.map<DataRow>((m) {
@@ -996,7 +996,7 @@ class _WarehouseStockCardScreenState extends State<WarehouseStockCardScreen>
                           textAlign: TextAlign.end,
                           style: TextStyle(
                             fontWeight: FontWeight.w500,
-                            color: isDark ? Colors.white70 : Colors.black87,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),

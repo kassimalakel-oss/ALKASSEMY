@@ -387,7 +387,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Card(
         elevation: 1,
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -398,10 +398,10 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
               prefixIcon: const Icon(Icons.warehouse),
               border: InputBorder.none,
               labelStyle: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600]),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
-            dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+            dropdownColor: Theme.of(context).colorScheme.surfaceContainerLow,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             items: [
               DropdownMenuItem(
                   value: null, child: Text('all_warehouses'.tr())),
@@ -424,12 +424,12 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.inventory_2,
-              size: 64, color: isDark ? Colors.grey[600] : Colors.grey[400]),
+              size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(height: 16),
           Text('no_data_available'.tr(),
               style: TextStyle(
                   fontSize: 16,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -448,7 +448,7 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -457,13 +457,13 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
           child: DataTable(
             columnSpacing: 20,
             headingRowColor: WidgetStateProperty.all(
-                isDark ? Colors.grey[800] : Colors.grey[50]),
+                Theme.of(context).colorScheme.surfaceContainerHighest),
             headingTextStyle: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
-                color: isDark ? Colors.white : const Color(0xFF1A237E)),
+                color: Theme.of(context).colorScheme.onSurface),
             dataTextStyle: TextStyle(
-                fontSize: 12, color: isDark ? Colors.white70 : Colors.black87),
+                fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
             columns: columns,
             rows: _warehouseData.map((item) {
               final status = item['stock_status'] ?? '';

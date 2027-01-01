@@ -278,7 +278,7 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
                     onRefresh: _refreshData,
                     color: pc,
                     backgroundColor:
-                        isDark ? ThemeHelper.darkCard : Colors.white,
+                        Theme.of(context).colorScheme.surfaceContainerLow,
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: Column(
@@ -325,7 +325,7 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
       padding: const EdgeInsets.all(16),
       child: Card(
         elevation: 1,
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -336,10 +336,10 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
               prefixIcon: const Icon(Icons.warehouse),
               border: InputBorder.none,
               labelStyle: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600]),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
-            dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+            dropdownColor: Theme.of(context).colorScheme.surfaceContainerLow,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             items: [
               DropdownMenuItem(
                   value: null, child: Text('all_warehouses'.tr())),
@@ -473,12 +473,12 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.assessment,
-              size: 64, color: isDark ? Colors.grey[600] : Colors.grey[400]),
+              size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(height: 16),
           Text('no_data_available'.tr(),
               style: TextStyle(
                   fontSize: 16,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -498,7 +498,7 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -507,13 +507,13 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
           child: DataTable(
             columnSpacing: 18,
             headingRowColor: WidgetStateProperty.all(
-                isDark ? Colors.grey[800] : Colors.grey[50]),
+                Theme.of(context).colorScheme.surfaceContainerHighest),
             headingTextStyle: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
-                color: isDark ? Colors.white : const Color(0xFF1A237E)),
+                color: Theme.of(context).colorScheme.onSurface),
             dataTextStyle: TextStyle(
-                fontSize: 12, color: isDark ? Colors.white70 : Colors.black87),
+                fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
             columns: columns,
             rows: items.map((item) {
               final costReliable = item['cost_reliable'] == true;
@@ -557,7 +557,7 @@ class _WarehouseValuationScreenState extends State<WarehouseValuationScreen>
                             : '—',
                         style: TextStyle(
                             color: !costReliable
-                            ? Colors.grey
+                            ? Theme.of(context).colorScheme.onSurfaceVariant
                             : (isProfitPositive
                                 ? Colors.green.shade700
                                 : Colors.red.shade700),
