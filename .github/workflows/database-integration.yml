@@ -449,7 +449,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226150000_return_stock_generated_column_fix.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224194508_return_stock_generated_column_fix.sql
 
       - name: Apply sales party ledger and generated stock fixes in isolated database
         env:
@@ -461,7 +461,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261226170000_return_party_ledger_sync.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20261224194803_return_party_ledger_sync.sql
 
       - name: Apply unified reporting ledger and trial balance migrations
         env:
