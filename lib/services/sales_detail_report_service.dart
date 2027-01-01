@@ -46,8 +46,10 @@ class SalesDetailReportService {
         final productId = (row['product_id'] ?? '').toString();
         final productName = (row['product_name'] ?? '').toString();
         final currency = currencyByInvoice[row['invoice_id']?.toString()] ?? 'YER';
-        final key = '${productId.isEmpty ? productName : productId}|$currency';
-        final quantity = (row['quantity'] as num?)?.toDouble() ?? 0;
+        final unitName = (row['selected_unit_name'] ?? '').toString();
+        final key = '${productId.isEmpty ? productName : productId}|$currency|$unitName';
+        final quantity = (row['selected_quantity'] as num?)?.toDouble() ??
+            (row['quantity'] as num?)?.toDouble() ?? 0;
         final price = (row['unit_price'] as num?)?.toDouble() ?? 0;
         final discount = (row['discount_amount'] as num?)?.toDouble() ?? 0;
         final tax = (row['tax_amount'] as num?)?.toDouble() ?? 0;
@@ -61,7 +63,7 @@ class SalesDetailReportService {
           'sales_total': 0.0,
           'discount_total': 0.0,
           'invoice_count': <String>{},
-          'unit_name': row['selected_unit_name']?.toString() ?? '',
+          'unit_name': unitName,
         });
         current['quantity'] = (current['quantity'] as double) + quantity;
         current['sales_total'] = (current['sales_total'] as double) + total;

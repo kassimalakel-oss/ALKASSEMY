@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../services/auth_service.dart';
 import '../../services/sales_detail_report_service.dart';
-import '../../providers/settings_provider.dart';
 
 class ItemSalesReportScreen extends StatefulWidget {
   const ItemSalesReportScreen({super.key});
@@ -52,7 +51,6 @@ class _ItemSalesReportScreenState extends State<ItemSalesReportScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final ar = context.locale.languageCode == 'ar';
-    final settings = context.watch<SettingsProvider>();
     final totalQuantity = _items.fold<double>(0, (sum, row) => sum + ((row['quantity'] as num?)?.toDouble() ?? 0));
     final currencies = <String, double>{};
     for (final row in _items) {
@@ -120,10 +118,10 @@ class _ItemSalesReportScreenState extends State<ItemSalesReportScreen> {
                             rows: _items.map((row) => DataRow(cells: [
                               DataCell(SizedBox(width: 170, child: Text('${row['product_name']}', maxLines: 2, overflow: TextOverflow.ellipsis))),
                               DataCell(Text('${(row['quantity'] as num).toStringAsFixed(2)} ${row['unit_name'] ?? ''}')),
-                              DataCell(Text(settings.formatMoney((row['discount_total'] as num?)?.toDouble() ?? 0))),
+                              DataCell(Text('${((row['discount_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} ${row['currency'] ?? 'YER'}')),
                               DataCell(Text('${row['invoice_count'] ?? 0}')),
                               DataCell(Text('${row['currency'] ?? 'YER'}')),
-                              DataCell(Text(settings.formatMoney((row['sales_total'] as num?)?.toDouble() ?? 0), style: const TextStyle(fontWeight: FontWeight.w700))),
+                              DataCell(Text('${((row['sales_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} ${row['currency'] ?? 'YER'}', style: const TextStyle(fontWeight: FontWeight.w700))),
                             ])).toList(),
                           ),
                         ),
