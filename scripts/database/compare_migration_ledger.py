@@ -140,8 +140,8 @@ def normalize_sql(source: str) -> str:
         )
         code = re.sub(r"\bSECURITY\s+INVOKER\b", "", code, flags=re.IGNORECASE)
         code = re.sub(
-            r"\bSET\s+search_path\s*=\s*",
-            "SET search_path TO ",
+            r"\bSET\s+([a-z_][a-z_0-9.]*)\s*=\s*",
+            r"SET \1 TO ",
             code,
             flags=re.IGNORECASE,
         )
@@ -159,7 +159,7 @@ def normalize_sql(source: str) -> str:
             token.startswith("'")
             and re.fullmatch(r"'[a-z_][a-z_0-9$]*'", token, re.IGNORECASE)
             and re.search(
-                r"\bSET\s+search_path\s+(?:TO|=)\s*(?:[a-z_][a-z_0-9$]*\s*,\s*)*$",
+                r"\bSET\s+[a-z_][a-z_0-9.]*\s+(?:TO|=)\s*(?:[a-z_][a-z_0-9$]*\s*,\s*)*$",
                 "".join(current_code),
                 re.IGNORECASE,
             )
