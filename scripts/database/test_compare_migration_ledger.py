@@ -12,7 +12,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = ''
-SET row_security = off
+SET row_security='off'
 AS $rbac$
 BEGIN
   RAISE EXCEPTION USING ERRCODE='42501',

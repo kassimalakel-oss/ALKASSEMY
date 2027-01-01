@@ -165,7 +165,7 @@ def normalize_sql(source: str) -> str:
             token.startswith("'")
             and re.fullmatch(r"'[a-z_][a-z_0-9$]*'", token, re.IGNORECASE)
             and re.search(
-                r"\bSET\s+[a-z_][a-z_0-9.]*\s+(?:TO|=)\s*(?:[a-z_][a-z_0-9$]*\s*,\s*)*$",
+                r"\bSET\s+[a-z_][a-z_0-9.]*\s*(?:TO|=)\s*(?:[a-z_][a-z_0-9$]*\s*,\s*)*$",
                 "".join(current_code),
                 re.IGNORECASE,
             )
