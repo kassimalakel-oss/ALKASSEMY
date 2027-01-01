@@ -476,7 +476,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
               icon: const Icon(Icons.filter_alt_off_outlined),
             ),
           IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
-          if (canCreate && _canCreateInvoice) IconButton(tooltip: 'add'.tr(), onPressed: _navigateToAddInvoice, icon: Icon(Icons.add, color: color)),
+          if (canCreate && _canCreateInvoice) IconButton(tooltip: 'add'.tr(), onPressed: _navigateToAddInvoice, icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       );
 
@@ -488,8 +488,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
     return AppBar(
       title: Text('sales'.tr()),
       centerTitle: false,
-      backgroundColor: pc,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
       actions: [
         // عرض العملة
@@ -497,7 +497,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
           margin: const EdgeInsets.only(right: 4),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -505,18 +505,18 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
             children: [
               Text(
                 currencySymbol,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(width: 4),
               Text(
                 currencyCode,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: Colors.white70,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -531,7 +531,7 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
                   ns.unreadCount > 0
                       ? Icons.notifications_active
                       : Icons.notifications_outlined,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 onPressed: () => Navigator.push(
                   context,
@@ -569,12 +569,12 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.search, color: Colors.white),
+          icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => _showSearchDialog(isDark),
           tooltip: 'search'.tr(),
         ),
         IconButton(
-          icon: const Icon(Icons.refresh, color: Colors.white),
+          icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
           onPressed: _refreshData,
           tooltip: 'refresh'.tr(),
         ),
@@ -588,8 +588,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
       appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('sales'.tr()),
         centerTitle: false,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ) : null,
       body: Center(
@@ -1138,8 +1138,8 @@ class _SalesInvoicesListScreenState extends State<SalesInvoicesListScreen>
               icon: const Icon(Icons.add),
               label: Text('add_sale'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: pc,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
