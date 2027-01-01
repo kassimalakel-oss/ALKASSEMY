@@ -668,7 +668,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         prefixIcon: Icon(
           icon,
-          color: isDark ? Colors.grey[400] : null,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         suffixIcon: suffixIcon,
         border: OutlineInputBorder(
