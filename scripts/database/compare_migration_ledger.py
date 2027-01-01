@@ -210,6 +210,15 @@ def normalize_function_definition(source: str) -> str:
     return header + marker + body
 
 
+def compact_sql_fragment(source: str) -> str:
+    """Remove formatting outside SQL string literals for replacement matching."""
+    parts = re.split(r"('(?:''|[^'])*')", source)
+    return "".join(
+        part if part.startswith("'") else re.sub(r"\s+", "", part).lower()
+        for part in parts
+    )
+
+
 def find_later_function_rewrite_candidates(
     function_name: str,
     after_version: str,
@@ -229,6 +238,9 @@ def find_later_function_rewrite_candidates(
         re.IGNORECASE,
     )
     candidates: list[dict] = []
+    repository_compact = compact_sql_fragment(repository_definition)
+    historical_compact = compact_sql_fragment(historical_definition)
+    live_compact = compact_sql_fragment(live_definition)
     for version, row in sorted(ledger.items()):
         if version <= after_version:
             continue
@@ -247,14 +259,14 @@ def find_later_function_rewrite_candidates(
         ):
             old_value = replacement.group(1).replace("''", "'")
             new_value = replacement.group(2).replace("''", "'")
-            old_normalized = normalize_sql(old_value).strip()
-            new_normalized = normalize_sql(new_value).strip()
+            old_normalized = compact_sql_fragment(old_value)
+            new_normalized = compact_sql_fragment(new_value)
             if (
                 old_normalized
                 and new_normalized
-                and old_normalized in repository_definition
-                and old_normalized in historical_definition
-                and new_normalized in live_definition
+                and old_normalized in repository_compact
+                and old_normalized in historical_compact
+                and new_normalized in live_compact
             ):
                 matched_replacements.append(
                     {"old": old_normalized, "new": new_normalized}
