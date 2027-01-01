@@ -411,7 +411,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
                                         ),
                                         child: Text(
                                           'multi_role'.tr(),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 8,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
@@ -428,7 +428,7 @@ class _SuppliersListScreenState extends State<SuppliersListScreen> {
                                         ),
                                         child: Text(
                                           'supplier'.tr(),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 8,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
