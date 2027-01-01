@@ -274,7 +274,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
       return Center(
         child: Text('no_data_to_display'.tr(),
             style:
-                TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+                TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
       );
     }
 
@@ -431,7 +431,7 @@ class _JournalEntryPrintScreenState extends State<JournalEntryPrintScreen>
           Text(label,
               style: TextStyle(
                   fontSize: 10,
-                  color: isDark ? Colors.grey[400] : Colors.grey)),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 2),
           Text(
             value,
