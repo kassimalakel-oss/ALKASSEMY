@@ -438,7 +438,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildUserCard(context, isDark, isMobile),
+                _buildUserCard(context, isMobile),
                 _buildSubscriptionCard(),
                 const SizedBox(height: 8),
 
@@ -525,7 +525,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   // ==================== بطاقة المستخدم ====================
-  Widget _buildUserCard(BuildContext context, bool isDark, bool isMobile) {
+  Widget _buildUserCard(BuildContext context, bool isMobile) {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

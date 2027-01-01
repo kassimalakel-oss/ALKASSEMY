@@ -49,8 +49,6 @@ class QuickAccessGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final primaryColor = ThemeHelper.primaryColor;
 
     final permissionProvider = Provider.of<PermissionProvider>(context);
@@ -135,8 +133,6 @@ class QuickAccessGrid extends StatelessWidget {
             return _buildQuickAccessCard(
               context: context,
               item: item,
-              isDark: isDark,
-              primaryColor: primaryColor,
               isMobile: isMobile,
             );
           },
@@ -149,8 +145,6 @@ class QuickAccessGrid extends StatelessWidget {
   Widget _buildQuickAccessCard({
     required BuildContext context,
     required QuickAccessItem item,
-    required bool isDark,
-    required Color primaryColor,
     required bool isMobile,
   }) {
     final iconSize = isMobile ? 19.0 : 22.0;

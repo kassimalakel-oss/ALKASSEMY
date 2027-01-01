@@ -188,17 +188,6 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
     return Icons.receipt;
   }
 
-  Color _getEntryColor(String? description) {
-    final desc = description?.toLowerCase() ?? '';
-    if (desc.contains('_pdf_dynamic_label_0158'.tr()) || desc.contains('sales')) return Colors.green;
-    if (desc.contains('_pdf_dynamic_label_0253'.tr()) || desc.contains('purchase')) {
-      return Colors.orange;
-    }
-    if (desc.contains('tr_local_c19626'.tr()) || desc.contains('receipt')) return Colors.blue;
-    if (desc.contains('tr_local_d58f46'.tr()) || desc.contains('payment')) return Colors.red;
-    if (desc.contains('_pdf_dynamic_label_0321'.tr()) || desc.contains('return')) return Colors.purple;
-    return Colors.blue;
-  }
 
   String _getFiltersSummary() {
     final List<String> filters = [];
