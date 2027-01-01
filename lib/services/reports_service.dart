@@ -305,9 +305,8 @@ class ReportsService extends ChangeNotifier {
       if (costCenterId != null && costCenterId.isNotEmpty) {
         params['p_cost_center_id'] = costCenterId;
       }
-      if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
-        params['p_excluded_entry_types'] = excludedEntryTypes;
-      }
+      params['p_excluded_entry_types'] =
+          excludedEntryTypes ?? const ['CLOSING', 'OPENING'];
 
       final List<dynamic> response =
           await _supabase.rpc('get_trial_balance_report_v1', params: params);
@@ -394,9 +393,8 @@ class ReportsService extends ChangeNotifier {
       if (costCenterId != null && costCenterId.isNotEmpty) {
         params['p_cost_center_id'] = costCenterId;
       }
-      if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
-        params['p_excluded_entry_types'] = excludedEntryTypes;
-      }
+      params['p_excluded_entry_types'] =
+          excludedEntryTypes ?? const ['CLOSING', 'OPENING'];
 
       final response =
           await _supabase.rpc('get_income_statement', params: params);
@@ -482,9 +480,8 @@ class ReportsService extends ChangeNotifier {
       if (costCenterId != null && costCenterId.isNotEmpty) {
         params['p_cost_center_id'] = costCenterId;
       }
-      if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
-        params['p_excluded_entry_types'] = excludedEntryTypes;
-      }
+      params['p_excluded_entry_types'] =
+          excludedEntryTypes ?? const ['CLOSING', 'OPENING'];
 
       final response = await _supabase.rpc('get_balance_sheet', params: params);
       _setLoading(false);
@@ -568,9 +565,8 @@ class ReportsService extends ChangeNotifier {
       if (costCenterId != null && costCenterId.isNotEmpty) {
         params['p_cost_center_id'] = costCenterId;
       }
-      if (excludedEntryTypes != null && excludedEntryTypes.isNotEmpty) {
-        params['p_excluded_entry_types'] = excludedEntryTypes;
-      }
+      params['p_excluded_entry_types'] =
+          excludedEntryTypes ?? const ['CLOSING', 'OPENING'];
 
       final response = await _supabase.rpc('get_cash_flow', params: params);
       _setLoading(false);
