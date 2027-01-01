@@ -33,7 +33,7 @@ class ChatMessageWidget extends StatelessWidget {
             CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               radius: 18,
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome,
                 size: 18,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -99,7 +99,7 @@ class ChatMessageWidget extends StatelessWidget {
                           child: const Icon(
                             Icons.refresh,
                             size: 14,
-                            color: Colors.blue,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
