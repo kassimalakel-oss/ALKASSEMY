@@ -350,3 +350,20 @@ Therefore the repository is not yet certified as a single clean, end-to-end prod
 4. Resolve any replay failures or schema drift with new forward-only migrations and contract tests. Do not rewrite production migration history to make the replay appear clean.
 
 No production migration, production data change, RLS change, cron change, or migration-history repair was performed during this review.
+
+
+## Clean replay feasibility check (2027-01-01)
+
+A further source-history and baseline audit was performed before attempting a destructive/meaningless replay:
+
+- Checked the migration directories on `Alqasemysoft-erp`, `offline-first-payments-release-2026-12-27`, and `windows-github-ui-redesign-2026-12-31`. They contain 223, 245, and 247 SQL files respectively, but all three start at the same incremental migration `20261223110315_wallet_account_id_store_wallet_number_as_text.sql`.
+- The first migration alters the pre-existing `public.wallet_payments` table. It does not create the application schema. Therefore these 247 files are an incremental upgrade stream, not a self-contained initial schema/bootstrap.
+- The repository has no `supabase/config.toml`, `supabase/seed.sql`, or `supabase/schemas/` baseline in the inspected branches. A clean empty PostgreSQL database cannot apply the chain as-is because the starting application tables and Supabase objects are not created by this migration set.
+- Checked the exact GitHub path history for each of the five missing production ledger version/name pairs. GitHub returned no commits for those paths. The three historical branches inspected also do not contain those exact files.
+- Consequently, the five missing historical source bodies cannot be restored from the currently accessible repository history. Do not synthesize files under the old versions: doing so would create false historical provenance.
+
+### Safe replay boundary
+
+The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the two repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
+
+A true clean-from-zero replay remains blocked until an authoritative pre-`20261223110315` schema/bootstrap baseline and the five missing historical SQL bodies (or an approved, documented disposition for each) are supplied. This check performed no production writes.
