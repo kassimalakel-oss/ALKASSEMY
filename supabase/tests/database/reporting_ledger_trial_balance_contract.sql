@@ -46,10 +46,11 @@ BEGIN
   OR position('user_profiles' in v)=0 OR position('ca.type IN(''asset'',''liability'',''equity'')' in v)=0
   OR position('EXISTS' in v)=0 OR position('v_period_start' in v)=0
   OR position('je.date>=v_period_start' in v)=0
-  OR position('je.period_id=p_period_id OR je.period_id IS NULL' in v)=0
-  OR position('AND (p_period_id IS NULL OR je.period_id=p_period_id)' in v)>0
+  OR position('AND (p_period_id IS NULL OR je.period_id=p_period_id OR je.period_id IS NULL)' in v)=0
   OR position('Fiscal period does not belong to company' in v)=0
-  OR position('ca.is_contra' in v)=0 THEN
+  OR position('ca.is_contra' in v)=0
+  OR position('ca.normal_balance' in v)>0
+  OR position('v_net' in v)=0 THEN
   RAISE EXCEPTION 'REPORTING_CONTRACT_FAILED: balance sheet filter/security contract incomplete';
  END IF;
 END;$contract$;

@@ -14,8 +14,8 @@ import 'package:easy_localization/easy_localization.dart';
 // 📊 المحرك الرئيسي
 // ============================================================
 
-/// Matches get_trial_balance_report_v1: the configured normal side is
-/// metadata; closing debit/credit columns follow the signed ledger net.
+/// Matches get_trial_balance_report_v1: account type defines the normal side,
+/// contra metadata reverses it, and closing sides follow the signed ledger net.
 String resolveTrialBalanceNormalBalance({
   required String accountType,
   bool isContra = false,
@@ -33,7 +33,7 @@ Map<String, double> calculateTrialBalanceClosingSides(double netBalance) => {
     };
 
 
-bool isReportingPeriodMovement(String? entryPeriodId, String selectedPeriodId) =>
+bool isReportingPeriodMovement(String? entryPeriodId, String? selectedPeriodId) =>
     entryPeriodId == null || entryPeriodId == selectedPeriodId;
 
 double calculateBalanceSheetAccountAmount({
@@ -318,7 +318,7 @@ class TrialBalanceEngine {
         final accountCode = account['code'] ?? '';
         final accountName = account['name_ar'] ?? account['name'] ?? '';
         final accountType =
-            (account['account_type'] ?? account['type'] ?? '').toString();
+            (account['type'] ?? account['account_type'] ?? '').toString().toLowerCase();
         final normalBalance = resolveTrialBalanceNormalBalance(
           accountType: accountType,
           isContra: account['is_contra'] == true,
@@ -709,7 +709,7 @@ class TrialBalanceEngine {
           if (account == null || account['is_active'] == false || account['is_parent'] == true) continue;
 
           final accountType =
-              account['type'] ?? account['account_type'] ?? '';
+              (account['type'] ?? account['account_type'] ?? '').toString().toLowerCase();
           double debit = (line['debit'] ?? 0).toDouble();
           double credit = (line['credit'] ?? 0).toDouble();
           final lineCurrency =

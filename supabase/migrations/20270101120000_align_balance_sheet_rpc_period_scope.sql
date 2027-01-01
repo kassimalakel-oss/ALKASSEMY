@@ -63,13 +63,17 @@ BEGIN
    ca.type account_type,COALESCE(SUM(f.db),0) total_debit,COALESCE(SUM(f.cr),0) total_credit,
    COALESCE(SUM(
     (CASE WHEN COALESCE(ca.is_contra,false) THEN -1 ELSE 1 END) *
-    CASE WHEN COALESCE(NULLIF(ca.normal_balance,''),CASE WHEN ca.type IN('liability','equity','revenue') THEN 'credit' ELSE 'debit' END)='credit'
-     THEN f.cr-f.db ELSE f.db-f.cr END
+    CASE WHEN (
+     CASE WHEN COALESCE(ca.is_contra,false) THEN
+      CASE WHEN ca.type IN('liability','equity','revenue') THEN 'debit' ELSE 'credit' END
+     ELSE CASE WHEN ca.type IN('liability','equity','revenue') THEN 'credit' ELSE 'debit' END
+     END
+    )='credit' THEN f.cr-f.db ELSE f.db-f.cr END
    ),0) balance
   FROM public.chart_of_accounts ca LEFT JOIN filtered_entries f ON f.account_id=ca.id
   WHERE ca.company_id=p_company_id AND ca.type IN('asset','liability','equity')
    AND COALESCE(ca.is_parent,false)=false
-  GROUP BY ca.id,ca.code,ca.name,ca.name_ar,ca.type,ca.normal_balance
+  GROUP BY ca.id,ca.code,ca.name,ca.name_ar,ca.type
   HAVING COALESCE(SUM(f.db),0)<>0 OR COALESCE(SUM(f.cr),0)<>0
  )
  SELECT json_build_object(
