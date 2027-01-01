@@ -132,21 +132,27 @@ class TrialBalanceEngine {
           final lineCurrency =
               line['currency_code'] as String? ?? entryCurrency;
 
-          double debitInBase = debit;
-          double creditInBase = credit;
-
-          if (lineCurrency != displayCurrency && (debit > 0 || credit > 0)) {
-            final rate = await _getExchangeRate(
-              fromCurrency: lineCurrency,
-              toCurrency: displayCurrency,
-              companyId: companyId,
-              date: entryDate,
-            );
-            if (rate > 0 && rate != 1.0) {
-              debitInBase = debit * rate;
-              creditInBase = credit * rate;
-            }
-          }
+          final useBaseSnapshots = displayCurrency == baseCurrency?.code;
+          final debitSnapshot = line['base_currency_debit'];
+          final creditSnapshot = line['base_currency_credit'];
+          final debitInBase = useBaseSnapshots && debitSnapshot is num
+              ? debitSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: debit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          final creditInBase = useBaseSnapshots && creditSnapshot is num
+              ? creditSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: credit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
 
           periodDebitMap[accountId] =
               (periodDebitMap[accountId] ?? 0) + debitInBase;
@@ -169,6 +175,8 @@ class TrialBalanceEngine {
       final openingBalances = await _getOpeningBalances(
         companyId: companyId,
         period: period,
+        displayCurrency: displayCurrency,
+        useBaseSnapshots: displayCurrency == baseCurrency?.code,
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
@@ -262,6 +270,8 @@ class TrialBalanceEngine {
   Future<Map<String, Map<String, double>>> _getOpeningBalances({
     required String companyId,
     required FiscalPeriodModel period,
+    required String displayCurrency,
+    required bool useBaseSnapshots,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -269,7 +279,7 @@ class TrialBalanceEngine {
     try {
       // ✅ استخدام الكاش
       final cacheKey =
-          '${period.id}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}';
+          '${companyId}_${period.id}_${displayCurrency}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}';
 
       if (_openingBalancesCache != null &&
           _openingBalancesCache!.containsKey(cacheKey)) {
@@ -285,6 +295,8 @@ class TrialBalanceEngine {
       final result = await _calculateOpeningBalancesFromEntriesByDate(
         companyId: companyId,
         endDate: period.startDate,
+        displayCurrency: displayCurrency,
+        useBaseSnapshots: useBaseSnapshots,
         cashBoxId: cashBoxId,
         branchId: branchId,
         costCenterId: costCenterId,
@@ -296,7 +308,7 @@ class TrialBalanceEngine {
       return result;
     } catch (e) {
       debugPrint('❌ Error getting opening balances: $e');
-      return {};
+      rethrow;
     }
   }
 
@@ -307,6 +319,8 @@ class TrialBalanceEngine {
       _calculateOpeningBalancesFromEntriesByDate({
     required String companyId,
     required DateTime endDate,
+    required String displayCurrency,
+    required bool useBaseSnapshots,
     String? cashBoxId,
     String? branchId,
     String? costCenterId,
@@ -334,7 +348,10 @@ class TrialBalanceEngine {
               account_id,
               debit,
               credit,
-              currency_code
+              currency_code,
+              base_currency_debit,
+              base_currency_credit,
+              exchange_rate
             )
           ''')
           .eq('company_id', companyId)
@@ -368,11 +385,36 @@ class TrialBalanceEngine {
 
           final debit = (line['debit'] ?? 0).toDouble();
           final credit = (line['credit'] ?? 0).toDouble();
+          final lineCurrency = line['currency_code'] as String? ??
+              entry['currency_code'] as String? ??
+              entry['currency'] as String? ??
+              displayCurrency;
+          final entryDate = DateTime.parse(entry['date'].toString());
+          final debitSnapshot = line['base_currency_debit'];
+          final creditSnapshot = line['base_currency_credit'];
+          final debitInBase = useBaseSnapshots && debitSnapshot is num
+              ? debitSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: debit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
+          final creditInBase = useBaseSnapshots && creditSnapshot is num
+              ? creditSnapshot.toDouble()
+              : await _convertToDisplayCurrency(
+                  amount: credit,
+                  lineCurrency: lineCurrency,
+                  displayCurrency: displayCurrency,
+                  companyId: companyId,
+                  date: entryDate,
+                );
 
           balances[accountId]!['debit'] =
-              (balances[accountId]!['debit'] ?? 0) + debit;
+              (balances[accountId]!['debit'] ?? 0) + debitInBase;
           balances[accountId]!['credit'] =
-              (balances[accountId]!['credit'] ?? 0) + credit;
+              (balances[accountId]!['credit'] ?? 0) + creditInBase;
         }
       }
 
@@ -381,7 +423,7 @@ class TrialBalanceEngine {
       return balances;
     } catch (e) {
       debugPrint('❌ Error calculating opening balances by date: $e');
-      return {};
+      rethrow;
     }
   }
 
@@ -391,6 +433,23 @@ class TrialBalanceEngine {
   // ============================================================
   // 💱 جلب سعر الصرف مع كاش
   // ============================================================
+  Future<double> _convertToDisplayCurrency({
+    required double amount,
+    required String lineCurrency,
+    required String displayCurrency,
+    required String companyId,
+    required DateTime date,
+  }) async {
+    if (amount == 0 || lineCurrency == displayCurrency) return amount;
+    final rate = await _getExchangeRate(
+      fromCurrency: lineCurrency,
+      toCurrency: displayCurrency,
+      companyId: companyId,
+      date: date,
+    );
+    return amount * rate;
+  }
+
   Future<double> _getExchangeRate({
     required String fromCurrency,
     required String toCurrency,
@@ -413,9 +472,13 @@ class TrialBalanceEngine {
       date: date,
     );
 
-    final result = rate ?? 1.0;
-    _exchangeRateCache[cacheKey] = result;
-    return result;
+    if (rate == null || rate <= 0) {
+      throw StateError(
+        'Missing historical exchange rate: $fromCurrency -> $toCurrency on $dateKey',
+      );
+    }
+    _exchangeRateCache[cacheKey] = rate;
+    return rate;
   }
 
   // ============================================================
