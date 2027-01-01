@@ -675,7 +675,7 @@ class ReportsService extends ChangeNotifier {
       _setLoading(false);
 
       final failedReports = results
-          .where((result) => result is! Map || result['success'] != true)
+          .where((result) => result['success'] != true)
           .toList();
 
       return {
@@ -689,9 +689,7 @@ class ReportsService extends ChangeNotifier {
         'endDate': _dateToString(endDate),
         if (failedReports.isNotEmpty)
           'error': failedReports
-              .map((result) => result is Map
-                  ? (result['error'] ?? 'Financial report failed').toString()
-                  : 'Financial report failed')
+              .map((result) => (result['error'] ?? 'Financial report failed').toString())
               .join('; '),
       };
     } catch (e) {
