@@ -87,6 +87,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Test migration ledger SQL normalization
+        run: python3 scripts/database/test_compare_migration_ledger.py
+
       - name: Audit production migration ledger against repository files
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

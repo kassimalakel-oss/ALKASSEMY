@@ -151,6 +151,10 @@ def normalize_sql(source: str) -> str:
             code,
             flags=re.IGNORECASE,
         )
+        # Removing implicit SECURITY INVOKER can leave doubled whitespace.
+        # Collapse whitespace only in unquoted SQL tokens; literal contents
+        # are stored separately and remain byte-for-byte significant.
+        code = re.sub(r"\s+", " ", code).strip()
         code_segments.append(code.lower())
         current_code.clear()
 
