@@ -168,7 +168,7 @@ class ChatMessageWidget extends StatelessWidget {
             child: Text(
               line,
               style: TextStyle(
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 14,
               ),
             ),
@@ -212,7 +212,7 @@ class ChatMessageWidget extends StatelessWidget {
               child: RichText(
                 text: TextSpan(
                   style: TextStyle(
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 15,
                   ),
                   children: [
@@ -233,7 +233,7 @@ class ChatMessageWidget extends StatelessWidget {
           return Text(
             line,
             style: TextStyle(
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
             ),
           );
@@ -241,7 +241,7 @@ class ChatMessageWidget extends StatelessWidget {
           return Text(
             line,
             style: TextStyle(
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
             ),
           );
