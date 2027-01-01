@@ -140,7 +140,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     if (!mounted) return;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final nameController = TextEditingController();
     final nameArController = TextEditingController();
     final descriptionController = TextEditingController();
@@ -148,14 +148,14 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Row(
           children: [
             Icon(Icons.add_circle_outline, color: pc),
             const SizedBox(width: 8),
             Text(
               'add_role'.tr(),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
           ],
         ),
@@ -168,7 +168,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 label: 'role_name_en'.tr(),
                 hint: 'role_name_en_hint'.tr(),
                 icon: Icons.language,
-                isDark: isDark,
                 pc: pc,
               ),
               const SizedBox(height: 12),
@@ -177,8 +176,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 label: 'role_name_ar'.tr(),
                 hint: 'role_name_ar_hint'.tr(),
                 icon: Icons.translate,
-                isDark: isDark,
-                pc: pc,
+                  pc: pc,
               ),
               const SizedBox(height: 12),
               _buildDialogTextField(
@@ -198,14 +196,17 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'cancel'.tr(),
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           ElevatedButton.icon(
             onPressed: () => Navigator.pop(context, true),
             icon: const Icon(Icons.add, size: 18),
             label: Text('add'.tr()),
-            style: ElevatedButton.styleFrom(backgroundColor: pc),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ],
       ),
@@ -276,35 +277,34 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     required String label,
     String? hint,
     required IconData icon,
-    required bool isDark,
     required Color pc,
     int maxLines = 1,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
-      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         labelStyle:
-            TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600]),
+            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         hintStyle:
-            TextStyle(color: isDark ? Colors.grey[600] : Colors.grey[400]),
+            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         prefixIcon: Icon(icon,
-            color: isDark ? Colors.grey[400] : Colors.grey[600], size: 20),
+            color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide:
-              BorderSide(color: isDark ? Colors.grey[700]! : Colors.grey[300]!),
+              BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: pc, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
     );
   }
@@ -327,7 +327,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     if (!mounted) return;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final nameController = TextEditingController(text: role.name);
     final nameArController = TextEditingController(text: role.nameAr);
     final descriptionController =
@@ -338,7 +338,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
-          backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: [
               Icon(Icons.edit, color: pc),
@@ -347,7 +347,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 child: Text(
                   '${'edit_role'.tr()}: ${role.displayName}',
                   style:
-                      TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),
             ],
@@ -360,7 +360,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   controller: nameController,
                   label: 'role_name_en'.tr(),
                   icon: Icons.language,
-                  isDark: isDark,
                   pc: pc,
                 ),
                 const SizedBox(height: 12),
@@ -385,13 +384,13 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   title: Text(
                     'active'.tr(),
                     style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87),
+                        color: Theme.of(context).colorScheme.onSurface),
                   ),
                   subtitle: Text(
                     isActive ? 'role_active'.tr() : 'role_inactive'.tr(),
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   value: isActive,
@@ -411,14 +410,17 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
               child: Text(
                 'cancel'.tr(),
                 style:
-                    TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(context, true),
               icon: const Icon(Icons.save, size: 18),
               label: Text('save'.tr()),
-              style: ElevatedButton.styleFrom(backgroundColor: pc),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ],
         ),
@@ -491,14 +493,14 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Row(
           children: [
             const Icon(Icons.warning_amber, color: Colors.red, size: 28),
             const SizedBox(width: 8),
             Text(
               'delete_role'.tr(),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
           ],
         ),
@@ -508,13 +510,13 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
           children: [
             Text(
               '${'confirm_delete_role'.tr()}: "${role.displayName}"?',
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: isDark ? 0.2 : 0.1),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -526,7 +528,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                       'delete_role_warning'.tr(),
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? Colors.red[200] : Colors.red[800],
+                        color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                   ),
@@ -540,7 +542,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'cancel'.tr(),
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           ElevatedButton.icon(
@@ -548,8 +550,8 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
             icon: const Icon(Icons.delete, size: 18),
             label: Text('delete'.tr()),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
           ),
         ],
@@ -615,7 +617,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
 
     final pp = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     if (!pp.hasPermission('roles.view') && !pp.isAdmin) {
       return Scaffold(
@@ -636,14 +638,14 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 Icon(
                   Icons.lock_outline,
                   size: 64,
-                  color: isDark ? Colors.grey[400] : Colors.grey,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'permission_denied_page'.tr(),
                   style: TextStyle(
                     fontSize: 18,
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -652,7 +654,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   'admin_only'.tr(),
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey[500] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -674,12 +676,12 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
         actions: [
           if (_canCreateRole)
             IconButton(
-              icon: const Icon(Icons.add, color: Colors.white),
+              icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _addRole,
               tooltip: 'add_role'.tr(),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadRoles,
             tooltip: 'refresh'.tr(),
           ),
@@ -694,15 +696,15 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                   : RefreshIndicator(
                       onRefresh: _loadRoles,
                       color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       child: _buildRolesList(isDark, pc),
                     ),
       floatingActionButton: _canCreateRole && _roles.isNotEmpty
           ? FloatingActionButton(
               onPressed: _addRole,
-              backgroundColor: pc,
-              child: const Icon(Icons.add, color: Colors.white),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              child: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface),
             )
           : null,
     );
@@ -748,7 +750,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
             Icon(
               Icons.admin_panel_settings,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -756,7 +758,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -764,7 +766,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
               'no_roles_message'.tr(),
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[500] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -800,10 +802,11 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isDark ? 2 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: InkWell(
             onTap: _canViewPermissions
@@ -819,9 +822,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: isSystem
-                          ? Colors.blue.withValues(alpha: isDark ? 0.3 : 0.1)
-                          : Colors.green.withValues(alpha: isDark ? 0.3 : 0.1),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -845,7 +846,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? Colors.white : Colors.black87,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                             ),
@@ -853,7 +854,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                               const SizedBox(width: 8),
                               _buildBadge(
                                 text: 'system'.tr(),
-                                color: Colors.blue,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 isDark: isDark,
                               ),
                             ],
@@ -873,7 +874,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                           role.name,
                           style: TextStyle(
                             fontSize: 12,
-                            color: isDark ? Colors.grey[400] : Colors.grey,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         // الوصف
@@ -884,7 +885,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                             role.description!,
                             style: TextStyle(
                               fontSize: 12,
-                              color: isDark ? Colors.grey[400] : Colors.grey,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -924,7 +925,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                     children: [
                       Icon(
                         Icons.chevron_right,
-                        color: isDark ? Colors.grey[500] : Colors.grey.shade400,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       if (_canEditRole || _canDeleteRole) ...[
                         const SizedBox(height: 8),
@@ -933,10 +934,10 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                           children: [
                             if (_canEditRole && !isSystem)
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.edit,
                                   size: 18,
-                                  color: Colors.blue,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                                 onPressed: () => _editRole(role),
                                 tooltip: 'edit'.tr(),
@@ -945,10 +946,10 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                               ),
                             if (_canDeleteRole && !isSystem)
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete,
                                   size: 18,
-                                  color: Colors.red,
+                                  color: Theme.of(context).colorScheme.error,
                                 ),
                                 onPressed: () => _deleteRole(role),
                                 tooltip: 'delete'.tr(),
