@@ -211,7 +211,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
   }
 
   // دالة مساعدة للحصول على لون الإجراء
-  Color _getActionColor(String action, bool isDark) =>
+  Color _getActionColor() =>
       Theme.of(context).colorScheme.onSurfaceVariant;
 
   @override
@@ -220,7 +220,6 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
     final _ = context.locale;
 
     final pp = Provider.of<PermissionProvider>(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     if (!pp.hasPermission('roles.update') && !pp.isAdmin) {
@@ -284,7 +283,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: pc))
-          : _buildPermissionsList(isDark, pc, modules),
+          : _buildPermissionsList(modules),
       bottomNavigationBar: _isSaving
           ? Container(
               padding: const EdgeInsets.all(16),
@@ -304,7 +303,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                   Text(
                     'saving_permissions'.tr(),
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -314,7 +313,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
     );
   }
 
-  Widget _buildPermissionsList(bool isDark, Color pc, List<String> modules) {
+  Widget _buildPermissionsList(List<String> modules) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: modules.length,
@@ -332,12 +331,12 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           child: Column(
             children: [
               // رأس البطاقة
               _buildModuleHeader(
-                isDark,
                 module,
                 color,
                 allSelected,
@@ -347,7 +346,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               ),
               // محتوى البطاقة الموسع
               if (isExpanded)
-                _buildExpandedContent(isDark, module, permissions),
+                _buildExpandedContent(module, permissions),
             ],
           ),
         );
@@ -356,7 +355,6 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
   }
 
   Widget _buildModuleHeader(
-    bool isDark,
     String module,
     Color color,
     bool allSelected,
@@ -370,7 +368,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: isDark ? 0.2 : 0.1),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(_getModuleIcon(module), color: color, size: 24),
@@ -428,9 +426,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: allSelected
-                      ? Colors.green.withValues(alpha: isDark ? 0.3 : 0.1)
-                      : Colors.orange.withValues(alpha: isDark ? 0.3 : 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -446,7 +442,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                       '$selectedCount/$totalCount',
                       style: TextStyle(
                         fontSize: 11,
-                        color: allSelected ? Colors.green : Colors.orange,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -483,7 +479,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
   }
 
   Widget _buildExpandedContent(
-      bool isDark, String module, List<PermissionModel> permissions) {
+      String module, List<PermissionModel> permissions) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -498,24 +494,24 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
         runSpacing: 8,
         children: permissions.map((perm) {
           final isSelected = _isPermissionSelected(perm.id);
-          final actionColor = _getActionColor(perm.action, isDark);
+          final actionColor = _getActionColor();
 
           return FilterChip(
             label: Text(_getActionNameAr(perm.action)),
             selected: isSelected,
             onSelected: (_) => _togglePermission(perm.id),
-            selectedColor: Theme.of(context).colorScheme.secondaryContainer,
-            checkmarkColor: Theme.of(context).colorScheme.onSecondaryContainer,
+            selectedColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            checkmarkColor: Theme.of(context).colorScheme.onSurfaceVariant,
             avatar: Icon(
               _getActionIcon(perm.action),
               size: 16,
-              color: isSelected ? Theme.of(context).colorScheme.onSurface : actionColor,
+              color: isSelected ? Theme.of(context).colorScheme.onSurfaceVariant : actionColor,
             ),
             backgroundColor: Theme.of(context).colorScheme.surface,
             side: BorderSide(
               color: isSelected
-                  ? Colors.green
-                  : (isDark ? Colors.grey[600]! : Colors.grey.shade300),
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : Theme.of(context).colorScheme.outlineVariant,
             ),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
