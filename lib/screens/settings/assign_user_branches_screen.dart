@@ -6,7 +6,6 @@ import '../../services/auth_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/user_service.dart';
 import '../../models/branch_model.dart';
-import '../../utils/theme_helper.dart';
 
 class AssignUserBranchesScreen extends StatefulWidget {
   final String userId;
