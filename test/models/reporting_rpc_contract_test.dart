@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:alqasemysoft/models/ledger_entry.dart';
 import 'package:alqasemysoft/models/trial_balance_model.dart';
+import 'package:alqasemysoft/services/trial_balance_engine.dart';
 
 void main() {
   group('reporting RPC model contracts', () {
@@ -45,6 +46,36 @@ void main() {
       expect(account.closingBalanceDebit, 1150.0);
       expect(account.closingBalanceCredit, 0.0);
       expect(account.signedClosingBalance, 1150.0);
+    });
+
+    test('trial balance uses configured normal side with SQL fallback', () {
+      expect(
+        resolveTrialBalanceNormalBalance(
+          accountType: 'asset',
+          configuredNormalBalance: 'credit',
+        ),
+        'credit',
+      );
+      expect(
+        resolveTrialBalanceNormalBalance(
+          accountType: 'liability',
+          configuredNormalBalance: 'debit',
+        ),
+        'debit',
+      );
+      expect(
+        resolveTrialBalanceNormalBalance(accountType: 'revenue'),
+        'credit',
+      );
+    });
+
+    test('trial balance closing columns follow signed ledger net', () {
+      expect(calculateTrialBalanceClosingSides(400),
+          {'debit': 400.0, 'credit': 0.0});
+      expect(calculateTrialBalanceClosingSides(-250),
+          {'debit': 0.0, 'credit': 250.0});
+      expect(calculateTrialBalanceClosingSides(0),
+          {'debit': 0.0, 'credit': 0.0});
     });
 
     test('contra account uses the normal side supplied by the RPC', () {

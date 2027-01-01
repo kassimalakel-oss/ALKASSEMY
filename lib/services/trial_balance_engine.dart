@@ -14,6 +14,26 @@ import 'package:easy_localization/easy_localization.dart';
 // 📊 المحرك الرئيسي
 // ============================================================
 
+/// Matches get_trial_balance_report_v1: the configured normal side is
+/// metadata; closing debit/credit columns follow the signed ledger net.
+String resolveTrialBalanceNormalBalance({
+  required String accountType,
+  String? configuredNormalBalance,
+}) {
+  final configured = configuredNormalBalance?.trim().toLowerCase();
+  if (configured == 'debit' || configured == 'credit') return configured;
+  return const ['liability', 'equity', 'revenue'].contains(
+    accountType.trim().toLowerCase(),
+  )
+      ? 'credit'
+      : 'debit';
+}
+
+Map<String, double> calculateTrialBalanceClosingSides(double netBalance) => {
+      'debit': netBalance > 0 ? netBalance : 0.0,
+      'credit': netBalance < 0 ? -netBalance : 0.0,
+    };
+
 class TrialBalanceEngine {
   final SupabaseClient _supabase = Supabase.instance.client;
   final PeriodService _periodService = PeriodService();
@@ -201,13 +221,12 @@ class TrialBalanceEngine {
         final accountId = account['id'] as String;
         final accountCode = account['code'] ?? '';
         final accountName = account['name_ar'] ?? account['name'] ?? '';
-        final accountType = account['account_type'] ?? account['type'] ?? '';
-        final isContra = account['is_contra'] == true;
-        final isCreditType = const ['liability', 'equity', 'revenue']
-            .contains(accountType);
-        final normalBalance = isContra
-            ? (isCreditType ? 'debit' : 'credit')
-            : (isCreditType ? 'credit' : 'debit');
+        final accountType =
+            (account['account_type'] ?? account['type'] ?? '').toString();
+        final normalBalance = resolveTrialBalanceNormalBalance(
+          accountType: accountType,
+          configuredNormalBalance: account['normal_balance']?.toString(),
+        );
 
         final opening =
             openingBalances[accountId] ?? {'debit': 0.0, 'credit': 0.0};
@@ -217,17 +236,13 @@ class TrialBalanceEngine {
         final periodDebit = periodDebitMap[accountId] ?? 0.0;
         final periodCredit = periodCreditMap[accountId] ?? 0.0;
 
-        double closingDebit = openingDebit + periodDebit;
-        double closingCredit = openingCredit + periodCredit;
-
-        final netBalance = closingDebit - closingCredit;
-        if (normalBalance == 'debit') {
-          closingDebit = netBalance > 0 ? netBalance : 0;
-          closingCredit = netBalance < 0 ? -netBalance : 0;
-        } else {
-          closingCredit = netBalance > 0 ? netBalance : 0;
-          closingDebit = netBalance < 0 ? -netBalance : 0;
-        }
+        final netBalance = openingDebit +
+            periodDebit -
+            openingCredit -
+            periodCredit;
+        final closingSides = calculateTrialBalanceClosingSides(netBalance);
+        final closingDebit = closingSides['debit']!;
+        final closingCredit = closingSides['credit']!;
 
         final accountBalance = AccountTrialBalance(
           accountId: accountId,
@@ -588,7 +603,8 @@ class TrialBalanceEngine {
           final account = line['account'];
           if (account == null) continue;
 
-          final accountType = account['account_type'] ?? '';
+          final accountType =
+              account['type'] ?? account['account_type'] ?? '';
           double debit = (line['debit'] ?? 0).toDouble();
           double credit = (line['credit'] ?? 0).toDouble();
           final lineCurrency =
@@ -621,12 +637,14 @@ class TrialBalanceEngine {
             revenue += amountInBase;
             final name = account['name_ar'] ?? account['name'] ?? 'غير معروف';
             revenueDetails[name] = (revenueDetails[name] ?? 0) + amountInBase;
+            final amount = credit - debit;
             revenueByCurrency[lineCurrency] =
                 (revenueByCurrency[lineCurrency] ?? 0) + amount;
           } else if (accountType == 'expense' && amountInBase != 0) {
             expenses += amountInBase;
             final name = account['name_ar'] ?? account['name'] ?? 'غير معروف';
             expenseDetails[name] = (expenseDetails[name] ?? 0) + amountInBase;
+            final amount = debit - credit;
             expensesByCurrency[lineCurrency] =
                 (expensesByCurrency[lineCurrency] ?? 0) + amount;
           }
@@ -801,8 +819,8 @@ class TrialBalanceEngine {
           .from('chart_of_accounts')
           .select('id, code, name_ar')
           .eq('company_id', companyId)
-          .inFilter('code', ['1100', '1110', '1120', '1130', '1140']).eq(
-              'is_active', true);
+          .inFilter('code', ['1100', '1110', '1120', '1130', '1140'])
+          .or('is_active.is.null,is_active.eq.true');
 
       final cashAccountIds =
           cashAccounts.map((a) => a['id'] as String).toList();
@@ -878,7 +896,8 @@ class TrialBalanceEngine {
           if (account == null) continue;
 
           final accountId = account['id'] as String;
-          final accountType = account['account_type'] ?? '';
+          final accountType =
+              account['type'] ?? account['account_type'] ?? '';
           final isCashAccount = cashAccountIds.contains(accountId);
 
           if (!isCashAccount) continue;
