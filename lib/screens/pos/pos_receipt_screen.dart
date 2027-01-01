@@ -334,7 +334,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
               ? _buildErrorWidget(isDark)
               : _transaction == null
                   ? _buildNotFoundWidget(isDark)
-                  : _buildReceiptContent(settings, isDark, primaryColor),
+                  : _buildReceiptContent(settings, isDark),
     );
   }
 
@@ -367,8 +367,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
     );
   }
 
-  Widget _buildReceiptContent(
-      SettingsProvider settings, bool isDark, Color primaryColor) {
+  Widget _buildReceiptContent(SettingsProvider settings, bool isDark) {
     final t = _transaction!;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -612,8 +611,8 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
             icon: const Icon(Icons.print),
             label: Text('print_receipt'.tr()),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+              backgroundColor: primaryColor,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),

@@ -286,7 +286,9 @@ class _CloseSessionScreenState extends State<CloseSessionScreen> {
       return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-              title: Text('close_session'.tr()), backgroundColor: primaryColor),
+              title: Text('close_session'.tr()),
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.onSurface),
           body: Center(
               child: Text('no_open_session'.tr(),
                   style: TextStyle(
