@@ -97,7 +97,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
+                    const Text(
                       'ALQASEMYSOFT',
                       style: TextStyle(
                         color: Colors.white,
@@ -120,7 +120,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-                    borderRadius: BorderRadius.only(
+                    borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(30),
                       topRight: Radius.circular(30),
                     ),
