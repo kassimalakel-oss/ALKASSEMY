@@ -35,7 +35,8 @@ $function$;"""
     def test_function_comparison_ignores_catalog_search_path_and_deparser_aliases(self):
         migration = """CREATE OR REPLACE FUNCTION private.fx(
   p_effective_at timestamptz DEFAULT now(),
-  p_rate_type text DEFAULT 'SPOT'
+  p_rate_type text DEFAULT 'SPOT',
+  p_subscribed_events text[] DEFAULT '{}'
 )
 RETURNS numeric
 LANGUAGE plpgsql
@@ -46,7 +47,7 @@ BEGIN
   RETURN 1;
 END;
 $fx$;"""
-        live = """CREATE OR REPLACE FUNCTION private.fx(p_effective_at timestamp with time zone DEFAULT now(), p_rate_type text DEFAULT 'SPOT'::text)
+        live = """CREATE OR REPLACE FUNCTION private.fx(p_effective_at timestamp with time zone DEFAULT now(), p_rate_type text DEFAULT 'SPOT'::text, p_subscribed_events text[] DEFAULT '{}'::text[])
  RETURNS numeric
  LANGUAGE plpgsql
  SECURITY DEFINER

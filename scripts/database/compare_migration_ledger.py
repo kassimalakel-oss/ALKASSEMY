@@ -194,7 +194,7 @@ def normalize_function_definition(source: str) -> str:
         flags=re.IGNORECASE,
     )
     header = re.sub(
-        r"(\bDEFAULT\s*'(?:''|[^'])*')\s*::\s*text\b",
+        r"(\bDEFAULT\s*'(?:''|[^'])*')\s*::\s*[a-z_][a-z_0-9]*(?:\.[a-z_][a-z_0-9]*)?(?:\[\])?",
         r"\1",
         header,
         flags=re.IGNORECASE,
@@ -586,7 +586,16 @@ def main() -> int:
                 else:
                     detail["classification"] = "repository_live_definition_not_in_history"
             elif detail["status"] == "matches_history_only":
-                detail["classification"] = "repository_source_differs_from_live_and_history"
+                repository_version_is_pending = (
+                    repository_entry is not None
+                    and repository_entry["version"] not in ledger
+                    and repository_entry["version"] > historical_entry["version"]
+                )
+                detail["classification"] = (
+                    "pending_repository_function_change"
+                    if repository_version_is_pending
+                    else "repository_source_differs_from_live_and_history"
+                )
             elif detail["status"] == "matches_neither":
                 repository_version_is_pending = (
                     repository_entry is not None
