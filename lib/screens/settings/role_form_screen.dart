@@ -230,8 +230,7 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     );
   }
 
-  Widget _buildInfoCard({
-      }) {
+  Widget _buildInfoCard() {
     if (_isEditing) {
       return const SizedBox.shrink();
     }
