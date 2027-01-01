@@ -340,7 +340,7 @@ This section supersedes earlier planning/status statements in this document wher
 
 ### What this verification does and does not establish
 
-The CI success establishes that the Flutter checks and the database contracts currently wired into the workflow pass. The database workflow uses an isolated PostgreSQL database and applies/tests selected migrations and contract scripts; it is **not yet a complete replay of all 247 repository migrations from a schema-only snapshot of production**. No such full replay result is claimed here.
+The CI success establishes that the Flutter checks and the database contracts currently wired into the workflow pass. The database workflow first exports the current production schema only (no rows) and restores it into an isolated PostgreSQL service, then applies/tests selected migration files and contract scripts. It does **not** recreate a clean Supabase baseline and replay all 247 repository migrations in order from the beginning. No full-chain replay result is claimed here.
 
 Therefore the repository is not yet certified as a single clean, end-to-end production migration chain. Before that claim or any production push is considered, the remaining work is:
 
