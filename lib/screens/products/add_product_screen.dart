@@ -1016,7 +1016,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'احفظ الصنف أولاً لتفعيل إدارة وحداته وعبواته.',
+                        'uom_add_after_product_save'.tr(),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
