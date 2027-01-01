@@ -113,4 +113,109 @@ void main() {
       expect(summary['total_amount'], isNull);
     });
   });
+
+  group('PurchaseReportService.buildPartyStatementMovements', () {
+    final before = DateTime(2026, 12, 31);
+    final from = DateTime(2027, 1, 1);
+    final through = DateTime(2027, 1, 31);
+
+    test('carries pre-period purchases and payments into opening balance', () {
+      final movements = PurchaseReportService.buildPartyStatementMovements(
+        purchases: [
+          {'id':'old','purchase_number':'P-OLD','date':before,'status':'confirmed','currency':'YER','total_amount':1000,'paid_amount':250},
+          {'id':'current','purchase_number':'P-CURRENT','date':from,'status':'confirmed','currency':'YER','total_amount':500,'paid_amount':0},
+        ],
+        payments: [
+          {'id':'pay-old','purchase_id':null,'payment_date':before.toIso8601String(),'amount':200,'currency_code':'YER','payment_number':'PV-OLD'},
+        ],
+        startDate: from, endDate: through,
+      );
+      expect(movements.length, 3);
+      expect(movements.where((m) => m['is_opening'] == true).length, 2);
+      expect(movements.where((m) => m['is_opening'] == false).length, 1);
+      expect(movements.where((m) => m['is_opening'] == true).fold<double>(
+        0, (sum, m) => sum + ((m['direction'] == 'debit' ? 1 : -1) * (m['amount'] as num).toDouble()),
+      ), 550);
+    });
+
+    test('uses linked payment rows once and never repeats invoice paid snapshot', () {
+      final movements = PurchaseReportService.buildPartyStatementMovements(
+        purchases: [
+          {'id':'p1','purchase_number':'P-1','date':from,'status':'confirmed','currency':'USD','total_amount':100,'paid_amount':60},
+        ],
+        payments: [
+          {'id':'payment-1','purchase_id':'p1','payment_date':from.toIso8601String(),'amount':60,'currency_code':'USD','payment_number':'PV-1'},
+        ],
+        startDate: from, endDate: through,
+      );
+      expect(movements.length, 2);
+      expect(movements.where((m) => m['type'] == 'payment').length, 1);
+      expect(movements.where((m) => m['type'] == 'payment').fold<double>(
+        0, (sum, m) => sum + (m['amount'] as num).toDouble(),
+      ), 60);
+    });
+
+    test('keeps supplier balances grouped by native currency', () {
+      final movements = PurchaseReportService.buildPartyStatementMovements(
+        purchases: [
+          {'id':'p-yer','purchase_number':'P-YER','date':from,'status':'confirmed','currency':'YER','total_amount':1000,'paid_amount':0},
+          {'id':'p-usd','purchase_number':'P-USD','date':from,'status':'completed','currency':'USD','total_amount':20,'paid_amount':0},
+        ],
+        payments: [
+          {'id':'advance','purchase_id':null,'payment_date':from.toIso8601String(),'amount':5,'currency_code':'USD','payment_number':'ADV-1'},
+        ],
+        startDate: from, endDate: through,
+      );
+      final netByCurrency = <String, double>{};
+      for (final movement in movements) {
+        final sign = movement['direction'] == 'debit' ? 1.0 : -1.0;
+        final currency = movement['currency'] as String;
+        netByCurrency.update(currency, (value) => value + sign * (movement['amount'] as num).toDouble(),
+            ifAbsent: () => sign * (movement['amount'] as num).toDouble());
+      }
+      expect(netByCurrency, {'YER':1000,'USD':15});
+    });
+
+    test('converts native currency with the supplied historical rate', () {
+      expect(
+        PurchaseReportService.convertPartyStatementAmount(
+          amount: 25,
+          rate: 4,
+        ),
+        100,
+      );
+    });
+
+    test('rejects missing or invalid historical exchange rates', () {
+      expect(
+        () => PurchaseReportService.convertPartyStatementAmount(
+          amount: 25,
+          rate: 0,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => PurchaseReportService.convertPartyStatementAmount(
+          amount: 25,
+          rate: double.nan,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('does not use future linked payments or invoice snapshot in earlier periods', () {
+      final later = DateTime(2027, 2, 1);
+      final movements = PurchaseReportService.buildPartyStatementMovements(
+        purchases: [
+          {'id':'p1','purchase_number':'P-1','date':from,'status':'confirmed','currency':'YER','total_amount':100,'paid_amount':50},
+        ],
+        payments: [
+          {'id':'future-payment','purchase_id':'p1','payment_date':later.toIso8601String(),'amount':50,'currency_code':'YER','payment_number':'PV-FUTURE'},
+        ],
+        startDate: from, endDate: through,
+      );
+      expect(movements.length, 1);
+      expect(movements.single['type'], 'purchase');
+    });
+  });
 }

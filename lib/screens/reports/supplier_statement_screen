@@ -298,7 +298,7 @@ class _SupplierStatementScreenState extends State<SupplierStatementScreen> {
                                       child: Column(children: [
                                         Text(
                                             settings.formatMoney(
-                                                (party['current_balance']
+                                                (_statement?['summary']?['closing_balance']
                                                             as num?)
                                                         ?.toDouble() ??
                                                     0),
@@ -318,6 +318,14 @@ class _SupplierStatementScreenState extends State<SupplierStatementScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceAround,
                                       children: [
+                                        _miniStat(
+                                            'opening_balance'.tr(),
+                                            settings.formatMoney(
+                                                (summary['opening_balance'] as num?)
+                                                        ?.toDouble() ??
+                                                    0),
+                                            Icons.account_balance_wallet,
+                                            Colors.orange),
                                         _miniStat(
                                             'total_purchases'.tr(),
                                             settings.formatMoney(

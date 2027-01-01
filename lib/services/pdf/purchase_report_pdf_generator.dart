@@ -62,7 +62,7 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
     final user = await fetchUserData();
     final logo = await loadCompanyLogo(); // ✅ الشعار الديناميكي
     final pdf = pw.Document();
-    final supplier = statement['supplier'] as Map<String, dynamic>?;
+    final supplier = (statement['supplier'] ?? statement['party']) as Map<String, dynamic>?;
     final transactions =
         (statement['transactions'] as List?)?.cast<Map<String, dynamic>>() ??
             [];
@@ -130,6 +130,13 @@ class PurchaseReportPdfGenerator extends BasePdfGenerator {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.end,
               children: [
+                buildAmountRow(
+                  'opening_balance'.tr(),
+                  formatCurrencyDynamic(
+                    (summary['opening_balance'] as num?)?.toDouble() ?? 0,
+                    settingsProvider.currencySymbol,
+                  ),
+                ),
                 buildAmountRow(
                   '_pdf_dynamic_label_0030'.tr(),
                   formatCurrencyDynamic(

@@ -99,7 +99,7 @@ class PurchaseReportService {
               '$targetCurrency on ${purchase.date.toIso8601String()}',
             );
           }
-          return ExchangeRateMath.toTransaction(amount, rate);
+          return convertPartyStatementAmount(amount: amount, rate: rate);
         }
 
         for (final purchase in purchases) {
@@ -341,30 +341,18 @@ class PurchaseReportService {
           for (var p in purchases) {
             final currency = p.currency;
 
-            // تحويل إلى العملة المستهدفة
-            double amount = p.totalAmount;
-            if (currency != targetCurrency) {
-              final rate = await _exchangeRateService.getExchangeRateValue(
-                fromCurrencyCode: currency,
-                toCurrencyCode: targetCurrency,
-                companyId: companyId,
-              );
-              if (rate != null && rate > 0) {
-                amount = p.totalAmount * rate;
-              }
-            }
+            // Convert every amount using the transaction-date rate; missing history is an error.
+            final rate = await _resolveStatementRate(
+              companyId: companyId,
+              fromCurrency: currency,
+              toCurrency: targetCurrency,
+              effectiveDate: p.date,
+            );
+            final amount = convertPartyStatementAmount(amount: p.totalAmount, rate: rate);
 
             total += amount;
-            paid += p.paidAmount *
-                (p.currency == targetCurrency
-                    ? 1
-                    : await _getRate(
-                        companyId, p.currency, targetCurrency));
-            remaining += p.remainingAmount *
-                (p.currency == targetCurrency
-                    ? 1
-                    : await _getRate(
-                        companyId, p.currency, targetCurrency));
+            paid += convertPartyStatementAmount(amount: p.paidAmount, rate: rate);
+            remaining += convertPartyStatementAmount(amount: p.remainingAmount, rate: rate);
 
             amountsByCurrency[currency] =
                 (amountsByCurrency[currency] ?? 0) + p.totalAmount;
@@ -400,7 +388,7 @@ class PurchaseReportService {
     required String partyId,
     DateTime? startDate,
     DateTime? endDate,
-    String? targetCurrencyCode, // ✅ دعم العملات
+    String? targetCurrencyCode,
     String? branchId,
   }) async {
     try {
@@ -412,27 +400,35 @@ class PurchaseReportService {
           .maybeSingle();
       final party =
           partyResponse != null ? PartyModel.fromJson(partyResponse) : null;
-
       final baseCurrency =
           await _currencyService.getCompanyBaseCurrency(companyId);
-      final baseCurrencyCode = baseCurrency?.code ?? 'YER';
-      final targetCurrency = targetCurrencyCode ??
-          party?.preferredCurrencyCode ??
-          baseCurrencyCode;
+      final baseCurrencyCode = baseCurrency?.code.trim().toUpperCase() ?? 'YER';
+      final targetCurrency = (targetCurrencyCode ??
+              party?.preferredCurrencyCode ??
+              baseCurrencyCode)
+          .trim()
+          .toUpperCase();
 
       dynamic purchasesQuery = _supabase
           .from(SupabaseConfig.tablePurchases)
           .select()
           .eq('company_id', companyId)
-          .eq('party_id', partyId);
+          .eq('party_id', partyId)
+          .inFilter('status', [
+            PurchaseModel.statusConfirmed,
+            PurchaseModel.statusCompleted,
+          ]);
       if (branchId != null && branchId.isNotEmpty) {
         purchasesQuery = purchasesQuery.eq('branch_id', branchId);
       }
+      if (endDate != null) {
+        purchasesQuery = purchasesQuery.lte(
+          'date', endDate.toIso8601String().split('T').first);
+      }
       final purchasesResponse =
           await purchasesQuery.order('date', ascending: true);
-
-      var purchases = purchasesResponse
-          .map((json) => PurchaseModel.fromJson(json))
+      final purchases = purchasesResponse
+          .map((json) => Map<String, dynamic>.from(json))
           .toList();
 
       dynamic paymentsQuery = _supabase
@@ -444,176 +440,273 @@ class PurchaseReportService {
       if (branchId != null && branchId.isNotEmpty) {
         paymentsQuery = paymentsQuery.eq('branch_id', branchId);
       }
+      // Include future linked payments to avoid stale invoice paid_amount snapshots.
+      // The movement builder still excludes movements after the report end date.
       final paymentsResponse =
           await paymentsQuery.order('payment_date', ascending: true);
+      final payments = paymentsResponse
+          .map((json) => Map<String, dynamic>.from(json))
+          .toList();
 
-      var payments = paymentsResponse.map((json) => json).toList();
+      final movements = buildPartyStatementMovements(
+        purchases: purchases,
+        payments: payments,
+        startDate: startDate,
+        endDate: endDate,
+      );
+      final transactions = <Map<String, dynamic>>[];
+      final nativeOpening = <String, double>{};
+      final nativeClosing = <String, double>{};
+      var openingBalance = 0.0;
+      var periodPurchases = 0.0;
+      var periodPaid = 0.0;
+      var runningBalance = 0.0;
 
-      String? startDateStr = startDate?.toIso8601String().split('T').first;
-      String? endDateStr = endDate?.toIso8601String().split('T').first;
-
-      if (startDateStr != null) {
-        purchases = purchases
-            .where((p) =>
-                p.date
-                    .toIso8601String()
-                    .split('T')
-                    .first
-                    .compareTo(startDateStr) >=
-                0)
-            .toList();
-        payments = payments
-            .where((p) =>
-                (p['payment_date'] ?? '').toString().compareTo(startDateStr) >=
-                0)
-            .toList();
-      }
-      if (endDateStr != null) {
-        purchases = purchases
-            .where((p) =>
-                p.date
-                    .toIso8601String()
-                    .split('T')
-                    .first
-                    .compareTo(endDateStr) <=
-                0)
-            .toList();
-        payments = payments
-            .where((p) =>
-                (p['payment_date'] ?? '').toString().compareTo(endDateStr) <= 0)
-            .toList();
-      }
-
-      final List<Map<String, dynamic>> transactions = [];
-      double balance = 0;
-      double baseBalance = 0;
-
-      // إضافة فواتير الشراء
-      for (var p in purchases) {
-        final currency = p.currency;
-        final rate = await _getRate(companyId, currency, targetCurrency);
-        final convertedAmount = p.totalAmount * rate;
-
-        balance += convertedAmount;
-        baseBalance += p.totalAmount;
-
-        transactions.add({
-          'date': p.date,
-          'type': 'purchase',
-          'type_name': '_pdf_fragment_0152'.tr(),
-          'reference': p.purchaseNumber,
-          'debit': convertedAmount,
-          'credit': 0.0,
-          'balance': balance,
-          'currency': targetCurrency,
-          'original_currency': currency,
-          'original_amount': p.totalAmount,
-          'exchange_rate': rate,
-          'status': p.status,
-          'payment_status': p.paymentStatus,
-        });
-
-        if (p.paidAmount > 0) {
-          final convertedPaid = p.paidAmount * rate;
-          balance -= convertedPaid;
-          baseBalance -= p.paidAmount;
-
-          transactions.add({
-            'date': p.date,
-            'type': 'payment',
-            'type_name': 'tr_local_d6137f'.tr(),
-            'reference': '${'tr_local_d6137f'.tr()} - ${p.purchaseNumber}',
-            'debit': 0.0,
-            'credit': convertedPaid,
-            'balance': balance,
-            'currency': targetCurrency,
-            'original_currency': currency,
-            'original_amount': p.paidAmount,
-            'exchange_rate': rate,
-            'status': 'completed',
-            'payment_status': p.paymentStatus,
-          });
+      for (final movement in movements) {
+        final date = movement['date'] as DateTime;
+        final currency = (movement['currency'] as String).trim().toUpperCase();
+        final amount = (movement['amount'] as num).toDouble();
+        final isDebit = movement['direction'] == 'debit';
+        final signedAmount = isDebit ? amount : -amount;
+        nativeClosing.update(currency, (value) => value + signedAmount,
+            ifAbsent: () => signedAmount);
+        if (movement['is_opening'] == true) {
+          nativeOpening.update(currency, (value) => value + signedAmount,
+              ifAbsent: () => signedAmount);
         }
-      }
 
-      // إضافة المدفوعات المنفصلة
-      for (var p in payments) {
-        final amount = (p['amount'] ?? 0).toDouble();
-        final currency = p['currency'] ?? 'YER';
-        final rate = await _getRate(companyId, currency, targetCurrency);
-        final convertedAmount = amount * rate;
-
-        balance -= convertedAmount;
-        baseBalance -= amount;
-
+        final rate = await _resolveStatementRate(
+          companyId: companyId,
+          fromCurrency: currency,
+          toCurrency: targetCurrency,
+          effectiveDate: date,
+        );
+        final convertedAmount = convertPartyStatementAmount(amount: amount, rate: rate);
+        final convertedSigned = isDebit ? convertedAmount : -convertedAmount;
+        if (movement['is_opening'] == true) {
+          openingBalance += convertedSigned;
+          runningBalance += convertedSigned;
+          continue;
+        }
+        runningBalance += convertedSigned;
+        if (isDebit) {
+          periodPurchases += convertedAmount;
+        } else {
+          periodPaid += convertedAmount;
+        }
         transactions.add({
-          'date': DateTime.tryParse(p['payment_date'] ?? '') ?? DateTime.now(),
-          'type': 'payment',
-          'type_name': '_pdf_fragment_0136'.tr(),
-          'reference': p['payment_number'] ?? '',
-          'debit': 0.0,
-          'credit': convertedAmount,
-          'balance': balance,
+          'date': date,
+          'type': movement['type'],
+          'type_name': (movement['type_name'] as String).tr(),
+          'reference': movement['reference'],
+          'debit': isDebit ? convertedAmount : 0.0,
+          'credit': isDebit ? 0.0 : convertedAmount,
+          'balance': runningBalance,
           'currency': targetCurrency,
           'original_currency': currency,
           'original_amount': amount,
           'exchange_rate': rate,
-          'status': 'completed',
-          'payment_status': 'paid',
+          'status': movement['status'],
+          'payment_status': movement['payment_status'],
+          'purchase_id': movement['purchase_id'],
+          'is_opening': false,
         });
       }
 
-      // ترتيب المعاملات حسب التاريخ
-      transactions.sort((a, b) => (a['date'] as DateTime).compareTo(b['date']));
-
-      // حساب المجاميع
-      double totalPurchases = 0, totalPaid = 0, totalRemaining = 0;
-      for (var p in purchases) {
-        final rate =
-            await _getRate(companyId, p.currency, targetCurrency);
-        totalPurchases += p.totalAmount * rate;
-        totalPaid += p.paidAmount * rate;
-        totalRemaining += p.remainingAmount * rate;
-      }
-      for (var p in payments) {
-        final rate =
-            await _getRate(companyId, p['currency'] ?? 'YER', targetCurrency);
-        totalPaid += (p['amount'] ?? 0).toDouble() * rate;
-      }
-
-      final currency = await _currencyService.getCurrencyByCode(targetCurrency);
-
+      final currencyModel =
+          await _currencyService.getCurrencyByCode(targetCurrency);
+      final closingBalance = runningBalance;
+      final partyData = party == null
+          ? null
+          : {
+              'id': party.id,
+              'name': party.displayName,
+              'code': party.code,
+              'phone': party.phone,
+              'email': party.email,
+              'type': party.typeDisplayAr,
+              'roles': party.rolesDisplayAr,
+              'preferred_currency': party.preferredCurrencyCode ?? 'YER',
+              'current_balance': closingBalance,
+            };
       return {
-        'party': party != null
-            ? {
-                'id': party.id,
-                'name': party.displayName,
-                'code': party.code,
-                'phone': party.phone,
-                'email': party.email,
-                'type': party.typeDisplayAr,
-                'roles': party.rolesDisplayAr,
-                'preferred_currency': party.preferredCurrencyCode ?? 'YER',
-              }
-            : null,
+        'party': partyData,
+        'supplier': partyData,
         'transactions': transactions,
         'currency_code': targetCurrency,
-        'currency_symbol': currency?.symbol ?? targetCurrency,
+        'currency_symbol': currencyModel?.symbol ?? targetCurrency,
         'summary': {
-          'total_purchases': totalPurchases,
-          'total_paid': totalPaid,
-          'total_remaining': totalRemaining,
-          'purchase_count': purchases.length,
-          'payments_count': payments.length,
-          'closing_balance': balance,
-          'base_closing_balance': baseBalance,
+          'opening_balance': openingBalance,
+          'total_purchases': periodPurchases,
+          'total_paid': periodPaid,
+          'total_remaining': closingBalance,
+          'closing_balance': closingBalance,
+          'purchase_count':
+              transactions.where((item) => item['type'] == 'purchase').length,
+          'payments_count':
+              transactions.where((item) => item['type'] == 'payment').length,
+          'opening_balances_by_currency': nativeOpening,
+          'closing_balances_by_currency': nativeClosing,
           'base_currency_code': baseCurrencyCode,
+          'currency_code': targetCurrency,
         },
       };
-    } catch (e) {
-      debugPrint('❌ Error getting party statement: $e');
-      return {'party': null, 'transactions': [], 'summary': {}};
+    } catch (error, stackTrace) {
+      debugPrint('Party statement query failed: $error\\n$stackTrace');
+      rethrow;
     }
+  }
+
+  /// The unified movement builder used by supplier statements and their tests.
+  /// Linked payment rows are authoritative; invoice paid_amount is a legacy
+  /// fallback only when no linked payment row exists for that invoice.
+  @visibleForTesting
+  static List<Map<String, dynamic>> buildPartyStatementMovements({
+    required List<Map<String, dynamic>> purchases,
+    required List<Map<String, dynamic>> payments,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    DateTime? asDate(dynamic value) {
+      if (value is DateTime) return DateTime(value.year, value.month, value.day);
+      if (value == null) return null;
+      final parsed = DateTime.tryParse(value.toString());
+      return parsed == null
+          ? null
+          : DateTime(parsed.year, parsed.month, parsed.day);
+    }
+    final start = asDate(startDate);
+    final end = asDate(endDate);
+    final eligiblePurchases = purchases.where((purchase) {
+      final status = (purchase['status'] ?? '').toString();
+      return status == PurchaseModel.statusConfirmed ||
+          status == PurchaseModel.statusCompleted;
+    }).toList();
+    final purchaseIds = eligiblePurchases
+        .map((item) => (item['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final linkedPayments = <String, List<Map<String, dynamic>>>{};
+    final unlinkedPayments = <Map<String, dynamic>>[];
+    for (final payment in payments) {
+      final purchaseId = (payment['purchase_id'] ?? '').toString();
+      if (purchaseId.isEmpty) {
+        unlinkedPayments.add(payment);
+      } else if (purchaseIds.contains(purchaseId)) {
+        linkedPayments.putIfAbsent(purchaseId, () => []).add(payment);
+      }
+    }
+    final movements = <Map<String, dynamic>>[];
+    for (final purchase in eligiblePurchases) {
+      final date = asDate(purchase['date']);
+      if (date == null) {
+        throw StateError('Purchase has no valid date: ' + (purchase['id'] ?? '').toString());
+      }
+      final purchaseId = (purchase['id'] ?? '').toString();
+      final currency = (purchase['currency'] ?? 'YER').toString().trim().toUpperCase();
+      final amount = (purchase['total_amount'] as num?)?.toDouble() ?? 0;
+      if (amount != 0) {
+        movements.add({
+          'date': date, 'type': 'purchase',
+          'type_name': '_pdf_fragment_0152',
+          'reference': purchase['purchase_number'] ?? '',
+          'direction': 'debit', 'amount': amount, 'currency': currency,
+          'purchase_id': purchaseId, 'status': purchase['status'],
+          'payment_status': purchase['payment_status'],
+          'is_opening': start != null && date.isBefore(start),
+        });
+      }
+      final invoicePayments = linkedPayments[purchaseId] ?? const [];
+      if (invoicePayments.isEmpty) {
+        final legacyPaid = (purchase['paid_amount'] as num?)?.toDouble() ?? 0;
+        if (legacyPaid > 0) {
+          movements.add({
+            'date': date, 'type': 'payment',
+            'type_name': 'tr_local_d6137f',
+            'reference': 'tr_local_d6137f - ' +
+                (purchase['purchase_number'] ?? '').toString(),
+            'direction': 'credit', 'amount': legacyPaid, 'currency': currency,
+            'purchase_id': purchaseId, 'status': 'completed',
+            'payment_status': purchase['payment_status'],
+            'is_opening': start != null && date.isBefore(start),
+            'legacy_invoice_snapshot': true,
+          });
+        }
+      }
+    }
+    void addPayment(Map<String, dynamic> payment) {
+      final date = asDate(payment['payment_date'] ?? payment['date']);
+      if (date == null) {
+        throw StateError('Payment has no valid date: ' + (payment['id'] ?? '').toString());
+      }
+      final amount = (payment['amount'] as num?)?.toDouble() ?? 0;
+      if (amount == 0) return;
+      final currency = (payment['currency_code'] ?? payment['currency'] ??
+              payment['original_currency_code'] ?? 'YER')
+          .toString().trim().toUpperCase();
+      movements.add({
+        'date': date, 'type': 'payment',
+        'type_name': '_pdf_fragment_0136',
+        'reference': payment['payment_number'] ?? '',
+        'direction': 'credit', 'amount': amount, 'currency': currency,
+        'purchase_id': payment['purchase_id'],
+        'status': payment['status'] ?? 'completed',
+        'payment_status': 'paid',
+        'is_opening': start != null && date.isBefore(start),
+      });
+    }
+    for (final payment in unlinkedPayments) {
+      addPayment(payment);
+    }
+    for (final linked in linkedPayments.values) {
+      for (final payment in linked) {
+        addPayment(payment);
+      }
+    }
+    final filtered = movements.where((movement) {
+      final date = movement['date'] as DateTime;
+      return end == null || !date.isAfter(end);
+    }).toList()
+      ..sort((a, b) {
+        final byDate = (a['date'] as DateTime).compareTo(b['date'] as DateTime);
+        if (byDate != 0) return byDate;
+        if (a['type'] == b['type']) {
+          return (a['reference'] ?? '').toString().compareTo((b['reference'] ?? '').toString());
+        }
+        return a['type'] == 'purchase' ? -1 : 1;
+      });
+    return filtered;
+  }
+
+  @visibleForTesting
+  static double convertPartyStatementAmount({
+    required double amount,
+    required double rate,
+  }) {
+    if (!rate.isFinite || rate <= 0) {
+      throw StateError('A valid historical exchange rate is required');
+    }
+    return ExchangeRateMath.toTransaction(amount, rate);
+  }
+
+  Future<double> _resolveStatementRate({
+    required String companyId,
+    required String fromCurrency,
+    required String toCurrency,
+    required DateTime effectiveDate,
+  }) async {
+    if (fromCurrency == toCurrency) return 1.0;
+    final rate = await _exchangeRateService.getExchangeRateValue(
+      fromCurrencyCode: fromCurrency,
+      toCurrencyCode: toCurrency,
+      companyId: companyId,
+      effectiveDate: effectiveDate,
+    );
+    if (rate == null || !rate.isFinite || rate <= 0) {
+      throw StateError('Missing historical exchange rate: ' + fromCurrency +
+          ' -> ' + toCurrency + ' on ' + effectiveDate.toIso8601String());
+    }
+    return rate;
   }
 
   // ============================================================
@@ -725,18 +818,4 @@ class PurchaseReportService {
     }
   }
 
-  // ============================================================
-  // 🔧 دالة مساعدة للحصول على سعر الصرف
-  // ============================================================
-  Future<double> _getRate(
-      String companyId, String fromCurrency, String toCurrency) async {
-    if (fromCurrency == toCurrency) return 1.0;
-
-    final rate = await _exchangeRateService.getExchangeRateValue(
-      fromCurrencyCode: fromCurrency,
-      toCurrencyCode: toCurrency,
-      companyId: companyId,
-    );
-    return rate ?? 1.0;
-  }
 }
