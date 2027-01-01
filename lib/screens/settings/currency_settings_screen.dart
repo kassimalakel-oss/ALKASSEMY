@@ -455,7 +455,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

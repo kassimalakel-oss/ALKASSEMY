@@ -406,7 +406,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.info_outline,
                             size: 16,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -717,7 +717,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
         elevation: 0,
       ),
       child: _isSaving
-          ? const SizedBox(
+          ? SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
@@ -732,9 +732,9 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                 const SizedBox(width: 8),
                 Text(
                   'save_settings'.tr(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
