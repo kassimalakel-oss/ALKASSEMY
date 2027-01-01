@@ -284,8 +284,8 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
       appBar: !inWorkspace ? AppBar(
         title: Text('employees'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -294,7 +294,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -344,7 +344,7 @@ class _EmployeesListScreenState extends State<EmployeesListScreen>
                               ? '99+'
                               : notificationService.unreadCount.toString(),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
