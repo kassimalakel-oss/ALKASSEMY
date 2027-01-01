@@ -103,7 +103,7 @@ void main() {
 
     test('company registration RPC creates all default records in the selected base currency', () {
       final migration = File(
-        'supabase/migrations/20261226184700_registration_selected_base_currency_atomic.sql',
+        'supabase/migrations/20261226155056_registration_selected_base_currency_atomic.sql',
       ).readAsStringSync();
 
       expect(migration, contains('p_base_currency_code text DEFAULT'));
