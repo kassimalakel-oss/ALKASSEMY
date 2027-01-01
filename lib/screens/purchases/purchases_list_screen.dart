@@ -333,8 +333,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
         appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
             title: Text('purchases'.tr()),
             centerTitle: false,
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0) : null,
         body: Center(
             child:
@@ -358,8 +358,8 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
       appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
         title: Text('purchases'.tr()),
         centerTitle: false,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         // ✅ عرض العملة في AppBar
         actions: [
@@ -368,12 +368,12 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           Consumer<NotificationService>(
@@ -411,11 +411,11 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
                                   textAlign: TextAlign.center))),
                   ])),
           IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
+              icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
               onPressed: () => _showSearchDialog(isDark),
               tooltip: 'search'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
@@ -449,12 +449,12 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               WorkspaceNavigationScope.maybeOf(context) == null
           ? FloatingActionButton(
               onPressed: _navigateToAddPurchase,
-              backgroundColor: _canCreatePurchase ? primaryColor : Colors.grey,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               tooltip: _canCreatePurchase
                   ? 'add_purchase'.tr()
                   : 'subscription_expired'.tr(),
               child: Icon(Icons.add,
-                  color: _canCreatePurchase ? Colors.white : Colors.white70))
+                  color: Theme.of(context).colorScheme.onSurface))
           : null,
     );
   }
@@ -471,7 +471,7 @@ class _PurchasesListScreenState extends State<PurchasesListScreen>
               icon: const Icon(Icons.filter_alt_off_outlined),
             ),
           IconButton(tooltip: 'refresh'.tr(), onPressed: _refreshData, icon: const Icon(Icons.refresh)),
-          if (canCreate && _canCreatePurchase) IconButton(tooltip: 'add_purchase'.tr(), onPressed: _navigateToAddPurchase, icon: Icon(Icons.add, color: color)),
+          if (canCreate && _canCreatePurchase) IconButton(tooltip: 'add_purchase'.tr(), onPressed: _navigateToAddPurchase, icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       );
 
