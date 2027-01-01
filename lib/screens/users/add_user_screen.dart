@@ -673,7 +673,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                               Theme.of(context).colorScheme.surfaceContainerHighest,
                         ),
                         child: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 24,
                                 height: 24,
                                 child: CircularProgressIndicator(
