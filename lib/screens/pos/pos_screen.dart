@@ -1177,8 +1177,8 @@ class _PosScreenState extends State<PosScreen> with WidgetsBindingObserver {
                         ? null
                         : _completeSale,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      disabledBackgroundColor: Colors.green.withValues(
+                      backgroundColor: primaryColor,
+                      disabledBackgroundColor: primaryColor.withValues(
                         alpha: 0.4,
                       ),
                       shape: RoundedRectangleBorder(
