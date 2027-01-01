@@ -13,10 +13,13 @@ BEGIN
   SELECT 1 FROM public.user_profiles up WHERE up.id=auth.uid()
    AND up.company_id=p_company_id AND COALESCE(up.is_active,false)=true
  ) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Not authorized for this company'; END IF;
- SELECT COALESCE(NULLIF(cs.base_currency_code,''),c.code,'YER') INTO v_base
+ SELECT COALESCE(NULLIF(BTRIM(cs.base_currency_code), ''), NULLIF(BTRIM(c.code), '')) INTO v_base
  FROM public.company_settings cs LEFT JOIN public.currencies c ON c.id=cs.base_currency_id
  WHERE cs.company_id=p_company_id ORDER BY cs.updated_at DESC NULLS LAST LIMIT 1;
- v_base:=COALESCE(v_base,'YER');
+ IF v_base IS NULL OR BTRIM(v_base) = '' THEN
+    RAISE EXCEPTION USING ERRCODE='23514', MESSAGE='Company base currency is not configured';
+  END IF;
+  v_base := UPPER(BTRIM(v_base));
  IF p_period_id IS NOT NULL THEN
   SELECT start_date INTO v_period_start FROM public.fiscal_periods
   WHERE id=p_period_id AND company_id=p_company_id AND deleted_at IS NULL LIMIT 1;

@@ -499,6 +499,7 @@ from the production ledger, in version order:
 
 1. `20270101120000_align_balance_sheet_rpc_period_scope.sql`
 2. `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`
+3. `20270102010000_require_configured_base_currency_for_ledger_reports.sql`
 
 The workflow runs the reporting and worker-recovery contracts against this
 forward-only database, then exports its schema and compares it with the
@@ -518,3 +519,28 @@ The selected-migration reapplication diff is a diagnostic of historical
 migration non-idempotence against a current schema snapshot. It is intentionally
 separate from the forward-only artifact, which is the gate for evaluating the
 two pending migrations.
+
+
+## Strict base-currency guards for ledger reports (2027-01-02)
+
+The forward-only reporting contract exposed a hardcoded YER fallback in
+`get_party_ledger` (and the same fallback in `get_account_ledger`,
+`rpc_get_party_balance`, and the pending balance-sheet correction). The
+contract also contained a stale alias assertion for `e.pid`; the production
+party-ledger definition uses `e.period_id`. The assertion now accepts either
+period alias where historical reapplication differs, while the forward-only
+base-currency contract verifies the current definitions explicitly.
+
+The pending balance-sheet migration `20270101120000` now raises a clear
+constraint-style error when the company base currency is missing instead of
+silently substituting YER. The new forward migration
+`20270102010000_require_configured_base_currency_for_ledger_reports.sql`
+applies the same rule to account ledger, party ledger, and party balance RPC.
+These changes preserve existing function signatures, security modes, search
+paths, and grants; they do not alter historical migrations already recorded in
+production, table data, or RLS.
+
+The forward-only upgrade database now applies three pending migrations and
+runs a dedicated `party_ledger_base_currency_guard_contract.sql` against all
+four ledger/report functions before generating the schema diff. No production
+migration has been applied.

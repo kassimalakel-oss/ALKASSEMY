@@ -1132,6 +1132,13 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270102010000_require_configured_base_currency_for_ledger_reports.sql
+
+      - name: Verify strict ledger base currency contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/party_ledger_base_currency_guard_contract.sql
 
       - name: Verify consolidated worker and journal recovery contract
         env:
@@ -1212,6 +1219,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101120000_align_balance_sheet_rpc_period_scope.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102010000_require_configured_base_currency_for_ledger_reports.sql
 
       - name: Verify forward-only reporting and worker migration contracts
         env:
@@ -1220,6 +1228,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/reporting_ledger_trial_balance_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/financial_reports_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/reporting_income_cashflow_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/party_ledger_base_currency_guard_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
 
       - name: Capture forward-only upgrade schema and compare with production snapshot
@@ -1256,7 +1265,7 @@ jobs:
             echo "comparison=production schema-only snapshot vs isolated database after only pending forward migrations"
             echo "schemas=auth,public,private,integration_private,zakat_private"
             echo "content=schema-only; no table rows"
-            echo "replay_scope=forward-only pending migrations 20270101120000 and 20270101130000; not a full empty-database historical replay"
+            echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, and 20270102010000; not a full empty-database historical replay"
             echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
             echo "forward_schema_sha256=$(sha256sum /tmp/alqasemy-forward-upgraded-schema.sql | awk '{print $1}')"
             echo "diff_exit_code=${diff_status}"

@@ -24,7 +24,7 @@ BEGIN
  SELECT pg_get_functiondef('public.get_party_ledger(uuid,text,date,date,uuid,uuid,uuid)'::regprocedure) INTO v;
  IF position('الرصيد الافتتاحي' in v)=0 OR position('is_deleted' in v)=0
   OR position('reporting_base_amount_v1' in v)=0 OR position('user_profiles' in v)=0
-  OR position('e.pid IS NULL' in v)=0 THEN
+  OR (position('e.pid IS NULL' in v)=0 AND position('e.period_id IS NULL' in v)=0) THEN
   RAISE EXCEPTION 'REPORTING_CONTRACT_FAILED: party ledger opening/currency/company scope missing';
  END IF;
  SELECT pg_get_functiondef('public.get_trial_balance_report_v1(uuid,date,date,uuid,uuid,uuid,uuid,text[])'::regprocedure) INTO v;
