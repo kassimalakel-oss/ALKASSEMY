@@ -201,7 +201,10 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
         if end < 0:
             continue
         spans.append((match.start(), end))
-        blocks[(match.group(1).lower(), normalize_sql(source[match.start() : end]))] += 1
+        function_name = match.group(1).lower()
+        if "." not in function_name:
+            function_name = "public." + function_name
+        blocks[(function_name, normalize_sql(source[match.start() : end]))] += 1
 
     residual_parts: list[str] = []
     cursor = 0
@@ -212,10 +215,19 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
     return blocks, normalize_sql("".join(residual_parts))
 
 
+def group_function_blocks(source: str) -> dict[str, list[str]]:
+    blocks, _ = extract_function_blocks(source)
+    grouped: dict[str, list[str]] = defaultdict(list)
+    for (function_name, block), count in blocks.items():
+        grouped[function_name].extend([block] * count)
+    return dict(grouped)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("ledger_tsv", type=Path)
     parser.add_argument("--output", type=Path, default=Path("migration-ledger-audit.json"))
+    parser.add_argument("--live-functions", type=Path)
     args = parser.parse_args()
 
     migration_dir = Path("supabase/migrations")
@@ -247,6 +259,19 @@ def main() -> int:
             "statement_count": int(statement_count),
             "sql": sql_bytes,
         }
+
+    latest_repository_functions: dict[str, dict] = {}
+    for version, path in sorted(files_by_version.items()):
+        grouped = group_function_blocks(path.read_text(encoding="utf-8"))
+        for function_name, blocks in grouped.items():
+            latest_repository_functions[function_name] = {"version": version, "blocks": blocks}
+
+    latest_historical_functions: dict[str, dict] = {}
+    for version, row in sorted(ledger.items()):
+        historical_source = row["sql"].decode("utf-8")
+        grouped = group_function_blocks(historical_source)
+        for function_name, blocks in grouped.items():
+            latest_historical_functions[function_name] = {"version": version, "blocks": blocks}
 
     missing_files: list[dict] = []
     filename_mismatches: list[dict] = []
@@ -333,6 +358,70 @@ def main() -> int:
                     }
                 )
 
+    live_function_comparison = None
+    if args.live_functions:
+        live_functions: dict[str, list[dict]] = defaultdict(list)
+        for line_number, line in enumerate(args.live_functions.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            fields = line.split("|", 3)
+            if len(fields) != 4:
+                raise ValueError(f"Malformed live function export at line {line_number}")
+            function_name, overload_count, identity_args, encoded_definition = fields
+            definition = base64.b64decode(encoded_definition, validate=True).decode("utf-8")
+            live_functions[function_name.lower()].append(
+                {
+                    "overload_count": int(overload_count),
+                    "identity_args": identity_args,
+                    "definition": normalize_sql(definition).rstrip(";").strip(),
+                }
+            )
+
+        live_details: list[dict] = []
+        for function_name, historical_entry in sorted(latest_historical_functions.items()):
+            repository_entry = latest_repository_functions.get(function_name)
+            live_entries = live_functions.get(function_name, [])
+            detail = {
+                "function": function_name,
+                "latest_repository_version": repository_entry["version"] if repository_entry else None,
+                "latest_historical_version": historical_entry["version"],
+                "identity_arguments": live_entries[0]["identity_args"] if len(live_entries) == 1 else None,
+            }
+            if not live_entries:
+                detail["status"] = "missing_live_function"
+            elif (
+                len(live_entries) != 1
+                or live_entries[0]["overload_count"] != 1
+                or repository_entry is None
+                or len(repository_entry["blocks"]) != 1
+                or len(historical_entry["blocks"]) != 1
+            ):
+                detail["status"] = "ambiguous_or_multiple_overloads"
+            else:
+                live_definition = live_entries[0]["definition"]
+                repository_definition = repository_entry["blocks"][0].rstrip(";").strip()
+                historical_definition = historical_entry["blocks"][0].rstrip(";").strip()
+                matches_repository = live_definition == repository_definition
+                matches_history = live_definition == historical_definition
+                if matches_repository and matches_history:
+                    detail["status"] = "matches_repository_and_history"
+                elif matches_repository:
+                    detail["status"] = "matches_repository_only"
+                elif matches_history:
+                    detail["status"] = "matches_history_only"
+                else:
+                    detail["status"] = "matches_neither"
+            live_details.append(detail)
+
+        live_status_counts = Counter(item["status"] for item in live_details)
+        live_function_comparison = {
+            "historical_function_names": len(latest_historical_functions),
+            "repository_function_names": len(latest_repository_functions),
+            "live_function_names_exported": len(live_functions),
+            "status_counts": dict(sorted(live_status_counts.items())),
+            "details": live_details,
+        }
+
     repo_only = sorted(
         f"{version}_{files_by_version[version].stem[15:]}"
         for version in files_by_version
@@ -369,6 +458,7 @@ def main() -> int:
         "unexpected_repository_only_migrations": unexpected_repo_only,
         "duplicate_production_names": duplicate_names,
         "unresolved_body_differences": body_differences,
+        "live_function_comparison": live_function_comparison,
         "structural_status": "fail" if structural_errors else "pass",
         "content_status": "review_required" if body_differences or object_set_matches else "normalized_match",
     }
@@ -379,7 +469,8 @@ def main() -> int:
         f"{len(ledger)} production rows; {len(files_by_version)} repository files; "
         f"{exact_count} byte-exact; {normalized_count} whole-file normalized matches; "
         f"{len(object_set_matches)} function-object-set matches; "
-        f"{len(body_differences)} unresolved SQL differences."
+        f"{len(body_differences)} unresolved SQL differences; "
+        f"live function comparison: {live_function_comparison['status_counts'] if live_function_comparison else 'not_run'}."
     )
     print(f"Structural status: {report['structural_status']}; content status: {report['content_status']}.")
     if body_differences:

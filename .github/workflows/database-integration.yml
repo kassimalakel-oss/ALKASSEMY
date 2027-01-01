@@ -100,8 +100,33 @@ jobs:
           FROM supabase_migrations.schema_migrations
           ORDER BY version;
           SQL
+          psql "$SUPABASE_DB_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 <<'SQL' > /tmp/production-functions.tsv
+          WITH source_functions AS (
+            SELECT DISTINCT
+              CASE
+                WHEN position('.' in lower(r[1])) = 0 THEN 'public.' || lower(r[1])
+                ELSE lower(r[1])
+              END AS function_name
+            FROM supabase_migrations.schema_migrations m
+            CROSS JOIN LATERAL regexp_matches(
+              m.statements[1],
+              '(?i)create\\s+(?:or\\s+replace\\s+)?function\\s+([a-z_][a-z0-9_$]*(?:\\.[a-z_][a-z0-9_$]*)?)',
+              'g'
+            ) r
+          )
+          SELECT lower(n.nspname || '.' || p.proname),
+                 count(*) OVER (PARTITION BY n.nspname, p.proname),
+                 pg_get_function_identity_arguments(p.oid),
+                 replace(encode(convert_to(pg_get_functiondef(p.oid), 'UTF8'), 'base64'), chr(10), '')
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+          JOIN source_functions sf ON sf.function_name = lower(n.nspname || '.' || p.proname)
+          WHERE p.prokind = 'f'
+          ORDER BY 1, 3;
+          SQL
           python3 scripts/database/compare_migration_ledger.py \
             /tmp/production-migration-ledger.tsv \
+            --live-functions /tmp/production-functions.tsv \
             --output /tmp/migration-ledger-audit.json
           cat /tmp/migration-ledger-audit.json
 
