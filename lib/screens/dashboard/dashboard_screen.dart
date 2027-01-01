@@ -358,7 +358,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Extra destinations are exposed only by the permission-guarded drawer
     // actions that create them; standard modules still use PermissionProvider.
     if (item.module.startsWith('workspace.extra.')) return true;
-    return _permissionProvider.hasPermission('${item.module}.${item.action}');
+    return _permissionProvider.hasScreenPermission(item.module, item.action);
   }
 
   List<Widget> get _filteredScreens => _navigationItems

@@ -35,10 +35,13 @@ class PermissionProvider extends ChangeNotifier {
 
   bool hasPermission(String permissionKey) => PermissionAccessPolicy.allows(permission: permissionKey, grantedPermissions: _userPermissions, isPlatformOwner: isSuperAdmin);
 
-  bool hasScreenPermission(String module, String action) {
-    final key = '$module.$action';
-    return hasPermission(key);
-  }
+  bool hasScreenPermission(String module, String action) =>
+      PermissionAccessPolicy.allowsScreenEntry(
+        module: module,
+        action: action,
+        grantedPermissions: _userPermissions,
+        isPlatformOwner: isSuperAdmin,
+      );
 
   // ============================================================
   // 📊 لوحة التحكم
