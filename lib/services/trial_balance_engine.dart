@@ -48,6 +48,9 @@ class TrialBalanceEngine {
           await _currencyService.getCompanyBaseCurrency(companyId);
       final displayCurrency = baseCurrencyCode ?? baseCurrency?.code ?? 'USD';
 
+      // Do not reuse balances after journal data may have changed.
+      _openingBalancesCache = null;
+
       final startDate = period.startDate;
       final endDate = asOfDate ?? period.endDate;
       final excludedTypes = excludedEntryTypes ?? ['CLOSING', 'OPENING'];
@@ -92,7 +95,8 @@ class TrialBalanceEngine {
           .eq('company_id', companyId)
           .gte('date', startDate.toIso8601String().split('T').first)
           .lte('date', endDate.toIso8601String().split('T').first)
-          .eq('is_posted', true);
+          .eq('is_posted', true)
+          .or('is_deleted.is.null,is_deleted.eq.false');
 
       for (var type in excludedTypes) {
         query = query.neq('entry_type', type);
@@ -356,7 +360,8 @@ class TrialBalanceEngine {
           ''')
           .eq('company_id', companyId)
           .lt('date', endDate.toIso8601String().split('T').first)
-          .eq('is_posted', true);
+          .eq('is_posted', true)
+          .or('is_deleted.is.null,is_deleted.eq.false');
 
       // استثناء قيود الإقفال والافتتاح
       query = query.neq('entry_type', 'CLOSING');
@@ -459,7 +464,7 @@ class TrialBalanceEngine {
     if (fromCurrency == toCurrency) return 1.0;
 
     final dateKey = date?.toIso8601String().split('T').first ?? 'latest';
-    final cacheKey = '$fromCurrency-$toCurrency-$dateKey';
+    final cacheKey = '$companyId-$fromCurrency-$toCurrency-$dateKey';
 
     if (_exchangeRateCache.containsKey(cacheKey)) {
       return _exchangeRateCache[cacheKey]!;
@@ -530,7 +535,8 @@ class TrialBalanceEngine {
           .eq('company_id', companyId)
           .gte('date', period.startDate.toIso8601String().split('T').first)
           .lte('date', period.endDate.toIso8601String().split('T').first)
-          .eq('is_posted', true);
+          .eq('is_posted', true)
+          .or('is_deleted.is.null,is_deleted.eq.false');
 
       for (var type in excludedTypes) {
         query = query.neq('entry_type', type);
@@ -811,7 +817,8 @@ class TrialBalanceEngine {
           .eq('company_id', companyId)
           .gte('date', period.startDate.toIso8601String().split('T').first)
           .lte('date', period.endDate.toIso8601String().split('T').first)
-          .eq('is_posted', true);
+          .eq('is_posted', true)
+          .or('is_deleted.is.null,is_deleted.eq.false');
 
       for (var type in excludedTypes) {
         query = query.neq('entry_type', type);
@@ -951,7 +958,8 @@ class TrialBalanceEngine {
           ''')
           .eq('company_id', companyId)
           .lt('date', period.startDate.toIso8601String().split('T').first)
-          .eq('is_posted', true);
+          .eq('is_posted', true)
+          .or('is_deleted.is.null,is_deleted.eq.false');
 
       if (cashBoxId != null && cashBoxId.isNotEmpty) {
         query = query.eq('cash_box_id', cashBoxId);
