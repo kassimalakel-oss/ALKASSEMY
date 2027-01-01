@@ -374,7 +374,6 @@ class _EditUserScreenState extends State<EditUserScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
     return TextFormField(
@@ -481,7 +480,6 @@ class _EditUserScreenState extends State<EditUserScreen> {
   // ✅ بناء زر إعادة تعيين كلمة المرور
   // ============================================================
   Widget _buildResetPasswordSection() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
     return Container(
