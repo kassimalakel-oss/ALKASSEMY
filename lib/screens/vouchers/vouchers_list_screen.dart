@@ -69,21 +69,17 @@ class _VouchersListScreenState extends State<VouchersListScreen>
   // ✅ Dynamic Theme (من ThemeHelper)
   // ============================================================
 
-  Color get _primaryColor => ThemeHelper.primaryColor;
+  Color get _primaryColor => Theme.of(context).colorScheme.onSurface;
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get _surfaceColor =>
-      _isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard;
+  Color get _surfaceColor => Theme.of(context).colorScheme.surface;
 
-  Color get _borderColor =>
-      _isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+  Color get _borderColor => Theme.of(context).colorScheme.outlineVariant;
 
-  Color get _primaryTextColor =>
-      _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+  Color get _primaryTextColor => Theme.of(context).colorScheme.onSurface;
 
-  Color get _secondaryTextColor =>
-      _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _secondaryTextColor => Theme.of(context).colorScheme.onSurfaceVariant;
 
   bool get _isInitialLoading =>
       _isLoading && _receiptVouchers.isEmpty && _paymentVouchers.isEmpty;
@@ -792,8 +788,8 @@ class _VouchersListScreenState extends State<VouchersListScreen>
           title: Text(
             'tr_local_247f30'.tr(),
           ),
-          backgroundColor: _primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         ),
         body: _buildNoPermissionView(),
       );
@@ -878,8 +874,8 @@ class _VouchersListScreenState extends State<VouchersListScreen>
                 )),
       floatingActionButton: inWorkspace ? null : FloatingActionButton.extended(
         onPressed: _navigateToAddVoucher,
-        backgroundColor: _primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         icon: const Icon(
           Icons.add_rounded,
         ),
@@ -898,6 +894,7 @@ class _VouchersListScreenState extends State<VouchersListScreen>
   // ============================================================
 
   PreferredSizeWidget _buildAppBar() {
+    final colors = Theme.of(context).colorScheme;
     return AppBar(
       title: Text(
         'tr_local_247f30'.tr(),
@@ -907,53 +904,29 @@ class _VouchersListScreenState extends State<VouchersListScreen>
         ),
       ),
       centerTitle: false,
-      backgroundColor: _primaryColor,
-      foregroundColor: Colors.white,
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [
-              _primaryColor,
-              Color.lerp(
-                    _primaryColor,
-                    Colors.black,
-                    0.12,
-                  ) ??
-                  _primaryColor,
-            ],
-          ),
-        ),
-      ),
+      surfaceTintColor: Colors.transparent,
       actions: [
         IconButton(
-          icon: const Icon(
-            Icons.search_rounded,
-          ),
+          icon: const Icon(Icons.search_rounded),
           tooltip: 'tr_local_002d98'.tr(),
           onPressed: _showSearchDialog,
         ),
         IconButton(
-          icon: const Icon(
-            Icons.print_rounded,
-          ),
+          icon: const Icon(Icons.print_rounded),
           tooltip: 'tr_local_565aef'.tr(),
           onPressed: _printList,
         ),
         IconButton(
-          icon: const Icon(
-            Icons.share_rounded,
-          ),
+          icon: const Icon(Icons.share_rounded),
           tooltip: 'share'.tr(),
           onPressed: _shareList,
         ),
         IconButton(
-          icon: const Icon(
-            Icons.refresh_rounded,
-          ),
+          icon: const Icon(Icons.refresh_rounded),
           tooltip: 'update'.tr(),
           onPressed: _isFetching ? null : _loadData,
         ),
@@ -961,16 +934,16 @@ class _VouchersListScreenState extends State<VouchersListScreen>
       ],
       bottom: TabBar(
         controller: _tabController,
-        indicator: const UnderlineTabIndicator(
+        indicator: UnderlineTabIndicator(
           borderSide: BorderSide(
-            color: Colors.white,
-            width: 3,
+            color: colors.onSurface,
+            width: 2,
           ),
         ),
         indicatorSize: TabBarIndicatorSize.label,
-        labelColor: Colors.white,
-        unselectedLabelColor: Colors.white70,
-        dividerColor: Colors.transparent,
+        labelColor: colors.onSurface,
+        unselectedLabelColor: colors.onSurfaceVariant,
+        dividerColor: colors.outlineVariant,
         tabs: [
           Tab(
             child: Row(
