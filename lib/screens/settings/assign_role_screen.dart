@@ -612,7 +612,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
         elevation: isDark ? 2 : 4,
       ),
       child: _isSaving
-          ? const SizedBox(
+          ? SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(

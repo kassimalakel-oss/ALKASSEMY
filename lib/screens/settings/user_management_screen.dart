@@ -640,7 +640,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           Text('$_userCount / $_userLimit',
               style: TextStyle(
                   fontSize: 10,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ])),
         if (!isWarning)
           TextButton(
