@@ -322,8 +322,8 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
       appBar: AppBar(
         title: Text('lbl_إضافة_حركة_مخزون'.tr()),
         centerTitle: true,
-        backgroundColor: const Color(0xFF1A237E),
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
       ),
       body: ResponsivePageContent(child: Stack(
         children: [
@@ -513,7 +513,8 @@ class _AddStockMovementScreenState extends State<AddStockMovementScreen> {
                   ElevatedButton(
                     onPressed: _isSaving ? null : _saveMovement,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1A237E),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

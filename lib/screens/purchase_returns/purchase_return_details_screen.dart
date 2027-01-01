@@ -140,27 +140,28 @@ class _PurchaseReturnDetailsScreenState
       appBar: AppBar(
         title: Text(_getTitle()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
-        // ✅ عرض العملة في AppBar
+        iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
+        // عرض العملة في AppBar
         actions: [
           if (settings.currencyCode.isNotEmpty)
             Container(
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           if (_purchaseReturn != null && _purchaseReturn!.status != 'posted')
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white),
+              icon: const Icon(Icons.edit),
               onPressed: _navigateToEdit,
               tooltip: 'edit_return'.tr(),
             ),

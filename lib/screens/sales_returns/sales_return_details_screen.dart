@@ -119,13 +119,14 @@ class _SalesReturnDetailsScreenState extends State<SalesReturnDetailsScreen>
       appBar: AppBar(
         title: Text(_getTitle()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
+        iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
         actions: [
           if (_salesReturn != null && _salesReturn!.status != 'posted')
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.white),
+              icon: const Icon(Icons.edit),
               onPressed: _navigateToEdit,
               tooltip: 'edit_return'.tr(),
             ),

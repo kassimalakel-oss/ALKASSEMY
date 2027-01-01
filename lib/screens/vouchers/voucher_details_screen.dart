@@ -322,10 +322,10 @@ ${'generated_by_system'.tr()}
       return Scaffold(
         appBar: AppBar(
           title: Text(_voucherTypeName),
-          backgroundColor: _themeColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            icon: const Icon(Icons.arrow_back),
             onPressed: () {
               final workspace = WorkspaceNavigationScope.maybeOf(context);
               if (workspace != null) {
@@ -383,7 +383,7 @@ ${'generated_by_system'.tr()}
   AppBar _buildAppBar(VoucherProvider provider) {
     return AppBar(
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: const Icon(Icons.arrow_back),
         onPressed: () {
           final workspace = WorkspaceNavigationScope.maybeOf(context);
           if (workspace != null) {
@@ -397,14 +397,14 @@ ${'generated_by_system'.tr()}
       title: Text(_voucherTypeName,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
       centerTitle: false,
-      backgroundColor: _themeColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       actions: [
         if (_canEdit(provider))
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
+            icon: const Icon(Icons.edit),
             tooltip: 'edit_voucher'.tr(),
             onPressed: _navigateToEditScreen,
           ),
