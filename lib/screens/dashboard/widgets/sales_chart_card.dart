@@ -61,10 +61,10 @@ class SalesChartCard extends StatelessWidget {
             Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: isDark ? 0.2 : 0.1),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8)),
                 child: const Icon(Icons.trending_up,
-                    color: Colors.green, size: 18)),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18)),
             const SizedBox(width: 8),
             Expanded(
               child: Text('sales_chart'.tr(),
@@ -83,7 +83,7 @@ class SalesChartCard extends StatelessWidget {
                 settings.displayCurrencyCode,
                 style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? Colors.green[300] : Colors.green[700],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.bold),
               ),
             ),

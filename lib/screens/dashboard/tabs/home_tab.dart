@@ -438,8 +438,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildUserCard(isDark, primaryColor, isMobile),
-                _buildSubscriptionCard(isDark),
+                _buildUserCard(context, isDark, isMobile),
+                _buildSubscriptionCard(),
                 const SizedBox(height: 8),
 
                 // مساحة مرنة لبطاقات المؤشرات والرسوم على الشاشات الكبيرة.
@@ -494,13 +494,13 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: ThemeHelper.primaryColor.withValues(alpha: 0.1),
+                    color: isDark ? Colors.grey[800] : Colors.grey[100],
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.history,
                     size: 16,
-                    color: ThemeHelper.primaryColor,
+                    color: isDark ? Colors.grey[300] : Colors.grey[700],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -525,37 +525,24 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   }
 
   // ==================== بطاقة المستخدم ====================
-  Widget _buildUserCard(bool isDark, Color primaryColor, bool isMobile) {
+  Widget _buildUserCard(BuildContext context, bool isDark, bool isMobile) {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            primaryColor.withValues(alpha: 0.9),
-            ThemeHelper.secondaryColor.withValues(alpha: 0.9),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: primaryColor.withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: isMobile ? 24 : 28,
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
+            backgroundColor: Theme.of(context).colorScheme.surface,
             child: Icon(
               Icons.person,
               size: isMobile ? 26 : 32,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 12),
@@ -565,8 +552,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
               children: [
                 Text(
                   '$_userName 👋',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -576,7 +563,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                 Text(
                   _userEmail.isNotEmpty ? _userEmail : 'tr_local_304852'.tr(),
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -585,18 +572,18 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.shield, size: 11, color: Colors.white.withValues(alpha: 0.9)),
+                      Icon(Icons.shield, size: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       const SizedBox(width: 4),
                       Text(
                         _roleDisplayName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
@@ -651,19 +638,19 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.currency_exchange,
-                          color: Colors.white, size: 18),
+                      Icon(Icons.currency_exchange,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
                       const SizedBox(width: 4),
                       Text(
                         selectedCode,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -679,7 +666,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             onPressed: _navigateToProfile,
             icon: Icon(
               Icons.arrow_forward_ios,
-              color: Colors.white.withValues(alpha: 0.7),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 16,
             ),
           ),
@@ -688,7 +675,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
     );
   }
 
-  Widget _buildSubscriptionCard(bool isDark) {
+  Widget _buildSubscriptionCard() {
     return Consumer<SubscriptionProvider>(
       builder: (context, sub, _) {
         final plan = sub.subscriptionCheck?.plan;
@@ -701,29 +688,19 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
             margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: _getPlanColors(plan.code),
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: _getPlanColor(plan.code).withValues(alpha: 0.2),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Icon(Icons.workspace_premium, color: Colors.white, size: 16),
+                  child: Icon(Icons.workspace_premium, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 16),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -732,8 +709,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                     children: [
                       Text(
                         plan.displayName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -741,12 +718,12 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                       if (days != null)
                         Text(
                           '${'subscription_remaining'.tr()}: $days ${'day'.tr()}',
-                          style: const TextStyle(color: Colors.white70, fontSize: 10),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 10),
                         ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.7), size: 16),
+                Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 16),
               ],
             ),
           ),
@@ -768,14 +745,8 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ThemeHelper.primaryColor.withValues(alpha: 0.8),
-                  ThemeHelper.secondaryColor.withValues(alpha: 0.8),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              border: Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -787,7 +758,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                       Text(
                         '$greeting، $_userName 👋',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: isDark ? Colors.white : Colors.black87,
                           fontSize: isMobile ? 15 : 17,
                           fontWeight: FontWeight.bold,
                         ),
@@ -795,7 +766,7 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
                       const SizedBox(height: 2),
                       Text(
                         '📅 $today | ${'admin_dashboard'.tr()}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        style: TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600], fontSize: 11),
                       ),
                     ],
                   ),

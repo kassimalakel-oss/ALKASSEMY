@@ -224,7 +224,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
               width: 4,
               height: 20,
               decoration: BoxDecoration(
-                  color: primaryColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   borderRadius: const BorderRadius.all(Radius.circular(2)))),
           const SizedBox(width: 10),
           Text(
@@ -232,7 +232,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : primaryColor,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const Spacer(),
@@ -333,7 +333,7 @@ class _RecentActivitiesListState extends State<RecentActivitiesList> {
                           itemBuilder: (context, index) {
                             final completeEntry = _entries[index];
                             final entry = completeEntry.entry;
-                            final iconColor = _getEntryColor(entry.description);
+                            final iconColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
                             final displayTotalDebit =
                                 settings.convertToDisplayCurrency(

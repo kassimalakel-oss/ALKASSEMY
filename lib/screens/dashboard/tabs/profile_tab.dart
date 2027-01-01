@@ -102,8 +102,8 @@ class _ProfileTabState extends State<ProfileTab> {
               ),
               child: CircleAvatar(
                 radius: 60,
-                backgroundColor: primaryColor,
-                child: const Icon(Icons.person, size: 60, color: Colors.white),
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Icon(Icons.person, size: 60, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
             const SizedBox(height: 24),
@@ -191,17 +191,9 @@ class _ProfileTabState extends State<ProfileTab> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? ThemeHelper.darkCard : Colors.white,
+                color: Theme.of(context).colorScheme.surface,
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: isDark
-                        ? Colors.black38
-                        : Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               child: Column(
                 children: [

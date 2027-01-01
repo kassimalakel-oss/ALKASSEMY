@@ -112,7 +112,7 @@ class QuickAccessGrid extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isMobile ? 14 : 16,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : primaryColor,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -162,15 +162,15 @@ class QuickAccessGrid extends StatelessWidget {
       child: InkWell(
         onTap: item.onTap,
         borderRadius: BorderRadius.circular(10),
-        splashColor: item.color.withValues(alpha: 0.12),
-        highlightColor: item.color.withValues(alpha: 0.06),
+        splashColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+        highlightColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.04),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           decoration: BoxDecoration(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+              color: Theme.of(context).colorScheme.outlineVariant,
               width: 0.8,
             ),
             boxShadow: [
@@ -187,12 +187,12 @@ class QuickAccessGrid extends StatelessWidget {
               Container(
                 padding: EdgeInsets.all(iconPadding),
                 decoration: BoxDecoration(
-                  color: item.color.withValues(alpha: isDark ? 0.2 : 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   item.icon,
-                  color: item.color,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: iconSize,
                 ),
               ),
@@ -204,7 +204,7 @@ class QuickAccessGrid extends StatelessWidget {
                   style: TextStyle(
                     fontSize: fontSize,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.grey[200] : const Color(0xFF2C3E50),
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.15,
                   ),
                   textAlign: TextAlign.center,

@@ -27,18 +27,9 @@ class WelcomeCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: isDark
-              ? [
-                  primaryColor.withValues(alpha: 0.9),
-                  secondaryColor.withValues(alpha: 0.9)
-                ]
-              : [primaryColor, secondaryColor],
-        ),
-        borderRadius: const BorderRadius.only(
-            bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: SafeArea(
         child: Padding(
@@ -47,7 +38,7 @@ class WelcomeCard extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.account_balance, color: Colors.white, size: 28),
+              Icon(Icons.account_balance, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 28),
               const SizedBox(width: 12),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('ALQASEMYSOFT',
@@ -57,14 +48,14 @@ class WelcomeCard extends StatelessWidget {
                         fontWeight: FontWeight.bold)),
                 Text('system_description'.tr(),
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12)),
               ]),
               const Spacer(),
               Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12)),
                   child: const Icon(Icons.notifications_outlined,
                       color: Colors.white, size: 22)),
@@ -75,7 +66,7 @@ class WelcomeCard extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12)),
                   child:
-                      const Icon(Icons.search, color: Colors.white, size: 22)),
+                      Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22)),
             ]),
             const SizedBox(height: 16),
             FutureBuilder<Map<String, dynamic>?>(
@@ -88,7 +79,7 @@ class WelcomeCard extends StatelessWidget {
                 return Row(children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    backgroundColor: Theme.of(context).colorScheme.surface,
                     child: Text(fullName.isNotEmpty ? fullName[0] : 'U',
                         style: const TextStyle(
                             color: Colors.white, fontWeight: FontWeight.bold)),
@@ -111,7 +102,7 @@ class WelcomeCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
+                                    color: Theme.of(context).colorScheme.surface,
                                     borderRadius: BorderRadius.circular(12)),
                                 child: Text(_getRoleText(role),
                                     style: const TextStyle(

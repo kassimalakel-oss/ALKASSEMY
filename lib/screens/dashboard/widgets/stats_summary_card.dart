@@ -304,7 +304,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
             title: 'total_sales'.tr(),
             value: displaySales,
             icon: Icons.trending_up,
-            color: Colors.green,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             titleFontSize: titleFontSize,
             valueFontSize: valueFontSize,
             isMobile: isMobile,
@@ -316,7 +316,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
             title: 'total_purchases'.tr(),
             value: displayPurchases,
             icon: Icons.shopping_cart,
-            color: Colors.orange,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             titleFontSize: titleFontSize,
             valueFontSize: valueFontSize,
             isMobile: isMobile,
@@ -328,7 +328,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
             title: 'cash_balance'.tr(),
             value: displayCash,
             icon: Icons.account_balance_wallet,
-            color: Colors.blue,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             titleFontSize: titleFontSize,
             valueFontSize: valueFontSize,
             isMobile: isMobile,
@@ -340,7 +340,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
             title: 'net_profit'.tr(),
             value: displayProfit,
             icon: Icons.assessment,
-            color: _netProfit >= 0 ? Colors.purple : Colors.red,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             titleFontSize: titleFontSize,
             valueFontSize: valueFontSize,
             isMobile: isMobile,
@@ -368,7 +368,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
     return Container(
       padding: EdgeInsets.all(isMobile ? 10 : 16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.15 : 0.08),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -376,10 +376,10 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
           Container(
             padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: isDark ? 0.25 : 0.15),
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(isMobile ? 10 : 12),
             ),
-            child: Icon(icon, color: color, size: isMobile ? 20 : 24),
+            child: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: isMobile ? 20 : 24),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -411,7 +411,7 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
                         style: TextStyle(
                           fontSize: valueFontSize,
                           fontWeight: FontWeight.bold,
-                          color: color,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       if (showTrendIcon && value != 0) ...[
@@ -436,14 +436,8 @@ class StatsSummaryCardState extends State<StatsSummaryCard> {
   BoxDecoration _buildDecoration(bool isDark) {
     return BoxDecoration(
       color: isDark ? ThemeHelper.darkCard : Colors.white,
+      border: Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
       borderRadius: BorderRadius.circular(16),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.05),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
-        ),
-      ],
     );
   }
 }
