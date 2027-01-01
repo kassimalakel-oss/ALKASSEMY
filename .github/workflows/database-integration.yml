@@ -96,7 +96,7 @@ jobs:
           SELECT version,
                  COALESCE(name, ''),
                  COALESCE(array_length(statements, 1), 0),
-                 replace(encode(convert_to(array_to_string(statements, E'\\n;\\n'), 'UTF8'), 'base64'), chr(10), '')
+                 replace(encode(convert_to(array_to_string(statements, E'\n;\n'), 'UTF8'), 'base64'), chr(10), '')
           FROM supabase_migrations.schema_migrations
           ORDER BY version;
           SQL
