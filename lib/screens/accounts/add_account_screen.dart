@@ -237,8 +237,8 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
       appBar: AppBar(
         title: Text('add_account'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: ResponsivePageContent(child: Stack(
