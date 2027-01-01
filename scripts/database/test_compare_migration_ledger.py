@@ -40,7 +40,7 @@ $function$;"""
 RETURNS numeric
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'auth'
+SET search_path = ''
 AS $fx$
 BEGIN
   RETURN 1;
