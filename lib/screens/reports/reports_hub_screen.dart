@@ -69,7 +69,7 @@ class ReportsHubScreen extends StatelessWidget {
   const ReportsHubScreen({super.key});
 
   // تجميع التقارير في دالة منفصلة لمنع إعادة البناء العشوائي للبيانات
-  List<ReportSection> _getReportSections() {
+  List<ReportSection> _getReportSections(BuildContext context) {
     return [
       ReportSection(
         title: 'financial_reports'.tr(),
@@ -211,7 +211,7 @@ class ReportsHubScreen extends StatelessWidget {
     final pc = ThemeHelper.primaryColor;
 
     // جلب البيانات مرة واحدة فقط عند البناء
-    final reportSections = _getReportSections();
+    final reportSections = _getReportSections(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
