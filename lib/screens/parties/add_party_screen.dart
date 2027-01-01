@@ -681,8 +681,8 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
         appBar: AppBar(
           title: Text('add_party'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -719,8 +719,8 @@ class _AddPartyScreenState extends State<AddPartyScreen> {
       appBar: AppBar(
         title: Text('add_party'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: Stack(
