@@ -214,8 +214,11 @@ def find_later_function_rewrite_candidates(
     function_name: str,
     after_version: str,
     ledger: dict[str, dict],
+    repository_definition: str = "",
+    historical_definition: str = "",
+    live_definition: str = "",
 ) -> list[dict]:
-    """Find later applied migrations that explicitly deparse/rewrite this function."""
+    """Find later applied migrations that explicitly or generically rewrite this function."""
     leaf_name = function_name.rsplit(".", 1)[-1]
     proname_pattern = re.compile(
         r"\bproname\s*=\s*['\"]" + re.escape(leaf_name) + r"['\"]",
@@ -230,11 +233,41 @@ def find_later_function_rewrite_candidates(
         if version <= after_version:
             continue
         sql = row["sql"].decode("utf-8", errors="replace")
-        if (
-            re.search(r"\bpg_get_functiondef\s*\(", sql, re.IGNORECASE)
-            and (proname_pattern.search(sql) or regprocedure_pattern.search(sql))
+        if not re.search(r"\bpg_get_functiondef\s*\(", sql, re.IGNORECASE):
+            continue
+
+        explicit_reference = bool(
+            proname_pattern.search(sql) or regprocedure_pattern.search(sql)
+        )
+        matched_replacements: list[dict] = []
+        for replacement in re.finditer(
+            r"v_definition\s*:=\s*replace\s*\(\s*v_definition\s*,\s*'((?:''|[^'])*)'\s*,\s*'((?:''|[^'])*)'\s*\)",
+            sql,
+            re.IGNORECASE | re.DOTALL,
         ):
-            candidates.append({"version": version, "name": row["name"]})
+            old_value = replacement.group(1).replace("''", "'")
+            new_value = replacement.group(2).replace("''", "'")
+            old_normalized = normalize_sql(old_value).strip()
+            new_normalized = normalize_sql(new_value).strip()
+            if (
+                old_normalized
+                and new_normalized
+                and old_normalized in repository_definition
+                and old_normalized in historical_definition
+                and new_normalized in live_definition
+            ):
+                matched_replacements.append(
+                    {"old": old_normalized, "new": new_normalized}
+                )
+
+        if explicit_reference or matched_replacements:
+            candidate = {"version": version, "name": row["name"]}
+            if explicit_reference:
+                candidate["match"] = "explicit_function_reference"
+            if matched_replacements:
+                candidate["match"] = "applied_definition_replacement"
+                candidate["matched_replacements"] = matched_replacements
+            candidates.append(candidate)
     return candidates
 
 
@@ -518,6 +551,9 @@ def main() -> int:
                     function_name,
                     max(repository_entry["version"], historical_entry["version"]),
                     ledger,
+                    repository_definition=repository_definition,
+                    historical_definition=historical_definition,
+                    live_definition=live_definition,
                 )
                 if matches_repository and matches_history:
                     detail["status"] = "matches_repository_and_history"

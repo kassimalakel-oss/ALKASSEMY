@@ -87,6 +87,31 @@ $function$;"""
         self.assertEqual(sum(blocks.values()), 1)
         self.assertEqual(residual, "")
 
+    def test_generic_pg_get_functiondef_replacement_is_detected(self):
+        ledger = {
+            "20261226173539": {
+                "name": "remove_legacy_yer_currency_defaults",
+                "sql": (
+                    b"DO $ BEGIN v_definition := replace(v_definition, "
+                    b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code,''YER'')', "
+                    b"'COALESCE(NULLIF(cs.base_currency_code,''),c.code)'); END $;"
+                ),
+            }
+        }
+        repository = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code,''),c.code,'YER') $dollar$"
+        historical = repository
+        live = "create function public.fx() as$dollar$ select coalesce(nullif(cs.base_currency_code,''),c.code) $dollar$"
+        candidates = find_later_function_rewrite_candidates(
+            "public.fx",
+            "20261225223430",
+            ledger,
+            repository_definition=repository,
+            historical_definition=historical,
+            live_definition=live,
+        )
+        self.assertEqual(candidates[0]["version"], "20261226173539")
+        self.assertEqual(candidates[0]["match"], "applied_definition_replacement")
+
     def test_later_function_drop_is_classified_from_applied_migration(self):
         ledger = {
             "20270101130000": {
