@@ -471,7 +471,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: odooPurple, width: 1.5),
+                  borderSide: BorderSide(color: odooPurple, width: 1.5),
                 ),
               ),
               validator: (value) {
