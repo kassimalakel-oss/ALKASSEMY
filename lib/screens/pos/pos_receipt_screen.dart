@@ -111,7 +111,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${'print_error'.tr()}: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -127,7 +127,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${'share_error'.tr()}: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -289,360 +289,162 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
   @override
   Widget build(BuildContext context) {
     final settings = _settings;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
     final primaryColor = ThemeHelper.primaryColor;
-
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('pos_receipt'.tr()),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
         actions: [
           if (_transaction != null) ...[
-            IconButton(
-              icon: Icon(Icons.print, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              onPressed: _printReceipt,
-              tooltip: 'print'.tr(),
-            ),
-            IconButton(
-              icon: Icon(Icons.share, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              onPressed: _shareReceipt,
-              tooltip: 'share'.tr(),
-            ),
+            IconButton(icon: Icon(Icons.print, color: colors.onSurfaceVariant), onPressed: _printReceipt, tooltip: 'print'.tr()),
+            IconButton(icon: Icon(Icons.share, color: colors.onSurfaceVariant), onPressed: _shareReceipt, tooltip: 'share'.tr()),
           ],
-          // ✅ عرض العملة في AppBar
           if (settings.currencyCode.isNotEmpty)
             Container(
-              margin: const EdgeInsets.only(right: 4),
+              margin: const EdgeInsetsDirectional.only(end: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${settings.currencyCode} (${settings.currencySymbol})',
-                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
+              decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
+              child: Text('${settings.currencyCode} (${settings.currencySymbol})', style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
             ),
         ],
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
-          : _error != null
-              ? _buildErrorWidget(isDark)
-              : _transaction == null
-                  ? _buildNotFoundWidget(isDark)
-                  : _buildReceiptContent(settings, isDark, primaryColor),
+          : _error != null ? _buildErrorWidget()
+          : _transaction == null ? _buildNotFoundWidget()
+          : _buildReceiptContent(settings, primaryColor),
     );
   }
 
-  Widget _buildErrorWidget(bool isDark) {
+  Widget _buildErrorWidget() {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(Icons.error_outline, size: 64, color: Colors.red),
+        Icon(Icons.error_outline, size: 64, color: colors.error),
         const SizedBox(height: 16),
-        Text(_error!, style: const TextStyle(color: Colors.red)),
+        Text(_error!, style: TextStyle(color: colors.error)),
         const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: _loadData,
-          style: ElevatedButton.styleFrom(
-              backgroundColor: ThemeHelper.primaryColor),
-          child: Text('retry'.tr()),
+        ElevatedButton(onPressed: _loadData, style: ElevatedButton.styleFrom(backgroundColor: ThemeHelper.primaryColor), child: Text('retry'.tr())),
+      ]),
+    );
+  }
+
+  Widget _buildNotFoundWidget() {
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.receipt, size: 64, color: colors.onSurfaceVariant),
+        const SizedBox(height: 16),
+        Text('receipt_not_found'.tr(), style: TextStyle(color: colors.onSurfaceVariant)),
+      ]),
+    );
+  }
+
+  Widget _buildReceiptContent(SettingsProvider settings, Color primaryColor) {
+    final t = _transaction!;
+    final colors = Theme.of(context).colorScheme;
+    final cardShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: BorderSide(color: colors.outlineVariant),
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(color: colors.surfaceContainerHighest, border: Border.all(color: colors.outlineVariant), borderRadius: BorderRadius.circular(8)),
+          child: Row(children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(8)),
+              child: Icon(Icons.currency_exchange, color: colors.onSurfaceVariant, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('base_currency'.tr(), style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+              Text('${settings.currencyCode} (${settings.currencySymbol})', style: TextStyle(color: colors.onSurface, fontSize: 16, fontWeight: FontWeight.bold)),
+            ]),
+          ]),
+        ),
+        Card(
+          color: colors.surface, elevation: 0, shape: cardShape,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Text('pos_receipt'.tr(), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: colors.onSurface))),
+              const SizedBox(height: 16),
+              _infoRow('receipt_number'.tr(), t.transactionNumber),
+              _infoRow('date'.tr(), _formatDate(t.createdAt)),
+              _infoRow('cashier'.tr(), t.createdBy ?? '---'),
+              _infoRow('payment_method'.tr(), t.paymentMethodName),
+              if (t.customerName != null && t.customerName!.isNotEmpty) _infoRow('customer'.tr(), t.customerName!),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          color: colors.surface, elevation: 0, shape: cardShape,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('products'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.onSurface)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
+                child: Row(children: [
+                  Expanded(flex: 2, child: Text('product_name'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.onSurfaceVariant))),
+                  SizedBox(width: 60, child: Text('qty'.tr(), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.onSurfaceVariant))),
+                  SizedBox(width: 80, child: Text('price'.tr(), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.onSurfaceVariant))),
+                  SizedBox(width: 80, child: Text('total'.tr(), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.onSurfaceVariant))),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              if (_items.isEmpty)
+                Center(child: Text('no_products'.tr(), style: TextStyle(color: colors.onSurfaceVariant)))
+              else
+                ..._items.map((item) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    Expanded(flex: 2, child: Text(item.productName, style: TextStyle(color: colors.onSurface, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    SizedBox(width: 60, child: Text(item.displayQuantityLabel, textAlign: TextAlign.center, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13))),
+                    SizedBox(width: 80, child: Text(settings.formatMoney(item.displayUnitPrice), textAlign: TextAlign.center, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13))),
+                    SizedBox(width: 80, child: Text(settings.formatMoney(item.total), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: colors.onSurface, fontSize: 13))),
+                  ]),
+                )),
+              Divider(color: colors.outlineVariant),
+              _infoRow('subtotal'.tr(), settings.formatMoney(t.subtotal)),
+              if (t.discountAmount > 0) _infoRow('discount'.tr(), '-${settings.formatMoney(t.discountAmount)}'),
+              if (t.taxAmount > 0) _infoRow('tax'.tr(), settings.formatMoney(t.taxAmount)),
+              Divider(color: colors.outlineVariant),
+              _infoRow('total'.tr(), settings.formatMoney(t.totalAmount), isBold: true),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton.icon(
+          onPressed: _printReceipt,
+          icon: const Icon(Icons.print),
+          label: Text('print_receipt'.tr()),
+          style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
         ),
       ]),
     );
   }
 
-  Widget _buildNotFoundWidget(bool isDark) {
-    return Center(
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Icons.receipt,
-            size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
-        const SizedBox(height: 16),
-        Text('receipt_not_found'.tr(),
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
-      ]),
-    );
-  }
-
-  Widget _buildReceiptContent(
-      SettingsProvider settings, bool isDark, Color primaryColor) {
-    final t = _transaction!;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ✅ بطاقة العملة الحالية
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.currency_exchange,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('base_currency'.tr(),
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-                    Text(
-                      '${settings.currencyCode} (${settings.currencySymbol})',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          // ✅ معلومات الفاتورة
-          Card(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Text(
-                      'pos_receipt'.tr(),
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _infoRow('receipt_number'.tr(), t.transactionNumber, isDark),
-                  _infoRow('date'.tr(), _formatDate(t.createdAt), isDark),
-                  _infoRow('cashier'.tr(), t.createdBy ?? '---', isDark),
-                  _infoRow('payment_method'.tr(), t.paymentMethodName, isDark),
-                  if (t.customerName != null && t.customerName!.isNotEmpty)
-                    _infoRow('customer'.tr(), t.customerName!, isDark),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          // ✅ المنتجات
-          Card(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'products'.tr(),
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87),
-                  ),
-                  const SizedBox(height: 8),
-                  // ✅ رأس الجدول
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.grey[800] : Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: Text('product_name'.tr(),
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black54)),
-                        ),
-                        SizedBox(
-                          width: 60,
-                          child: Text('qty'.tr(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black54)),
-                        ),
-                        SizedBox(
-                          width: 80,
-                          child: Text('price'.tr(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black54)),
-                        ),
-                        SizedBox(
-                          width: 80,
-                          child: Text('total'.tr(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black54)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_items.isEmpty)
-                    Center(
-                        child: Text('no_products'.tr(),
-                            style: TextStyle(
-                                color:
-                                    isDark ? Colors.grey[400] : Colors.grey)))
-                  else
-                    ..._items.map((item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  item.productName,
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
-                                      fontSize: 13),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              SizedBox(
-                                width: 60,
-                                child: Text(
-                                  item.displayQuantityLabel,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black54,
-                                      fontSize: 13),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 80,
-                                child: Text(
-                                  settings.formatMoney(item.displayUnitPrice),
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black54,
-                                      fontSize: 13),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 80,
-                                child: Text(
-                                  // ✅ استخدام total من النموذج
-                                  settings.formatMoney(item.total),
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
-                                      fontSize: 13),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )),
-                  Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
-                  // ✅ الإجمالي
-                  _infoRow('subtotal'.tr(), settings.formatMoney(t.subtotal),
-                      isDark),
-                  if (t.discountAmount > 0)
-                    _infoRow('discount'.tr(),
-                        '-${settings.formatMoney(t.discountAmount)}', isDark,
-                        color: Colors.red),
-                  if (t.taxAmount > 0)
-                    _infoRow(
-                        'tax'.tr(), settings.formatMoney(t.taxAmount), isDark),
-                  Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
-                  _infoRow(
-                      'total'.tr(), settings.formatMoney(t.totalAmount), isDark,
-                      isBold: true, color: Colors.green),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          // ✅ زر الطباعة
-          ElevatedButton.icon(
-            onPressed: _printReceipt,
-            icon: const Icon(Icons.print),
-            label: Text('print_receipt'.tr()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoRow(String label, String value, bool isDark,
-      {bool isBold = false, Color? color}) {
+  Widget _infoRow(String label, String value, {bool isBold = false}) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label,
-              style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey.shade600)),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: color ?? (isDark ? Colors.white : Colors.black87),
-            ),
-          ),
-        ],
-      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(label, style: TextStyle(color: colors.onSurfaceVariant)),
+        Text(value, style: TextStyle(fontWeight: isBold ? FontWeight.bold : FontWeight.normal, color: colors.onSurface)),
+      ]),
     );
   }
 
