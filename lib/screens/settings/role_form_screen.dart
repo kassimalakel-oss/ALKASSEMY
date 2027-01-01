@@ -558,7 +558,6 @@ class _RoleFormScreenState extends State<RoleFormScreen>
               icon: Icons.language,
               label: 'role_name_en'.tr(),
               value: _nameEnController.text,
-              isDark: isDark,
             ),
             if (_descriptionController.text.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -578,14 +577,12 @@ class _RoleFormScreenState extends State<RoleFormScreen>
                   args: [widget.role!.permissionIds.length.toString()],
                 ),
                 value: '',
-                isDark: isDark,
               ),
               const SizedBox(height: 8),
               _buildInfoRow(
                 icon: Icons.calendar_today,
                 label: 'created_at'.tr(),
                 value: _formatDate(widget.role!.createdAt),
-                isDark: isDark,
               ),
             ],
           ],
