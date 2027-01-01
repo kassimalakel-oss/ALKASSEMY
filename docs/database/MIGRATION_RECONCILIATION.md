@@ -1,6 +1,6 @@
 # Supabase migration-history reconciliation
 
-Status: **106 unique historical filenames aligned; 3 ambiguous migration files intentionally held**
+Status: **Five missing historical SQL bodies recovered from Supabase migration ledger; clean-from-empty replay remains blocked by the missing bootstrap baseline**
 
 This report compares migration filenames on `pre-rls-hardening-2026-12-25`
 with the versions/names returned by the Supabase migration inventory for
@@ -393,3 +393,49 @@ The workflow uploads this evidence as a GitHub Actions artifact named by commit 
 - No production migration, data mutation, RLS change, migration-ledger repair, or Supabase restore/reset action was run.
 - Do not attempt a clean-from-zero replay using this current-state schema snapshot as if it were the original pre-2026-12-23 baseline.
 - Full historical replay remains blocked by the missing bootstrap baseline and five missing historical migration bodies/pairs described above. The schema artifact supports safe upgrade replay from the current production state while those provenance gaps remain unresolved.
+
+
+## Historical SQL body recovery from the Supabase migration ledger (2027-01-01)
+
+A read-only inspection of `supabase_migrations.schema_migrations` found that the
+production ledger retains the applied SQL in its `statements text[]` column.
+This supersedes the earlier assumption that the migration inventory contained
+only version/name metadata.
+
+The five versions previously missing from the repository have now been
+reconstructed from the exact stored SQL statement for each recorded version:
+
+| Recovered version | Recorded migration name | Stored SQL bytes |
+|---|---|---:|
+| `20261225210144` | `return_stock_generated_column_fix` | 34309 |
+| `20261225210147` | `return_party_ledger_sync` | 34309 |
+| `20261227064813` | `integration_dispatcher_vault_worker_token` | 2566 |
+| `20261227065007` | `integration_worker_role_claim_compatibility` | 8111 |
+| `20261228201343` | `secure_post_journal_entry_v3_authenticated_access` | 4491 |
+
+The two return migrations at versions `20261225210144` and
+`20261225210147` contain byte-for-byte identical SQL strings in the
+production ledger. Both also match the existing repository return migration
+body (the two earlier repository files have the same Git blob). This explains
+the repeated names and body, but both recorded versions are retained as
+separate historical entries.
+
+The three other SQL statements were recovered directly from their corresponding
+production ledger rows. This is stronger evidence than reconstructing their
+effects from the live catalog. The recovered files preserve the SQL statement
+text stored by Supabase; they do not recreate the original Git commit metadata
+or prove the original source-file byte encoding outside that stored statement.
+
+Recovery was read-only against production. No migration was applied, and no
+migration-history row, production data, grant, or RLS policy was changed.
+
+### Remaining verification boundary
+
+The repository now contains the five missing historical versions. This repairs
+the source-file gap, but does not by itself prove a full replay from an empty
+database. The repository still lacks a trusted initial schema/bootstrap
+baseline: its earliest migration assumes pre-existing application tables.
+The safe next validation is a deterministic ordered replay in an isolated
+database from a verified pre-migration baseline if one can be recovered, plus
+the existing production-schema upgrade replay for forward migrations. Do not
+claim clean-from-empty replay readiness until that baseline and replay pass.
