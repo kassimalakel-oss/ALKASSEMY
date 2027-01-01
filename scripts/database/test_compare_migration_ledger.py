@@ -2,7 +2,7 @@
 
 import unittest
 
-from compare_migration_ledger import normalize_sql
+from compare_migration_ledger import normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
@@ -31,6 +31,39 @@ BEGIN
 END;
 $function$;"""
         self.assertEqual(normalize_sql(migration), normalize_sql(live))
+
+    def test_function_comparison_ignores_catalog_search_path_and_deparser_aliases(self):
+        migration = """CREATE OR REPLACE FUNCTION private.fx(
+  p_effective_at timestamptz DEFAULT now(),
+  p_rate_type text DEFAULT 'SPOT'
+)
+RETURNS numeric
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'auth'
+AS $fx$
+BEGIN
+  RETURN 1;
+END;
+$fx$;"""
+        live = """CREATE OR REPLACE FUNCTION private.fx(p_effective_at timestamp with time zone DEFAULT now(), p_rate_type text DEFAULT 'SPOT'::text)
+ RETURNS numeric
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'auth', 'extensions', 'storage', 'private', 'pg_temp'
+AS $function$
+BEGIN
+  RETURN 1;
+END;
+$function$;"""
+        self.assertEqual(
+            normalize_function_definition(migration),
+            normalize_function_definition(live),
+        )
+        self.assertNotEqual(
+            normalize_function_definition(migration),
+            normalize_function_definition(live.replace("RETURN 1", "RETURN 2")),
+        )
 
     def test_quoted_literal_content_remains_significant(self):
         self.assertNotEqual(

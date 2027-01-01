@@ -181,6 +181,62 @@ def normalize_sql(source: str) -> str:
     return "".join(code_segments).strip()
 
 
+def normalize_function_definition(source: str) -> str:
+    """Compare function code while auditing search_path separately.
+
+    PostgreSQL may deparse aliases/default casts and later migrations may ALTER
+    FUNCTION ... SET search_path without replacing its body. Those catalog
+    settings are intentionally excluded here; their presence is audited below.
+    """
+    normalized = normalize_sql(source).rstrip(";").strip()
+    header, marker, body = normalized.partition("as $dollar$")
+    if not marker:
+        return normalized
+    header = re.sub(
+        r"\\btimestamptz\\b",
+        "timestamp with time zone",
+        header,
+        flags=re.IGNORECASE,
+    )
+    header = re.sub(
+        r"(\\bDEFAULT\\s+'(?:''|[^'])*')\\s*::\\s*text\\b",
+        r"\\1",
+        header,
+        flags=re.IGNORECASE,
+    )
+    header = re.sub(
+        r"\\bSET\\s+search_path\\s+TO\\s+(?:'[^']*'|\\"(?:\\"\\"|[^\\"])*\\"|[a-z_][a-z_0-9$]*)(?:\\s*,\\s*(?:'[^']*'|\\"(?:\\"\\"|[^\\"])*\\"|[a-z_][a-z_0-9$]*))*",
+        "",
+        header,
+        flags=re.IGNORECASE,
+    )
+    return header + marker + body
+
+
+def find_later_function_rewrite_candidates(
+    function_name: str,
+    after_version: str,
+    ledger: dict[str, dict],
+) -> list[dict]:
+    """Find later applied migrations that explicitly deparse/rewrite this function."""
+    leaf_name = function_name.rsplit(".", 1)[-1]
+    proname_pattern = re.compile(
+        rf"\\bproname\\s*=\\s*['\\"]{re.escape(leaf_name)}['\\"]",
+        re.IGNORECASE,
+    )
+    candidates: list[dict] = []
+    for version, row in sorted(ledger.items()):
+        if version <= after_version:
+            continue
+        sql = row["sql"].decode("utf-8", errors="replace")
+        if (
+            re.search(r"\\bpg_get_functiondef\\s*\\(", sql, re.IGNORECASE)
+            and proname_pattern.search(sql)
+        ):
+            candidates.append({"version": version, "name": row["name"]})
+    return candidates
+
+
 def git_blob_sha(data: bytes) -> str:
     header = b"blob " + str(len(data)).encode("ascii") + b"\0"
     return hashlib.sha1(header + data).hexdigest()
@@ -382,16 +438,18 @@ def main() -> int:
         for line_number, line in enumerate(args.live_functions.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
-            fields = line.split("|", 3)
-            if len(fields) != 4:
+            fields = line.split("|", 4)
+            if len(fields) != 5:
                 raise ValueError(f"Malformed live function export at line {line_number}")
-            function_name, overload_count, identity_args, encoded_definition = fields
+            function_name, overload_count, identity_args, encoded_config, encoded_definition = fields
+            config = base64.b64decode(encoded_config, validate=True).decode("utf-8") if encoded_config else ""
             definition = base64.b64decode(encoded_definition, validate=True).decode("utf-8")
             live_functions[function_name.lower()].append(
                 {
                     "overload_count": int(overload_count),
                     "identity_args": identity_args,
-                    "definition": normalize_sql(definition).rstrip(";").strip(),
+                    "config": config,
+                    "definition": definition,
                 }
             )
 
@@ -404,7 +462,8 @@ def main() -> int:
             live_entries = live_functions.get(function_name, [])
             repository_matches_history = (
                 repository_entry is not None
-                and sorted(repository_entry["blocks"]) == sorted(historical_entry["blocks"])
+                and sorted(normalize_function_definition(block) for block in repository_entry["blocks"])
+                == sorted(normalize_function_definition(block) for block in historical_entry["blocks"])
             )
             detail = {
                 "function": function_name,
@@ -424,11 +483,16 @@ def main() -> int:
             ):
                 detail["status"] = "ambiguous_or_multiple_overloads"
             else:
-                live_definition = live_entries[0]["definition"]
-                repository_definition = repository_entry["blocks"][0].rstrip(";").strip()
-                historical_definition = historical_entry["blocks"][0].rstrip(";").strip()
+                live_definition = normalize_function_definition(live_entries[0]["definition"])
+                repository_definition = normalize_function_definition(repository_entry["blocks"][0])
+                historical_definition = normalize_function_definition(historical_entry["blocks"][0])
                 matches_repository = live_definition == repository_definition
                 matches_history = live_definition == historical_definition
+                detail["later_migration_rewrite_candidates"] = find_later_function_rewrite_candidates(
+                    function_name,
+                    max(repository_entry["version"], historical_entry["version"]),
+                    ledger,
+                )
                 if matches_repository and matches_history:
                     detail["status"] = "matches_repository_and_history"
                 elif matches_repository:
@@ -450,11 +514,14 @@ def main() -> int:
             elif detail["status"] == "matches_history_only":
                 detail["classification"] = "repository_source_differs_from_live_and_history"
             elif detail["status"] == "matches_neither":
-                detail["classification"] = (
-                    "live_definition_drift_not_in_repository_or_history"
-                    if repository_matches_history
-                    else "three_way_definition_divergence"
-                )
+                if detail.get("later_migration_rewrite_candidates"):
+                    detail["classification"] = "later_migration_function_rewrite_candidate"
+                else:
+                    detail["classification"] = (
+                        "live_definition_drift_not_in_repository_or_history"
+                        if repository_matches_history
+                        else "three_way_definition_divergence"
+                    )
             elif detail["status"] == "missing_live_function":
                 detail["classification"] = "function_missing_from_live_catalog"
             else:
@@ -463,12 +530,31 @@ def main() -> int:
 
         live_status_counts = Counter(item["status"] for item in live_details)
         live_classification_counts = Counter(item["classification"] for item in live_details)
+        search_path_distribution: Counter = Counter()
+        functions_missing_search_path: list[str] = []
+        live_function_overloads_exported = 0
+        for name, entries in live_functions.items():
+            for entry in entries:
+                live_function_overloads_exported += 1
+                settings = [line for line in entry["config"].splitlines() if line]
+                search_paths = [setting.split("=", 1)[1] for setting in settings if setting.lower().startswith("search_path=")]
+                if search_paths:
+                    search_path_distribution[search_paths[-1]] += 1
+                else:
+                    functions_missing_search_path.append(name)
+        live_function_config_comparison = {
+            "function_overloads_exported": live_function_overloads_exported,
+            "functions_with_search_path": sum(search_path_distribution.values()),
+            "functions_missing_search_path": sorted(set(functions_missing_search_path)),
+            "search_path_distribution": dict(sorted(search_path_distribution.items())),
+        }
         live_function_comparison = {
             "historical_function_names": len(latest_historical_functions),
             "repository_function_names": len(latest_repository_functions),
             "live_function_names_exported": len(live_functions),
             "status_counts": dict(sorted(live_status_counts.items())),
             "classification_counts": dict(sorted(live_classification_counts.items())),
+            "config_comparison": live_function_config_comparison,
             "details": live_details,
         }
 
@@ -493,7 +579,7 @@ def main() -> int:
         or len(ledger) != len(set(ledger))
     )
     report = {
-        "source": "supabase_migrations.schema_migrations.statements[1]",
+        "source": "supabase_migrations.schema_migrations.statements (all array elements)",
         "production_migration_rows": len(ledger),
         "repository_migration_files": len(files_by_version),
         "raw_byte_exact_matches": exact_count,
