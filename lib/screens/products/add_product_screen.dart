@@ -67,6 +67,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   bool _isLoading = false;
   bool _isSaving = false;
   String? _error;
+  ProductModel? _createdProduct;
 
   final FocusNode _barcodeFocusNode = FocusNode();
   DateTime _lastBarcodeCharTime = DateTime.now();
@@ -306,6 +307,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
   //    الدفعة تُخزن في product_batches.
   // ============================================================
   Future<void> _saveProduct() async {
+    // Once created, the primary action closes the workflow; unit management
+    // remains available beside the base-unit field until the user finishes.
+    if (_createdProduct != null) {
+      final workspace = WorkspaceNavigationScope.maybeOf(context);
+      if (workspace != null) {
+        workspace.closeCurrentPage();
+      } else {
+        Navigator.pop(context, true);
+      }
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_companyId == null) {
       setState(() => _error = 'company_required'.tr());
@@ -399,6 +411,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       );
 
       if (created != null && mounted) {
+        setState(() => _createdProduct = created);
         // 3) المنتج العالمي (قاعدة الباركود المشتركة)
         if (p.barcode != null && p.barcode!.isNotEmpty) {
           _globalService.addProduct(
@@ -420,47 +433,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
             ),
           );
 
-          // New products receive their base unit atomically in the database.
-          // Offer the packaging editor immediately so users can define cartons,
-          // boxes and other retail units without having to find the product again.
-          // Open the product packaging editor immediately after creation.
-          // The base UoM is created by the database trigger; users can now
-          // define retail units before leaving the product workflow.
-          if (created.id != null) {
-            await showDialog<void>(
-              context: context,
-              barrierDismissible: false,
-              builder: (dialogContext) => Dialog(
-                child: SizedBox(
-                  width: 620,
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ProductUomManagementCard(
-                            companyId: created.companyId,
-                            productId: created.id!,
-                            baseUnitName: created.unit,
-                          ),
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton(
-                              onPressed: () => Navigator.pop(dialogContext),
-                              child: Text('confirm'.tr()),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-            if (!mounted) return;
-          }
-
+          // Keep the add-product screen open. The unit catalogue action
+          // beside the base-unit field now manages this saved product's UOMs.
           final workspace = WorkspaceNavigationScope.maybeOf(context);
           if (workspace != null) {
             workspace.closeCurrentPage();
@@ -477,6 +451,42 @@ class _AddProductScreenState extends State<AddProductScreen> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Future<void> _openCreatedProductUomManager() async {
+    final product = _createdProduct;
+    if (product?.id == null || _companyId == null) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        child: SizedBox(
+          width: 620,
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ProductUomManagementCard(
+                    companyId: _companyId!,
+                    productId: product!.id!,
+                    baseUnitName: product.unit,
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: Text('confirm'.tr()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // ============================================================
@@ -977,13 +987,45 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       isDark: isDark,
                       primaryColor: primaryColor),
                   const SizedBox(height: 16),
-                  _buildTextField(
-                      controller: _unitController,
-                      label: 'unit'.tr(),
-                      hint: 'unit_hint'.tr(),
-                      icon: Icons.scale,
-                      isDark: isDark,
-                      primaryColor: primaryColor),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _unitController,
+                          label: 'unit'.tr(),
+                          hint: 'unit_hint'.tr(),
+                          icon: Icons.scale,
+                          readOnly: _createdProduct != null,
+                          isDark: isDark,
+                          primaryColor: primaryColor,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: OutlinedButton.icon(
+                          onPressed: _createdProduct == null || _isSaving
+                              ? null
+                              : _openCreatedProductUomManager,
+                          icon: const Icon(Icons.list_alt),
+                          label: Text('uom_management_title'.tr()),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 56),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_createdProduct == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'احفظ الصنف أولاً لتفعيل إدارة وحداته وعبواته.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   _buildBranchField(isDark, primaryColor),
                   const SizedBox(height: 16),
@@ -1081,7 +1123,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             height: 24,
                             child: CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2))
-                        : Text('save'.tr(),
+                        : Text(_createdProduct == null ? 'save'.tr() : 'confirm'.tr(),
                             style: const TextStyle(
                                 fontSize: 18, color: Colors.white)),
                   ),
