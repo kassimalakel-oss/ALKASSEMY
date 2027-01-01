@@ -510,7 +510,7 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
                   disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
                 child: _isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
