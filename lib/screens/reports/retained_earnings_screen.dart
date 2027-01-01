@@ -58,7 +58,7 @@ class _RetainedEarningsScreenState extends State<RetainedEarningsScreen> {
       child: Row(children: [
         Expanded(child: Text(label, style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal))),
         Text(settings.formatMoney(value.abs()),
-          style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal, color: color)),
+          style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal, color: color ?? Theme.of(context).colorScheme.onSurface)),
       ]),
     );
   }
@@ -78,14 +78,14 @@ class _RetainedEarningsScreenState extends State<RetainedEarningsScreen> {
             ])))
         : SingleChildScrollView(padding: ResponsiveHelper.getScreenPadding(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+              Card(color: Theme.of(context).colorScheme.surfaceContainerLow, child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
                 Text('lbl_قائمة_الأرباح_المحتجزة'.tr(), style: Theme.of(context).textTheme.titleLarge),
                 Text('${_date(_start)} — ${_date(_end)}'),
               ]))),
               const SizedBox(height: 12),
-              Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
-                if ((_data['has_retained_earnings_account'] ?? 1) == 0) Text('report_retained_missing_account'.tr(), style: const TextStyle(color: Colors.orange)),
-                if ((_data['retained_account_nature_invalid'] ?? 0) == 1) Text('report_retained_nature_invalid'.tr(), style: const TextStyle(color: Colors.orange)),
+              Card(color: Theme.of(context).colorScheme.surfaceContainerLow, child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+                if ((_data['has_retained_earnings_account'] ?? 1) == 0) Text('report_retained_missing_account'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.tertiary)),
+                if ((_data['retained_account_nature_invalid'] ?? 0) == 1) Text('report_retained_nature_invalid'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.tertiary)),
                 _row('report_retained_opening'.tr(), _data['opening_retained_earnings'] ?? 0, settings, bold: true),
                 const Divider(),
                 _row('report_retained_net_income'.tr(), _data['net_income'] ?? 0, settings,

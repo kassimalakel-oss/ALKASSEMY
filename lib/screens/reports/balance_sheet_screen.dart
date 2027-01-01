@@ -34,11 +34,10 @@ extension ThemeExtensions on BuildContext {
   Color get scaffoldBackgroundColor => Theme.of(this).scaffoldBackgroundColor;
   Brightness get brightness => Theme.of(this).brightness;
   bool get isDark => brightness == Brightness.dark;
-  Color get cardColor => isDark ? ThemeHelper.darkCard : Colors.white;
-  Color get borderColor =>
-      isDark ? const Color(0xFF334155) : Colors.grey.shade200;
-  Color get textPrimary => isDark ? Colors.white : Colors.black87;
-  Color get textSecondary => isDark ? Colors.grey[400]! : Colors.grey[600]!;
+  Color get cardColor => Theme.of(this).colorScheme.surfaceContainerLow;
+  Color get borderColor => Theme.of(this).colorScheme.outlineVariant;
+  Color get textPrimary => Theme.of(this).colorScheme.onSurface;
+  Color get textSecondary => Theme.of(this).colorScheme.onSurfaceVariant;
 }
 
 class BalanceSheetScreen extends StatefulWidget {
@@ -758,12 +757,12 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.account_balance,
-                size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+                size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 16),
             Text('no_data'.tr(),
                 style: TextStyle(
                     fontSize: 18,
-                    color: isDark ? Colors.white70 : Colors.black54)),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -773,18 +772,18 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
   Widget _buildHeader(bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      color: isDark ? Colors.grey[900] : Colors.grey.shade100,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.calendar_today,
-              size: 16, color: isDark ? Colors.grey[400] : Colors.grey),
+              size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Text('${'as_of_date'.tr()}: ${_formatDate(_asOfDate)}',
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white : Colors.black87)),
+                  color: Theme.of(context).colorScheme.onSurface)),
         ],
       ),
     );
@@ -835,7 +834,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.green[300] : Colors.green.shade700)),
           ]),
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           const SizedBox(height: 8),
           _buildSectionTitle('current_assets'.tr(), isDark),
           if (bs.currentAssets.isEmpty)
@@ -855,7 +854,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
           _buildTotalRow('total_fixed_assets'.tr(), totalFA, settings, isDark),
           Divider(
               thickness: 1,
-              color: isDark ? Colors.grey[600] : Colors.grey[400]),
+              color: Theme.of(context).colorScheme.outlineVariant),
           _buildTotalRow('total_assets'.tr(), totalAssets, settings, isDark,
               isBold: true,
               color: isDark ? Colors.green[300] : Colors.green.shade700),
@@ -895,7 +894,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.red[300] : Colors.red.shade700)),
           ]),
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           const SizedBox(height: 8),
           _buildSectionTitle('current_liabilities'.tr(), isDark),
           if (bs.currentLiabilities.isEmpty)
@@ -914,7 +913,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
                 .map((item) => _buildItemRow(item, settings, isDark)),
           _buildTotalRow(
               'total_long_term_liabilities'.tr(), totalLTL, settings, isDark),
-          Divider(color: isDark ? Colors.grey[600] : Colors.grey[400]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _buildTotalRow(
               'total_liabilities'.tr(), totalLiabilities, settings, isDark,
               color: isDark ? Colors.red[300] : Colors.red.shade700),
@@ -927,7 +926,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
           _buildTotalRow('total_equity'.tr(), totalEquity, settings, isDark),
           Divider(
               thickness: 1,
-              color: isDark ? Colors.grey[600] : Colors.grey[400]),
+              color: Theme.of(context).colorScheme.outlineVariant),
           _buildTotalRow(
               'total_liabilities_equity'.tr(), totalLE, settings, isDark,
               isBold: true,
@@ -952,7 +951,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
           style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.grey[400] : Colors.grey[600])),
+              color: Theme.of(context).colorScheme.onSurfaceVariant[600])),
     );
   }
 
@@ -962,7 +961,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
       child: Text('000'.tr(),
           style: TextStyle(
               fontSize: 14,
-              color: isDark ? Colors.grey[600] : Colors.grey[400])),
+              color: Theme.of(context).colorScheme.outlineVariant)),
     );
   }
 
@@ -1023,10 +1022,10 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[900] : Colors.grey.shade100,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         border: Border(
             top: BorderSide(
-                color: isDark ? Colors.grey[700]! : Colors.grey.shade300)),
+                color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: Container(
         padding: const EdgeInsets.all(12),

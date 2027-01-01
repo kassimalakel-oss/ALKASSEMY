@@ -696,7 +696,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
   }) {
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ExpansionTile(
         initiallyExpanded: initiallyExpanded,
@@ -715,20 +715,20 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
               style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87)),
+                  color: Theme.of(context).colorScheme.onSurface)),
           const Spacer(),
           Text(settings.formatMoney(total),
               style: TextStyle(
                   fontSize: 18, fontWeight: FontWeight.bold, color: color)),
         ]),
         children: [
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           if (items.isEmpty)
             Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text('no_data'.tr(),
                     style: TextStyle(
-                        color: isDark ? Colors.white70 : Colors.black54)))
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)))
           else if (isDesktop)
             _buildDesktopTable(items, color, settings, isDark)
           else
@@ -745,12 +745,12 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
       child: DataTable(
         columnSpacing: 20,
         headingRowColor: WidgetStateProperty.all(
-            isDark ? Colors.grey[800]! : Colors.grey.shade50),
+            Theme.of(context).colorScheme.surfaceContainerHighest),
         headingTextStyle: TextStyle(
             fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87),
+            color: Theme.of(context).colorScheme.onSurface),
         dataTextStyle:
-            TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         columns: [
           DataColumn(label: Text('account_code'.tr())),
           DataColumn(label: Text('account_name'.tr())),
@@ -782,11 +782,11 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
               decoration: BoxDecoration(
                   color: color, borderRadius: BorderRadius.circular(2))),
           title: Text(item.nameAr,
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
           subtitle: Text(item.code,
               style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
           trailing: Text(settings.formatMoney(item.amount),
               style: TextStyle(color: color, fontWeight: FontWeight.w500)),
         );
@@ -855,7 +855,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
   Widget _buildTaxSummaryCard(SettingsProvider settings, bool isDark) {
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -874,7 +874,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
                 style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87)),
+                    color: Theme.of(context).colorScheme.onSurface)),
           ]),
           const SizedBox(height: 12),
           _buildSummaryRow(
@@ -886,7 +886,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
               value: settings.formatMoney(_totalTaxes),
               isDark: isDark,
               valueColor: Colors.orange),
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _buildSummaryRow(
               label: 'net_income_after_tax'.tr(),
               value: settings.formatMoney(_netIncome),
@@ -899,7 +899,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
                 '${'effective_tax_rate'.tr()}: ${(_totalTaxes / _netIncomeBeforeTax * 100).toStringAsFixed(2)}%',
                 style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontStyle: FontStyle.italic)),
           ],
         ]),
@@ -911,7 +911,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
       SettingsProvider settings, bool isDark, double profitMargin) {
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -920,7 +920,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87)),
+                  color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 12),
           _buildSummaryRow(
               label: 'revenues'.tr(),
@@ -932,7 +932,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
               value: settings.formatMoney(_netIncome),
               isDark: isDark,
               valueColor: _netIncome >= 0 ? Colors.green : Colors.red),
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _buildSummaryRow(
               label: 'profit_margin_percentage'.tr(),
               value: '${profitMargin.toStringAsFixed(2)}%',
@@ -948,7 +948,7 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
     final isPositive = _netIncome >= 0;
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1021,11 +1021,11 @@ class _IncomeStatementScreenState extends State<IncomeStatementScreen>
         Text(label,
             style: TextStyle(
                 fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                color: isDark ? Colors.white70 : Colors.black87)),
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
         Text(value,
             style: TextStyle(
                 fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                color: valueColor ?? (isDark ? Colors.white : Colors.black87))),
+                color: valueColor ?? (Theme.of(context).colorScheme.onSurface))),
       ]),
     );
   }

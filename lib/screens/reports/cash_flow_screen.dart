@@ -491,14 +491,14 @@ class _CashFlowScreenState extends State<CashFlowScreen>
             Icon(
               Icons.account_balance_wallet,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
               'no_data'.tr(),
               style: TextStyle(
                 fontSize: 18,
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -566,7 +566,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
   }) {
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ExpansionTile(
         initiallyExpanded: true,
@@ -589,7 +589,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -605,7 +605,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
           ],
         ),
         children: [
-          Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
@@ -613,7 +613,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
                 child: Text(
                   'no_transactions'.tr(),
                   style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -638,14 +638,14 @@ class _CashFlowScreenState extends State<CashFlowScreen>
       child: DataTable(
         columnSpacing: 20,
         headingRowColor: WidgetStateProperty.all(
-          isDark ? Colors.grey[800]! : Colors.grey.shade50,
+          Theme.of(context).colorScheme.surfaceContainerHighest,
         ),
         headingTextStyle: TextStyle(
           fontWeight: FontWeight.bold,
-          color: isDark ? Colors.white : Colors.black87,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
         dataTextStyle: TextStyle(
-          color: isDark ? Colors.white70 : Colors.black87,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         columns: [
           DataColumn(label: Text('description'.tr())),
@@ -701,7 +701,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
           title: Text(
             item.description,
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           trailing: Text(
@@ -723,7 +723,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
 
     return Card(
       elevation: isDark ? 3 : 4,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -739,7 +739,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
               valueColor: isPositive ? Colors.green : Colors.red,
               valueSize: 18,
             ),
-            Divider(color: isDark ? Colors.grey[700] : Colors.grey[300]),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
             const SizedBox(height: 8),
             // الرصيد النقدي أول الفترة
             _buildSummaryRow(
@@ -761,7 +761,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: (isDark ? Colors.grey[800] : Colors.grey[100])!,
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: _buildSummaryRow(
@@ -793,7 +793,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
           label,
           style: TextStyle(
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            color: isDark ? Colors.white70 : Colors.black87,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         Text(
@@ -801,7 +801,7 @@ class _CashFlowScreenState extends State<CashFlowScreen>
           style: TextStyle(
             fontSize: valueSize,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: valueColor ?? (isDark ? Colors.white : Colors.black87),
+            color: valueColor ?? (Theme.of(context).colorScheme.onSurface),
           ),
         ),
       ],
