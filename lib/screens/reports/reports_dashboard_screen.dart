@@ -94,8 +94,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
           appBar: AppBar(
             title: Text('lbl_لوحة_التقارير_المالية'.tr()),
             centerTitle: false,
-            backgroundColor: const Color(0xFF1A237E),
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             actions: [
               if (sp.currencyCode.isNotEmpty)
                 Container(
@@ -103,11 +103,12 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12)),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
                   child: Text(sp.currencyCode,
                       style:
-                          const TextStyle(fontSize: 12, color: Colors.white)),
+                          Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ),
               IconButton(
                   icon: const Icon(Icons.refresh),
@@ -171,7 +172,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                                     width: 46,
                                     height: 46,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1A237E).withValues(alpha: 0.09),
+                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: const Icon(
@@ -214,10 +215,10 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A237E).withValues(alpha: 0.1),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: const Color(0xFF1A237E), size: 20),
+          child: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
         ),
         const SizedBox(width: 12),
         Text(title,
@@ -241,34 +242,34 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
       // KPI cards include an icon, title and monetary value.
-      childAspectRatio: isDesktop ? 1.7 : 1.0,
+      childAspectRatio: isDesktop ? 1.85 : 1.35,
       children: [
         ReportCardWidget(
             title: '_pdf_dynamic_label_0017'.tr(),
             value: totalRevenue,
             icon: Icons.trending_up,
-            color: Colors.green,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             prefix: '',
             suffix: sp.currencySymbol),
         ReportCardWidget(
             title: '_pdf_dynamic_label_0031'.tr(),
             value: totalExpenses,
             icon: Icons.trending_down,
-            color: Colors.red,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             prefix: '',
             suffix: sp.currencySymbol),
         ReportCardWidget(
             title: '_pdf_dynamic_label_0261'.tr(),
             value: netIncome.abs(),
             icon: Icons.account_balance,
-            color: netIncome >= 0 ? Colors.green : Colors.red,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             prefix: netIncome >= 0 ? '' : '-',
             suffix: sp.currencySymbol),
         ReportCardWidget(
             title: '_pdf_dynamic_label_0014'.tr(),
             value: totalAssets,
             icon: Icons.account_balance_wallet,
-            color: Colors.blue,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             prefix: '',
             suffix: sp.currencySymbol),
       ],
