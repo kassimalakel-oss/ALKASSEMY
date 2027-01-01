@@ -129,8 +129,8 @@ def git_blob_sha(data: bytes) -> str:
 def extract_function_blocks(source: str) -> tuple[Counter, str]:
     """Compare function definitions as objects, independent of their file order."""
     start_pattern = re.compile(
-        r"\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+"
-        r"([A-Za-z_][A-Za-z_0-9$]*(?:\\.[A-Za-z_][A-Za-z_0-9$]*)?)\\s*\\(",
+        r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+"
+        r"([A-Za-z_][A-Za-z_0-9$]*(?:\.[A-Za-z_][A-Za-z_0-9$]*)?)\s*\(",
         re.IGNORECASE,
     )
     blocks: Counter = Counter()
@@ -140,7 +140,7 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
         if any(start <= match.start() < end for start, end in spans):
             continue
         as_match = re.search(
-            r"\\bAS\\s+(\\$[A-Za-z_][A-Za-z_0-9]*\\$|\\$\\$)",
+            r"\bAS\s+(\$[A-Za-z_][A-Za-z_0-9]*\$|\$\$)",
             source[match.end() :],
             re.IGNORECASE,
         )
@@ -151,7 +151,7 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
         close = source.find(tag, body_start)
         end = -1
         while close >= 0:
-            tail = re.match(r"\\s*;", source[close + len(tag) :])
+            tail = re.match(r"\s*;", source[close + len(tag) :])
             if tail:
                 end = close + len(tag) + tail.end()
                 break
