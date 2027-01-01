@@ -373,7 +373,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   icon: Icons.email,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  isDark: isDark,
                   primaryColor: primaryColor,
                   validator: (v) {
                     if (v == null || v.isEmpty) return 'email_required'.tr();
@@ -390,7 +389,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   label: 'company_name'.tr(),
                   icon: Icons.business,
                   textInputAction: TextInputAction.next,
-                  isDark: isDark,
                   primaryColor: primaryColor,
                   validator: (v) {
                     if (v == null || v.isEmpty) {
@@ -488,7 +486,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   icon: Icons.lock,
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.next,
-                  isDark: isDark,
                   primaryColor: primaryColor,
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -516,7 +513,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: _obscureConfirmPassword,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _handleRegister(),
-                  isDark: isDark,
                   primaryColor: primaryColor,
                   suffixIcon: IconButton(
                     icon: Icon(
