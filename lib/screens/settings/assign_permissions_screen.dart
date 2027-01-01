@@ -7,7 +7,6 @@ import '../../services/role_service.dart';
 import '../../models/role_model.dart';
 import '../../models/permission_model.dart';
 import '../../providers/permission_provider.dart';
-import '../../utils/theme_helper.dart';
 
 class AssignPermissionsScreen extends StatefulWidget {
   final RoleModel role;
@@ -239,7 +238,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               Icon(
                 Icons.lock_outline,
                 size: 64,
-                color: isDark ? Colors.grey[400] : Colors.grey,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
               Text(
@@ -252,7 +251,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               Text(
                 'admin_only'.tr(),
                 style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
