@@ -483,7 +483,6 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
 
     if (!mounted) return;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final confirm = await showDialog<bool>(
       context: context,
