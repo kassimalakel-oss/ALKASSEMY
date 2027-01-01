@@ -368,10 +368,10 @@ class DashboardDrawer extends StatelessWidget {
       ]));
       items.add(Divider(color: Theme.of(context).colorScheme.outlineVariant));
     }
-    items.add(_buildDrawerSection('home'.tr(), [
+    items.add(_buildDrawerSection(context, 'home'.tr(), [
       _buildDrawerItem(context, Icons.dashboard_outlined, 'dashboard'.tr(), 0)
     ]));
-    items.add(_buildDrawerSection('subscription'.tr(), [
+    items.add(_buildDrawerSection(context, 'subscription'.tr(), [
       _buildDrawerItem(
           context,
           Icons.workspace_premium,
@@ -435,7 +435,7 @@ class DashboardDrawer extends StatelessWidget {
                     companyId: _getCompanyId(context),
                     userId: _getUserId(context)))));
       }
-      items.add(_buildDrawerSection('accounting'.tr(), acc));
+      items.add(_buildDrawerSection(context, 'accounting'.tr(), acc));
     }
 
     // ✅ إضافة قسم مراكز التكلفة
@@ -456,11 +456,11 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigateTo(context, const CostCenterFormScreen()),
         ));
       }
-      items.add(_buildDrawerSection('tr_local_dae72b'.tr(), costCenterItems));
+      items.add(_buildDrawerSection(context, 'tr_local_dae72b'.tr(), costCenterItems));
     }
 
     if (pp.hasPermission('reports.view')) {
-      items.add(_buildDrawerSection('accounting_reports'.tr(), [
+      items.add(_buildDrawerSection(context, 'accounting_reports'.tr(), [
         _buildDrawerItem(context, Icons.balance, 'trial_balance'.tr(),
             () => _navigateTo(context, const TrialBalanceScreen())),
         _buildDrawerItem(context, Icons.book, 'general_ledger'.tr(),
@@ -474,7 +474,7 @@ class DashboardDrawer extends StatelessWidget {
         _buildDrawerItem(context, Icons.payments, 'payroll_report'.tr(),
             () => _navigateTo(context, const PayrollReportScreen())),
       ]));
-      items.add(_buildDrawerSection('sales_reports'.tr(), [
+      items.add(_buildDrawerSection(context, 'sales_reports'.tr(), [
         _buildDrawerItem(context, Icons.trending_up, '_pdf_dynamic_label_0183'.tr(),
             () => _navigateTo(context, const SalesReportScreen())),
         _buildDrawerItem(
@@ -486,7 +486,7 @@ class DashboardDrawer extends StatelessWidget {
                 const PartyStatementScreen(
                     initialType: StatementType.customer))),
       ]));
-      items.add(_buildDrawerSection('purchase_reports'.tr(), [
+      items.add(_buildDrawerSection(context, 'purchase_reports'.tr(), [
         _buildDrawerItem(context, Icons.shopping_cart, '_pdf_dynamic_label_0184'.tr(),
             () => _navigateTo(context, const PurchaseReportScreen())),
         _buildDrawerItem(
@@ -498,7 +498,7 @@ class DashboardDrawer extends StatelessWidget {
                 const PartyStatementScreen(
                     initialType: StatementType.supplier))),
       ]));
-      items.add(_buildDrawerSection('warehouse_reports'.tr(), [
+      items.add(_buildDrawerSection(context, 'warehouse_reports'.tr(), [
         _buildDrawerItem(context, Icons.inventory_2, 'warehouse_inventory'.tr(),
             () => _navigateTo(context, const WarehouseInventoryScreen())),
         _buildDrawerItem(context, Icons.receipt, '_pdf_dynamic_label_0157'.tr(),
@@ -526,7 +526,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigateTo(context, const VouchersListScreen())));
     }
     if (vouch.isNotEmpty) {
-      items.add(_buildDrawerSection('vouchers'.tr(), vouch));
+      items.add(_buildDrawerSection(context, 'vouchers'.tr(), vouch));
     }
 
     final parties = <Widget>[];
@@ -553,7 +553,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigateTo(context, const AddSupplierScreen())));
     }
     if (parties.isNotEmpty) {
-      items.add(_buildDrawerSection('parties'.tr(), parties));
+      items.add(_buildDrawerSection(context, 'parties'.tr(), parties));
     }
 
     final inv = <Widget>[];
@@ -595,7 +595,7 @@ class DashboardDrawer extends StatelessWidget {
           'stock_movements'.tr(),
           () => _navigateTo(context, const StockMovementsListScreen())));
     }
-    if (inv.isNotEmpty) items.add(_buildDrawerSection('inventory'.tr(), inv));
+    if (inv.isNotEmpty) items.add(_buildDrawerSection(context, 'inventory'.tr(), inv));
 
     // Cash-box shortcuts remain grouped beside inventory.
     final cashBoxes = <Widget>[];
@@ -632,7 +632,7 @@ class DashboardDrawer extends StatelessWidget {
       ));
     }
     if (cashBoxes.isNotEmpty) {
-      items.add(_buildDrawerSection('cash_boxes'.tr(), cashBoxes));
+      items.add(_buildDrawerSection(context, 'cash_boxes'.tr(), cashBoxes));
     }
 
     final hr = <Widget>[];
@@ -660,7 +660,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigateTo(context, const BranchFormScreen())));
     }
     if (hr.isNotEmpty) {
-      items.add(_buildDrawerSection('human_resources'.tr(), hr));
+      items.add(_buildDrawerSection(context, 'human_resources'.tr(), hr));
     }
 
     final pur = <Widget>[];
@@ -682,7 +682,7 @@ class DashboardDrawer extends StatelessWidget {
           'purchase_return'.tr(),
           () => _navigateTo(context, const PurchaseReturnsListScreen())));
     }
-    if (pur.isNotEmpty) items.add(_buildDrawerSection('purchases'.tr(), pur));
+    if (pur.isNotEmpty) items.add(_buildDrawerSection(context, 'purchases'.tr(), pur));
 
     final sal = <Widget>[];
     if (pp.hasPermission('sales.view')) {
@@ -702,10 +702,10 @@ class DashboardDrawer extends StatelessWidget {
           'sales_return'.tr(),
           () => _navigateTo(context, const SalesReturnsListScreen())));
     }
-    if (sal.isNotEmpty) items.add(_buildDrawerSection('sales'.tr(), sal));
+    if (sal.isNotEmpty) items.add(_buildDrawerSection(context, 'sales'.tr(), sal));
 
     if (pp.hasPermission('payments.view')) {
-      items.add(_buildDrawerSection('payments'.tr(), [
+      items.add(_buildDrawerSection(context, 'payments'.tr(), [
         _buildDrawerItem(context, Icons.payment_outlined, 'payments'.tr(), 10),
         _buildDrawerItem(
             context,
@@ -769,7 +769,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigateTo(context, const AuditLogsScreen())));
     }
     if (setts.isNotEmpty) {
-      items.add(_buildDrawerSection('settings'.tr(), setts));
+      items.add(_buildDrawerSection(context, 'settings'.tr(), setts));
     }
 
     items.add(const SizedBox(height: 20));
@@ -866,15 +866,11 @@ class DashboardDrawer extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
 
     return Container(
-      decoration: const BoxDecoration(
-          color: Color(0xFF24292F),
-        ),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
       child: Column(children: [
-        _buildDrawerHeader(context, authService, companyProvider, settings,
-            isDark, primaryColor),
+        _buildDrawerHeader(context, authService, companyProvider, settings, isDark),
         Consumer<SubscriptionProvider>(builder: (context, sub, _) {
           final plan = sub.subscriptionCheck?.plan;
           final limits = sub.limitsCheck;
@@ -883,7 +879,7 @@ class DashboardDrawer extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
                 border: needsAttention
                     ? Border.all(
@@ -904,8 +900,8 @@ class DashboardDrawer extends StatelessWidget {
                   title: isCompact
                       ? const SizedBox.shrink()
                       : Text(plan?.displayName ?? 'subscription'.tr(),
-                          style: const TextStyle(
-                              color: Colors.white,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 12,
                               fontWeight: FontWeight.w600)),
                   subtitle: isCompact
@@ -915,7 +911,7 @@ class DashboardDrawer extends StatelessWidget {
                               ? '${'subscription_remaining'.tr()}: ${sub.subscriptionCheck!.daysRemaining} ${'day'.tr()}'
                               : sub.subscriptionCheck?.message ?? '',
                           style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 10)),
                   initiallyExpanded: false,
                   children: [
@@ -994,13 +990,13 @@ class DashboardDrawer extends StatelessWidget {
             'manage_plans'.tr(),
             () => _navigatePermanent(context, const ManagePlansScreen())),
       ]));
-      items.add(Divider(color: Colors.white.withValues(alpha: 0.3)));
+      items.add(Divider(color: Theme.of(context).colorScheme.outlineVariant));
     }
-    items.add(_buildDrawerSectionPermanent('home'.tr(), [
+    items.add(_buildDrawerSectionPermanent(context, 'home'.tr(), [
       _buildDrawerItemPermanent(
           context, Icons.dashboard_outlined, 'dashboard'.tr(), 0)
     ]));
-    items.add(_buildDrawerSectionPermanent('subscription'.tr(), [
+    items.add(_buildDrawerSectionPermanent(context, 'subscription'.tr(), [
       _buildDrawerItemPermanent(
           context, Icons.workspace_premium, 'subscription_plans'.tr(), () {
         final a = Provider.of<AuthService>(context, listen: false);
@@ -1063,7 +1059,7 @@ class DashboardDrawer extends StatelessWidget {
                     companyId: _getCompanyId(context),
                     userId: _getUserId(context)))));
       }
-      items.add(_buildDrawerSectionPermanent('accounting'.tr(), acc));
+      items.add(_buildDrawerSectionPermanent(context, 'accounting'.tr(), acc));
     }
 
     // ✅ إضافة قسم مراكز التكلفة (القائمة الثابتة)
@@ -1084,11 +1080,11 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const CostCenterFormScreen()),
         ));
       }
-      items.add(_buildDrawerSectionPermanent('tr_local_dae72b'.tr(), costCenterItems));
+      items.add(_buildDrawerSectionPermanent(context, 'tr_local_dae72b'.tr(), costCenterItems));
     }
 
     if (pp.hasPermission('reports.view')) {
-      items.add(_buildDrawerSectionPermanent('accounting_reports'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'accounting_reports'.tr(), [
         _buildDrawerItemPermanent(context, Icons.balance, 'trial_balance'.tr(),
             () => _navigatePermanent(context, const TrialBalanceScreen())),
         _buildDrawerItemPermanent(context, Icons.book, 'general_ledger'.tr(),
@@ -1114,7 +1110,7 @@ class DashboardDrawer extends StatelessWidget {
             'payroll_report'.tr(),
             () => _navigatePermanent(context, const PayrollReportScreen())),
       ]));
-      items.add(_buildDrawerSectionPermanent('sales_reports'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'sales_reports'.tr(), [
         _buildDrawerItemPermanent(context, Icons.trending_up, '_pdf_dynamic_label_0183'.tr(),
             () => _navigatePermanent(context, const SalesReportScreen())),
         _buildDrawerItemPermanent(
@@ -1126,7 +1122,7 @@ class DashboardDrawer extends StatelessWidget {
                 const PartyStatementScreen(
                     initialType: StatementType.customer))),
       ]));
-      items.add(_buildDrawerSectionPermanent('purchase_reports'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'purchase_reports'.tr(), [
         _buildDrawerItemPermanent(
             context,
             Icons.shopping_cart,
@@ -1141,7 +1137,7 @@ class DashboardDrawer extends StatelessWidget {
                 const PartyStatementScreen(
                     initialType: StatementType.supplier))),
       ]));
-      items.add(_buildDrawerSectionPermanent('warehouse_reports'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'warehouse_reports'.tr(), [
         _buildDrawerItemPermanent(
             context,
             Icons.inventory_2,
@@ -1187,7 +1183,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const VouchersListScreen())));
     }
     if (vouch.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('vouchers'.tr(), vouch));
+      items.add(_buildDrawerSectionPermanent(context, 'vouchers'.tr(), vouch));
     }
 
     final parties = <Widget>[];
@@ -1214,7 +1210,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const AddSupplierScreen())));
     }
     if (parties.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('parties'.tr(), parties));
+      items.add(_buildDrawerSectionPermanent(context, 'parties'.tr(), parties));
     }
 
     final inv = <Widget>[];
@@ -1263,7 +1259,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const StockMovementsListScreen())));
     }
     if (inv.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('inventory'.tr(), inv));
+      items.add(_buildDrawerSectionPermanent(context, 'inventory'.tr(), inv));
     }
 
     // Cash-box shortcuts remain grouped beside inventory.
@@ -1301,7 +1297,7 @@ class DashboardDrawer extends StatelessWidget {
       ));
     }
     if (cashBoxesPermanent.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('cash_boxes'.tr(), cashBoxesPermanent));
+      items.add(_buildDrawerSectionPermanent(context, 'cash_boxes'.tr(), cashBoxesPermanent));
     }
 
     final hr = <Widget>[];
@@ -1341,7 +1337,7 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const BranchFormScreen())));
     }
     if (hr.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('human_resources'.tr(), hr));
+      items.add(_buildDrawerSectionPermanent(context, 'human_resources'.tr(), hr));
     }
 
     final pur = <Widget>[];
@@ -1365,7 +1361,7 @@ class DashboardDrawer extends StatelessWidget {
               _navigatePermanent(context, const PurchaseReturnsListScreen())));
     }
     if (pur.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('purchases'.tr(), pur));
+      items.add(_buildDrawerSectionPermanent(context, 'purchases'.tr(), pur));
     }
 
     final sal = <Widget>[];
@@ -1388,11 +1384,11 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const SalesReturnsListScreen())));
     }
     if (sal.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('sales'.tr(), sal));
+      items.add(_buildDrawerSectionPermanent(context, 'sales'.tr(), sal));
     }
 
     if (pp.hasPermission('payments.view')) {
-      items.add(_buildDrawerSectionPermanent('payments'.tr(), [
+      items.add(_buildDrawerSectionPermanent(context, 'payments'.tr(), [
         _buildDrawerItemPermanent(
             context, Icons.payment_outlined, 'payments'.tr(), 10),
         _buildDrawerItemPermanent(
@@ -1462,11 +1458,11 @@ class DashboardDrawer extends StatelessWidget {
           () => _navigatePermanent(context, const AuditLogsScreen())));
     }
     if (setts.isNotEmpty) {
-      items.add(_buildDrawerSectionPermanent('settings'.tr(), setts));
+      items.add(_buildDrawerSectionPermanent(context, 'settings'.tr(), setts));
     }
 
     items.add(const SizedBox(height: 20));
-    items.add(Divider(color: Colors.white.withValues(alpha: 0.2)));
+    items.add(Divider(color: Theme.of(context).colorScheme.outlineVariant));
     items.add(_buildDrawerItemPermanent(
         context, Icons.person_outline, 'profile'.tr(), 13));
     items.add(_buildDrawerItemPermanent(
@@ -1483,7 +1479,7 @@ class DashboardDrawer extends StatelessWidget {
             padding: const EdgeInsets.only(left: 16, top: 16, bottom: 8),
             child: Text(title,
                 style: const TextStyle(
-                    color: Colors.white70,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.8))),
@@ -1499,7 +1495,7 @@ class DashboardDrawer extends StatelessWidget {
     final isRtl = Directionality.of(context).toString().toLowerCase().contains('rtl');
     return ListTile(
       selected: isSelected,
-      selectedTileColor: Colors.white.withValues(alpha: 0.16),
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       leading: Icon(icon,
           color: isSelected ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurface,
@@ -1508,7 +1504,7 @@ class DashboardDrawer extends StatelessWidget {
           ? null
           : Text(title,
               style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white70,
+                  color: isSelected ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400)),
       trailing: isCompact
