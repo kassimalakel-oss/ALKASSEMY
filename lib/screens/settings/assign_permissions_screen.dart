@@ -221,7 +221,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
 
     final pp = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
 
     if (!pp.hasPermission('roles.update') && !pp.isAdmin) {
       return Scaffold(
@@ -246,7 +246,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               Text(
                 'permission_denied_edit_permissions'.tr(),
                 style: TextStyle(
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
@@ -276,7 +276,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
         actions: [
           if (!_isLoading)
             IconButton(
-              icon: const Icon(Icons.save, color: Colors.white),
+              icon: Icon(Icons.save, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _isSaving ? null : _savePermissions,
               tooltip: 'save_permissions'.tr(),
             ),
@@ -288,7 +288,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
       bottomNavigationBar: _isSaving
           ? Container(
               padding: const EdgeInsets.all(16),
-              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -329,7 +329,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -380,7 +380,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
-              color: isDark ? Colors.white : Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           subtitle: Column(
@@ -390,7 +390,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               Text(
                 'permissions_count'.tr(args: [totalCount.toString()]),
                 style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
@@ -400,7 +400,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: progress,
-                    backgroundColor: Colors.grey.withValues(alpha: 0.2),
+                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                     valueColor: AlwaysStoppedAnimation<Color>(color),
                     minHeight: 3,
                   ),
@@ -416,7 +416,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                 child: Text(
                   allSelected ? 'deselect_all'.tr() : 'select_all'.tr(),
                   style: TextStyle(
-                    color: allSelected ? Colors.red : color,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -439,7 +439,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                     Icon(
                       allSelected ? Icons.check_circle : Icons.info_outline,
                       size: 14,
-                      color: allSelected ? Colors.green : Colors.orange,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -459,7 +459,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
                   _expandedGroups[module]!
                       ? Icons.expand_less
                       : Icons.expand_more,
-                  color: isDark ? Colors.grey[400] : null,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 onPressed: () => setState(
                     () => _expandedGroups[module] = !_expandedGroups[module]!),
@@ -511,7 +511,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
               size: 16,
               color: isSelected ? Theme.of(context).colorScheme.onSurface : actionColor,
             ),
-            backgroundColor: isDark ? Colors.grey[800] : Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             side: BorderSide(
               color: isSelected
                   ? Colors.green

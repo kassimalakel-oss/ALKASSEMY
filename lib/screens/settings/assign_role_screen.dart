@@ -179,7 +179,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
 
     final pp = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final userName = _getUserName();
 
     if (!pp.hasPermission('users.update')) {
@@ -199,13 +199,13 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
               Icon(
                 Icons.lock_outline,
                 size: 64,
-                color: isDark ? Colors.grey[400] : Colors.grey,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
               Text(
                 'permission_denied_assign_role'.tr(),
                 style: TextStyle(
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
@@ -287,7 +287,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : pc,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -374,7 +374,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
         Icon(
           icon,
           size: 18,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
         SizedBox(
@@ -394,7 +394,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
         ),
@@ -494,11 +494,11 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
         borderRadius: BorderRadius.circular(12),
         border: isSelected
             ? Border.all(
-                color: pc.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 width: 2,
               )
             : Border.all(
-                color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                color: Theme.of(context).colorScheme.outlineVariant,
                 width: 1,
               ),
       ),
@@ -521,14 +521,14 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withValues(alpha: isDark ? 0.3 : 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'system'.tr(),
                   style: TextStyle(
                     fontSize: 10,
-                    color: isDark ? Colors.blue[300] : Colors.blue.shade800,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -540,14 +540,14 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: isDark ? 0.3 : 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'inactive'.tr(),
                   style: TextStyle(
                     fontSize: 10,
-                    color: isDark ? Colors.red[300] : Colors.red.shade800,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -572,7 +572,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
                 Icon(
                   Icons.lock_outline,
                   size: 12,
-                  color: isDark ? Colors.grey[500] : Colors.grey,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -616,7 +616,7 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
                 strokeWidth: 2,
               ),
             )

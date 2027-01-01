@@ -298,8 +298,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         appBar: AppBar(
           title: Text(_getTitle()),
           centerTitle: true,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(

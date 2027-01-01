@@ -214,12 +214,12 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Row(children: [
           const Icon(Icons.warning_amber_rounded, color: Colors.orange),
           const SizedBox(width: 8),
           Text('subscription_limit_reached'.tr(),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         ]),
         content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -227,7 +227,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             children: [
               Text(_subscriptionMessage ?? 'subscription_upgrade_required'.tr(),
                   style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.5)),
               if (_userLimit > 0) ...[
                 const SizedBox(height: 12),
@@ -324,7 +324,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             nameAr: '',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now()));
-    return roleColors[role.name] ?? Colors.teal;
+    return Theme.of(context).colorScheme.onSurfaceVariant;
   }
 
   String _getStatusText(bool isActive) =>
@@ -345,7 +345,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     if (!mounted) return;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final currentRoleId = user['role_id'] as String?;
     RoleModel? selectedRole;
 
@@ -515,7 +515,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             child:
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.lock_outline,
-              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+              size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(height: 16),
           Text('permission_denied_page'.tr(),
               style:
@@ -523,7 +523,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           const SizedBox(height: 8),
           Text('permission_denied_message'.tr(),
               style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ])),
       );
     }
@@ -541,16 +541,16 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         elevation: 0,
         actions: [
           IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
+              icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: () => _showSearchDialog(isDark, pc),
               tooltip: 'search'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
           if (canCreateUser)
             IconButton(
-                icon: const Icon(Icons.person_add, color: Colors.white),
+                icon: Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: _navigateToAddUser,
                 tooltip: 'add_user'.tr()),
         ],
@@ -579,9 +579,9 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       floatingActionButton: canCreateUser
           ? FloatingActionButton.extended(
               onPressed: _navigateToAddUser,
-              backgroundColor: _canAddUser ? pc : Colors.grey,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               icon: Icon(Icons.person_add,
-                  color: _canAddUser ? Colors.white : Colors.white70),
+                  color: Theme.of(context).colorScheme.onSurface),
               label: Text('add_user'.tr(),
                   style: TextStyle(
                       color: _canAddUser ? Colors.white : Colors.white70,
@@ -640,7 +640,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           Text('$_userCount / $_userLimit',
               style: TextStyle(
                   fontSize: 10,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant[600])),
         ])),
         if (!isWarning)
           TextButton(
@@ -795,7 +795,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(
                                   icon: const Icon(Icons.store,
-                                      size: 20, color: Colors.purple),
+                                      size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   onPressed: () => _assignBranchesToUser(user),
                                   tooltip: 'assign_branches'.tr(),
                                   constraints: const BoxConstraints(),
@@ -803,7 +803,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
                               const SizedBox(width: 8),
                               IconButton(
                                   icon: const Icon(Icons.admin_panel_settings,
-                                      size: 20, color: Colors.blue),
+                                      size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   onPressed: () => _assignRoleToUser(user),
                                   tooltip: 'change_role'.tr(),
                                   constraints: const BoxConstraints(),
