@@ -296,12 +296,12 @@ class _ItemSalesReportScreenState extends State<ItemSalesReportScreen> {
                                   '${(row['quantity'] as num).toStringAsFixed(2)} ${row['unit_name'] ?? ''}',
                                 )),
                                 DataCell(Text(
-                                  '${((row['discount_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}',
+                                  ((row['discount_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2),
                                 )),
                                 DataCell(Text('${row['document_count'] ?? 0}')),
                                 DataCell(Text('${row['currency'] ?? 'YER'}')),
                                 DataCell(Text(
-                                  '${((row['sales_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}',
+                                  ((row['sales_total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700),
                                 )),
