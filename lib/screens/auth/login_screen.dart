@@ -371,7 +371,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const odooPurple = Color(0xFF714B67);
+    final odooPurple = Theme.of(context).colorScheme.primary;
 
     Widget loginForm() {
       return Form(
@@ -382,11 +382,11 @@ class _LoginScreenState extends State<LoginScreen> {
             Text('login'.tr(),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : const Color(0xFF252525),
+                      color: Theme.of(context).colorScheme.onSurface,
                     )),
             const SizedBox(height: 8),
             Text('ERP MANAGEMENT'.tr(),
-                style: TextStyle(color: isDark ? Colors.white60 : Colors.black54)),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 28),
             Stack(
               clipBehavior: Clip.none,
@@ -400,18 +400,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     labelText: 'email'.tr(),
                     prefixIcon: const Icon(Icons.alternate_email),
                     filled: true,
-                    fillColor: isDark ? ThemeHelper.darkCard : const Color(0xFFF7F7F7),
+                    fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
                       borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
-                      borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE5E5E5)),
+                      borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
-                      borderSide: const BorderSide(color: odooPurple, width: 1.5),
+                      borderSide: BorderSide(color: odooPurple, width: 1.5),
                     ),
                   ),
                   validator: (value) {
@@ -491,7 +491,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: Text('remember_me'.tr(), style: Theme.of(context).textTheme.bodySmall)),
                 TextButton(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                  child: Text('forgot_password'.tr(), style: const TextStyle(color: odooPurple)),
+                  child: Text('forgot_password'.tr(), style: TextStyle(color: odooPurple)),
                 ),
               ],
             ),
@@ -503,7 +503,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: authProvider.isLoading ? null : _handleLogin,
                   style: FilledButton.styleFrom(
                     backgroundColor: odooPurple,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                   ),
                   child: authProvider.isLoading
@@ -527,9 +527,9 @@ class _LoginScreenState extends State<LoginScreen> {
               icon: const Icon(Icons.account_circle_outlined),
               label: Text('login_with_google'.tr()),
               style: OutlinedButton.styleFrom(
-                foregroundColor: isDark ? Colors.white : const Color(0xFF333333),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 minimumSize: const Size.fromHeight(46),
-                side: BorderSide(color: isDark ? Colors.white24 : const Color(0xFFD8D8D8)),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
               ),
             ),
@@ -541,7 +541,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text('no_account'.tr(), style: Theme.of(context).textTheme.bodySmall),
                 TextButton(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                  child: Text('create_account'.tr(), style: const TextStyle(color: odooPurple, fontWeight: FontWeight.w600)),
+                  child: Text('create_account'.tr(), style: TextStyle(color: odooPurple, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -551,7 +551,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : const Color(0xFFF4F4F4),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -562,9 +562,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Container(
                   margin: EdgeInsets.symmetric(horizontal: desktop ? 28 : 16, vertical: desktop ? 36 : 20),
                   decoration: BoxDecoration(
-                    color: isDark ? ThemeHelper.darkCard : Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(desktop ? 8 : 6),
-                    border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE7E7E7)),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.06),
@@ -581,7 +581,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               flex: 5,
                               child: Container(
                                 constraints: const BoxConstraints(minHeight: 650),
-                                color: odooPurple,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 padding: const EdgeInsets.symmetric(horizontal: 54, vertical: 48),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,28 +591,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                       Container(
                                         width: 46,
                                         height: 46,
-                                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
-                                        child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 27),
+                                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(8)),
+                                        child: Icon(Icons.account_balance_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 27),
                                       ),
                                       const SizedBox(width: 14),
-                                      const Text('ALQASEMY SOFT', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                                      Text('ALQASEMY SOFT', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                                     ]),
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('ERP MANAGEMENT'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600)),
+                                        Text('ERP MANAGEMENT'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600)),
                                         const SizedBox(height: 18),
-                                        Text('ALQASEMY SOFT'.tr(), style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700)),
+                                        Text('ALQASEMY SOFT'.tr(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700)),
                                         const SizedBox(height: 16),
-                                        Container(width: 54, height: 3, color: Colors.white70),
+                                        Container(width: 54, height: 3, color: Theme.of(context).colorScheme.outlineVariant),
                                         const SizedBox(height: 18),
                                         Text(
                                           'login'.tr(),
-                                          style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.6),
+                                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 16, height: 1.6),
                                         ),
                                       ],
                                     ),
-                                    const Text('ALQASEMY • BUSINESS MANAGEMENT', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1)),
+                                    Text('ALQASEMY • BUSINESS MANAGEMENT', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, letterSpacing: 1)),
                                   ],
                                 ),
                               ),
@@ -634,8 +634,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Container(
                                   width: 58,
                                   height: 58,
-                                  decoration: BoxDecoration(color: odooPurple, borderRadius: BorderRadius.circular(8)),
-                                  child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 30),
+                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, border: Border.all(color: Theme.of(context).colorScheme.outlineVariant), borderRadius: BorderRadius.circular(8)),
+                                  child: Icon(Icons.account_balance_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 30),
                                 ),
                                 const SizedBox(height: 14),
                                 const Text('ALQASEMY SOFT', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 0.4)),

@@ -290,7 +290,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
     final isDark = ThemeHelper.currentBrightness == Brightness.dark;
 
     // ✅ حماية من الخروج أثناء التحميل
@@ -321,23 +320,7 @@ class _SplashScreenState extends State<SplashScreen>
       },
       child: Scaffold(
         body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      primaryColor.withValues(alpha: 0.9),
-                      secondaryColor.withValues(alpha: 0.9),
-                      const Color(0xFF42A5F5).withValues(alpha: 0.7),
-                    ]
-                  : [
-                      primaryColor,
-                      secondaryColor,
-                      const Color(0xFF42A5F5),
-                    ],
-            ),
-          ),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
           child: Center(
             child: FadeTransition(
               opacity: _fadeAnimation,
@@ -350,7 +333,8 @@ class _SplashScreenState extends State<SplashScreen>
                       width: 120,
                       height: 120,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                         borderRadius: BorderRadius.circular(30),
                         boxShadow: [
                           BoxShadow(
@@ -360,7 +344,7 @@ class _SplashScreenState extends State<SplashScreen>
                             offset: const Offset(0, 10),
                           ),
                           BoxShadow(
-                            color: primaryColor.withValues(alpha: 0.3),
+                            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
                             blurRadius: 30,
                             offset: const Offset(0, 15),
                           ),
@@ -370,17 +354,17 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Icon(
                           Icons.account_balance,
                           size: 70,
-                          color: primaryColor,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
                     const SizedBox(height: 30),
                     Text(
                       'ALQASEMY SOFT'.tr(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                         letterSpacing: 2,
                       ),
                     ),
@@ -391,14 +375,14 @@ class _SplashScreenState extends State<SplashScreen>
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         'COMPANY MANAGEMENT'.tr(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
-                          color: Colors.white70,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -408,9 +392,9 @@ class _SplashScreenState extends State<SplashScreen>
                       width: 40,
                       height: 40,
                       child: CircularProgressIndicator(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.primary,
                         strokeWidth: 3,
-                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        backgroundColor: Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -419,8 +403,8 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Text(
                         _statusMessage,
                         key: ValueKey(_statusMessage),
-                        style: const TextStyle(
-                          color: Colors.white70,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -430,7 +414,7 @@ class _SplashScreenState extends State<SplashScreen>
                     Text(
                       'app_version'.tr(),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
