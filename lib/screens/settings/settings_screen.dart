@@ -235,21 +235,21 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.lock_outline,
                 size: 64,
-                color: isDark ? Colors.grey[400] : Colors.grey,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
               Text(
                 'permission_denied_settings'.tr(),
                 style: TextStyle(
                   fontSize: 18,
-                  color: isDark ? Colors.white70 : Colors.grey,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'permission_denied_message'.tr(),
                 style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -283,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'appearance'.tr().tr(),
                       icon: _getAppearanceIcon(),
-                      color: Colors.indigo,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         _buildMenuItem(
                           title: 'appearance_themes'.tr(),
@@ -306,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'company'.tr(),
                       icon: Icons.business,
-                      color: Colors.blue,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         if (_hasManageCompany)
                           _buildMenuItem(
@@ -358,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'zakat_module'.tr(),
                       icon: Icons.volunteer_activism_outlined,
-                      color: Colors.teal,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         _buildMenuItem(
                           title: 'zakat_module'.tr(),
@@ -376,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'opening_balances'.tr(),
                       icon: Icons.balance,
-                      color: Colors.teal,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         _buildMenuItem(
                           title: 'manage_opening_balances'.tr(),
@@ -397,7 +397,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'users_permissions'.tr(),
                       icon: Icons.people,
-                      color: Colors.green,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         if (_hasManageUsers)
                           _buildMenuItem(
@@ -428,7 +428,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   _buildSection(
                     title: 'offline_sync_status_title'.tr(),
                     icon: Icons.sync,
-                    color: Colors.teal,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     items: [
                       _buildMenuItem(
                         title: 'offline_sync_status_title'.tr(),
@@ -448,7 +448,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _buildSection(
                       title: 'system'.tr(),
                       icon: Icons.computer,
-                      color: Colors.purple,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       items: [
                         if (_hasViewAuditLogs)
                           _buildMenuItem(
@@ -479,7 +479,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   _buildSection(
                     title: 'app_information'.tr(),
                     icon: Icons.info_outline,
-                    color: Colors.blueGrey,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     items: [
                       _buildMenuItem(
                         title: 'app_information'.tr(),
@@ -498,7 +498,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   _buildSection(
                     title: 'account'.tr(),
                     icon: Icons.person,
-                    color: Colors.orange,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     items: [
                       _buildMenuItem(
                         title: 'logout'.tr().tr(),
@@ -515,7 +515,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     child: Text(
                       'version'.tr(args: ['1.1.0-dev.1']),
                       style: TextStyle(
-                        color: isDark ? Colors.grey[500] : Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -620,12 +620,14 @@ class _SettingsScreenState extends State<SettingsScreen>
   }) {
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Card(
-      elevation: isDark ? 3 : 2,
+      elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -639,10 +641,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: isDark ? 0.2 : 0.1),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: color, size: 24),
+                  child: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -650,7 +652,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -658,7 +660,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           Divider(
             height: 0,
-            color: isDark ? Colors.grey[700] : Colors.grey[300],
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
           ...items,
         ],
@@ -673,29 +675,27 @@ class _SettingsScreenState extends State<SettingsScreen>
     required VoidCallback onTap,
     bool isLogout = false,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return ListTile(
       leading: Icon(
         icon,
-        color: isLogout ? Colors.red : (isDark ? Colors.white70 : null),
+        color: isLogout ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurfaceVariant,
         size: 24,
       ),
       title: Text(
         title,
         style: TextStyle(
-          color: isLogout ? Colors.red : (isDark ? Colors.white : null),
+          color: isLogout ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
       trailing: Icon(
         Icons.chevron_right,
-        color: isDark ? Colors.grey[500] : Colors.grey,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
       onTap: onTap,
     );
@@ -714,22 +714,20 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _logout(BuildContext context) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           'logout'.tr(),
           style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         content: Text(
           'confirm_logout'.tr(),
           style: TextStyle(
-            color: isDark ? Colors.white70 : Colors.black54,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
@@ -738,7 +736,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             child: Text(
               'cancel'.tr(),
               style: TextStyle(
-                color: isDark ? Colors.white70 : Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
