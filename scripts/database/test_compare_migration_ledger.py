@@ -2,7 +2,7 @@
 
 import unittest
 
-from compare_migration_ledger import normalize_function_definition, normalize_sql
+from compare_migration_ledger import find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
@@ -65,7 +65,24 @@ $function$;"""
             normalize_function_definition(live.replace("RETURN 1", "RETURN 2")),
         )
 
+    def test_later_function_rewrite_detects_regprocedure_reference(self):
+        ledger = {
+            "20261231134956": {
+                "name": "fix_purchase_revision_uom_snapshot_loop",
+                "sql": b"SELECT pg_get_functiondef('public.sync_purchase_invoice_update_internal_v1(uuid,jsonb)'::regprocedure);",
+            }
+        }
+        self.assertEqual(
+            find_later_function_rewrite_candidates(
+                "public.sync_purchase_invoice_update_internal_v1",
+                "20261231134934",
+                ledger,
+            ),
+            [{"version": "20261231134956", "name": "fix_purchase_revision_uom_snapshot_loop"}],
+        )
+
     def test_quoted_literal_content_remains_significant(self):
+
         self.assertNotEqual(
             normalize_sql("SELECT 'customer balance';"),
             normalize_sql("SELECT 'supplier balance';"),

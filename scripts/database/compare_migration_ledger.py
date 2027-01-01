@@ -219,6 +219,10 @@ def find_later_function_rewrite_candidates(
         r"\bproname\s*=\s*['\"]" + re.escape(leaf_name) + r"['\"]",
         re.IGNORECASE,
     )
+    regprocedure_pattern = re.compile(
+        r"['\"]" + re.escape(function_name) + r"\s*\(",
+        re.IGNORECASE,
+    )
     candidates: list[dict] = []
     for version, row in sorted(ledger.items()):
         if version <= after_version:
@@ -226,7 +230,7 @@ def find_later_function_rewrite_candidates(
         sql = row["sql"].decode("utf-8", errors="replace")
         if (
             re.search(r"\bpg_get_functiondef\s*\(", sql, re.IGNORECASE)
-            and proname_pattern.search(sql)
+            and (proname_pattern.search(sql) or regprocedure_pattern.search(sql))
         ):
             candidates.append({"version": version, "name": row["name"]})
     return candidates
