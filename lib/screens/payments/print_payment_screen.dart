@@ -152,8 +152,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
         : const Color(0xFFD84315);
 
     return Scaffold(
-      backgroundColor:
-          isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.grey[50],
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: _buildAppBar(themeColor),
       body: _isLoading
           ? Center(
@@ -210,10 +209,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
       ),
       centerTitle: false,
-      backgroundColor: themeColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       actions: [
         IconButton(
           icon: const Icon(Icons.refresh),
@@ -243,10 +242,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
             bottom: BorderSide(
-                color: isDark ? Colors.grey[850]! : Colors.grey[200]!,
+                color: Theme.of(context).colorScheme.outlineVariant,
                 width: 1)),
       ),
       child: Row(
@@ -267,14 +266,14 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                       ? 'tr_local_797c5e'.tr()
                       : 'tr_local_07733f'.tr(),
                   style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.bold),
                 ),
                 Text(
                   'tr_local_76951d'.tr(),
                   style: TextStyle(
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11),
                 ),
               ],
@@ -332,7 +331,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
           ),
         ),
         VerticalDivider(
-            width: 1, color: isDark ? Colors.grey[850] : Colors.grey[200]),
+            width: 1, color: Theme.of(context).colorScheme.outlineVariant),
         Expanded(
           flex: 8,
           child: Padding(
@@ -367,10 +366,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
             top: BorderSide(
-                color: isDark ? Colors.grey[850]! : Colors.grey[200]!)),
+                color: Theme.of(context).colorScheme.outlineVariant)),
         boxShadow: [
           BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -442,7 +441,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                   Text(
                     'tr_local_e5e332'.tr(),
                     style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12),
                   ),
                   const SizedBox(height: 4),
@@ -524,7 +523,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
             icon: const Icon(Icons.print, size: 18),
             label: Text('print_receipt'.tr()),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: themeColor,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -551,8 +550,8 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
             icon: const Icon(Icons.refresh, size: 18),
             label: Text('tr_local_007420'.tr()),
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.grey[700],
-              side: BorderSide(color: Colors.grey[400]!, width: 1.2),
+              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              side: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.2),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
@@ -567,10 +566,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
   Widget _buildPdfPreviewCard(bool isDark, Color themeColor) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border:
-            Border.all(color: isDark ? Colors.grey[850]! : Colors.grey[200]!),
+            Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [
           BoxShadow(
               color: Colors.black.withValues(alpha: 0.01),
@@ -585,10 +584,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : Colors.grey[50],
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               border: Border(
                   bottom: BorderSide(
-                      color: isDark ? Colors.grey[850]! : Colors.grey[200]!)),
+                      color: Theme.of(context).colorScheme.outlineVariant)),
             ),
             child: Row(
               children: [
@@ -602,17 +601,17 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.1),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.picture_as_pdf, size: 14, color: Colors.blue),
+                      Icon(Icons.picture_as_pdf, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       SizedBox(width: 4),
                       Text('PDF Preview',
                           style: TextStyle(
-                              color: Colors.blue,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 11,
                               fontWeight: FontWeight.bold)),
                     ],
@@ -646,19 +645,19 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: Colors.grey[500]),
+        Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: TextStyle(color: Colors.grey[500], fontSize: 11)),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
               const SizedBox(height: 3),
               Text(
                 value,
                 style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -679,10 +678,10 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border:
-            Border.all(color: isDark ? Colors.grey[850]! : Colors.grey[200]!),
+            Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [
           BoxShadow(
               color: Colors.black.withValues(alpha: 0.01),
