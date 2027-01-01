@@ -250,6 +250,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
   // ============================================================
 
   void _showStatsDialog() {
+    final pc = Theme.of(context).colorScheme.primary;
     final provider = context.read<ChatProvider>();
 
     showDialog(
