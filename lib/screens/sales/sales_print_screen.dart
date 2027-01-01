@@ -393,8 +393,6 @@ class _PrintPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = ThemeHelper.primaryColor;
-
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
