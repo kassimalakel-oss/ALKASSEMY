@@ -392,7 +392,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('products'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.onSurface)),
+              Text('products'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: valueColor ?? colors.onSurface)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -419,10 +419,10 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
                 )),
               Divider(color: colors.outlineVariant),
               _infoRow('subtotal'.tr(), settings.formatMoney(t.subtotal)),
-              if (t.discountAmount > 0) _infoRow('discount'.tr(), '-${settings.formatMoney(t.discountAmount)}'),
+              if (t.discountAmount > 0) _infoRow('discount'.tr(), '-${settings.formatMoney(t.discountAmount)}', valueColor: colors.error),
               if (t.taxAmount > 0) _infoRow('tax'.tr(), settings.formatMoney(t.taxAmount)),
               Divider(color: colors.outlineVariant),
-              _infoRow('total'.tr(), settings.formatMoney(t.totalAmount), isBold: true),
+              _infoRow('total'.tr(), settings.formatMoney(t.totalAmount), isBold: true, valueColor: colors.tertiary),
             ]),
           ),
         ),
@@ -437,7 +437,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
     );
   }
 
-  Widget _infoRow(String label, String value, {bool isBold = false}) {
+  Widget _infoRow(String label, String value, {bool isBold = false, Color? valueColor}) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
