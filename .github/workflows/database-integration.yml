@@ -110,7 +110,7 @@ jobs:
             FROM supabase_migrations.schema_migrations m
             CROSS JOIN LATERAL regexp_matches(
               m.statements[1],
-              '(?i)create\\s+(?:or\\s+replace\\s+)?function\\s+([a-z_][a-z0-9_$]*(?:\\.[a-z_][a-z0-9_$]*)?)',
+              '(?i)create[[:space:]]+(?:or[[:space:]]+replace[[:space:]]+)?function[[:space:]]+([a-z_][a-z0-9_$]*(?:[.][a-z_][a-z0-9_$]*)?)',
               'g'
             ) r
           )

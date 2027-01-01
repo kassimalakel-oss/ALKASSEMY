@@ -377,6 +377,9 @@ def main() -> int:
                 }
             )
 
+        if not live_functions:
+            raise ValueError("Live function export is empty; catalog comparison cannot be trusted")
+
         live_details: list[dict] = []
         for function_name, historical_entry in sorted(latest_historical_functions.items()):
             repository_entry = latest_repository_functions.get(function_name)
