@@ -5711,5 +5711,6 @@
   "uom_activate_confirm": "هل تريد إعادة تفعيل الوحدة {}؟",
   "uom_inactive_label": "غير نشطة",
   "camera_start_failed": "تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا ثم أعد المحاولة.",
-  "barcode_scanner_computer_hint": "يمكنك توصيل قارئ الباركود USB أو Bluetooth ومسح الرمز هنا، أو استخدام كاميرا الكمبيوتر."
+  "barcode_scanner_computer_hint": "يمكنك توصيل قارئ الباركود USB أو Bluetooth ومسح الرمز هنا، أو استخدام كاميرا الكمبيوتر.",
+  "uom_add_after_product_save": "احفظ الصنف أولاً، ثم يمكنك إدارة وحداته وعبواته من هنا."
 }
