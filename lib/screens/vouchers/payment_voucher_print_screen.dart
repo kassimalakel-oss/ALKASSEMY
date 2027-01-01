@@ -441,24 +441,24 @@ class _PaymentVoucherPrintScreenState extends State<PaymentVoucherPrintScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _sum('voucher_number'.tr(), _voucher!.voucherNumber,
-                      isDark: isDark),
+                      ),
                   const SizedBox(width: 12),
                   _sum('date'.tr(), _formatDate(_voucher!.date),
-                      isDark: isDark),
+                      ),
                   const SizedBox(width: 12),
                   if (_voucher!.partyName != null)
                     _sum('beneficiary'.tr(), _voucher!.partyName!,
-                        isDark: isDark),
+                        ),
                   const SizedBox(width: 12),
                   _sum('amount'.tr(), sp.formatMoney(_voucher!.amount),
-                      vc: Colors.green, isDark: isDark),
+                      vc: Colors.green),
                   const SizedBox(width: 12),
                   _sum(
                       'payment_method'.tr(),
                       _voucher!.paymentMethod == 'cash'
                           ? 'cash'.tr()
                           : 'bank'.tr(),
-                      isDark: isDark),
+                      ),
                   const SizedBox(width: 12),
                   // شارة الحالة
                   Container(
@@ -501,7 +501,7 @@ class _PaymentVoucherPrintScreenState extends State<PaymentVoucherPrintScreen>
     ]);
   }
 
-  Widget _sum(String l, String v, {Color? vc, bool isDark = false}) {
+  Widget _sum(String l, String v, {Color? vc}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -513,7 +513,7 @@ class _PaymentVoucherPrintScreenState extends State<PaymentVoucherPrintScreen>
             style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: vc ?? (isDark ? Colors.white : Colors.black87)),
+                color: vc ?? Theme.of(context).colorScheme.onSurface),
             overflow: TextOverflow.ellipsis),
       ]),
     );
