@@ -290,8 +290,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
         appBar: WorkspaceNavigationScope.maybeOf(context) == null ? AppBar(
             title: Text('products'.tr()),
             centerTitle: false,
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0) : null,
         body: Center(
             child:
@@ -317,8 +317,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       appBar: !inWorkspace ? AppBar(
         title: Text('products'.tr()),
         centerTitle: false,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Consumer<NotificationService>(
@@ -328,7 +328,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                             ns.unreadCount > 0
                                 ? Icons.notifications_active
                                 : Icons.notifications_outlined,
-                            color: Colors.white),
+                            color: Theme.of(context).colorScheme.onSurface),
                         onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -357,15 +357,15 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                   ])),
           if (canCreate)
             IconButton(
-                icon: const Icon(Icons.add, color: Colors.white),
+                icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface),
                 onPressed: _navigateToAddProduct,
                 tooltip: 'add_product'.tr()),
           IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
+              icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface),
               onPressed: () => _showSearchDialog(isDark),
               tooltip: 'search'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
               onPressed: _refreshData,
               tooltip: 'refresh'.tr()),
         ],
@@ -446,26 +446,26 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
         margin: const EdgeInsets.all(12),
         child: ListView(scrollDirection: Axis.horizontal, children: [
           _statCard('total_products'.tr(), stats['totalProducts'].toString(),
-              Icons.inventory, Colors.blue,
+              Icons.inventory_2_outlined, ThemeHelper.secondaryColor,
               isDark: isDark),
           const SizedBox(width: 8),
           _statCard(
               'inventory_value'.tr(),
               s.formatMoney(stats['totalValue'] ?? 0),
-              Icons.monetization_on,
-              Colors.green,
+              Icons.payments_outlined,
+              ThemeHelper.secondaryColor,
               isMoney: true,
               isDark: isDark),
           const SizedBox(width: 8),
           _statCard('low_stock'.tr(), stats['lowStock'].toString(),
-              Icons.warning, Colors.orange,
+              Icons.warning_amber_outlined, ThemeHelper.secondaryColor,
               onTap: stats['lowStock'] > 0
                   ? () => setState(() => _searchQuery = 'low_stock_filter')
                   : null,
               isDark: isDark),
           const SizedBox(width: 8),
           _statCard('out_of_stock'.tr(), stats['outOfStock'].toString(),
-              Icons.error, Colors.red,
+              Icons.error_outline, ThemeHelper.secondaryColor,
               onTap: stats['outOfStock'] > 0
                   ? () => setState(() => _searchQuery = 'out_of_stock_filter')
                   : null,
@@ -513,7 +513,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: color),
+                        color: ThemeHelper.secondaryColor),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
               ])),
@@ -598,11 +598,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
           color: isDark ? ThemeHelper.darkCard : Colors.white,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: isOut
-                  ? const BorderSide(color: Colors.red, width: 1.5)
-                  : isLow
-                      ? const BorderSide(color: Colors.orange, width: 1.5)
-                      : BorderSide.none),
+              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
           child: InkWell(
             onTap: () => _navigateToProductDetails(p),
             borderRadius: BorderRadius.circular(12),
@@ -613,12 +609,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                          color: (isOut
-                                  ? Colors.red
-                                  : isLow
-                                      ? Colors.orange
-                                      : primaryColor)
-                              .withValues(alpha: isDark ? 0.3 : 0.1),
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12)),
                       child: Center(
                           child: Text(
@@ -626,11 +617,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                               style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
-                                  color: isOut
-                                      ? Colors.red
-                                      : isLow
-                                          ? Colors.orange
-                                          : primaryColor)))),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant)))),
                   const SizedBox(width: 16),
                   Expanded(
                       child: Column(
@@ -640,11 +627,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isOut
-                                    ? Colors.red.shade700
-                                    : (isDark
-                                        ? Colors.white
-                                        : Colors.black87))),
+                                color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 4),
                         Text('${'code'.tr()}: ${p.code}',
                             style: TextStyle(
@@ -663,18 +646,12 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                           Text('${'quantity'.tr()}: ${p.quantity}',
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: isOut
-                                      ? Colors.red
-                                      : isLow
-                                          ? Colors.orange
-                                          : (isDark
-                                              ? Colors.grey[400]
-                                              : Colors.grey))),
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
                           if (isLow || isOut) const SizedBox(width: 8),
                           if (isLow || isOut)
                             Icon(isOut ? Icons.error : Icons.warning_amber,
                                 size: 16,
-                                color: isOut ? Colors.red : Colors.orange),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ]),
                       ])),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -682,12 +659,11 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                            color: p.stockStatusColor
-                                .withValues(alpha: isDark ? 0.3 : 0.1),
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(12)),
                         child: Text(p.stockStatus,
                             style: TextStyle(
-                                fontSize: 12, color: p.stockStatusColor))),
+                                fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
                     const SizedBox(height: 8),
                     if (canEdit || canDelete)
                       PopupMenuButton<String>(
