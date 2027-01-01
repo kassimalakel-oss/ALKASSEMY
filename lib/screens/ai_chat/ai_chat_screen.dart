@@ -2,7 +2,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
-import '../../utils/theme_helper.dart';
 import 'providers/chat_provider.dart';
 import 'widgets/chat_message.dart';
 import 'widgets/chat_input.dart';
@@ -41,7 +40,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
   @override
   Widget build(BuildContext context) {
     // ✅ قراءة الثيم من context مباشرة
-        return Scaffold(
+    return Scaffold(
       backgroundColor: context.scaffoldBackgroundColor,
       appBar: _buildAppBar(),
       body: Column(
@@ -135,7 +134,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
         ),
         // زر إحصائيات
         IconButton(
-          icon: Icon(Icons.info_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          icon: Icon(
+            Icons.info_outline_rounded,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           onPressed: _showStatsDialog,
           tooltip: 'info'.tr(),
         ),
@@ -144,7 +146,6 @@ class _AIChatScreenState extends State<AIChatScreen> {
   }
 
   Widget _buildWelcomeScreen() {
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -181,10 +182,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
             const SizedBox(height: 8),
             Text(
               'ask_anything_qasemisoft'.tr(),
-              style: TextStyle(
-                fontSize: 16,
-                color: context.textSecondary,
-              ),
+              style: TextStyle(fontSize: 16, color: context.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
@@ -202,16 +200,13 @@ class _AIChatScreenState extends State<AIChatScreen> {
   }
 
   Widget _buildExampleChip(String text) {
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.borderColor,
-        ),
+        border: Border.all(color: context.borderColor),
       ),
       child: Text(
         text,
@@ -237,8 +232,8 @@ class _AIChatScreenState extends State<AIChatScreen> {
           isLast: isLast,
           onRetry: isLast && !message.isUser && provider.isLoading
               ? () => provider.sendMessageWithRetry(
-                    provider.messages[index - 1].text,
-                  )
+                  provider.messages[index - 1].text,
+                )
               : null,
         );
       },
@@ -257,16 +252,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: context.cardColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(
-              Icons.info_outline_rounded,
-              color: pc,
-              size: 28,
-            ),
+            Icon(Icons.info_outline_rounded, color: pc, size: 28),
             const SizedBox(width: 12),
             Text(
               'chat_info'.tr(),
@@ -294,9 +283,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(
-              foregroundColor: pc,
-            ),
+            style: TextButton.styleFrom(foregroundColor: pc),
             child: Text('close'.tr()),
           ),
         ],
@@ -305,7 +292,6 @@ class _AIChatScreenState extends State<AIChatScreen> {
   }
 
   Widget _buildStatRow(String label, dynamic value) {
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -313,10 +299,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontSize: 14,
-              color: context.textSecondary,
-            ),
+            style: TextStyle(fontSize: 14, color: context.textSecondary),
           ),
           Text(
             value.toString(),
