@@ -28,7 +28,14 @@ def normalize_sql(source: str) -> str:
 
     def emit(token: str) -> None:
         nonlocal pending_space
-        if pending_space and out and not out[-1].endswith(" "):
+        previous = out[-1][-1] if out and out[-1] else ""
+        first = token[0] if token else ""
+        if (
+            pending_space
+            and out
+            and first not in ",;.)]."
+            and previous not in "([."
+        ):
             out.append(" ")
         out.append(token)
         pending_space = False
@@ -118,7 +125,31 @@ def normalize_sql(source: str) -> str:
         emit(ch)
         i += 1
 
-    return "".join(out).strip()
+    code_segments: list[str] = []
+    current_code: list[str] = []
+
+    def flush_code() -> None:
+        if not current_code:
+            return
+        code = "".join(current_code)
+        code = re.sub(
+            r"\\bDEFAULT\\s+NULL\\s*::\\s*[A-Za-z_][A-Za-z_0-9]*(?:\\.[A-Za-z_][A-Za-z_0-9]*)?(?:\\[\\])?",
+            "DEFAULT NULL",
+            code,
+            flags=re.IGNORECASE,
+        )
+        code = re.sub(r"\\bSECURITY\\s+INVOKER\\b", "", code, flags=re.IGNORECASE)
+        code_segments.append(code)
+        current_code.clear()
+
+    for token in out:
+        if token.startswith(("'", '"', "$")):
+            flush_code()
+            code_segments.append(token)
+        else:
+            current_code.append(token)
+    flush_code()
+    return "".join(code_segments).strip()
 
 
 def git_blob_sha(data: bytes) -> str:
@@ -263,6 +294,17 @@ def main() -> int:
                     }
                 )
             else:
+                file_by_name: dict[str, Counter] = defaultdict(Counter)
+                ledger_by_name: dict[str, Counter] = defaultdict(Counter)
+                for (function_name, block), count in file_blocks.items():
+                    file_by_name[function_name][block] += count
+                for (function_name, block), count in ledger_blocks.items():
+                    ledger_by_name[function_name][block] += count
+                all_function_names = set(file_by_name) | set(ledger_by_name)
+                changed_function_names = sorted(
+                    name for name in all_function_names
+                    if file_by_name[name] != ledger_by_name[name]
+                )
                 body_differences.append(
                     {
                         "version": version,
@@ -272,8 +314,9 @@ def main() -> int:
                         "ledger_bytes": len(ledger_bytes),
                         "repository_git_blob_sha": git_blob_sha(file_bytes),
                         "ledger_git_blob_sha": git_blob_sha(ledger_bytes),
-                        "repository_function_names": sorted({key[0] for key in file_blocks}),
-                        "ledger_function_names": sorted({key[0] for key in ledger_blocks}),
+                        "repository_function_names": sorted(file_by_name),
+                        "ledger_function_names": sorted(ledger_by_name),
+                        "changed_function_names": changed_function_names,
                         "function_object_sets_equal": file_blocks == ledger_blocks,
                         "non_function_sql_equal": file_residual == ledger_residual,
                     }
@@ -316,7 +359,7 @@ def main() -> int:
         "duplicate_production_names": duplicate_names,
         "unresolved_body_differences": body_differences,
         "structural_status": "fail" if structural_errors else "pass",
-        "content_status": "review_required" if body_differences else "normalized_match",
+        "content_status": "review_required" if body_differences or object_set_matches else "normalized_match",
     }
 
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
