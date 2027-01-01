@@ -235,7 +235,6 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
 
   Future<void> _editExchangeRate(CurrencyModel currency) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final currentRate = _getExchangeRate(currency);
     final controller = TextEditingController(
       text: currentRate?.toString() ?? '',

@@ -417,8 +417,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                               'vat_rate_info'.tr(args: [_vatRate.toString()]),
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark
-                                    Theme.of(context).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
