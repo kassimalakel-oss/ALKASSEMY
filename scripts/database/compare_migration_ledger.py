@@ -354,6 +354,13 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
             if not normalize_sql(source[close + len(tag) :]):
                 end = close + len(tag)
                 break
+            next_function = start_pattern.search(source, close + len(tag))
+            if (
+                next_function
+                and not normalize_sql(source[close + len(tag) : next_function.start()])
+            ):
+                end = close + len(tag)
+                break
             close = source.find(tag, close + len(tag))
         if end < 0:
             continue

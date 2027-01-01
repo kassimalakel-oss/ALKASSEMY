@@ -66,6 +66,17 @@ $function$;"""
             normalize_function_definition(live.replace("RETURN 1", "RETURN 2")),
         )
 
+    def test_function_extraction_accepts_adjacent_functions_without_semicolons(self):
+        source = (
+            "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql "
+            "AS $fx$ SELECT 1 $fx$\\n"
+            "CREATE OR REPLACE FUNCTION public.gx() RETURNS integer LANGUAGE sql "
+            "AS $gx$ SELECT 2 $gx$"
+        )
+        blocks, residual = extract_function_blocks(source)
+        self.assertEqual(sum(blocks.values()), 2)
+        self.assertEqual(residual, "")
+
     def test_later_function_rewrite_detects_regprocedure_reference(self):
         ledger = {
             "20261231134956": {
