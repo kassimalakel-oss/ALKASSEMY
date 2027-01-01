@@ -273,8 +273,8 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
         appBar: AppBar(
           title: Text(_purchase?.purchaseNumber ?? 'invoice_details'.tr()),
           centerTitle: false,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -302,7 +302,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'back'.tr(),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
             if (workspace != null) {
@@ -314,8 +314,8 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen>
         ),
         title: Text(_purchase?.purchaseNumber ?? 'invoice_details'.tr()),
         centerTitle: false,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           // 🆕 عرض العملة المحسّن
