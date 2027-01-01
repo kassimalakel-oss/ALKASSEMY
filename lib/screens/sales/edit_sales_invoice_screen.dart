@@ -1153,8 +1153,8 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
         appBar: AppBar(
             title: Text('edit_sales_invoice'.tr()),
             centerTitle: true,
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0),
         body: Center(
             child:
@@ -1178,8 +1178,8 @@ class _EditSalesInvoiceScreenState extends State<EditSalesInvoiceScreen> {
       appBar: AppBar(
           title: Text('edit_sales_invoice'.tr()),
           centerTitle: true,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
