@@ -314,9 +314,10 @@ class _SupplierStatementScreenState extends State<SupplierStatementScreen> {
                                     ),
                                   ]),
                                   const SizedBox(height: 16),
-                                  Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceAround,
+                                  Wrap(
+                                      alignment: WrapAlignment.spaceAround,
+                                      spacing: 16,
+                                      runSpacing: 16,
                                       children: [
                                         _miniStat(
                                             'opening_balance'.tr(),
