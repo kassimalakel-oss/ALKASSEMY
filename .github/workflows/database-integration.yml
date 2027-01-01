@@ -121,7 +121,7 @@ jobs:
           SELECT lower(n.nspname || '.' || p.proname),
                  count(*) OVER (PARTITION BY n.nspname, p.proname),
                  pg_get_function_identity_arguments(p.oid),
-                 replace(encode(convert_to(COALESCE(array_to_string(p.proconfig, E'\\n'), ''), 'UTF8'), 'base64'), chr(10), ''),
+                 replace(encode(convert_to(COALESCE(array_to_string(p.proconfig, E'\n'), ''), 'UTF8'), 'base64'), chr(10), ''),
                  replace(encode(convert_to(pg_get_functiondef(p.oid), 'UTF8'), 'base64'), chr(10), '')
           FROM pg_proc p
           JOIN pg_namespace n ON n.oid = p.pronamespace

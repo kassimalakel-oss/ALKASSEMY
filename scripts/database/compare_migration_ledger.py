@@ -182,30 +182,25 @@ def normalize_sql(source: str) -> str:
 
 
 def normalize_function_definition(source: str) -> str:
-    """Compare function code while auditing search_path separately.
-
-    PostgreSQL may deparse aliases/default casts and later migrations may ALTER
-    FUNCTION ... SET search_path without replacing its body. Those catalog
-    settings are intentionally excluded here; their presence is audited below.
-    """
+    """Compare function code while auditing search_path separately."""
     normalized = normalize_sql(source).rstrip(";").strip()
     header, marker, body = normalized.partition("as $dollar$")
     if not marker:
         return normalized
     header = re.sub(
-        r"\\btimestamptz\\b",
+        r"\btimestamptz\b",
         "timestamp with time zone",
         header,
         flags=re.IGNORECASE,
     )
     header = re.sub(
-        r"(\\bDEFAULT\\s+'(?:''|[^'])*')\\s*::\\s*text\\b",
-        r"\\1",
+        r"(\bDEFAULT\s+'(?:''|[^'])*')\s*::\s*text\b",
+        r"\1",
         header,
         flags=re.IGNORECASE,
     )
     header = re.sub(
-        r"\\bSET\\s+search_path\\s+TO\\s+(?:'[^']*'|\\"(?:\\"\\"|[^\\"])*\\"|[a-z_][a-z_0-9$]*)(?:\\s*,\\s*(?:'[^']*'|\\"(?:\\"\\"|[^\\"])*\\"|[a-z_][a-z_0-9$]*))*",
+        r"\bSET\s+search_path\s+TO\s+(?:'[^']*'|[a-z_][a-z_0-9$]*)(?:\s*,\s*(?:'[^']*'|[a-z_][a-z_0-9$]*))*",
         "",
         header,
         flags=re.IGNORECASE,
@@ -221,7 +216,7 @@ def find_later_function_rewrite_candidates(
     """Find later applied migrations that explicitly deparse/rewrite this function."""
     leaf_name = function_name.rsplit(".", 1)[-1]
     proname_pattern = re.compile(
-        rf"\\bproname\\s*=\\s*['\\"]{re.escape(leaf_name)}['\\"]",
+        r"\bproname\s*=\s*['\"]" + re.escape(leaf_name) + r"['\"]",
         re.IGNORECASE,
     )
     candidates: list[dict] = []
@@ -230,7 +225,7 @@ def find_later_function_rewrite_candidates(
             continue
         sql = row["sql"].decode("utf-8", errors="replace")
         if (
-            re.search(r"\\bpg_get_functiondef\\s*\\(", sql, re.IGNORECASE)
+            re.search(r"\bpg_get_functiondef\s*\(", sql, re.IGNORECASE)
             and proname_pattern.search(sql)
         ):
             candidates.append({"version": version, "name": row["name"]})
