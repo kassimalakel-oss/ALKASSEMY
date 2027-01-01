@@ -117,6 +117,36 @@ $function$;"""
         self.assertEqual(candidates[0]["version"], "20261226173539")
         self.assertEqual(candidates[0]["match"], "applied_definition_replacement")
 
+    def test_generic_audit_context_injection_is_detected(self):
+        ledger = {
+            "20261229225556": {
+                "name": "complete_audit_actor_device_and_ip_attribution",
+                "sql": (
+                    b"DO $ BEGIN v_definition := pg_get_functiondef(p.oid); "
+                    b"v_injection := 'app.device_id app.operation_id'; "
+                    b"EXECUTE v_definition; END $;"
+                ),
+            }
+        }
+        repository = (
+            "create function public.fx(p_operation_id uuid,p_payload jsonb) "
+            "as$dollar$ begin null; end $dollar$"
+        )
+        live = (
+            "create function public.fx(p_operation_id uuid,p_payload jsonb) "
+            "as$dollar$ begin perform set_config('app.device_id','d',true); "
+            "perform set_config('app.operation_id','o',true); end $dollar$"
+        )
+        candidates = find_later_function_rewrite_candidates(
+            "public.fx",
+            "20261228060019",
+            ledger,
+            repository_definition=repository,
+            historical_definition=repository,
+            live_definition=live,
+        )
+        self.assertEqual(candidates[0]["match"], "generic_audit_context_injection")
+
     def test_later_function_drop_is_classified_from_applied_migration(self):
         ledger = {
             "20270101130000": {

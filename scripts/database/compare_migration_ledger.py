@@ -272,13 +272,25 @@ def find_later_function_rewrite_candidates(
                     {"old": old_normalized, "new": new_normalized}
                 )
 
-        if explicit_reference or matched_replacements:
+        audit_context_injection = (
+            "v_injection" in sql.lower()
+            and "app.device_id" in sql.lower()
+            and "app.operation_id" in sql.lower()
+            and "execute v_definition" in sql.lower()
+            and "p_payload" in repository_definition.lower()
+            and "p_operation_id" in repository_definition.lower()
+            and "set_config('app.device_id'" in live_definition.lower()
+            and "set_config('app.operation_id'" in live_definition.lower()
+        )
+        if explicit_reference or matched_replacements or audit_context_injection:
             candidate = {"version": version, "name": row["name"]}
             if explicit_reference:
                 candidate["match"] = "explicit_function_reference"
             if matched_replacements:
                 candidate["match"] = "applied_definition_replacement"
                 candidate["matched_replacements"] = matched_replacements
+            if audit_context_injection:
+                candidate["match"] = "generic_audit_context_injection"
             candidates.append(candidate)
     return candidates
 
