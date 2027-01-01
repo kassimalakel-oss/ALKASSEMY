@@ -177,7 +177,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.grey[700]! : Colors.grey[200]!,
+          color: Theme.of(context).colorScheme.outlineVariant,
         ),
         boxShadow: isDark ? null : ThemeHelper.defaultShadow,
       ),
@@ -349,7 +349,6 @@ class _AddUserScreenState extends State<AddUserScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
     return TextFormField(
@@ -384,7 +383,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
           borderSide: const BorderSide(color: ThemeHelper.errorColor, width: 1.5),
         ),
         filled: true,
-        fillColor: Theme.of(context).colorScheme.surface,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -406,7 +405,6 @@ class _AddUserScreenState extends State<AddUserScreen> {
     bool isRequired = false,
     String? Function(T?)? validator,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pc = ThemeHelper.primaryColor;
 
     return DropdownButtonFormField<T>(
@@ -432,7 +430,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
           borderSide: BorderSide(color: pc, width: 2),
         ),
         filled: true,
-        fillColor: Theme.of(context).colorScheme.surface,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -679,7 +677,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                                 width: 24,
                                 height: 24,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   strokeWidth: 2.5,
                                 ),
                               )
