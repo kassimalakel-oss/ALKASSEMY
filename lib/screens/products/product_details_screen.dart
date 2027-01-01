@@ -70,7 +70,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           tooltip: 'back'.tr(),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -88,17 +88,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh),
             onPressed: _loadProductStock,
             tooltip: 'refresh'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
+            icon: const Icon(Icons.edit),
             onPressed: () => _navigateToEdit(context),
             tooltip: 'edit'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.print, color: Colors.white),
+            icon: const Icon(Icons.print),
             onPressed: () => _printProduct(context),
             tooltip: 'print'.tr(),
           ),
