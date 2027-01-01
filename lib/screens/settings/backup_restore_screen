@@ -61,6 +61,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
+        backgroundColor: Theme.of(dialogContext).colorScheme.surface,
         title: Text(confirm ? 'تعيين كلمة مرور النسخة' : 'كلمة مرور النسخة'),
         content: Form(
           key: formKey,
@@ -334,13 +335,21 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Widget build(BuildContext context) {
     if (!_canManage && !_canRestore) {
       return Scaffold(
-        appBar: AppBar(title: const Text('النسخ الاحتياطي')),
+        appBar: AppBar(
+          title: const Text('النسخ الاحتياطي'),
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          elevation: 0,
+        ),
         body: const Center(child: Text('ليست لديك صلاحية إدارة النسخ الاحتياطية.')),
       );
     }
     return Scaffold(
       appBar: AppBar(
         title: const Text('النسخ الاحتياطي للشركة'),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        elevation: 0,
         actions: [
           IconButton(
             onPressed: _working ? null : _reload,
@@ -352,12 +361,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
+            elevation: 0,
+            color: Theme.of(context).colorScheme.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.backup_outlined, size: 42),
+                  Icon(Icons.backup_outlined, size: 42, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(height: 12),
                   const Text(
                     'نسخة بيانات العمل المحلية المشفرة',
@@ -374,11 +386,20 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      elevation: 0,
+                    ),
                     onPressed: _canManage && !_working ? _create : null,
                     icon: const Icon(Icons.backup),
                     label: Text(_working ? 'جارٍ التنفيذ...' : 'إنشاء ومشاركة نسخة مشفرة'),
                   ),
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                    ),
                     onPressed: _canRestore && !_working ? _pickRestore : null,
                     icon: const Icon(Icons.restore),
                     label: const Text('استعادة نسخة مشفرة'),
@@ -406,8 +427,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             ..._files.map((file) {
               final modified = file.lastModifiedSync().toLocal();
               return Card(
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                 child: ListTile(
-                  leading: const Icon(Icons.lock_outline),
+                  leading: Icon(Icons.lock_outline, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   title: Text(file.uri.pathSegments.last),
                   subtitle: Text(
                     '${modified.toString()} • ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
@@ -449,8 +473,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           else
             ..._cloudFiles.map(
               (name) => Card(
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                 child: ListTile(
-                  leading: const Icon(Icons.cloud_done_outlined),
+                  leading: Icon(Icons.cloud_done_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   title: Text(name),
                   subtitle: const Text('ملف مشفر محفوظ في مساحة الشركة الخاصة'),
                   trailing: PopupMenuButton<String>(

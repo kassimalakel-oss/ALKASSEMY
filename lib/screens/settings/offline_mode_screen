@@ -145,7 +145,7 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
               tooltip: 'مزامنة الآن',
             ),
           IconButton(
-            icon: const Icon(Icons.delete_sweep),
+            icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _clearSyncedItems,
             tooltip: 'مسح المتزامن',
           ),
@@ -184,7 +184,7 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
                         Text(
                           'سيتم حفظ العمليات محلياً ومزامنتها تلقائياً عند عودة الاتصال',
                           style: TextStyle(
-                              fontSize: 11.sp, color: AppColors.greyDark),
+                              fontSize: 11.sp, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                     ],
                   ),
@@ -198,11 +198,11 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
             padding: EdgeInsets.all(16.w),
             margin: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16.r),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -217,7 +217,7 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
                   color:
                       pendingCount > 0 ? AppColors.warning : AppColors.success,
                 ),
-                Container(width: 1, height: 40, color: AppColors.greyLight),
+                Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
                 _StatItem(
                   title: 'مزامنة تلقائية',
                   value: isConnected ? 'مفعلة' : 'معطلة',
@@ -273,7 +273,7 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
                             subtitle: Text(
                               'تم في ${_formatDate(item.createdAt)}${item.retryCount > 0 ? ' - محاولة ${item.retryCount}' : ''}',
                               style: TextStyle(
-                                  fontSize: 11.sp, color: AppColors.greyDark),
+                                  fontSize: 11.sp, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             ),
                             trailing: item.syncedAt != null
                                 ? Icon(Icons.check_circle,
@@ -299,11 +299,11 @@ class _OfflineModeScreenState extends State<OfflineModeScreen> {
                     Text(
                       'جميع العمليات متزامنة',
                       style:
-                          TextStyle(fontSize: 16.sp, color: AppColors.greyDark),
+                          TextStyle(fontSize: 16.sp, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                     Text(
                       'لا توجد عمليات معلقة في قائمة الانتظار',
-                      style: TextStyle(fontSize: 12.sp, color: AppColors.grey),
+                      style: TextStyle(fontSize: 12.sp, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),

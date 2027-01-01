@@ -226,13 +226,14 @@ class _CompanyLogoSettingsScreenState extends State<CompanyLogoSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = ThemeHelper.primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('company_logo'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        elevation: 0,
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -254,10 +255,10 @@ class _CompanyLogoSettingsScreenState extends State<CompanyLogoSettingsScreen> {
                           height: 220,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
+                            color: Theme.of(context).colorScheme.surface,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Theme.of(context).dividerColor,
+                              color: Theme.of(context).colorScheme.outlineVariant,
                             ),
                           ),
                           child: _logoUrl != null && _logoUrl!.isNotEmpty
@@ -292,6 +293,11 @@ class _CompanyLogoSettingsScreenState extends State<CompanyLogoSettingsScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              foregroundColor: Theme.of(context).colorScheme.onSurface,
+                              elevation: 0,
+                            ),
                             onPressed: _uploading ? null : _chooseAndUploadLogo,
                             icon: const Icon(Icons.upload),
                             label: Text(
@@ -306,6 +312,10 @@ class _CompanyLogoSettingsScreenState extends State<CompanyLogoSettingsScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                              ),
                               onPressed: _uploading ? null : _deleteLogo,
                               icon: const Icon(Icons.delete_outline),
                               label: Text('delete_logo'.tr()),
