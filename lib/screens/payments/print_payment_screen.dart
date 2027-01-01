@@ -607,7 +607,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.picture_as_pdf, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text('PDF Preview',
                           style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
