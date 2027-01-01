@@ -408,7 +408,7 @@ class TrialBalanceEngine {
     try {
       // ✅ استخدام الكاش
       final cacheKey =
-          '${companyId}_${period.id}_${displayCurrency}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}_${excludedEntryTypes.join(',')}_${includeInactiveAccounts}_${includeParentAccounts}';
+          '${companyId}_${period.id}_${displayCurrency}_${cashBoxId ?? ''}_${branchId ?? ''}_${costCenterId ?? ''}_${excludedEntryTypes.join(',')}_${includeInactiveAccounts}_$includeParentAccounts';
 
       if (_openingBalancesCache != null &&
           _openingBalancesCache!.containsKey(cacheKey)) {
@@ -968,7 +968,9 @@ class TrialBalanceEngine {
         final counterparts = <CashFlowCounterpartLine>[];
         for (final line in lines) {
           if (cashBoxId != null && cashBoxId.isNotEmpty &&
-              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) continue;
+              (line['cash_box_id'] ?? entry['cash_box_id'])?.toString() != cashBoxId) {
+            continue;
+          }
           final account = line['account'];
           if (account == null || account['is_active'] == false || account['is_parent'] == true) continue;
           final accountId = account['id']?.toString() ?? '';
