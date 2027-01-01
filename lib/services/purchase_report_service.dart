@@ -6,6 +6,7 @@ import '../models/purchase_model.dart';
 import '../models/party_model.dart';
 import 'currency_service.dart';
 import 'exchange_rate_service.dart';
+import '../utils/exchange_rate_math.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class PurchaseReportService {
@@ -22,6 +23,7 @@ class PurchaseReportService {
     DateTime? endDate,
     String? partyId,
     String? status,
+    String? targetCurrencyCode,
     String? branchId,
   }) async {
     try {
@@ -66,9 +68,93 @@ class PurchaseReportService {
           )
           .toList();
 
+      final summary = buildCurrencySummary(purchases);
+      final targetCurrency = targetCurrencyCode?.trim().toUpperCase();
+      if (targetCurrency != null && targetCurrency.isNotEmpty) {
+        final companyBaseCurrency =
+            await _currencyService.getCompanyBaseCurrency(companyId);
+        final fallbackBaseCode =
+            companyBaseCurrency?.code.trim().toUpperCase() ?? 'YER';
+        var totalAmount = 0.0;
+        var totalPaid = 0.0;
+        var totalRemaining = 0.0;
+        var totalTax = 0.0;
+        var totalDiscount = 0.0;
+
+        Future<double> convertSnapshot({
+          required double amount,
+          required String baseCode,
+          required PurchaseModel purchase,
+        }) async {
+          if (baseCode == targetCurrency) return amount;
+          final rate = await _exchangeRateService.getExchangeRateValue(
+            fromCurrencyCode: baseCode,
+            toCurrencyCode: targetCurrency,
+            companyId: companyId,
+            effectiveDate: purchase.date,
+          );
+          if (rate == null || !rate.isFinite || rate <= 0) {
+            throw StateError(
+              'Missing historical exchange rate: $baseCode -> '
+              '$targetCurrency on ${purchase.date.toIso8601String()}',
+            );
+          }
+          return ExchangeRateMath.toTransaction(amount, rate);
+        }
+
+        for (final purchase in purchases) {
+          final baseCode =
+              purchase.baseCurrencyCode?.trim().toUpperCase();
+          final sourceBaseCode =
+              baseCode == null || baseCode.isEmpty
+                  ? fallbackBaseCode
+                  : baseCode;
+          totalAmount += await convertSnapshot(
+            amount: purchase.baseAmount,
+            baseCode: sourceBaseCode,
+            purchase: purchase,
+          );
+          totalPaid += await convertSnapshot(
+            amount: purchase.basePaidAmount,
+            baseCode: sourceBaseCode,
+            purchase: purchase,
+          );
+          totalRemaining += await convertSnapshot(
+            amount: purchase.baseRemainingAmount,
+            baseCode: sourceBaseCode,
+            purchase: purchase,
+          );
+          totalTax += await convertSnapshot(
+            amount: ExchangeRateMath.toBase(
+              purchase.taxAmount,
+              purchase.exchangeRate,
+            ),
+            baseCode: sourceBaseCode,
+            purchase: purchase,
+          );
+          totalDiscount += await convertSnapshot(
+            amount: ExchangeRateMath.toBase(
+              purchase.discountAmount,
+              purchase.exchangeRate,
+            ),
+            baseCode: sourceBaseCode,
+            purchase: purchase,
+          );
+        }
+
+        summary.addAll({
+          'total_amount': totalAmount,
+          'total_paid': totalPaid,
+          'total_remaining': totalRemaining,
+          'total_tax': totalTax,
+          'total_discount': totalDiscount,
+          'currency_code': targetCurrency,
+        });
+      }
+
       return {
         'purchases': purchases,
-        'summary': buildCurrencySummary(purchases),
+        'summary': summary,
       };
     } catch (error, stackTrace) {
       debugPrint('Purchase report query failed: $error\n$stackTrace');
