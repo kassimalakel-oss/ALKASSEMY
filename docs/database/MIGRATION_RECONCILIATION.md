@@ -367,3 +367,29 @@ A further source-history and baseline audit was performed before attempting a de
 The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the two repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
 
 A true clean-from-zero replay remains blocked until an authoritative pre-`20261223110315` schema/bootstrap baseline and the five missing historical SQL bodies (or an approved, documented disposition for each) are supplied. This check performed no production writes.
+
+
+## Backup discovery and durable schema evidence (2027-01-01)
+
+A targeted backup search was completed before choosing a recovery baseline:
+
+- The accessible ChatGPT Library contains no PostgreSQL/SQL dump, Supabase database backup, or schema baseline for this project. The project ZIP artifact found there is an application/web bundle, not a database backup.
+- The accessible GitHub Actions artifacts were inspected. They contain application/test artifacts (for example PDF visual samples and dependency lock snapshots), not PostgreSQL dumps or database snapshots.
+- The Supabase project currently exposes only its default development-branch record; it is marked `MIGRATIONS_FAILED` and `with_data=false`. It is not a usable historical database backup and must not be treated as one.
+- The repository has no pre-migration SQL bootstrap/baseline. The first migration still assumes pre-existing application tables, so the migration directory cannot initialize a clean database.
+
+### Professional fallback selected
+
+The database integration workflow now archives the exact schema-only production export that it already uses for its isolated upgrade tests. For each successful schema-export step it records:
+- `alqasemy-schema.sql`: definitions only for `auth`, `public`, `private`, `integration_private`, and `zakat_private`; no table rows.
+- `alqasemy-schema.sha256`: SHA-256 integrity checksum.
+- `alqasemy-schema-metadata.txt`: repository, branch, commit, workflow run, UTC capture time, PostgreSQL major version, schema list, and explicit no-rows declaration.
+
+The workflow uploads this evidence as a GitHub Actions artifact named by commit SHA, with a 30-day retention period. It is a reproducible schema baseline for isolated migration-upgrade tests and drift comparison, **not** a full production backup, not a data restore point, and not a replacement for Supabase managed backups/PITR. Its artifact must be downloaded and preserved in an approved durable backup location if long-term retention is required.
+
+### Safety boundary
+
+- The export is read-only against production and does not include application table rows.
+- No production migration, data mutation, RLS change, migration-ledger repair, or Supabase restore/reset action was run.
+- Do not attempt a clean-from-zero replay using this current-state schema snapshot as if it were the original pre-2026-12-23 baseline.
+- Full historical replay remains blocked by the missing bootstrap baseline and five missing historical migration bodies/pairs described above. The schema artifact supports safe upgrade replay from the current production state while those provenance gaps remain unresolved.
