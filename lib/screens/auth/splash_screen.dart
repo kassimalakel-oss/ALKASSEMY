@@ -289,7 +289,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = ThemeHelper.primaryColor;
     final isDark = ThemeHelper.currentBrightness == Brightness.dark;
 
     // ✅ حماية من الخروج أثناء التحميل
