@@ -199,7 +199,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.grey[700]! : Colors.grey[200]!,
@@ -226,7 +226,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -241,7 +241,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
             'select_branches_description'.tr(),
             style: TextStyle(
               fontSize: 13,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
@@ -253,7 +253,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -289,10 +289,10 @@ class _EditUserScreenState extends State<EditUserScreen> {
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -312,7 +312,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   title: Text(
                     branch.displayName,
                     style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight:
                           isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
@@ -321,7 +321,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                     '${'code'.tr()}: ${branch.code}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   secondary: branch.isHeadquarters
@@ -382,13 +382,13 @@ class _EditUserScreenState extends State<EditUserScreen> {
       readOnly: readOnly,
       keyboardType: keyboardType,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 16,
       ),
       decoration: InputDecoration(
         labelText: isRequired ? '$label *' : label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(icon, color: pc),
         border: OutlineInputBorder(
@@ -399,7 +399,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
           borderSide: BorderSide(
             color: readOnly
                 ? (isDark ? Colors.grey[600]! : Colors.grey[400]!)
-                : (isDark ? Colors.grey[700]! : Colors.grey[300]!),
+                : (Theme.of(context).colorScheme.outlineVariant),
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -413,7 +413,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
         filled: true,
         fillColor: readOnly
             ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-            : (isDark ? ThemeHelper.darkCard : Colors.white),
+            : (Theme.of(context).colorScheme.surface),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -444,7 +444,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
       decoration: InputDecoration(
         labelText: isRequired ? '$label *' : label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(icon, color: pc),
         border: OutlineInputBorder(
@@ -453,7 +453,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -461,15 +461,15 @@ class _EditUserScreenState extends State<EditUserScreen> {
           borderSide: BorderSide(color: pc, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surface,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 16,
       ),
       items: items,
@@ -489,7 +489,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.grey[700]! : Colors.grey[200]!,
@@ -503,10 +503,10 @@ class _EditUserScreenState extends State<EditUserScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: isDark ? 0.2 : 0.1),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.lock_reset, size: 20, color: Colors.orange),
+                child: Icon(Icons.lock_reset, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -515,7 +515,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -526,7 +526,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
             'reset_password_description'.tr(),
             style: TextStyle(
               fontSize: 13,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
@@ -543,16 +543,16 @@ class _EditUserScreenState extends State<EditUserScreen> {
                         color: pc,
                       ),
                     )
-                  : const Icon(Icons.send, color: Colors.orange),
+                  : Icon(Icons.send, color: Theme.of(context).colorScheme.onSurfaceVariant),
               label: Text(
                 _isChangingPassword ? 'sending'.tr() : 'send_reset_link'.tr(),
-                style: const TextStyle(
-                  color: Colors.orange,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.orange.withValues(alpha: 0.5)),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -649,7 +649,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                 Icon(
                   Icons.lock_outline,
                   size: 72,
-                  color: isDark ? Colors.grey[500] : Colors.grey[400],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -657,7 +657,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -665,7 +665,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   'permission_denied_description'.tr(),
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -674,7 +674,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                   'contact_admin'.tr(),
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? Colors.grey[500] : Colors.grey[500],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -700,17 +700,17 @@ class _EditUserScreenState extends State<EditUserScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.badge, size: 14, color: Colors.white),
+                    Icon(Icons.badge, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Text(
                       '#${widget.user.id.substring(0, 6)}',
-                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -1020,7 +1020,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: ThemeHelper.strongShadow,
                       ),
@@ -1032,7 +1032,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                           Text(
                             'loading'.tr(),
                             style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ],

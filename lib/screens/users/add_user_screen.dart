@@ -174,7 +174,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.grey[700]! : Colors.grey[200]!,
@@ -201,7 +201,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -216,7 +216,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
             'select_branches_description'.tr(),
             style: TextStyle(
               fontSize: 13,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
@@ -228,7 +228,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -264,10 +264,10 @@ class _AddUserScreenState extends State<AddUserScreen> {
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -287,7 +287,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   title: Text(
                     branch.displayName,
                     style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight:
                           isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
@@ -296,7 +296,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                     '${'code'.tr()}: ${branch.code}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   secondary: branch.isHeadquarters
@@ -357,13 +357,13 @@ class _AddUserScreenState extends State<AddUserScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 16,
       ),
       decoration: InputDecoration(
         labelText: isRequired ? '$label *' : label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(icon, color: pc),
         border: OutlineInputBorder(
@@ -372,7 +372,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -384,7 +384,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
           borderSide: const BorderSide(color: ThemeHelper.errorColor, width: 1.5),
         ),
         filled: true,
-        fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -415,7 +415,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
       decoration: InputDecoration(
         labelText: isRequired ? '$label *' : label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(icon, color: pc),
         border: OutlineInputBorder(
@@ -424,7 +424,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -432,15 +432,15 @@ class _AddUserScreenState extends State<AddUserScreen> {
           borderSide: BorderSide(color: pc, width: 2),
         ),
         filled: true,
-        fillColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        fillColor: Theme.of(context).colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surface,
       style: TextStyle(
-        color: isDark ? Colors.white : Colors.black87,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 16,
       ),
       items: items,
@@ -487,7 +487,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                 Icon(
                   Icons.lock_outline,
                   size: 72,
-                  color: isDark ? Colors.grey[500] : Colors.grey[400],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -495,7 +495,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -503,7 +503,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   'permission_denied_description'.tr(),
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -512,7 +512,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   'contact_admin'.tr(),
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? Colors.grey[500] : Colors.grey[500],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -672,7 +672,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                           ),
                           elevation: 0,
                           disabledBackgroundColor:
-                              isDark ? Colors.grey[700] : Colors.grey[300],
+                              Theme.of(context).colorScheme.surfaceContainerHighest,
                         ),
                         child: _isSaving
                             ? const SizedBox(
@@ -705,7 +705,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: ThemeHelper.strongShadow,
                       ),
@@ -717,7 +717,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                           Text(
                             'loading'.tr(),
                             style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ],
