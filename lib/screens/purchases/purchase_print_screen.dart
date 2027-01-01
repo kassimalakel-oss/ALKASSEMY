@@ -305,8 +305,8 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
       appBar: AppBar(
         title: Text('print_purchase_invoice'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           // ✅ عرض العملة في AppBar
@@ -315,17 +315,17 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '$displayCurrency (${_purchase?.currencySymbol ?? settings.currencySymbol})',
-                style: const TextStyle(fontSize: 12, color: Colors.white),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           if (!_isLoading && _pdfBytes != null)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.white),
+              icon: const Icon(Icons.more_vert),
               tooltip: 'options'.tr(),
               onSelected: (value) {
                 switch (value) {
@@ -378,12 +378,12 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
           const SizedBox(height: 16),
           Text('loading_invoice_data'.tr(),
               style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black87)),
+                  TextStyle(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 8),
           Text(_getLoadingMessage(),
               style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       );
     }
@@ -391,10 +391,10 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
     if (_error != null) {
       return Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
+          Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
           const SizedBox(height: 16),
           Text(_error!,
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
               textAlign: TextAlign.center),
           const SizedBox(height: 16),
           ElevatedButton.icon(
@@ -402,7 +402,7 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
             icon: const Icon(Icons.refresh),
             label: Text('retry'.tr()),
             style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor, foregroundColor: Colors.white),
+                backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Theme.of(context).colorScheme.onPrimary),
           ),
         ]),
       );
@@ -412,14 +412,14 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
       return Center(
           child: Text('no_data_to_display'.tr(),
               style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black87)));
+                  TextStyle(color: Theme.of(context).colorScheme.onSurface)));
     }
 
     return Column(children: [
       // شريط معلومات
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        color: isDark ? ThemeHelper.darkCard : Colors.grey.shade100,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           spacing: 8,
@@ -459,7 +459,7 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
       if (_purchase != null)
         Container(
           padding: const EdgeInsets.all(12),
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -474,15 +474,15 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
                   _sum('supplier'.tr(), _getPartyDisplayName(), isDark: isDark),
                   const SizedBox(width: 12),
                   _sum('total'.tr(), _purchase!.formattedTotal,
-                      vc: Colors.green, isDark: isDark),
+                      vc: Theme.of(context).colorScheme.onSurface, isDark: isDark),
                   const SizedBox(width: 12),
                   _sum('paid_amount'.tr(), _purchase!.formattedPaid,
-                      vc: Colors.blue, isDark: isDark),
+                      vc: Theme.of(context).colorScheme.onSurface, isDark: isDark),
                   const SizedBox(width: 12),
                   _sum('remaining_amount'.tr(), _purchase!.formattedRemaining,
                       vc: _purchase!.remainingAmount > 0
-                          ? Colors.red
-                          : Colors.green,
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.onSurface,
                       isDark: isDark),
                   const SizedBox(width: 12),
                   if (_purchase!.hasBonus)
@@ -490,13 +490,13 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
-                            color: Colors.purple.withValues(alpha: 0.1),
+                            color: Theme.of(context).colorScheme.tertiaryContainer,
                             borderRadius: BorderRadius.circular(20)),
                         child: Text(
                             '${'bonus'.tr()}: ${_purchase!.formattedBonus}',
                             style: const TextStyle(
                                 fontSize: 12,
-                                color: Colors.purple,
+                                color: Theme.of(context).colorScheme.onTertiaryContainer,
                                 fontWeight: FontWeight.bold))),
                   const SizedBox(width: 12),
                   Container(
@@ -524,7 +524,7 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
           canChangePageFormat: false,
           canDebug: false,
           pdfPreviewPageDecoration: BoxDecoration(
-              color: isDark ? Colors.grey[900] : Colors.grey[200]),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest),
         ),
       ),
     ]);
@@ -536,13 +536,13 @@ class _PurchasePrintScreenState extends State<PurchasePrintScreen>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l,
             style: TextStyle(
-                fontSize: 10, color: isDark ? Colors.grey[400] : Colors.grey)),
+                fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: 2),
         Text(v,
             style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: vc ?? (isDark ? Colors.white : Colors.black87)),
+                color: vc ?? Theme.of(context).colorScheme.onSurface),
             overflow: TextOverflow.ellipsis),
       ]),
     );
@@ -577,8 +577,8 @@ class _PrintPreviewScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
           title: Text('print_preview'.tr()),
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           actions: [
             IconButton(
                 icon: const Icon(Icons.share),
@@ -596,7 +596,7 @@ class _PrintPreviewScreen extends StatelessWidget {
           canChangePageFormat: true,
           canDebug: false,
           scrollViewDecoration: BoxDecoration(
-              color: isDark ? Colors.grey[900] : Colors.grey[300])),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest)),
     );
   }
 }

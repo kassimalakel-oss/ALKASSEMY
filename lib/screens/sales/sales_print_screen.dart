@@ -219,15 +219,15 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
       appBar: AppBar(
         title: Text('print_sales_invoice'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           const CurrencySelector(),
           const CurrencyDisplayBadge(),
           if (!_isLoading && _pdfBytes != null)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.white),
+              icon: const Icon(Icons.more_vert),
               tooltip: 'options'.tr(),
               onSelected: (value) {
                 switch (value) {
@@ -272,9 +272,9 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                      Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
                       const SizedBox(height: 16),
-                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                      Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
                           onPressed: _loadData,
@@ -286,7 +286,7 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
                   : Column(children: [
                       Container(
                         padding: const EdgeInsets.all(12),
-                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -307,7 +307,7 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
                                     'total'.tr(),
                                     settings.formatMoneyWithDisplayCurrency(
                                         _invoice!.totalAmount),
-                                    vc: Colors.green,
+                                    vc: Theme.of(context).colorScheme.onSurface,
                                     isDark: isDark),
                                 const SizedBox(width: 16),
                                 // ✅ عرض العملة الحالية
@@ -332,8 +332,8 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
                               canDebug: false,
                               pdfPreviewPageDecoration: BoxDecoration(
                                   color: isDark
-                                      ? Colors.grey[900]
-                                      : Colors.grey))),
+                                      ? Theme.of(context).colorScheme.surfaceContainer
+                                      : Theme.of(context).colorScheme.surfaceContainerHighest))),
                     ]),
     );
   }
@@ -346,12 +346,12 @@ class _SalesPrintScreenState extends State<SalesPrintScreen>
           Text(l,
               style: TextStyle(
                   fontSize: 10,
-                  color: isDark ? Colors.grey[400] : Colors.grey)),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
           Text(v,
               style: TextStyle(
                   fontSize: fontSize,
                   fontWeight: FontWeight.bold,
-                  color: vc ?? (isDark ? Colors.white : Colors.black87))),
+                  color: vc ?? Theme.of(context).colorScheme.onSurface)),
         ]));
   }
 
@@ -400,17 +400,17 @@ class _PrintPreviewScreen extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('print_preview'.tr()),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.share, color: Colors.white),
+            icon: const Icon(Icons.share),
             onPressed: onShare,
             tooltip: 'share'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.print, color: Colors.white),
+            icon: const Icon(Icons.print),
             onPressed: onPrint,
             tooltip: 'print'.tr(),
           ),
@@ -423,7 +423,7 @@ class _PrintPreviewScreen extends StatelessWidget {
         canChangePageFormat: true,
         canDebug: false,
         pdfPreviewPageDecoration: BoxDecoration(
-          color: isDark ? Colors.grey[900] : Colors.grey,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
         ),
       ),
     );
