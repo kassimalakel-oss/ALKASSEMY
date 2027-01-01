@@ -160,11 +160,11 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? ThemeHelper.darkCard : Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
           newStatus ? 'activate_currency'.tr() : 'deactivate_currency'.tr(),
           style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         content: Text(
@@ -172,7 +172,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
               ? 'confirm_activate_currency'.tr(args: [currency.displayName])
               : 'confirm_deactivate_currency'.tr(args: [currency.displayName]),
           style: TextStyle(
-            color: isDark ? Colors.white70 : Colors.black54,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
@@ -235,7 +235,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
 
   Future<void> _editExchangeRate(CurrencyModel currency) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final currentRate = _getExchangeRate(currency);
     final controller = TextEditingController(
       text: currentRate?.toString() ?? '',
@@ -258,13 +258,13 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
             Text(
               '${'current_rate'.tr()}: ${currentRate?.toString() ?? '—'}',
               style: TextStyle(
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: controller,
-              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: InputDecoration(
                 labelText: 'exchange_rate'.tr(),
                 labelStyle: TextStyle(
@@ -273,7 +273,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                 border: const OutlineInputBorder(),
                 helperText: 'exchange_rate_helper'.tr(),
                 helperStyle: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               keyboardType:
@@ -337,7 +337,11 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: pc),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              elevation: 0,
+            ),
             child: Text('save'.tr()),
           ),
         ],
@@ -458,17 +462,17 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
       appBar: AppBar(
         title: Text('currency_settings'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.cloud_download, color: Colors.white),
+            icon: Icon(Icons.cloud_download, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _fetchLiveRates,
             tooltip: 'fetch_live_rates'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _refreshData,
             tooltip: 'refresh'.tr(),
           ),
@@ -483,8 +487,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                   : RefreshIndicator(
                       onRefresh: _refreshData,
                       color: pc,
-                      backgroundColor:
-                          isDark ? ThemeHelper.darkCard : Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       child: _buildCurrenciesList(isDark, pc),
                     ),
     );
@@ -530,7 +533,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
             Icon(
               Icons.currency_exchange,
               size: 64,
-              color: isDark ? Colors.grey[400] : Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -558,11 +561,14 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isBase ? 4 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: isBase ? BorderSide(color: pc, width: 2) : BorderSide.none,
+            side: BorderSide(
+              color: isBase ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.outlineVariant,
+              width: isBase ? 2 : 1,
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -574,12 +580,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                       width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                        color: (isBase
-                                ? pc
-                                : isActive
-                                    ? Colors.blue
-                                    : Colors.grey)
-                            .withValues(alpha: isDark ? 0.2 : 0.1),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
@@ -588,11 +589,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isBase
-                                ? pc
-                                : isActive
-                                    ? Colors.blue
-                                    : Colors.grey,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -657,7 +654,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                           Icons.more_vert,
                           color: isDark ? Colors.grey[400] : Colors.grey,
                         ),
-                        color: isDark ? ThemeHelper.darkCard : Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

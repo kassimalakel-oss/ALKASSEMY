@@ -229,7 +229,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
     final _ = context.locale;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
+    final pc = Theme.of(context).colorScheme.onSurfaceVariant;
     final languages = _getLanguages();
     final countries = _getCountries();
 
@@ -239,8 +239,8 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
         appBar: AppBar(
           title: Text('company_settings'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(child: CircularProgressIndicator(color: pc)),
@@ -257,7 +257,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.save, color: Colors.white),
+            icon: Icon(Icons.save, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _isSaving ? null : _saveSettings,
             tooltip: 'save'.tr(),
           ),
@@ -356,7 +356,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
               _buildSectionCard(
                 title: 'financial_settings'.tr(),
                 icon: Icons.attach_money,
-                color: Colors.green,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 isDark: isDark,
                 children: [
                   const SizedBox(height: 16),
@@ -401,7 +401,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color:
-                            Colors.blue.withValues(alpha: isDark ? 0.2 : 0.1),
+                            Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -409,7 +409,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                           const Icon(
                             Icons.info_outline,
                             size: 16,
-                            color: Colors.blue,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -418,8 +418,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark
-                                    ? Colors.blue[200]
-                                    : Colors.blue[800],
+                                    Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -433,7 +432,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
               _buildSectionCard(
                 title: 'regional_settings'.tr(),
                 icon: Icons.public,
-                color: Colors.orange,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 isDark: isDark,
                 children: [
                   const SizedBox(height: 16),
@@ -510,9 +509,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                               'regional_settings_info'.tr(),
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark
-                                    ? Colors.green[200]
-                                    : Colors.green[800],
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -526,7 +523,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
               _buildSectionCard(
                 title: 'النسخ الاحتياطي',
                 icon: Icons.backup_outlined,
-                color: Colors.teal,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 isDark: isDark,
                 children: [
                   const SizedBox(height: 12),
@@ -566,10 +563,11 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
     required List<Widget> children,
   }) {
     return Card(
-      elevation: isDark ? 3 : 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -593,7 +591,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -621,11 +619,11 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         prefixIcon: Icon(
           icon,
@@ -641,18 +639,18 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: ThemeHelper.primaryColor,
+            color: Theme.of(context).colorScheme.primary,
             width: 2,
           ),
         ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey[50],
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       validator: validator,
       onChanged: onChanged,
@@ -697,7 +695,7 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
         filled: true,
         fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.grey[50],
       ),
-      dropdownColor: isDark ? ThemeHelper.darkCard : Colors.white,
+      dropdownColor: Theme.of(context).colorScheme.surface,
       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
       items: items,
       onChanged: onChanged,
@@ -709,21 +707,21 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen>
     return ElevatedButton(
       onPressed: _isSaving ? null : _saveSettings,
       style: ElevatedButton.styleFrom(
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: pc.withValues(alpha: 0.6),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
-        elevation: isDark ? 2 : 4,
+        elevation: 0,
       ),
       child: _isSaving
           ? const SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 strokeWidth: 2,
               ),
             )

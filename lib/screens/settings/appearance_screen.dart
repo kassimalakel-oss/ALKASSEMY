@@ -146,13 +146,11 @@ class _AppearanceScreenState extends State<AppearanceScreen>
   Widget _buildDarkModeCard(bool isDark, Color pc) {
     return Card(
       elevation: 0,
-      color: isDark ? ThemeHelper.darkCard : ThemeHelper.lightCard,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: isDark
-              ? const Color(0xFF3B3540)
-              : const Color(0xFFE7E3E8),
+          color: Theme.of(context).colorScheme.outlineVariant,
           width: 0.8,
         ),
       ),
@@ -177,7 +175,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -195,7 +193,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
               subtitle: Text(
                 _getDarkModeSubtitle(),
                 style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
                 ),
               ),
@@ -210,8 +208,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color:
-                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                     color: isDark
@@ -335,7 +332,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
                           ),
                           child: Icon(
                             entry.value['icon'] as IconData,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             size: 18,
                           ),
                         ),
@@ -361,7 +358,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
                         else
                           Icon(
                             Icons.circle_outlined,
-                            color: isDark ? Colors.grey[600] : Colors.grey[400],
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             size: 24,
                           ),
                       ],
@@ -446,13 +443,13 @@ class _AppearanceScreenState extends State<AppearanceScreen>
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             shape: BoxShape.circle,
           ),
           child: Icon(
             icon,
             size: 14,
-            color: isDark ? Colors.grey[300] : Colors.grey[700],
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(width: 12),
@@ -462,7 +459,7 @@ class _AppearanceScreenState extends State<AppearanceScreen>
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: isDark ? Colors.grey[400] : Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
