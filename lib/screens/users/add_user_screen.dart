@@ -466,7 +466,6 @@ class _AddUserScreenState extends State<AddUserScreen> {
   Widget build(BuildContext context) {
     final permissionProvider = Provider.of<PermissionProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pc = ThemeHelper.primaryColor;
 
     // 🔒 التحقق من الصلاحية
     if (!permissionProvider.hasPermission('users.create')) {
