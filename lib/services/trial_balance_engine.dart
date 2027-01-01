@@ -21,7 +21,7 @@ String resolveTrialBalanceNormalBalance({
   String? configuredNormalBalance,
 }) {
   final configured = configuredNormalBalance?.trim().toLowerCase();
-  if (configured == 'debit' || configured == 'credit') return configured;
+  if (configured == 'debit' || configured == 'credit') return configured!;
   return const ['liability', 'equity', 'revenue'].contains(
     accountType.trim().toLowerCase(),
   )
