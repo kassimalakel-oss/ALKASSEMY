@@ -9,7 +9,6 @@ import '../../services/auth_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/pdf/payment_pdf_generator.dart';
 import '../../models/payment_model.dart';
-import '../../utils/theme_helper.dart';
 
 class PrintPaymentScreen extends StatefulWidget {
   final String paymentId;
@@ -604,7 +603,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.picture_as_pdf, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
