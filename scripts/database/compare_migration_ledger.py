@@ -245,9 +245,9 @@ def find_later_function_drop_candidates(
 ) -> list[dict]:
     """Find later applied migrations that intentionally drop this function."""
     drop_pattern = re.compile(
-        r"\\bDROP\\s+FUNCTION(?:\\s+IF\\s+EXISTS)?\\s+"
+        r"\bDROP\s+FUNCTION(?:\s+IF\s+EXISTS)?\s+"
         + re.escape(function_name)
-        + r"\\s*\\(",
+        + r"\s*\(",
         re.IGNORECASE,
     )
     candidates: list[dict] = []
