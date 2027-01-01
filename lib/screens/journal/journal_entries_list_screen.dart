@@ -418,10 +418,12 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: isDark ? 2 : 2,
-          color: isDark ? ThemeHelper.darkCard : Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          ),
           child: InkWell(
             onTap:
                 canViewJournals ? () => _navigateToEntryDetails(entry) : null,
@@ -435,15 +437,14 @@ class _JournalEntriesListScreenState extends State<JournalEntriesListScreen>
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                            color: primaryColor.withValues(
-                                alpha: isDark ? 0.3 : 0.1),
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(12)),
                         child: Center(
                             child: Text('#${entry.displayNumber}',
                                 style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
-                                    color: primaryColor)))),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant)))),
                     const SizedBox(width: 16),
                     Expanded(
                         child: Column(
