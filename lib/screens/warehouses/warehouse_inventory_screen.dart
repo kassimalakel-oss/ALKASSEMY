@@ -298,11 +298,11 @@ class _WarehouseInventoryScreenState extends State<WarehouseInventoryScreen>
           if (_inventory.isNotEmpty)
             PopupMenuButton<String>(
               icon: _isPrinting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 24,
                       height: 24,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
+                          strokeWidth: 2, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     )
                   : Icon(Icons.print, color: Theme.of(context).colorScheme.onSurfaceVariant),
               tooltip: 'print'.tr(),
