@@ -279,7 +279,7 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           tooltip: 'back'.tr(),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -293,21 +293,21 @@ class _JournalEntryDetailsScreenState extends State<JournalEntryDetailsScreen>
         title: Text(
             '${'entry_number'.tr()} #${_entry?.entry.displayNumber ?? ''}'),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           const CurrencySelector(),
           const CurrencyDisplayBadge(),
           if (!_isLoading && _entry != null) ...[
             IconButton(
-              icon: const Icon(Icons.print, color: Colors.white),
+              icon: Icon(Icons.print, color: Theme.of(context).colorScheme.onSurface),
               onPressed: _navigateToPrintScreen,
               tooltip: 'print'.tr(),
             ),
             if (!_entry!.entry.isPosted && !_isLocalOfflineEntry) ...[
               IconButton(
-                icon: const Icon(Icons.edit, color: Colors.white),
+                icon: Icon(Icons.edit, color: Theme.of(context).colorScheme.onSurface),
                 onPressed: _navigateToEditEntry,
                 tooltip: 'edit'.tr(),
               ),
