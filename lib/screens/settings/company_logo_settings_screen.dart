@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/company_service.dart';
-import '../../utils/theme_helper.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 class CompanyLogoSettingsScreen extends StatefulWidget {
