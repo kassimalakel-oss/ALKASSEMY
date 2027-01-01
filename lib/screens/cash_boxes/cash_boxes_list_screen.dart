@@ -237,8 +237,8 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
       appBar: AppBar(
         title: Text('cash_boxes'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           Container(
@@ -251,9 +251,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
               vertical: 4,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(
-                alpha: 0.2,
-              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(
                 12,
               ),
@@ -264,7 +262,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                 const Icon(
                   Icons.currency_exchange,
                   size: 16,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(
                   width: 4,
@@ -273,7 +271,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                   settings.currencyCode,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -283,7 +281,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
           IconButton(
             icon: const Icon(
               Icons.refresh,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             tooltip: 'update'.tr(),
             onPressed: _loadData,
@@ -387,19 +385,19 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
           _statItem(
             'total'.tr(),
             total.toString(),
-            Colors.blue,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
           _statItem(
             'active'.tr(),
             active.toString(),
-            Colors.green,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
           _statItem(
             'closed'.tr(),
             closed.toString(),
-            Colors.red,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
           _statItem(
@@ -408,7 +406,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
               balance,
               settings,
             ),
-            Colors.orange,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
         ],
@@ -463,14 +461,13 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
       margin: const EdgeInsets.only(
         bottom: 12,
       ),
-      elevation: 2,
-      color: isDark ? ThemeHelper.darkCard : Colors.white,
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(
-          12,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
-      child: InkWell(
+      child: InkWell,
         onTap: () => _navigateToDetails(
           box,
         ),
@@ -487,17 +484,15 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: box.boxTypeColor.withValues(
-                    alpha: isDark ? 0.3 : 0.1,
-                  ),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(
                     12,
                   ),
                 ),
                 child: Icon(
                   box.boxTypeIcon,
-                  color: box.boxTypeColor,
-                  size: 28,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  size: 24,
                 ),
               ),
               const SizedBox(
@@ -530,9 +525,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.blue.withValues(
-                                alpha: 0.2,
-                              ),
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(
                                 4,
                               ),
@@ -541,8 +534,8 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                               'default'.tr(),
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: Colors.blue,
-                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -569,9 +562,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: box.boxTypeColor.withValues(
-                              alpha: 0.2,
-                            ),
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(
                               4,
                             ),
@@ -580,8 +571,8 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                             box.boxTypeName,
                             style: TextStyle(
                               fontSize: 10,
-                              color: box.boxTypeColor,
-                              fontWeight: FontWeight.w500,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -625,9 +616,7 @@ class _CashBoxesListScreenState extends State<CashBoxesListScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: box.isActive && !box.isClosed
-                          ? Colors.green
-                          : Colors.red,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(
