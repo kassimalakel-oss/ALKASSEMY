@@ -279,7 +279,6 @@ class _BranchFormScreenState extends State<BranchFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
     final pc = context.primaryColor;
     final authService = Provider.of<AuthService>(context, listen: false);
     final canManageHeadquarters = authService.isAdmin ||
