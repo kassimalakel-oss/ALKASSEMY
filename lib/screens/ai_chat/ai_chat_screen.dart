@@ -15,8 +15,7 @@ extension ThemeExtensions on BuildContext {
   Brightness get brightness => Theme.of(this).brightness;
   bool get isDark => brightness == Brightness.dark;
   Color get cardColor => Theme.of(this).colorScheme.surface;
-  Color get borderColor =>
-      isDark ? const Color(0xFF334155) : Colors.grey.shade200;
+  Color get borderColor => Theme.of(this).colorScheme.outlineVariant;
   Color get textPrimary => Theme.of(this).colorScheme.onSurface;
   Color get textSecondary => Theme.of(this).colorScheme.onSurfaceVariant;
   Color get textHint => Theme.of(this).colorScheme.onSurfaceVariant;
@@ -79,10 +78,9 @@ class _AIChatScreenState extends State<AIChatScreen> {
   // ============================================================
 
   PreferredSizeWidget _buildAppBar() {
-    final pc = context.primaryColor;
-
     return AppBar(
-      backgroundColor: pc,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       title: Row(
         children: [
           Container(
@@ -92,9 +90,9 @@ class _AIChatScreenState extends State<AIChatScreen> {
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.auto_awesome,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 20,
             ),
           ),
@@ -104,10 +102,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
             children: [
               Text(
                 'smart_assistant'.tr(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               Text(
@@ -128,9 +126,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
             return IconButton(
               icon: Icon(
                 Icons.delete_outline_rounded,
-                color: provider.messages.isEmpty
-                    ? Colors.white.withValues(alpha: 0.3)
-                    : Colors.white,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               onPressed: provider.messages.isEmpty ? null : provider.clearChat,
               tooltip: 'clear_chat'.tr(),
@@ -148,7 +144,6 @@ class _AIChatScreenState extends State<AIChatScreen> {
   }
 
   Widget _buildWelcomeScreen() {
-    final pc = context.primaryColor;
 
     return Center(
       child: Padding(
@@ -170,7 +165,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
               child: Icon(
                 Icons.auto_awesome,
                 size: 50,
-                color: pc,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
@@ -256,7 +251,6 @@ class _AIChatScreenState extends State<AIChatScreen> {
 
   void _showStatsDialog() {
     final provider = context.read<ChatProvider>();
-    final pc = context.primaryColor;
 
     showDialog(
       context: context,

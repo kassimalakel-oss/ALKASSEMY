@@ -72,7 +72,7 @@ class ChatMessageWidget extends StatelessWidget {
                   isUser
                       ? Text(
                           message.text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Theme.of(context).colorScheme.onPrimary,
                             fontSize: 15,
                           ),
@@ -96,7 +96,7 @@ class ChatMessageWidget extends StatelessWidget {
                         const SizedBox(width: 8),
                         InkWell(
                           onTap: onRetry,
-                          child: const Icon(
+                          child: Icon(
                             Icons.refresh,
                             size: 14,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -112,8 +112,8 @@ class ChatMessageWidget extends StatelessWidget {
           // أيقونة المستخدم (يمين)
           if (isUser) ...[
             const SizedBox(width: 8),
-            const CircleAvatar(
-              backgroundColor: Colors.blue,
+            CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.primary,
               radius: 18,
               child: Icon(
                 Icons.person,
@@ -181,7 +181,7 @@ class ChatMessageWidget extends StatelessWidget {
             child: Text(
               line,
               style: const TextStyle(
-                color: Colors.blue,
+                color: Theme.of(context).colorScheme.primary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
