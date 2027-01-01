@@ -475,8 +475,8 @@ class _AddUserScreenState extends State<AddUserScreen> {
         appBar: AppBar(
           title: Text('add_new_user'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -530,8 +530,8 @@ class _AddUserScreenState extends State<AddUserScreen> {
           appBar: AppBar(
             title: Text('add_new_user'.tr()),
             centerTitle: true,
-            backgroundColor: pc,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0,
           ),
           body: Stack(
@@ -665,8 +665,8 @@ class _AddUserScreenState extends State<AddUserScreen> {
                       ElevatedButton(
                         onPressed: _isSaving ? null : _saveUser,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: pc,
-                          foregroundColor: Colors.white,
+                          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
                           padding: const EdgeInsets.symmetric(vertical: 18),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),

@@ -224,8 +224,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         appBar: AppBar(
           title: Text('settings'.tr()),
           centerTitle: true,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -263,8 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       appBar: AppBar(
         title: Text('settings'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: _isLoading
@@ -535,16 +535,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  pc.withValues(alpha: 0.8),
-                  ThemeHelper.secondaryColor.withValues(alpha: 0.8),
-                ]
-              : [pc, ThemeHelper.secondaryColor],
-        ),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -560,7 +552,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
@@ -570,7 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               ],
             ),
             child: Center(
-              child: Icon(Icons.person, size: 35, color: pc),
+              child: Icon(Icons.person, size: 35, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),
           const SizedBox(width: 16),
@@ -580,8 +572,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               children: [
                 Text(
                   _userProfile?['full_name'] ?? 'user'.tr(),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -589,8 +581,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                 const SizedBox(height: 4),
                 Text(
                   _userProfile?['email'] ?? '',
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 14,
                   ),
                 ),
@@ -601,13 +593,13 @@ class _SettingsScreenState extends State<SettingsScreen>
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     _getRoleName(),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 10,
                     ),
                   ),

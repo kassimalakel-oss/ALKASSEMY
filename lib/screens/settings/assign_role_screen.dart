@@ -188,8 +188,8 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
         appBar: AppBar(
           title: Text('${'assign_role'.tr()}: $userName'),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -226,8 +226,8 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
       appBar: AppBar(
         title: Text('${'assign_role'.tr()}: $userName'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: _isLoading
@@ -602,8 +602,8 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
     return ElevatedButton(
       onPressed: (_isSaving || _selectedRole == null) ? null : _saveRole,
       style: ElevatedButton.styleFrom(
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         disabledBackgroundColor: pc.withValues(alpha: 0.6),
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(
@@ -682,8 +682,8 @@ class _AssignRoleScreenState extends State<AssignRoleScreen>
               icon: const Icon(Icons.refresh),
               label: Text('retry'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: pc,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],

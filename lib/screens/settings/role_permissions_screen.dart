@@ -623,8 +623,8 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
         appBar: AppBar(
           title: Text('roles_permissions'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -668,8 +668,8 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
       appBar: AppBar(
         title: Text('roles_permissions'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (_canCreateRole)
@@ -728,8 +728,8 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
               icon: const Icon(Icons.refresh),
               label: Text('retry'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: pc,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -775,8 +775,8 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                 icon: const Icon(Icons.add),
                 label: Text('add_role'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pc,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 12,
@@ -826,7 +826,7 @@ class _RolePermissionsScreenState extends State<RolePermissionsScreen>
                     ),
                     child: Icon(
                       isSystem ? Icons.admin_panel_settings : Icons.person,
-                      color: isSystem ? Colors.blue : Colors.green,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 28,
                     ),
                   ),

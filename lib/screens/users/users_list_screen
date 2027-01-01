@@ -101,21 +101,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
     }
   }
 
-  Color _getRoleColor(String? role) {
-    if (role == null) return Colors.grey;
-    switch (role) {
-      case 'admin':
-        return Colors.red;
-      case 'manager':
-        return Colors.orange;
-      case 'accountant':
-        return Colors.blue;
-      case 'viewer':
-        return Colors.purple;
-      default:
-        return Colors.grey;
-    }
-  }
+  Color _getRoleColor(String? role) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
 
   IconData _getRoleIcon(String? role) {
     switch (role) {
@@ -173,12 +160,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _showSearchDialog,
             tooltip: 'بحث عن مستخدم',
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _refreshData,
             tooltip: 'تحديث القائمة',
           ),
@@ -186,11 +173,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
           Container(
             margin: const EdgeInsets.only(right: 4),
             child: IconButton(
-              icon: const Icon(Icons.person_add, color: Colors.white, size: 26),
+              icon: Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurface, size: 26),
               onPressed: _navigateToAddUser,
               tooltip: 'إضافة مستخدم جديد',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: 0.15),
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
             ),
           ),
@@ -210,7 +197,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
               child: Material(
                 elevation: 12,
                 borderRadius: BorderRadius.circular(16),
-                color: const Color(0xFF1A237E),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: InkWell(
                   onTap: _navigateToAddUser,
                   borderRadius: BorderRadius.circular(16),
@@ -226,7 +213,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.person_add, color: Colors.white, size: 24),
+                        Icon(Icons.person_add, color: Theme.of(context).colorScheme.onSurface, size: 24),
                         SizedBox(width: 10),
                         Text(
                           'إضافة مستخدم جديد',
@@ -378,7 +365,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
-          elevation: 3,
+          elevation: 0,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: InkWell(
@@ -487,7 +474,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withValues(alpha: 0.1),
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Icon(Icons.admin_panel_settings,

@@ -636,8 +636,8 @@ class _EditUserScreenState extends State<EditUserScreen> {
         appBar: AppBar(
           title: Text('edit_user'.tr()),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -691,8 +691,8 @@ class _EditUserScreenState extends State<EditUserScreen> {
           appBar: AppBar(
             title: Text('edit_user'.tr()),
             centerTitle: true,
-            backgroundColor: pc,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
             elevation: 0,
             actions: [
               Container(
@@ -977,8 +977,8 @@ class _EditUserScreenState extends State<EditUserScreen> {
                             child: ElevatedButton(
                               onPressed: _isSaving ? null : _updateUser,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: pc,
-                                foregroundColor: Colors.white,
+                                backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 16),
                                 shape: RoundedRectangleBorder(

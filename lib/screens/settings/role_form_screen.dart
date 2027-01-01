@@ -304,8 +304,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
         appBar: AppBar(
           title: Text(_getTitle()),
           centerTitle: true,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -349,8 +349,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
       appBar: AppBar(
         title: Text(_getTitle()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (_isEditing)
@@ -478,8 +478,8 @@ class _RoleFormScreenState extends State<RoleFormScreen>
     return ElevatedButton(
       onPressed: _isSaving ? null : _saveRole,
       style: ElevatedButton.styleFrom(
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         disabledBackgroundColor: primaryColor.withValues(alpha: 0.6),
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(

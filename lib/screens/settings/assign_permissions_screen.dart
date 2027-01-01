@@ -173,7 +173,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
   }
 
   // دوال مساعدة للحصول على البيانات المترجمة
-  Color _getModuleColor(String m) => PermissionService.getModuleColor(m);
+  Color _getModuleColor(String m) => Theme.of(context).colorScheme.onSurfaceVariant;
   IconData _getModuleIcon(String m) => PermissionService.getModuleIcon(m);
   String _getModuleNameAr(String m) => PermissionService.getModuleNameAr(m);
   String _getActionNameAr(String a) => PermissionService.getActionNameAr(a);
@@ -211,34 +211,8 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
   }
 
   // دالة مساعدة للحصول على لون الإجراء
-  Color _getActionColor(String action, bool isDark) {
-    switch (action) {
-      case 'view':
-        return Colors.blue;
-      case 'create':
-        return Colors.green;
-      case 'update':
-        return Colors.orange;
-      case 'delete':
-        return Colors.red;
-      case 'export':
-        return Colors.purple;
-      case 'import':
-        return Colors.teal;
-      case 'print':
-        return Colors.indigo;
-      case 'approve':
-        return Colors.green;
-      case 'reject':
-        return Colors.red;
-      case 'adjust':
-        return Colors.amber;
-      case 'manage':
-        return Colors.deepPurple;
-      default:
-        return Colors.grey;
-    }
-  }
+  Color _getActionColor(String action, bool isDark) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -255,8 +229,8 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
         appBar: AppBar(
           title: Text('${'permissions'.tr()}: ${widget.role.displayName}'),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -296,8 +270,8 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
       appBar: AppBar(
         title: Text('${'permissions'.tr()}: ${widget.role.displayName}'),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (!_isLoading)
@@ -513,7 +487,7 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[900] : Colors.grey.shade50,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(16),
           bottomRight: Radius.circular(16),
@@ -530,12 +504,12 @@ class _AssignPermissionsScreenState extends State<AssignPermissionsScreen>
             label: Text(_getActionNameAr(perm.action)),
             selected: isSelected,
             onSelected: (_) => _togglePermission(perm.id),
-            selectedColor: Colors.green.withValues(alpha: isDark ? 0.3 : 0.1),
-            checkmarkColor: Colors.green,
+            selectedColor: Theme.of(context).colorScheme.secondaryContainer,
+            checkmarkColor: Theme.of(context).colorScheme.onSecondaryContainer,
             avatar: Icon(
               _getActionIcon(perm.action),
               size: 16,
-              color: isSelected ? Colors.green : actionColor,
+              color: isSelected ? Theme.of(context).colorScheme.onSurface : actionColor,
             ),
             backgroundColor: isDark ? Colors.grey[800] : Colors.white,
             side: BorderSide(
