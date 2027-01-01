@@ -568,8 +568,8 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
             '${'edit_journal_entry'.tr()} #${widget.entry.entry.displayNumber}',
           ),
           centerTitle: true,
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -588,14 +588,14 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen>
           '${'edit_journal_entry'.tr()} #${widget.entry.entry.displayNumber}',
         ),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           const CurrencySelector(),
           const CurrencyDisplayBadge(),
           IconButton(
-            icon: const Icon(Icons.save, color: Colors.white),
+            icon: Icon(Icons.save, color: Theme.of(context).colorScheme.onSurface),
             onPressed: _isSaving ? null : _saveChanges,
             tooltip: 'save'.tr(),
           ),
