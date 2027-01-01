@@ -261,7 +261,7 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
     return AppBar(
       leading: IconButton(
         tooltip: 'back'.tr(),
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: const Icon(Icons.arrow_back),
         onPressed: () {
           final workspace = WorkspaceNavigationScope.maybeOf(context);
           if (workspace != null) {
@@ -273,8 +273,8 @@ class _SalesInvoiceDetailsScreenState extends State<SalesInvoiceDetailsScreen>
       ),
       title: Text(_invoice?.invoiceNumber ?? 'invoice_details'.tr()),
       centerTitle: false,
-      backgroundColor: pc,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
       actions: [
         // قائمة اختيار العملة
