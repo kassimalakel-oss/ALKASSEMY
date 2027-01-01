@@ -164,14 +164,14 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
       appBar: AppBar(
         title: Text('مراكز التكلفة'.tr()),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               _showTreeView ? Icons.list : Icons.account_tree,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             onPressed: () {
               setState(() => _showTreeView = !_showTreeView);
@@ -179,12 +179,12 @@ class _CostCentersListScreenState extends State<CostCentersListScreen> {
             tooltip: _showTreeView ? 'عرض قائمة'.tr() : 'عرض شجري'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
+            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: () => _navigateToForm(),
             tooltip: 'إضافة مركز تكلفة'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: _loadCostCenters,
             tooltip: 'تحديث'.tr(),
           ),
