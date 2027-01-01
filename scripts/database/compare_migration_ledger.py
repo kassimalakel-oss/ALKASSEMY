@@ -238,6 +238,28 @@ def find_later_function_rewrite_candidates(
     return candidates
 
 
+def find_later_function_drop_candidates(
+    function_name: str,
+    after_version: str,
+    ledger: dict[str, dict],
+) -> list[dict]:
+    """Find later applied migrations that intentionally drop this function."""
+    drop_pattern = re.compile(
+        r"\\bDROP\\s+FUNCTION(?:\\s+IF\\s+EXISTS)?\\s+"
+        + re.escape(function_name)
+        + r"\\s*\\(",
+        re.IGNORECASE,
+    )
+    candidates: list[dict] = []
+    for version, row in sorted(ledger.items()):
+        if version <= after_version:
+            continue
+        sql = row["sql"].decode("utf-8", errors="replace")
+        if drop_pattern.search(sql):
+            candidates.append({"version": version, "name": row["name"]})
+    return candidates
+
+
 def git_blob_sha(data: bytes) -> str:
     header = b"blob " + str(len(data)).encode("ascii") + b"\0"
     return hashlib.sha1(header + data).hexdigest()
@@ -271,6 +293,9 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
             tail = re.match(r"\s*;", source[close + len(tag) :])
             if tail:
                 end = close + len(tag) + tail.end()
+                break
+            if not normalize_sql(source[close + len(tag) :]):
+                end = close + len(tag)
                 break
             close = source.find(tag, close + len(tag))
         if end < 0:
@@ -515,7 +540,14 @@ def main() -> int:
             elif detail["status"] == "matches_history_only":
                 detail["classification"] = "repository_source_differs_from_live_and_history"
             elif detail["status"] == "matches_neither":
-                if detail.get("later_migration_rewrite_candidates"):
+                repository_version_is_pending = (
+                    repository_entry is not None
+                    and repository_entry["version"] not in ledger
+                    and repository_entry["version"] > historical_entry["version"]
+                )
+                if repository_version_is_pending:
+                    detail["classification"] = "pending_repository_function_change"
+                elif detail.get("later_migration_rewrite_candidates"):
                     detail["classification"] = "later_migration_function_rewrite_candidate"
                 else:
                     detail["classification"] = (
@@ -524,7 +556,16 @@ def main() -> int:
                         else "three_way_definition_divergence"
                     )
             elif detail["status"] == "missing_live_function":
-                detail["classification"] = "function_missing_from_live_catalog"
+                detail["later_migration_drop_candidates"] = find_later_function_drop_candidates(
+                    function_name,
+                    max(repository_entry["version"], historical_entry["version"]),
+                    ledger,
+                )
+                detail["classification"] = (
+                    "expected_later_function_drop"
+                    if detail["later_migration_drop_candidates"]
+                    else "function_missing_from_live_catalog"
+                )
             else:
                 detail["classification"] = "overload_or_source_ambiguity"
             live_details.append(detail)

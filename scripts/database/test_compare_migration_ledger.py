@@ -2,7 +2,7 @@
 
 import unittest
 
-from compare_migration_ledger import find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
+from compare_migration_ledger import extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
@@ -79,6 +79,31 @@ $function$;"""
                 ledger,
             ),
             [{"version": "20261231134956", "name": "fix_purchase_revision_uom_snapshot_loop"}],
+        )
+
+    def test_function_extraction_accepts_valid_end_of_file_body(self):
+        source = "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql AS $fx$ SELECT 1 $fx$"
+        blocks, residual = extract_function_blocks(source)
+        self.assertEqual(sum(blocks.values()), 1)
+        self.assertEqual(residual, "")
+
+    def test_later_function_drop_is_classified_from_applied_migration(self):
+        ledger = {
+            "20270101130000": {
+                "name": "reconcile_missing_worker_and_journal_migration_effects",
+                "sql": b"DROP FUNCTION IF EXISTS public.integration_worker_store_scheduler_secret(text);",
+            }
+        }
+        self.assertEqual(
+            find_later_function_drop_candidates(
+                "public.integration_worker_store_scheduler_secret",
+                "20261227064416",
+                ledger,
+            ),
+            [{
+                "version": "20270101130000",
+                "name": "reconcile_missing_worker_and_journal_migration_effects",
+            }],
         )
 
     def test_quoted_literal_content_remains_significant(self):
