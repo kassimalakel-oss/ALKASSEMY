@@ -14,8 +14,8 @@ class StockMovementDetailsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text('stock_movement_details_title'.tr(args: [_getMovementNumber()])),
         centerTitle: true,
-        backgroundColor: const Color(0xFF1A237E),
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
       ),
       body: ResponsivePageContent(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -61,8 +61,12 @@ class StockMovementDetailsScreen extends StatelessWidget {
 
   Widget _buildInfoCard() {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
