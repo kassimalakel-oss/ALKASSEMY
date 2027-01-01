@@ -770,8 +770,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text('add_journal_entry'.tr()),
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         ),
         body: Center(
           child: Text(
@@ -789,8 +789,8 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen>
       appBar: AppBar(
         title: Text('add_journal_entry'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: const [CurrencySelector(), CurrencyDisplayBadge()],
       ),
