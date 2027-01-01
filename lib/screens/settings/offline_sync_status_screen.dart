@@ -163,6 +163,9 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('offline_sync_status_title'.tr()),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: 'offline_sync_refresh'.tr(),
@@ -190,10 +193,13 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Card(
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                     child: ListTile(
                       leading: Icon(
                         _connected ? Icons.wifi : Icons.wifi_off,
-                        color: _connected ? Colors.green : Colors.orange,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
                         _connected
@@ -217,8 +223,11 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                       ),
                     ),
                   Card(
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                     child: ListTile(
-                      leading: const Icon(Icons.storage),
+                      leading: Icon(Icons.storage, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       title: Text('offline_sync_cache_last_updated'.tr()),
                       subtitle: Text(
                         _lastCacheRefresh == null
@@ -228,13 +237,16 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     ),
                   ),
                   Card(
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.storage),
+                            leading: Icon(Icons.storage, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             title: Text('offline_sync_cache_datasets'.tr()),
                             subtitle: Text(_datasetFreshness.length.toString()),
                           ),
@@ -290,6 +302,9 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                   const SizedBox(height: 8),
                   if (_operations.isEmpty)
                     Card(
+                      elevation: 0,
+                      color: Theme.of(context).colorScheme.surface,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Center(child: Text('offline_sync_empty'.tr())),
@@ -299,10 +314,13 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                     ..._operations.map((operation) {
                       final color = _statusColor(operation.status, context);
                       return Card(
+                        elevation: 0,
+                        color: Theme.of(context).colorScheme.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: color.withValues(alpha: 0.12),
-                            child: Icon(Icons.sync_alt, color: color),
+                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child: Icon(Icons.sync_alt, color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
                           title: Text(_operationName(operation.operationType)),
                           subtitle: Column(
@@ -328,7 +346,7 @@ class _OfflineSyncStatusScreenState extends State<OfflineSyncStatusScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'offline_sync_conflict_note'.tr(),
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),

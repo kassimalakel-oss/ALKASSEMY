@@ -15,24 +15,25 @@ class AppInfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : Colors.grey[50],
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text('app_information'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
             ),
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -47,7 +48,7 @@ class AppInfoScreen extends StatelessWidget {
                     ),
                     child: const Icon(
                       Icons.account_balance,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 42,
                     ),
                   ),
@@ -62,7 +63,7 @@ class AppInfoScreen extends StatelessWidget {
                     'app_information_description'.tr(),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: isDark ? Colors.grey[300] : Colors.grey[700],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -94,7 +95,7 @@ class AppInfoScreen extends StatelessWidget {
                     value: _developerEmail,
                     isDark: isDark,
                   ),
-                  const Divider(height: 24),
+                  Divider(height: 24, color: Theme.of(context).colorScheme.outlineVariant),
                   _InfoRow(
                     icon: Icons.phone_outlined,
                     label: 'developer_phone'.tr(),
@@ -129,7 +130,7 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 21, color: ThemeHelper.primaryColor),
+        Icon(icon, size: 21, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -139,7 +140,7 @@ class _InfoRow extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 4),
@@ -149,7 +150,7 @@ class _InfoRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],

@@ -206,15 +206,15 @@ class _PaymentTransactionsScreenState extends State<PaymentTransactionsScreen> {
           foregroundColor: Colors.white,
           actions: [
             IconButton(
-                icon: const Icon(Icons.filter_list),
+                icon: Icon(Icons.filter_list, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: () => _showFilterDialog(),
                 tooltip: 'filter'.tr()),
             IconButton(
-                icon: const Icon(Icons.search),
+                icon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: () => _showSearchDialog(),
                 tooltip: 'search'.tr()),
             IconButton(
-                icon: const Icon(Icons.refresh),
+                icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: _refreshData,
                 tooltip: 'refresh'.tr()),
           ]),
@@ -239,7 +239,7 @@ class _PaymentTransactionsScreenState extends State<PaymentTransactionsScreen> {
       ]));
   Widget _buildEmptyWidget() => Center(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(Icons.payment, size: 64, color: Colors.grey),
+        Icon(Icons.payment, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(height: 16),
         Text('no_payment_transactions'.tr())
       ]));
