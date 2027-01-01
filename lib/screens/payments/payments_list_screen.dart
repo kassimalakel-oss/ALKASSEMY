@@ -211,7 +211,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
             'total_receipts'.tr(),
             settings.formatMoney(_totalReceiptsDisplay),
             '$_receiptsCount',
-            Colors.green,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
           Container(
@@ -224,7 +224,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
             'total_payments'.tr(),
             settings.formatMoney(_totalPaymentsDisplay),
             '$_paymentsCount',
-            Colors.red,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
           Container(
@@ -237,9 +237,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
             'net'.tr(),
             settings.formatMoney(_totalReceiptsDisplay - _totalPaymentsDisplay),
             '${_receiptsCount + _paymentsCount}',
-            (_totalReceiptsDisplay - _totalPaymentsDisplay) >= 0
-                ? Colors.blue
-                : Colors.orange,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             isDark,
           ),
         ],
@@ -751,13 +749,12 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: p.paymentTypeColor
-                          .withValues(alpha: isDark ? 0.3 : 0.1),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       p.isReceipt ? Icons.arrow_downward : Icons.arrow_upward,
-                      color: p.paymentTypeColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 28,
                     ),
                   ),
@@ -780,7 +777,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                           p.paymentTypeName,
                           style: TextStyle(
                             fontSize: 14,
-                            color: p.paymentTypeColor,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -803,7 +800,7 @@ class _PaymentsListScreenState extends State<PaymentsListScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: p.isReceipt ? Colors.green : Colors.red,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 8),

@@ -197,13 +197,10 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
       );
     }
 
-    final themeColor = _payment?.isReceipt == true
-        ? const Color(0xFF2E7D32)
-        : const Color(0xFFD84315);
+    final themeColor = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.grey[50],
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(themeColor),
       body: ResponsivePageContent(child: _isLoading
           ? Center(child: CircularProgressIndicator(color: themeColor))
@@ -236,7 +233,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
         _payment?.isReceipt == true ? 'restricted_receipt_voucher'.tr() : 'tr_local_14e707'.tr();
     return AppBar(
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
         tooltip: 'back'.tr(),
         onPressed: () {
           final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -253,10 +250,10 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
               : 'paymentDetails'.tr(),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
       centerTitle: false,
-      backgroundColor: themeColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       actions: [
         IconButton(
           icon: const Icon(Icons.refresh),
@@ -284,20 +281,19 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-            color: isDark ? Colors.grey[850]! : Colors.grey[200]!, width: 1),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant, width: 1),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-                color: themeColor.withValues(alpha: 0.12),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle),
             child: Icon(isReceipt ? Icons.task_alt : Icons.payment,
-                color: themeColor, size: 24),
+                color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -331,10 +327,9 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
-            top: BorderSide(
-                color: isDark ? Colors.grey[850]! : Colors.grey[200]!)),
+            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
         boxShadow: [
           BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -352,8 +347,8 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                     style:
                         const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue[700],
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -371,8 +366,8 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                       style:
                           const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: themeColor,
-                    side: BorderSide(color: themeColor, width: 1.2),
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    side: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.2),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
@@ -630,7 +625,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                         fontWeight: FontWeight.w500, fontSize: 12))),
                 DataCell(Text(NumberFormat('#,##0.00').format(_payment!.amount),
                     style: const TextStyle(
-                        color: Colors.green,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                         fontSize: 12))),
                 const DataCell(Text('-', style: TextStyle(fontSize: 12))),
@@ -642,7 +637,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
                 const DataCell(Text('-', style: TextStyle(fontSize: 12))),
                 DataCell(Text(NumberFormat('#,##0.00').format(_payment!.amount),
                     style: const TextStyle(
-                        color: Colors.red,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                         fontSize: 12))),
               ]),

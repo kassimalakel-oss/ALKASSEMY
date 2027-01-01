@@ -319,17 +319,17 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
 
     if (!canEdit) {
       return Scaffold(
-        appBar: AppBar(title: Text('lbl_تعديل_دفعة'.tr()), backgroundColor: ThemeHelper.primaryColor),
+        appBar: AppBar(title: Text('lbl_تعديل_دفعة'.tr()), backgroundColor: Theme.of(context).colorScheme.surface, foregroundColor: Theme.of(context).colorScheme.onSurface),
         body: Center(
           child: Text('lbl_ليس_لديك_صلاحية_لتعديل_الدفعات'.tr(), style: const TextStyle(color: Colors.red, fontSize: 18)),
         ),
       );
     }
 
-    final themeColor = _paymentType == PaymentModel.typeReceipt ? const Color(0xFF2E7D32) : const Color(0xFFD84315);
+    final themeColor = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : ThemeHelper.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(themeColor),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: themeColor))
@@ -364,10 +364,10 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
     return AppBar(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
       centerTitle: true,
-      backgroundColor: themeColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
     );
   }
 
@@ -377,16 +377,16 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? Colors.grey[850]! : Colors.grey[200]!, width: 1),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant, width: 1),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: themeColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(Icons.edit_note, color: themeColor, size: 24),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, shape: BoxShape.circle),
+            child: Icon(Icons.edit_note, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -434,8 +434,8 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
-        border: Border(top: BorderSide(color: isDark ? Colors.grey[850]! : Colors.grey[200]!)),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, -3)),
         ],
@@ -485,16 +485,16 @@ class _EditPaymentScreenState extends State<EditPaymentScreen> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : Colors.grey[100],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: SegmentedButton<String>(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? themeColor : Colors.transparent,
+            (s) => s.contains(WidgetState.selected) ? Theme.of(context).colorScheme.primary : Colors.transparent,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? Colors.white : (isDark ? Colors.grey[400] : Colors.grey[800]),
+            (s) => s.contains(WidgetState.selected) ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface,
           ),
           side: WidgetStateProperty.all(BorderSide.none),
           shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),

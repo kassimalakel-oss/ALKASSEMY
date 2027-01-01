@@ -80,7 +80,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   final CostCenterService _costCenterService = CostCenterService();
   final PeriodService _periodService = PeriodService();
 
-  Color get _themeColor => ThemeHelper.primaryColor;
+  Color get _themeColor => Theme.of(context).colorScheme.primary;
 
   @override
   void didChangeDependencies() {
@@ -349,8 +349,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       return Scaffold(
         appBar: AppBar(
           title: Text('addPayment'.tr()),
-          backgroundColor: _themeColor,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
         ),
         body: Center(
           child: Text('lbl_ليس_لديك_صلاحية_لإضافة_دفعات'.tr(), style: const TextStyle(color: Colors.red, fontSize: 18)),
@@ -361,7 +361,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     final themeColor = _themeColor;
 
     return Scaffold(
-      backgroundColor: isDark ? ThemeHelper.darkBackground : ThemeHelper.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(themeColor),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: themeColor))
@@ -398,10 +398,10 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     return AppBar(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
       centerTitle: true,
-      backgroundColor: themeColor,
-      foregroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
     );
   }
 
@@ -411,16 +411,16 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? Colors.grey[850]! : Colors.grey[200]!, width: 1),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant, width: 1),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: themeColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(isReceipt ? Icons.arrow_downward : Icons.arrow_upward, color: themeColor, size: 24),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, shape: BoxShape.circle),
+            child: Icon(isReceipt ? Icons.arrow_downward : Icons.arrow_upward, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -451,8 +451,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
-        border: Border(top: BorderSide(color: isDark ? Colors.grey[850]! : Colors.grey[200]!)),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -515,16 +515,16 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : Colors.grey[100],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: SegmentedButton<String>(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? themeColor : Colors.transparent,
+            (s) => s.contains(WidgetState.selected) ? Theme.of(context).colorScheme.primary : Colors.transparent,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? Colors.white : (isDark ? Colors.grey[400] : Colors.grey[800]),
+            (s) => s.contains(WidgetState.selected) ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface,
           ),
           side: WidgetStateProperty.all(BorderSide.none),
           shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
