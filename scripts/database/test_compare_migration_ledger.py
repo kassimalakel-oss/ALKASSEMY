@@ -69,7 +69,7 @@ $function$;"""
     def test_function_extraction_accepts_adjacent_functions_without_semicolons(self):
         source = (
             "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql "
-            "AS $fx$ SELECT 1 $fx$\\n"
+            "AS $fx$ SELECT 1 $fx$\n"
             "CREATE OR REPLACE FUNCTION public.gx() RETURNS integer LANGUAGE sql "
             "AS $gx$ SELECT 2 $gx$"
         )
