@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -126,6 +126,50 @@ def git_blob_sha(data: bytes) -> str:
     return hashlib.sha1(header + data).hexdigest()
 
 
+def extract_function_blocks(source: str) -> tuple[Counter, str]:
+    """Compare function definitions as objects, independent of their file order."""
+    start_pattern = re.compile(
+        r"\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+"
+        r"([A-Za-z_][A-Za-z_0-9$]*(?:\\.[A-Za-z_][A-Za-z_0-9$]*)?)\\s*\\(",
+        re.IGNORECASE,
+    )
+    blocks: Counter = Counter()
+    spans: list[tuple[int, int]] = []
+
+    for match in start_pattern.finditer(source):
+        if any(start <= match.start() < end for start, end in spans):
+            continue
+        as_match = re.search(
+            r"\\bAS\\s+(\\$[A-Za-z_][A-Za-z_0-9]*\\$|\\$\\$)",
+            source[match.end() :],
+            re.IGNORECASE,
+        )
+        if not as_match:
+            continue
+        tag = as_match.group(1)
+        body_start = match.end() + as_match.end()
+        close = source.find(tag, body_start)
+        end = -1
+        while close >= 0:
+            tail = re.match(r"\\s*;", source[close + len(tag) :])
+            if tail:
+                end = close + len(tag) + tail.end()
+                break
+            close = source.find(tag, close + len(tag))
+        if end < 0:
+            continue
+        spans.append((match.start(), end))
+        blocks[(match.group(1).lower(), normalize_sql(source[match.start() : end]))] += 1
+
+    residual_parts: list[str] = []
+    cursor = 0
+    for start, end in sorted(spans):
+        residual_parts.append(source[cursor:start])
+        cursor = end
+    residual_parts.append(source[cursor:])
+    return blocks, normalize_sql("".join(residual_parts))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("ledger_tsv", type=Path)
@@ -165,6 +209,7 @@ def main() -> int:
     missing_files: list[dict] = []
     filename_mismatches: list[dict] = []
     body_differences: list[dict] = []
+    object_set_matches: list[dict] = []
     exact_count = 0
     normalized_count = 0
 
@@ -206,17 +251,33 @@ def main() -> int:
         if same_normalized:
             normalized_count += 1
         else:
-            body_differences.append(
-                {
-                    "version": version,
-                    "name": row["name"],
-                    "reason": "normalized_sql_differs",
-                    "repository_bytes": len(file_bytes),
-                    "ledger_bytes": len(ledger_bytes),
-                    "repository_git_blob_sha": git_blob_sha(file_bytes),
-                    "ledger_git_blob_sha": git_blob_sha(ledger_bytes),
-                }
-            )
+            file_blocks, file_residual = extract_function_blocks(file_bytes.decode("utf-8"))
+            ledger_blocks, ledger_residual = extract_function_blocks(ledger_bytes.decode("utf-8"))
+            if file_blocks == ledger_blocks and file_residual == ledger_residual:
+                object_set_matches.append(
+                    {
+                        "version": version,
+                        "name": row["name"],
+                        "reason": "same_function_objects_and_non_function_sql_but_different_order_or_layout",
+                        "function_names": sorted({key[0] for key in file_blocks}),
+                    }
+                )
+            else:
+                body_differences.append(
+                    {
+                        "version": version,
+                        "name": row["name"],
+                        "reason": "function_or_non_function_sql_differs",
+                        "repository_bytes": len(file_bytes),
+                        "ledger_bytes": len(ledger_bytes),
+                        "repository_git_blob_sha": git_blob_sha(file_bytes),
+                        "ledger_git_blob_sha": git_blob_sha(ledger_bytes),
+                        "repository_function_names": sorted({key[0] for key in file_blocks}),
+                        "ledger_function_names": sorted({key[0] for key in ledger_blocks}),
+                        "function_object_sets_equal": file_blocks == ledger_blocks,
+                        "non_function_sql_equal": file_residual == ledger_residual,
+                    }
+                )
 
     repo_only = sorted(
         f"{version}_{files_by_version[version].stem[15:]}"
@@ -244,7 +305,9 @@ def main() -> int:
         "repository_migration_files": len(files_by_version),
         "raw_byte_exact_matches": exact_count,
         "normalized_sql_matches": normalized_count,
+        "same_function_object_sets_and_residual_sql": len(object_set_matches),
         "normalized_sql_differences": len(body_differences),
+        "function_order_or_layout_candidates": object_set_matches,
         "missing_repository_files": missing_files,
         "filename_name_mismatches": filename_mismatches,
         "duplicate_repository_versions": sorted(set(duplicate_repo_versions)),
@@ -260,7 +323,8 @@ def main() -> int:
     print(
         "Migration ledger audit: "
         f"{len(ledger)} production rows; {len(files_by_version)} repository files; "
-        f"{exact_count} byte-exact; {normalized_count} normalized matches; "
+        f"{exact_count} byte-exact; {normalized_count} whole-file normalized matches; "
+        f"{len(object_set_matches)} function-object-set matches; "
         f"{len(body_differences)} unresolved SQL differences."
     )
     print(f"Structural status: {report['structural_status']}; content status: {report['content_status']}.")
