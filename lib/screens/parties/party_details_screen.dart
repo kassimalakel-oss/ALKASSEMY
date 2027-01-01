@@ -183,7 +183,7 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'back'.tr(),
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            icon: const Icon(Icons.arrow_back),
             onPressed: () {
               final workspace = WorkspaceNavigationScope.maybeOf(context);
               if (workspace != null) {
@@ -195,8 +195,8 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
           ),
           title: Text(_party.displayName),
           centerTitle: true,
-          backgroundColor: pc,
-          foregroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
         ),
         body: Center(
@@ -233,17 +233,17 @@ class _PartyDetailsScreenState extends State<PartyDetailsScreen>
       appBar: AppBar(
         title: Text(_party.displayName),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
+            icon: const Icon(Icons.edit),
             onPressed: _navigateToEdit,
             tooltip: 'edit'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh),
             onPressed: _refreshData,
             tooltip: 'refresh'.tr(),
           ),
