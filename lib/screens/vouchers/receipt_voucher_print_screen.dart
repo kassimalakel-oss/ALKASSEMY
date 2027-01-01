@@ -395,6 +395,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
   }
 
   Widget _buildBody(SettingsProvider sp, Color primaryColor, bool isDark) {
+    final colors = Theme.of(context).colorScheme;
     if (_isLoading) {
       return Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -402,12 +403,12 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
           const SizedBox(height: 16),
           Text('loading_voucher_data'.tr(),
               style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black87)),
+                  TextStyle(color: colors.onSurface)),
           const SizedBox(height: 8),
           Text(_getLoadingMessage(),
               style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: colors.onSurfaceVariant)),
         ]),
       );
     }
@@ -449,7 +450,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
       // ============================================================
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        color: isDark ? ThemeHelper.darkCard : Colors.grey.shade100,
+        color: colors.surfaceContainerHighest,
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           spacing: 8,
@@ -486,7 +487,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
       // ============================================================
       Container(
         padding: const EdgeInsets.all(12),
-        color: isDark ? ThemeHelper.darkCard : Colors.white,
+        color: colors.surface,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child:
@@ -550,7 +551,7 @@ class _ReceiptVoucherPrintScreenState extends State<ReceiptVoucherPrintScreen>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l,
             style: TextStyle(
-                fontSize: 10, color: isDark ? Colors.grey[400] : Colors.grey)),
+                fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: 2),
         Text(v,
             style: TextStyle(
