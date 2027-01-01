@@ -200,7 +200,7 @@ def normalize_function_definition(source: str) -> str:
         flags=re.IGNORECASE,
     )
     header = re.sub(
-        r"\bSET\s+search_path\s+TO\s*(?:'[^']*'|[a-z_][a-z_0-9$]*)(?:\s*,\s*(?:'[^']*'|[a-z_][a-z_0-9$]*))*",
+        r"\s*\bSET\s+search_path\s+TO\s*(?:'[^']*'|[a-z_][a-z_0-9$]*)(?:\s*,\s*(?:'[^']*'|[a-z_][a-z_0-9$]*))*",
         "",
         header,
         flags=re.IGNORECASE,
