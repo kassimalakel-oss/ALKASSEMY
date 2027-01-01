@@ -184,7 +184,7 @@ def normalize_sql(source: str) -> str:
 def normalize_function_definition(source: str) -> str:
     """Compare function code while auditing search_path separately."""
     normalized = normalize_sql(source).rstrip(";").strip()
-    header, marker, body = normalized.partition("as $dollar$")
+    header, marker, body = normalized.partition("as$dollar$")
     if not marker:
         return normalized
     header = re.sub(
