@@ -86,17 +86,17 @@ class _CostCenterDetailsScreenState extends State<CostCenterDetailsScreen>
       appBar: AppBar(
         title: Text(center.displayName),
         centerTitle: true,
-        backgroundColor: pc,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
+            icon: Icon(Icons.edit, color: Theme.of(context).colorScheme.onSurface),
             onPressed: () => _navigateToEdit(),
             tooltip: 'تعديل'.tr(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurface),
             onPressed: _loadData,
             tooltip: 'تحديث'.tr(),
           ),
