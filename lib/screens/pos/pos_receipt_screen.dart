@@ -392,7 +392,7 @@ class _PosReceiptScreenState extends State<PosReceiptScreen>
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('products'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: valueColor ?? colors.onSurface)),
+              Text('products'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.onSurface)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
