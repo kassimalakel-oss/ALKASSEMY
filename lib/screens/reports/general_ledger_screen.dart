@@ -864,7 +864,7 @@ class _GeneralLedgerScreenState extends State<GeneralLedgerScreen>
             Icon(
               Icons.receipt_long,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurfaceVariant.shade400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
