@@ -162,7 +162,7 @@ class _PrintPaymentScreenState extends State<PrintPaymentScreen> {
                   const SizedBox(height: 16),
                   Text('preparing_preview'.tr(),
                       style: TextStyle(
-                          color: isDark ? Colors.grey[400] : Colors.grey[600])),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
               ),
             )
