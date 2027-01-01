@@ -156,15 +156,15 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
             child:
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.lock_outline,
-              size: 64, color: isDark ? Colors.grey[400] : Colors.grey),
+              size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(height: 16),
           Text('permission_denied_pos'.tr(),
               style:
-                  TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+                  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 8),
           Text('permission_denied_message'.tr(),
               style: TextStyle(
-                  color: isDark ? Colors.grey[500] : Colors.grey[600])),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ])),
       );
     }
@@ -198,10 +198,15 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
           width: 400,
           padding: const EdgeInsets.all(24),
           child: Card(
-            color: isDark ? ThemeHelper.darkCard : Colors.white,
-            elevation: isDark ? 4 : 2,
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 0,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -211,7 +216,7 @@ class _OpenSessionScreenState extends State<OpenSessionScreen>
                     style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87)),
+                        color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 24),
                 // ✅ بطاقة العملة الحالية
                 Container(
