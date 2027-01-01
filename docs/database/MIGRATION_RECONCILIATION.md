@@ -319,3 +319,34 @@ The migration ledger exposes names and versions but no historical SQL checksum/b
 | `20261231110000_persist_purchase_revision_uom_payload_snapshot.sql` | `20261231135002` | `persist_purchase_revision_uom_payload_snapshot` |
 | `20261231120000_persist_sales_revision_uom_payload_snapshot.sql` | `20261231135005` | `persist_sales_revision_uom_payload_snapshot` |
 | `20261231130000_persist_return_uom_payload_snapshots.sql` | `20261231135008` | `persist_return_uom_payload_snapshots` |
+
+
+## Authoritative status after canonical filename reconciliation and CI verification (2027-01-01)
+
+This section supersedes earlier planning/status statements in this document wherever they conflict with the current branch state.
+
+- Working branch: `windows-github-ui-redesign-2026-12-31`.
+- Verified branch HEAD at review: `f5d6197c5d302fc78b13219c9720e08ad07fb170`.
+- Repository migration files: **247**.
+- Supabase migration ledger rows (read-only inventory): **250**.
+- Repository migration version prefixes: **no duplicates**.
+- The 87 filename/version drifts have been reconciled to the recorded versions; their SQL blobs were preserved byte-for-byte during renaming.
+- Production ledger still contains duplicate historical names: `atomic_sales_invoice_cancellation`, `return_stock_generated_column_fix`, and `return_party_ledger_sync`. These rows are historical evidence and have not been modified.
+- The two repository `atomic_sales_invoice_cancellation` files have distinct SQL bodies/contracts. The migration ledger cannot prove which body was applied at each duplicate historical version.
+- The repository has one source file for each of the two return migration names, while the production ledger records each name twice. The repository history available to this audit contains no later per-version source bodies that prove the second application. The shared return SQL body must not be treated as proof of both historical bodies.
+- Three original production migration names still have no corresponding original source files in the repository: `integration_dispatcher_vault_worker_token`, `integration_worker_role_claim_compatibility`, and `secure_post_journal_entry_v3_authenticated_access`. The new forward-recovery migration `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql` reconstructs selected required effects from verified live catalog definitions; it is not represented as the original historical SQL.
+- Two repository-only migrations remain pending against the production ledger: `20270101120000_align_balance_sheet_rpc_period_scope.sql` and `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`.
+- Latest verification: Flutter Analyze run `53188681913` and Database Integration run `53188681900` both completed successfully on the same HEAD above. The Flutter run passed analyzer and unit tests. The isolated database run passed the selected database contracts, including the consolidated worker/journal recovery contract.
+
+### What this verification does and does not establish
+
+The CI success establishes that the Flutter checks and the database contracts currently wired into the workflow pass. The database workflow uses an isolated PostgreSQL database and applies/tests selected migrations and contract scripts; it is **not yet a complete replay of all 247 repository migrations from a schema-only snapshot of production**. No such full replay result is claimed here.
+
+Therefore the repository is not yet certified as a single clean, end-to-end production migration chain. Before that claim or any production push is considered, the remaining work is:
+
+1. Recover or conclusively account for the distinct historical bodies behind the duplicate production migration rows, using trusted pre-existing source archives if available. Do not fabricate or merge historical SQL.
+2. Obtain a schema-only production snapshot (without production data/secrets) and replay the complete repository sequence in a disposable PostgreSQL database, in strict version order.
+3. Compare the replayed schema, function definitions, triggers, indexes, grants, RLS state and required data invariants against the read-only production catalog.
+4. Resolve any replay failures or schema drift with new forward-only migrations and contract tests. Do not rewrite production migration history to make the replay appear clean.
+
+No production migration, production data change, RLS change, cron change, or migration-history repair was performed during this review.
