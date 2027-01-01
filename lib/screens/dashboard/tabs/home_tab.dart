@@ -1028,23 +1028,17 @@ class HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ThemeHelper.primaryColor.withValues(alpha: 0.85),
-                  ThemeHelper.secondaryColor.withValues(alpha: 0.85),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: isDark ? ThemeHelper.darkCard : Colors.white,
+              border: Border.all(color: isDark ? Colors.grey[800]! : Colors.grey[200]!),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: [
-                const Icon(Icons.rocket_launch, color: Colors.white, size: 18),
+                Icon(Icons.rocket_launch, color: isDark ? Colors.grey[300] : Colors.grey[700], size: 18),
                 const SizedBox(width: 8),
                 Text(
                   'tr_local_94635c'.tr(),
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13, fontWeight: FontWeight.bold),
                 ),
               ],
             ),

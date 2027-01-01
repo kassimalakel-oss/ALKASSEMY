@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../services/auth_service.dart';
-import '../../../utils/theme_helper.dart';
 
 class WelcomeCard extends StatelessWidget {
   final String lastLoginDate;
@@ -20,9 +19,6 @@ class WelcomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authService = Provider.of<AuthService>(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = ThemeHelper.primaryColor;
-    const secondaryColor = ThemeHelper.secondaryColor;
     final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
