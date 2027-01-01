@@ -46,7 +46,7 @@ class AppInfoScreen extends StatelessWidget {
                       color: primaryColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.account_balance,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 42,
