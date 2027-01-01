@@ -31,7 +31,7 @@ class ChatMessageWidget extends StatelessWidget {
           // أيقونة الذكاء الاصطناعي (يسار)
           if (!isUser) ...[
             CircleAvatar(
-              backgroundColor: Colors.blue.shade100,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               radius: 18,
               child: const Icon(
                 Icons.auto_awesome,
@@ -52,7 +52,7 @@ class ChatMessageWidget extends StatelessWidget {
                 vertical: 12,
               ),
               decoration: BoxDecoration(
-                color: isUser ? Colors.blue : Colors.grey.shade100,
+                color: isUser ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: isUser
                     ? const BorderRadius.only(
                         topLeft: Radius.circular(16),
@@ -77,7 +77,7 @@ class ChatMessageWidget extends StatelessWidget {
                             fontSize: 15,
                           ),
                         )
-                      : _buildAIMessage(message.text),
+                      : _buildAIMessage(context, message.text),
                   // الوقت
                   const SizedBox(height: 4),
                   Row(
@@ -89,7 +89,7 @@ class ChatMessageWidget extends StatelessWidget {
                         _formatTime(message.timestamp),
                         style: TextStyle(
                           fontSize: 10,
-                          color: isUser ? Colors.white70 : Colors.grey.shade600,
+                          color: isUser ? Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7) : Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       if (isLast && !isUser && onRetry != null) ...[
@@ -128,7 +128,7 @@ class ChatMessageWidget extends StatelessWidget {
   }
 
   /// بناء رسالة الذكاء الاصطناعي مع تنسيق بسيط
-  Widget _buildAIMessage(String text) {
+  Widget _buildAIMessage(BuildContext context, String text) {
     // تقسيم النص حسب الأسطر
     final lines = text.split('\n');
 

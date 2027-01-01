@@ -10,16 +10,16 @@ import 'widgets/quick_actions.dart';
 
 // ✅ Extension لقراءة الثيم من Context بسهولة
 extension ThemeExtensions on BuildContext {
-  Color get primaryColor => Theme.of(this).primaryColor;
+  Color get primaryColor => Theme.of(this).colorScheme.primary;
   Color get scaffoldBackgroundColor => Theme.of(this).scaffoldBackgroundColor;
   Brightness get brightness => Theme.of(this).brightness;
   bool get isDark => brightness == Brightness.dark;
-  Color get cardColor => isDark ? ThemeHelper.darkCard : Colors.white;
+  Color get cardColor => Theme.of(this).colorScheme.surface;
   Color get borderColor =>
       isDark ? const Color(0xFF334155) : Colors.grey.shade200;
-  Color get textPrimary => isDark ? Colors.white : Colors.black87;
-  Color get textSecondary => isDark ? Colors.grey[400]! : Colors.grey[600]!;
-  Color get textHint => isDark ? Colors.grey[500]! : Colors.grey[400]!;
+  Color get textPrimary => Theme.of(this).colorScheme.onSurface;
+  Color get textSecondary => Theme.of(this).colorScheme.onSurfaceVariant;
+  Color get textHint => Theme.of(this).colorScheme.onSurfaceVariant;
 }
 
 /// شاشة المحادثة مع الذكاء الاصطناعي
@@ -89,7 +89,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Icon(
@@ -114,7 +114,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
                 'Gemini AI',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -139,7 +139,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
         ),
         // زر إحصائيات
         IconButton(
-          icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+          icon: Icon(Icons.info_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
           onPressed: _showStatsDialog,
           tooltip: 'info'.tr(),
         ),
@@ -160,10 +160,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: pc.withValues(alpha: 0.1),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(50),
                 border: Border.all(
-                  color: pc.withValues(alpha: 0.2),
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   width: 2,
                 ),
               ),
@@ -212,7 +212,7 @@ class _AIChatScreenState extends State<AIChatScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: context.isDark ? const Color(0xFF1E293B) : Colors.grey.shade50,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: context.borderColor,

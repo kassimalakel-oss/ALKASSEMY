@@ -30,15 +30,15 @@ class QuickActions extends StatelessWidget {
             avatar: Icon(
               action['icon'] as IconData,
               size: 16,
-              color: Colors.blue,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             onPressed: () {
               final provider = context.read<ChatProvider>();
               if (provider.isLoading) return;
               provider.sendMessage(action['text'] as String);
             },
-            backgroundColor: Colors.blue.shade50,
-            side: BorderSide.none,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           );
         },

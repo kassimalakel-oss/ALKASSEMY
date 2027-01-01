@@ -33,14 +33,8 @@ class _ChatInputState extends State<ChatInput> {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.shade200,
-                blurRadius: 8,
-                offset: const Offset(0, -2),
-              ),
-            ],
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
           ),
           child: Row(
             children: [
@@ -85,7 +79,7 @@ class _ChatInputState extends State<ChatInput> {
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: Colors.grey.shade50,
+                    fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 12,
@@ -99,7 +93,7 @@ class _ChatInputState extends State<ChatInput> {
               // 📤 زر الإرسال
               CircleAvatar(
                 backgroundColor:
-                    provider.isLoading ? Colors.grey.shade400 : Colors.blue,
+                    provider.isLoading ? Theme.of(context).colorScheme.outlineVariant : Theme.of(context).colorScheme.primary,
                 child: IconButton(
                   icon: provider.isLoading
                       ? const SizedBox(
@@ -107,12 +101,12 @@ class _ChatInputState extends State<ChatInput> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
                       : const Icon(
                           Icons.send,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 20,
                         ),
                   onPressed:
