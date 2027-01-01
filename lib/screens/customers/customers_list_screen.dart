@@ -419,7 +419,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                         ),
                                         child: Text(
                                           'multi_role'.tr(),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 8,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
@@ -436,7 +436,7 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                                         ),
                                         child: Text(
                                           'customer'.tr(),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 8,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.bold),
