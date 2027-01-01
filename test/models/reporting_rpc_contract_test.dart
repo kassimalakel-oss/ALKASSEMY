@@ -1,3 +1,4 @@
+// Parity fixtures mirror the reporting RPC's period, contra, and cash-flow rules.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:alqasemysoft/models/ledger_entry.dart';

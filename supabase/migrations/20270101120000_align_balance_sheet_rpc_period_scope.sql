@@ -1,6 +1,7 @@
 -- Keep balance-sheet account balances cumulative, but scope current net income to
 -- the selected fiscal period (including legacy period-null entries).
 -- Reject a period belonging to another company instead of silently falling back.
+-- Exercised by the isolated PostgreSQL reporting-contract integration suite.
 CREATE OR REPLACE FUNCTION public.get_balance_sheet(
  p_company_id uuid,p_as_of_date date DEFAULT NULL,p_period_id uuid DEFAULT NULL,
  p_cash_box_id uuid DEFAULT NULL,p_branch_id uuid DEFAULT NULL,p_cost_center_id uuid DEFAULT NULL,
