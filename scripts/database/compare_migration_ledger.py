@@ -17,6 +17,7 @@ MIGRATION_RE = re.compile(r"^(\d{14})_(.+)\.sql$")
 EXPECTED_REPO_ONLY = {
     "20270101120000_align_balance_sheet_rpc_period_scope",
     "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
+    "20270102010000_require_configured_base_currency_for_ledger_reports",
 }
 
 

@@ -335,7 +335,7 @@ This section supersedes earlier planning/status statements in this document wher
 - The two repository `atomic_sales_invoice_cancellation` files have distinct SQL bodies/contracts. The migration ledger cannot prove which body was applied at each duplicate historical version.
 - The repository has one source file for each of the two return migration names, while the production ledger records each name twice. The repository history available to this audit contains no later per-version source bodies that prove the second application. The shared return SQL body must not be treated as proof of both historical bodies.
 - Three original production migration names still have no corresponding original source files in the repository: `integration_dispatcher_vault_worker_token`, `integration_worker_role_claim_compatibility`, and `secure_post_journal_entry_v3_authenticated_access`. The new forward-recovery migration `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql` reconstructs selected required effects from verified live catalog definitions; it is not represented as the original historical SQL.
-- Two repository-only migrations remain pending against the production ledger: `20270101120000_align_balance_sheet_rpc_period_scope.sql` and `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`.
+- Three repository-only migrations remain pending against the production ledger: `20270101120000_align_balance_sheet_rpc_period_scope.sql`, `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`, and `20270102010000_require_configured_base_currency_for_ledger_reports.sql`.
 - Latest verification: Flutter Analyze run `53188681913` and Database Integration run `53188681900` both completed successfully on the same HEAD above. The Flutter run passed analyzer and unit tests. The isolated database run passed the selected database contracts, including the consolidated worker/journal recovery contract.
 
 ### What this verification does and does not establish
@@ -364,7 +364,7 @@ A further source-history and baseline audit was performed before attempting a de
 
 ### Safe replay boundary
 
-The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the two repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
+The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the three repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
 
 A true clean-from-zero replay remains blocked until an authoritative pre-`20261223110315` schema/bootstrap baseline and the five missing historical SQL bodies (or an approved, documented disposition for each) are supplied. This check performed no production writes.
 
@@ -544,3 +544,14 @@ The forward-only upgrade database now applies three pending migrations and
 runs a dedicated `party_ledger_base_currency_guard_contract.sql` against all
 four ledger/report functions before generating the schema diff. No production
 migration has been applied.
+
+
+### Historical function source reconciliation (2027-01-02)
+
+A live-catalog comparison found three repository function bodies that differed from both the retained production migration statement and the current production function definition. The production definitions matched the retained historical statements. The repository migration files were therefore corrected at the function-block level to restore the recorded historical SQL for:
+
+- `integration_private.api_company_set_webhook_endpoint_enabled` in migration `20261227064416`;
+- `private.ensure_company_default_roles_v1` in migration `20261229232002`;
+- `public.post_voucher_header_core_v1` in migration `20261226234722`.
+
+No production function, data, schema, or RLS policy was changed. The forward migration `20270102010000_require_configured_base_currency_for_ledger_reports.sql` is explicitly allowlisted as a pending repository-only migration and is included in the isolated forward-upgrade workflow; it has not been applied to production.

@@ -2,10 +2,20 @@
 
 import unittest
 
-from compare_migration_ledger import compact_sql_fragment, extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
+from compare_migration_ledger import EXPECTED_REPO_ONLY, compact_sql_fragment, extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
+    def test_all_intentional_forward_migrations_are_allowlisted(self):
+        self.assertEqual(
+            EXPECTED_REPO_ONLY,
+            {
+                "20270101120000_align_balance_sheet_rpc_period_scope",
+                "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
+                "20270102010000_require_configured_base_currency_for_ledger_reports",
+            },
+        )
+
     def test_postgres_function_deparse_equivalences(self):
         migration = """CREATE OR REPLACE FUNCTION private.guard_company_role()
 RETURNS trigger

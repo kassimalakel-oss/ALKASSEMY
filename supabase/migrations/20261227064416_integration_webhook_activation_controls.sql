@@ -1,21 +1,27 @@
 begin;
-create or replace function integration_private.api_company_set_webhook_endpoint_enabled(p_company_id uuid,p_endpoint_id uuid,p_enabled boolean)
-returns jsonb language plpgsql security definer set search_path=''
+create or replace function integration_private.api_company_set_webhook_endpoint_enabled(
+ p_company_id uuid,p_endpoint_id uuid,p_enabled boolean
+) returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare v_uid uuid:=auth.uid();v_endpoint integration_private.webhook_endpoints%rowtype;v_host text;
 begin
  if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
  if not private.has_company_permission(p_company_id,'integrations','manage') then raise exception 'permission_denied' using errcode='42501'; end if;
- select * into v_endpoint from integration_private.webhook_endpoints where id=p_endpoint_id and company_id=p_company_id for update;
+ select * into v_endpoint from integration_private.webhook_endpoints
+  where id=p_endpoint_id and company_id=p_company_id for update;
  if not found then raise exception 'webhook_endpoint_not_found'; end if;
  if p_enabled and v_endpoint.secret_ref_id is null then raise exception 'webhook_secret_required'; end if;
  if p_enabled and v_endpoint.direction='outbound' then
   v_host:=lower(split_part(regexp_replace(v_endpoint.endpoint_url,'^https://',''), '/',1));
-  if not exists(select 1 from integration_private.webhook_allowed_hosts where company_id=p_company_id and hostname=v_host and is_active) then
-   raise exception 'outbound_host_not_approved'; end if;
-  update integration_private.webhook_endpoints set is_enabled=true,verification_status='verified',updated_by=v_uid,updated_at=now() where id=p_endpoint_id;
+  if not exists(select 1 from integration_private.webhook_allowed_hosts
+    where company_id=p_company_id and hostname=v_host and is_active) then
+    raise exception 'outbound_host_not_approved';
+  end if;
+  update integration_private.webhook_endpoints set is_enabled=true,verification_status='verified',
+   updated_by=v_uid,updated_at=now() where id=p_endpoint_id;
  else
-  update integration_private.webhook_endpoints set is_enabled=coalesce(p_enabled,false),verification_status='pending',
+  update integration_private.webhook_endpoints set is_enabled=coalesce(p_enabled,false),
+   verification_status=case when p_enabled then 'pending' else 'pending' end,
    updated_by=v_uid,updated_at=now() where id=p_endpoint_id;
  end if;
  return jsonb_build_object('enabled',coalesce(p_enabled,false),
