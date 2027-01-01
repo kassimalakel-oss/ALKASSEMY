@@ -285,11 +285,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             onChanged: _onQueryChanged,
             decoration: InputDecoration(
               hintText: 'search'.tr(),
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurfaceVariant),
               suffixIcon: _loading
                   ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
                   : IconButton(icon: const Icon(Icons.clear), onPressed: () { _controller.clear(); _onQueryChanged(''); }),
-              border: const OutlineInputBorder(),
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+              focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
             ),
           ),
         ),
@@ -302,14 +305,17 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   ? Center(child: Text('no_results_found'.tr()))
                   : ListView.separated(
                       itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
                       itemBuilder: (context, index) {
                         final result = _results[index];
                         return ListTile(
-                          leading: CircleAvatar(child: Icon(_kindIcon(result.kind))),
+                          leading: CircleAvatar(
+                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child: Icon(_kindIcon(result.kind), color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ),
                           title: Text(result.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text('${_kindLabel(result.kind)} • ${result.subtitle}', maxLines: 2, overflow: TextOverflow.ellipsis),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
                           onTap: () => _openResult(result),
                         );
                       },

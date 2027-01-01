@@ -155,7 +155,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       TextStyle(color: isDark ? Colors.white : Colors.black87)),
               content: Text('confirm_delete_notification'.tr(),
                   style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54)),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -335,7 +335,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurfaceVariant),
           tooltip: 'back'.tr(),
           onPressed: () {
             final workspace = WorkspaceNavigationScope.maybeOf(context);
@@ -348,8 +348,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         ),
         title: Text('notifications'.tr()),
         centerTitle: true,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         actions: [
           if (settings.currencyCode.isNotEmpty)
@@ -357,26 +357,26 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${settings.currencyCode} (${settings.currencySymbol})',
-                style: const TextStyle(fontSize: 11, color: Colors.white),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           if (_filteredNotifications.any((n) => !n.isRead))
             IconButton(
-                icon: const Icon(Icons.done_all, color: Colors.white),
+                icon: Icon(Icons.done_all, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: _markAllAsRead,
                 tooltip: 'mark_all_read'.tr()),
           if (_notifications.any((n) => n.isRead))
             IconButton(
-                icon: const Icon(Icons.delete_sweep, color: Colors.white),
+                icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 onPressed: _deleteAllRead,
                 tooltip: 'delete_read'.tr()),
           IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white),
+              icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.onSurfaceVariant),
               onPressed: _loadNotifications,
               tooltip: 'refresh'.tr()),
         ],
@@ -425,7 +425,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 'notifications_count'
                     .tr(args: [_filteredNotifications.length.toString()]),
                 style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey.shade600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 13)),
             const Spacer(),
             if (_filteredNotifications.any((n) => !n.isRead))
@@ -457,14 +457,12 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       : RefreshIndicator(
                           onRefresh: _loadNotifications,
                           color: primaryColor,
-                          backgroundColor:
-                              isDark ? ThemeHelper.darkCard : Colors.white,
+                          backgroundColor: Theme.of(context).colorScheme.surface,
                           child: ListView.builder(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 12),
                               itemCount: _filteredNotifications.length,
-                              itemBuilder: (_, i) => _buildNotificationCard(
-                                  _filteredNotifications[i], isDark))),
+                              itemBuilder: (_, i) => _buildNotificationCard(context, _filteredNotifications[i], isDark))),
         ),
       ]),
     );
@@ -497,7 +495,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       ]));
 
   // ✅ تصميم البطاقة الغنية لعرض معلومات الاستحقاق والتواريخ
-  Widget _buildNotificationCard(AppNotification notification, bool isDark) {
+  Widget _buildNotificationCard(BuildContext context, AppNotification notification, bool isDark) {
     // استخراج بيانات التواريخ والمبالغ الخاصة
     String expiryDate = '';
     int? daysOverdue;
@@ -526,11 +524,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       onDismissed: (_) => _deleteNotification(notification),
       child: Card(
         margin: const EdgeInsets.only(bottom: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        elevation: notification.isRead ? 0 : 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        elevation: 0,
         color: notification.isRead
-            ? (isDark ? ThemeHelper.darkCard : Colors.white)
-            : Colors.blue.withValues(alpha: isDark ? 0.2 : 0.05),
+            ? Theme.of(context).colorScheme.surface
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
         child: InkWell(
           onTap: () => _handleNotificationTap(notification),
           borderRadius: BorderRadius.circular(12),
@@ -559,8 +560,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                       ? FontWeight.normal
                                       : FontWeight.bold,
                                   fontSize: 14,
-                                  color:
-                                      isDark ? Colors.white : Colors.black87))),
+                                  color: Theme.of(context).colorScheme.onSurface))),
                       if (!notification.isRead)
                         Container(
                             width: 8,
@@ -572,9 +572,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     Text(notification.message,
                         style: TextStyle(
                             fontSize: 12,
-                            color: isDark
-                                ? Colors.grey[400]
-                                : Colors.grey.shade600),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis),
 
