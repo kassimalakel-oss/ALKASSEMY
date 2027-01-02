@@ -5721,5 +5721,6 @@
   "product_sync_create_pending": "Product saved locally and will sync automatically when connection returns.",
   "product_sync_update_pending": "Changes saved locally and will sync automatically when connection returns.",
   "product_sync_delete_pending": "Product hidden locally; deletion will sync when connection returns.",
-  "product_sync_deletes_pending": "Deletions waiting to sync"
+  "product_sync_deletes_pending": "Deletions waiting to sync",
+  "purchase_saved_pending_sync": "Purchase invoice saved locally and will sync automatically when the connection returns."
 }
