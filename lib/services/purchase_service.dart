@@ -193,8 +193,9 @@ class PurchaseService {
       if (periodId != null && purchase.periodId != periodId) continue;
       if (cashBoxId != null && purchase.cashBoxId != cashBoxId) continue;
       if (branchId != null && purchase.branchId != branchId) continue;
-      if (costCenterId != null && purchase.costCenterId != costCenterId)
+      if (costCenterId != null && purchase.costCenterId != costCenterId) {
         continue;
+      }
       purchases.add(purchase);
     }
     purchases.removeWhere(
@@ -307,8 +308,9 @@ class PurchaseService {
               ),
         );
       } catch (cacheError) {
-        if (kDebugMode)
+        if (kDebugMode) {
           print('Error reading cached purchase invoices: $cacheError');
+        }
       }
     }
 
@@ -1172,15 +1174,18 @@ class PurchaseService {
     )) {
       throw ArgumentError('يجب ربط كل سطر شراء بصنف صالح');
     }
-    if (expectedVersion < 1)
+    if (expectedVersion < 1) {
       throw ArgumentError('إصدار فاتورة الشراء غير صالح');
-    if (companyId.trim().isEmpty)
+    }
+    if (companyId.trim().isEmpty) {
       throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
+    }
 
     final hasConnection = await _hasBackendConnection(branchId);
     final userId = await OfflineUserScope.currentUserId();
-    if (userId == null)
+    if (userId == null) {
       throw StateError('يجب تسجيل الدخول لتعديل فاتورة الشراء');
+    }
     Map<String, dynamic>? current;
     if (hasConnection) {
       current = await _supabase
@@ -1376,8 +1381,9 @@ class PurchaseService {
       companyId: companyId,
       documentId: operationDocumentId,
     );
-    if (queued?.status == OfflineDocumentStatus.synced)
+    if (queued?.status == OfflineDocumentStatus.synced) {
       return getPurchaseWithDetails(purchaseId);
+    }
     if (queued?.status == OfflineDocumentStatus.conflict ||
         queued?.status == OfflineDocumentStatus.rejected) {
       throw StateError(queued?.lastError ?? 'تعذر مزامنة تعديل فاتورة الشراء');
