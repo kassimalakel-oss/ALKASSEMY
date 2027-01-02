@@ -481,6 +481,11 @@ BEGIN
   IF v_product.is_active IS FALSE THEN
     RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='الصنف غير نشط بالفعل';
   END IF;
+  IF v_product.branch_id IS NOT NULL THEN
+    PERFORM public.assert_company_branch_write_access(
+      v_company_id, v_product.branch_id, v_user_id
+    );
+  END IF;
   IF v_product.document_version IS DISTINCT FROM v_expected_version THEN
     RAISE EXCEPTION USING ERRCODE='40001',
       MESSAGE='STALE_DOCUMENT_VERSION: تغير الصنف على جهاز آخر؛ أعد تحميل بياناته قبل الحذف';
