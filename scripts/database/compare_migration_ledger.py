@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import base64
 import hashlib
 import json
@@ -403,6 +404,7 @@ def main() -> int:
     parser.add_argument("ledger_tsv", type=Path)
     parser.add_argument("--output", type=Path, default=Path("migration-ledger-audit.json"))
     parser.add_argument("--live-functions", type=Path)
+    parser.add_argument("--diff-output", type=Path, help="Write unified diffs for unresolved migration SQL differences")
     args = parser.parse_args()
 
     migration_dir = Path("supabase/migrations")
@@ -452,6 +454,7 @@ def main() -> int:
     filename_mismatches: list[dict] = []
     body_differences: list[dict] = []
     object_set_matches: list[dict] = []
+    review_diff_parts: list[str] = []
     exact_count = 0
     normalized_count = 0
 
@@ -531,6 +534,14 @@ def main() -> int:
                         "function_object_sets_equal": file_blocks == ledger_blocks,
                         "non_function_sql_equal": file_residual == ledger_residual,
                     }
+                )
+                review_diff_parts.extend(
+                    difflib.unified_diff(
+                        ledger_bytes.decode("utf-8", errors="replace").splitlines(keepends=True),
+                        file_bytes.decode("utf-8", errors="replace").splitlines(keepends=True),
+                        fromfile=f"production-ledger/{version}_{row['name']}.sql",
+                        tofile=f"repository/{path.name}",
+                    )
                 )
 
     live_function_comparison = None
@@ -735,6 +746,8 @@ def main() -> int:
     }
 
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.diff_output:
+        args.diff_output.write_text("".join(review_diff_parts), encoding="utf-8")
     print(
         "Migration ledger audit: "
         f"{len(ledger)} production rows; {len(files_by_version)} repository files; "
