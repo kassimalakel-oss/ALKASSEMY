@@ -815,6 +815,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
   }) async {
     if (items.isEmpty) throw ArgumentError('لا يمكن حفظ فاتورة شراء دون أصناف');
     for (final item in items) {
+      if (item.productId == null || item.productId!.trim().isEmpty) {
+        throw ArgumentError('يجب ربط كل سطر شراء بصنف صالح');
+      }
       if (!item.quantity.isFinite || item.quantity <= 0 ||
           !item.unitPrice.isFinite || item.unitPrice < 0 ||
           !item.discountPercent.isFinite || item.discountPercent < 0 ||
@@ -1061,6 +1064,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? cashBoxId,
   }) async {
     if (items.isEmpty) throw ArgumentError('لا يمكن حفظ فاتورة شراء دون أصناف');
+    if (items.any((item) => item.productId == null || item.productId!.trim().isEmpty)) {
+      throw ArgumentError('يجب ربط كل سطر شراء بصنف صالح');
+    }
     if (expectedVersion < 1) throw ArgumentError('إصدار فاتورة الشراء غير صالح');
     if (companyId.trim().isEmpty) throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
 
