@@ -53,13 +53,9 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       final authService = Provider.of<AuthService>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
       if (companyId != null) {
-        final branchId = authService.currentBranchId;
-        final products = await _productService.getProducts(
-          companyId, branchId: branchId);
-        final syncSummary = await _productService.getProductSyncSummary(
-          companyId,
-          branchId: branchId,
-        );
+        final products = await _productService.getProducts(companyId);
+        final syncSummary =
+            await _productService.getProductSyncSummary(companyId);
         if (mounted) {
           setState(() {
             _products = products;
