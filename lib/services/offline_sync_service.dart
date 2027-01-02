@@ -344,6 +344,8 @@ class OfflineSyncService with WidgetsBindingObserver {
           'journal_entry.create': ('journal_entry', 'post_journal_entry_v3'),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
           'product.create': ('product', 'sync_product_create_v1'),
+          'product.update': ('product_update', 'sync_product_update_v1'),
+          'product.delete': ('product_delete', 'sync_product_delete_v1'),
           'product_category.upsert': ('product_category', 'sync_product_category_upsert_v1'),
           'product_uom.upsert': (
             'product_uom',
@@ -459,34 +461,39 @@ class OfflineSyncService with WidgetsBindingObserver {
           final isVoucher =
               operation.operationType.endsWith('_voucher.create') ||
                   isInvoicePayment;
-          final serverId = operation.operationType == 'product.create'
+          final isProductOperation = const {
+            'product.create',
+            'product.update',
+            'product.delete',
+          }.contains(operation.operationType);
+          final serverId = isProductOperation
               ? result['product_id']
               : isJournalEntry
-              ? result['entry_id']
-              : isVoucher
-                  ? result['voucher_id']
-                  : isReturn
-                      ? result['return_id']
-                      : isProductUom
-                          ? result['product_uom_id']
-                          : isProductCategory
-                              ? result['category_id']
-                              : isPurchase
-                              ? result['purchase_id']
-                              : result['invoice_id'];
-          final serverNumber = operation.operationType == 'product.create'
+                  ? result['entry_id']
+                  : isVoucher
+                      ? result['voucher_id']
+                      : isReturn
+                          ? result['return_id']
+                          : isProductUom
+                              ? result['product_uom_id']
+                              : isProductCategory
+                                  ? result['category_id']
+                                  : isPurchase
+                                      ? result['purchase_id']
+                                      : result['invoice_id'];
+          final serverNumber = isProductOperation
               ? result['product_code']
               : isJournalEntry
-              ? result['entry_number']
-              : isVoucher
-                  ? result['voucher_number']
-                  : isReturn
-                      ? result['return_number']
-                      : isProductUom || isProductCategory
-                          ? result['name']
-                          : isPurchase
-                              ? result['purchase_number']
-                              : result['invoice_number'];
+                  ? result['entry_number']
+                  : isVoucher
+                      ? result['voucher_number']
+                      : isReturn
+                          ? result['return_number']
+                          : isProductUom || isProductCategory
+                              ? result['name']
+                              : isPurchase
+                                  ? result['purchase_number']
+                                  : result['invoice_number'];
           final isStockAdjustment =
               operation.operationType == 'stock_adjustment.apply';
           final isStockTransfer =
