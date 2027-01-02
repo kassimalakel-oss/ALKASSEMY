@@ -234,6 +234,40 @@ class OfflineSyncService with WidgetsBindingObserver {
   }
 
   /// Safe to call after queuing a document or when connectivity returns.
+
+  /// A purchase may reference a product that was created on this device but
+  /// has not reached the server yet. Do not send the dependent invoice until
+  /// that exact product document is confirmed synced. Existing server products
+  /// have no local product-create document and remain valid references.
+  Future<void> _ensurePurchaseProductsSynchronized(
+    OfflineDocumentRecord purchase,
+  ) async {
+    final rawItems = purchase.payload['items'];
+    if (rawItems is! List) {
+      throw const FormatException('تفاصيل فاتورة الشراء غير صالحة للمزامنة');
+    }
+    final productIds = rawItems
+        .whereType<Map>()
+        .map((item) => item['product_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    for (final productId in productIds) {
+      final localProduct = await _documents.getById(
+        companyId: purchase.companyId,
+        documentId: productId,
+      );
+      if (localProduct == null || localProduct.documentType != 'product') {
+        continue;
+      }
+      if (localProduct.status != OfflineDocumentStatus.synced) {
+        throw StateError(
+          'فاتورة الشراء مؤجلة حتى تتم مزامنة الصنف المحلي $productId '
+          '(الحالة: ${localProduct.status.name}).',
+        );
+      }
+    }
+  }
+
   Future<void> syncPendingNow() async {
     if (_running) return;
     // Never use a locally cached/synthetic user to call protected RPCs.
@@ -397,6 +431,11 @@ class OfflineSyncService with WidgetsBindingObserver {
             throw const OfflineSyncDocumentBindingException(
               'تعارض في ربط سجل المزامنة بالمستند المحلي؛ أُوقفت العملية لحماية بيانات المستند.',
             );
+          }
+
+          if (operation.operationType == 'purchase_invoice.create' ||
+              operation.operationType == 'purchase_invoice.update') {
+            await _ensurePurchaseProductsSynchronized(document);
           }
 
           final params = switch (operation.operationType) {
