@@ -133,7 +133,8 @@ jobs:
             /tmp/production-migration-ledger.tsv \
             --live-functions /tmp/production-functions.tsv \
             --output /tmp/migration-ledger-audit.json \
-            --diff-output /tmp/migration-ledger-differences.patch
+            --diff-output /tmp/migration-ledger-differences.patch \
+            --recovered-output-dir /tmp/recovered-historical-migrations
           cat /tmp/migration-ledger-audit.json
 
       - name: Archive migration ledger audit report
@@ -144,6 +145,7 @@ jobs:
           path: |
             /tmp/migration-ledger-audit.json
             /tmp/migration-ledger-differences.patch
+            /tmp/recovered-historical-migrations/
           if-no-files-found: warn
           retention-days: 30
 
