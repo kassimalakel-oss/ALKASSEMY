@@ -5722,5 +5722,5 @@
   "product_sync_update_pending": "Modifications enregistrées localement ; synchronisation automatique au retour de la connexion.",
   "product_sync_delete_pending": "Produit masqué localement ; suppression synchronisée au retour de la connexion.",
   "product_sync_deletes_pending": "Suppressions en attente de synchronisation",
-  "purchase_saved_pending_sync": "Facture d’achat enregistrée localement ; elle sera synchronisée au retour de la connexion."
+  "purchase_saved_pending_sync": "Facture d’achat enregistrée localement, en attente de la synchronisation des données associées."
 }
