@@ -5713,5 +5713,10 @@
   "camera_start_failed": "Impossible de démarrer la caméra. Vérifiez l’autorisation et réessayez.",
   "barcode_scanner_computer_hint": "Branchez un lecteur de codes-barres USB ou Bluetooth et scannez ici, ou utilisez la caméra de l’ordinateur.",
   "opening_stock_quantity": "Quantité initiale",
-  "opening_stock_quantity_hint": "Saisissez la quantité physiquement disponible dans chaque entrepôt. Laissez 0 s’il n’y a pas de stock initial."
+  "opening_stock_quantity_hint": "Saisissez la quantité physiquement disponible dans chaque entrepôt. Laissez 0 s’il n’y a pas de stock initial.",
+  "product_sync_pending": "En attente de synchronisation",
+  "product_sync_conflict": "Conflit de synchronisation — vérification requise",
+  "product_sync_create_pending": "Produit enregistré localement ; synchronisation automatique au retour de la connexion.",
+  "product_sync_update_pending": "Modifications enregistrées localement ; synchronisation automatique au retour de la connexion.",
+  "product_sync_delete_pending": "Produit masqué localement ; suppression synchronisée au retour de la connexion."
 }
