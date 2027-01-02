@@ -631,9 +631,20 @@ The current catalog comparison classifies 235 function definitions as:
   forward migrations above.
 - 1 forward repository definition that matches the live catalog, associated
   with the incomplete historical statement described above.
-- 2 overload/source ambiguities: public.convert_currency and
-  public.get_trial_balance. These remain explicitly marked for manual
-  signature-level review; they are not silently treated as equivalent.
+- Two overload pairs were manually resolved at signature level and are
+  protected by `migration_overload_signature_contract.sql`:
+  - `public.convert_currency`: legacy 3-argument and company-scoped
+    5-argument overloads, both defined in migration
+    `20261226164315_company_scoped_currency_conversion_only`.
+  - `public.get_trial_balance`: 6-argument as-of/period overload and
+    3-argument date-range overload, both present in
+    `20261225222321_reporting_ledger_trial_balance_integrity`; the
+    3-argument overload is subsequently redefined by
+    `20261225222430_fix_reporting_trial_balance_sql_ambiguity`.
+  The live catalog contains exactly these signatures, with no unexpected
+  overloads. The name-level report still labels them ambiguous because it
+  groups by function name; the signature-level contract now closes that
+  review item.
 
 No unexplained live function-definition drift remains in this comparison.
 The 10 order/layout-only migration candidates are not body differences and

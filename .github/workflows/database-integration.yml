@@ -1322,6 +1322,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/party_ledger_base_currency_guard_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/live_zakat_acl_and_audit_comment_reconciliation_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/migration_overload_signature_contract.sql
 
       - name: Capture forward-only upgrade schema and compare with production snapshot
         env:
