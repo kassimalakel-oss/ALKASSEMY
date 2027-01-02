@@ -90,6 +90,22 @@ void main() {
     expect(conflict.payload['_offline_sync_conflict'], isTrue);
     expect(deleted.isDeleted, isTrue);
     expect(deleted.payload['_offline_operation_id'], 'operation-delete');
+    expect(
+      await cache.getByEntityId(
+        entityType: 'products',
+        entityId: 'deleted-product',
+        companyId: 'company-1',
+      ),
+      isNull,
+    );
+    final tombstoneById = await cache.getByEntityId(
+      entityType: 'products',
+      entityId: 'deleted-product',
+      companyId: 'company-1',
+      includeDeleted: true,
+    );
+    expect(tombstoneById?.isDeleted, isTrue);
+    expect(tombstoneById?.branchId, 'branch-1');
 
     await database.close();
   });
