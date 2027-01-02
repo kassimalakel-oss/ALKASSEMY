@@ -2,7 +2,7 @@
 
 import unittest
 
-from compare_migration_ledger import EXPECTED_REPO_ONLY, compact_sql_fragment, extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, normalize_function_definition, normalize_sql
+from compare_migration_ledger import EXPECTED_REPO_ONLY, OVERLOAD_SIGNATURES, compact_sql_fragment, extract_function_blocks, find_later_function_drop_candidates, find_later_function_rewrite_candidates, function_identity_arguments, normalize_function_definition, normalize_sql
 
 
 class NormalizeSqlTests(unittest.TestCase):
@@ -14,8 +14,42 @@ class NormalizeSqlTests(unittest.TestCase):
                 "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
                 "20270102010000_require_configured_base_currency_for_ledger_reports",
                 "20270102020000_reconcile_live_zakat_acl_and_audit_comment",
+                "20270102030000_reconcile_live_trial_balance_currency_guard",
             },
         )
+
+    def test_overloaded_function_identity_arguments_are_parsed_independently(self):
+        legacy = """CREATE OR REPLACE FUNCTION public.convert_currency(
+          p_amount numeric,
+          p_from_currency_code text,
+          p_to_currency_code text
+        ) RETURNS numeric LANGUAGE plpgsql AS $ BEGIN RETURN p_amount; END; $;"""
+        company = """CREATE OR REPLACE FUNCTION public.convert_currency(
+          p_company_id uuid,
+          p_amount numeric,
+          p_from_currency_code text,
+          p_to_currency_code text,
+          p_effective_at timestamptz DEFAULT now()
+        ) RETURNS numeric LANGUAGE plpgsql AS $ BEGIN RETURN p_amount; END; $;"""
+        trial_range = """CREATE OR REPLACE FUNCTION public.get_trial_balance(
+          p_company_id uuid,
+          p_start_date date DEFAULT NULL::date,
+          p_end_date date DEFAULT NULL::date
+        ) RETURNS TABLE(account_id uuid) LANGUAGE plpgsql AS $ BEGIN RETURN; END; $;"""
+        self.assertEqual(
+            function_identity_arguments(legacy),
+            "p_amount numeric, p_from_currency_code text, p_to_currency_code text",
+        )
+        self.assertEqual(
+            function_identity_arguments(company),
+            "p_company_id uuid, p_amount numeric, p_from_currency_code text, p_to_currency_code text, p_effective_at timestamp with time zone",
+        )
+        self.assertEqual(
+            function_identity_arguments(trial_range),
+            "p_company_id uuid, p_start_date date, p_end_date date",
+        )
+        self.assertIn("public.convert_currency", OVERLOAD_SIGNATURES)
+        self.assertIn("public.get_trial_balance", OVERLOAD_SIGNATURES)
 
     def test_postgres_function_deparse_equivalences(self):
         migration = """CREATE OR REPLACE FUNCTION private.guard_company_role()
