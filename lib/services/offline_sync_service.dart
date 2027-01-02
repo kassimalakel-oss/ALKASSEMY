@@ -684,6 +684,23 @@ class OfflineSyncService with WidgetsBindingObserver {
         record.payload['_offline_operation_id']?.toString() != operationId) {
       return;
     }
+    // Mark the conflict locally before attempting a refresh. If the refresh
+    // itself is unavailable, the screen must still distinguish a conflict
+    // from a retryable pending operation.
+    final localConflict = Map<String, dynamic>.from(record.payload)
+      ..remove('_offline_pending_sync')
+      ..remove('_offline_operation_id')
+      ..['_offline_sync_conflict'] = true;
+    await cache.put(OfflineCacheRecord(
+      companyId: record.companyId,
+      branchId: record.branchId,
+      entityType: 'products',
+      entityId: productId,
+      payload: localConflict,
+      fetchedAt: DateTime.now().toUtc(),
+      serverVersion: record.serverVersion,
+      isDeleted: record.isDeleted,
+    ));
     final serverRow = await _supabase
         .from(SupabaseConfig.tableProducts)
         .select()
