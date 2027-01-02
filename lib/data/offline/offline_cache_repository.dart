@@ -158,15 +158,32 @@ class OfflineCacheRepository {
   Future<OfflineCacheRecord?> getByEntityId({
     required String entityType,
     required String entityId,
+    String? companyId,
+    String? branchId,
+    bool includeDeleted = false,
   }) async {
     final userId = await _resolveUserId();
     if (userId == null || userId.isEmpty) return null;
+    final where = StringBuffer(
+      'user_id = ? AND entity_type = ? AND entity_id = ?',
+    );
+    final args = <Object?>[userId, entityType, entityId];
+    if (companyId != null) {
+      where.write(' AND company_id = ?');
+      args.add(companyId);
+    }
+    if (branchId != null) {
+      where.write(' AND branch_id = ?');
+      args.add(branchId);
+    }
+    if (!includeDeleted) {
+      where.write(' AND is_deleted = 0');
+    }
     final db = await _offlineDatabase.database;
     final rows = await db.query(
       'offline_cache',
-      where:
-          'user_id = ? AND entity_type = ? AND entity_id = ? AND is_deleted = 0',
-      whereArgs: [userId, entityType, entityId],
+      where: where.toString(),
+      whereArgs: args,
       orderBy: 'fetched_at DESC',
       limit: 1,
     );
