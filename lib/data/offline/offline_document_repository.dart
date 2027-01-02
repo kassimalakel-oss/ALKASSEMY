@@ -278,6 +278,29 @@ class OfflineDocumentRepository {
     return OfflineDocumentRecord.fromRow(rows.first);
   }
 
+  /// Finds the latest local create/update operation for a product unit.
+  /// Product-unit IDs live inside the encrypted payload, so candidates are
+  /// scanned within the authenticated company/user scope.
+  Future<OfflineDocumentRecord?> getLatestProductUomOperation({
+    required String companyId,
+    required String unitId,
+  }) async {
+    final userId = await _currentUserId();
+    if (userId == null || userId.isEmpty) return null;
+    final db = await _database.database;
+    final rows = await db.query(
+      'offline_documents',
+      where: 'document_type = ? AND company_id = ? AND user_id = ?',
+      whereArgs: ['product_uom', companyId, userId],
+      orderBy: 'updated_at DESC',
+    );
+    for (final row in rows) {
+      final record = await OfflineDocumentRecord.fromRow(row);
+      if (record.payload['id']?.toString() == unitId) return record;
+    }
+    return null;
+  }
+
   Future<OfflineDocumentRecord?> getLatestPurchaseUpdate({
     required String purchaseId,
     required String userId,
