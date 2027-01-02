@@ -95,6 +95,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
     );
     if (picked != null) {
       setState(() {
+        _selectedFiscalPeriod = null;
         _startDate = picked;
         if (_startDate.isAfter(_endDate)) {
           _endDate = _startDate;
@@ -113,6 +114,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
     );
     if (picked != null) {
       setState(() {
+        _selectedFiscalPeriod = null;
         _endDate = picked;
       });
     }
@@ -121,6 +123,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
   void _setPeriod(String period) {
     final now = DateTime.now();
     setState(() {
+      _selectedFiscalPeriod = null;
       _selectedPeriodType = period;
       switch (period) {
         case 'today':
@@ -224,7 +227,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
             if (_loadingFiscalPeriods)
               const LinearProgressIndicator()
             else if (_fiscalPeriods.isEmpty)
-              Text('no_periods_available'.tr()),
+              Text('periods_tab'.tr()),
             if (_fiscalPeriods.isNotEmpty)
               DropdownButtonFormField<FiscalPeriodModel>(
                 value: _selectedFiscalPeriod,
