@@ -95,9 +95,18 @@ class _EditProductScreenState extends State<EditProductScreen> {
           await _productService.updateProduct(widget.product.id!, data);
 
       if (updated != null && mounted) {
+        final message = updated.hasOfflineSyncConflict
+            ? 'product_sync_conflict'.tr()
+            : updated.isOfflinePendingSync
+                ? 'product_sync_update_pending'.tr()
+                : 'product_updated'.tr();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('product_updated'.tr()),
-            backgroundColor: Colors.green));
+            content: Text(message),
+            backgroundColor: updated.hasOfflineSyncConflict
+                ? Colors.orange.shade800
+                : updated.isOfflinePendingSync
+                    ? Colors.blueGrey
+                    : Colors.green));
         final workspace = WorkspaceNavigationScope.maybeOf(context);
         if (workspace != null) {
           workspace.closeCurrentPage();
@@ -140,9 +149,21 @@ class _EditProductScreenState extends State<EditProductScreen> {
     if (confirm == true) {
       final success = await _productService.deleteProduct(widget.product.id!);
       if (success && mounted) {
+        final syncState =
+            await _productService.getProductSyncState(widget.product.id!);
+        if (!mounted) return;
+        final message = syncState['conflict'] == true
+            ? 'product_sync_conflict'.tr()
+            : syncState['pending'] == true
+                ? 'product_sync_delete_pending'.tr()
+                : 'product_deleted'.tr();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('product_deleted'.tr()),
-            backgroundColor: Colors.green));
+            content: Text(message),
+            backgroundColor: syncState['conflict'] == true
+                ? Colors.orange.shade800
+                : syncState['pending'] == true
+                    ? Colors.blueGrey
+                    : Colors.green));
         final workspace = WorkspaceNavigationScope.maybeOf(context);
         if (workspace != null) {
           workspace.closeCurrentPage();
@@ -238,6 +259,49 @@ class _EditProductScreenState extends State<EditProductScreen> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.product.hasOfflineSyncConflict ||
+                      widget.product.isOfflinePendingSync)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: widget.product.hasOfflineSyncConflict
+                            ? Colors.orange.withValues(alpha: 0.12)
+                            : Colors.blueGrey.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: widget.product.hasOfflineSyncConflict
+                              ? Colors.orange.withValues(alpha: 0.45)
+                              : Colors.blueGrey.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            widget.product.hasOfflineSyncConflict
+                                ? Icons.sync_problem
+                                : Icons.cloud_upload_outlined,
+                            color: widget.product.hasOfflineSyncConflict
+                                ? Colors.orange.shade800
+                                : Colors.blueGrey,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              widget.product.hasOfflineSyncConflict
+                                  ? 'product_sync_conflict'.tr()
+                                  : 'product_sync_pending'.tr(),
+                              style: TextStyle(
+                                color: widget.product.hasOfflineSyncConflict
+                                    ? Colors.orange.shade900
+                                    : Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   // 🆕 لافتة إرشادية: الرصيد من الحركات
                   Container(
                     padding: const EdgeInsets.all(12),
