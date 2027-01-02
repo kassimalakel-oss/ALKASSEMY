@@ -656,7 +656,7 @@ class ProductService {
             }
           : null;
 
-      return _queueProductCreate(prepared, payload, normalizedOpenings, batch);
+      return await _queueProductCreate(prepared, payload, normalizedOpenings, batch);
     } on PostgrestException catch (e) {
       if (e.code == '23505') {
         throw Exception('رقم الصنف أو الباركود مستخدم مسبقاً داخل الشركة');
