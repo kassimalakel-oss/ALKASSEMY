@@ -111,6 +111,13 @@ class ExchangeRateService {
       // getExchangeRateValue; also cache the mathematically exact inverse.
       final cache = OfflineCacheRepository();
       final fetchedAt = DateTime.now().toUtc();
+      final explicitPairs = models
+          .where((model) => model.isCurrent &&
+              model.rateType.trim().toUpperCase() == 'SPOT')
+          .map((model) =>
+              '${model.fromCurrencyCode?.trim().toUpperCase()}_${model.toCurrencyCode?.trim().toUpperCase()}')
+          .toSet();
+      final cachedPairs = <String>{};
       for (final model in models) {
         final from = model.fromCurrencyCode?.trim().toUpperCase();
         final to = model.toCurrencyCode?.trim().toUpperCase();
@@ -120,10 +127,13 @@ class ExchangeRateService {
             !model.rate.isFinite || model.rate <= 0) {
           continue;
         }
+        final pair = '${from}_${to}';
+        // The query is newest-first. Keep the newest quote for each pair.
+        if (!cachedPairs.add(pair)) continue;
         await cache.put(OfflineCacheRecord(
           companyId: companyId,
           entityType: 'exchange_rates',
-          entityId: '${from}_${to}_SPOT',
+          entityId: '${pair}_SPOT',
           payload: {
             'from_currency_code': from,
             'to_currency_code': to,
@@ -132,18 +142,22 @@ class ExchangeRateService {
           },
           fetchedAt: fetchedAt,
         ));
-        await cache.put(OfflineCacheRecord(
-          companyId: companyId,
-          entityType: 'exchange_rates',
-          entityId: '${to}_${from}_SPOT',
-          payload: {
-            'from_currency_code': to,
-            'to_currency_code': from,
-            'rate_type': 'SPOT',
-            'rate': 1 / model.rate,
-          },
-          fetchedAt: fetchedAt,
-        ));
+        final inversePair = '${to}_${from}';
+        if (!explicitPairs.contains(inversePair) &&
+            cachedPairs.add(inversePair)) {
+          await cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'exchange_rates',
+            entityId: '${inversePair}_SPOT',
+            payload: {
+              'from_currency_code': to,
+              'to_currency_code': from,
+              'rate_type': 'SPOT',
+              'rate': 1 / model.rate,
+            },
+            fetchedAt: fetchedAt,
+          ));
+        }
       }
       return models;
     } catch (e) {
