@@ -1066,6 +1066,7 @@ class StockMovementService {
   }
 
   Future<double> getProductTotalBalance(String productId) async {
+    var onlineQueryFailed = false;
     try {
       final rows = await _supabase
           .from(_table)
@@ -1083,6 +1084,7 @@ class StockMovementService {
       }
       if (rows.isNotEmpty) return balance;
     } catch (error) {
+      onlineQueryFailed = true;
       if (kDebugMode) print('Using cached product total balance offline: $error');
     }
 
@@ -1095,6 +1097,12 @@ class StockMovementService {
       companyId: product.companyId,
       entityType: 'product_stock',
     );
+    if (!onlineQueryFailed &&
+        !cachedRows.any((row) =>
+            row.payload['product_id']?.toString() == productId &&
+            row.payload['_offline_pending_sync'] == true)) {
+      return 0.0;
+    }
     double cachedBalance = 0;
     for (final row in cachedRows) {
       if (row.payload['product_id']?.toString() != productId) continue;
