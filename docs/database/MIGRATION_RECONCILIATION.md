@@ -742,7 +742,7 @@ the complete evolution of the source:
 | `8a85e30e373cd4ff5aed78638e7b30cfb566f269` | 2026-12-27 14:03:43 | Adds `SECURITY DEFINER` and hardens `search_path` to `pg_catalog, public, pg_temp`; the intermediate edit has an incomplete dollar-quote delimiter. |
 | `23da431bc0b27234a97443480d11a2e9d3db01f9` | 2026-12-27 14:07:05 | Corrects the delimiter to `AS $$`, restoring valid SQL. |
 
-The current repository file is 5,719 UTF-8 bytes and has Git blob SHA
+The current repository file is 6,104 bytes and has Git blob SHA
 `8a3dac590012f21a224e441643185d977e91e85d`. Its function definition was
 compared with the read-only production catalog definition of
 `public.guard_purchase_return_source_line()`: the function body, security
