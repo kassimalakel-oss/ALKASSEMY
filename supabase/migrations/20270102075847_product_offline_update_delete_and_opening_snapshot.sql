@@ -1,4 +1,3 @@
-BEGIN;
 ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS document_version integer NOT NULL DEFAULT 1,
   ADD COLUMN IF NOT EXISTS last_sync_operation_id uuid;
@@ -515,4 +514,3 @@ REVOKE ALL ON FUNCTION public.sync_product_update_v1(uuid,jsonb) FROM PUBLIC,ano
 REVOKE ALL ON FUNCTION public.sync_product_delete_v1(uuid,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.sync_product_update_v1(uuid,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.sync_product_delete_v1(uuid,jsonb) TO authenticated;
-COMMIT;
