@@ -5711,5 +5711,7 @@
   "uom_activate_confirm": "Reactivate the unit {}?",
   "uom_inactive_label": "Inactive",
   "camera_start_failed": "The camera could not start. Check camera permission and try again.",
-  "barcode_scanner_computer_hint": "Connect a USB or Bluetooth barcode scanner and scan here, or use your computer camera."
+  "barcode_scanner_computer_hint": "Connect a USB or Bluetooth barcode scanner and scan here, or use your computer camera.",
+  "opening_stock_quantity": "Opening quantity",
+  "opening_stock_quantity_hint": "Enter the quantity physically on hand in each warehouse. Leave 0 if there is no opening stock in that warehouse."
 }
