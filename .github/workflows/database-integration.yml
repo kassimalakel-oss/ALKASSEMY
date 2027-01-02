@@ -1311,6 +1311,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102010000_require_configured_base_currency_for_ledger_reports.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102020000_reconcile_live_zakat_acl_and_audit_comment.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102030000_reconcile_live_trial_balance_currency_guard.sql
 
       - name: Verify forward-only reporting and worker migration contracts
         env:
