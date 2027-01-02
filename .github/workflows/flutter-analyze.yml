@@ -74,6 +74,8 @@ jobs:
             echo "Analyzer must report zero findings before acceptance."
             exit 1
           fi
+      - name: Run barcode capture simulation tests independently
+        run: flutter test --no-pub --reporter expanded test/services/barcode_capture_simulation_test.dart
       - name: Run unit tests
         run: flutter test --no-pub --reporter expanded
       - name: Upload Arabic PDF visual samples
