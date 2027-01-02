@@ -727,6 +727,13 @@ class ProductService {
     final deviceId = await OfflineDeviceIdentity.id;
     final documentId = product.id ?? newOfflineOperationId();
     productPayload['id'] = documentId;
+    final openingTotal = openings.fold<double>(
+      0,
+      (total, row) => total + ((row['quantity'] as num?)?.toDouble() ?? 0),
+    );
+    // Product.quantity is a read-only projection; this local value only
+    // reflects the queued opening balance until the server confirms it.
+    productPayload['quantity'] = openingTotal;
     final payload = <String, dynamic>{'product': productPayload, 'openings': openings, 'batch': batch};
     final document = await OfflineDocumentRepository().saveQueuedDocument(
       documentType: 'product', operationType: 'product.create',
@@ -739,6 +746,28 @@ class ProductService {
       payload: {...productPayload, '_offline_pending_sync': true, '_offline_operation_id': document.operationId},
       fetchedAt: DateTime.now().toUtc(),
     ));
+    for (final opening in openings) {
+      final warehouseId = opening['warehouse_id']?.toString();
+      final quantity = (opening['quantity'] as num?)?.toDouble() ?? 0;
+      if (warehouseId == null || warehouseId.isEmpty || quantity <= 0) continue;
+      final stockCacheId = '${documentId}::${warehouseId}';
+      await _offlineCache.put(OfflineCacheRecord(
+        companyId: product.companyId,
+        branchId: product.branchId ?? '',
+        entityType: 'product_stock',
+        entityId: stockCacheId,
+        payload: {
+          'id': stockCacheId,
+          'company_id': product.companyId,
+          'product_id': documentId,
+          'warehouse_id': warehouseId,
+          'quantity': quantity,
+          '_offline_pending_sync': true,
+          '_offline_operation_id': document.operationId,
+        },
+        fetchedAt: DateTime.now().toUtc(),
+      ));
+    }
     try {
       await OfflineSyncService.instance.initialize();
       await OfflineSyncService.instance.syncPendingNow();
