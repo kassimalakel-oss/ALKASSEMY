@@ -22,6 +22,7 @@ import 'period_service.dart';
 import 'voucher_service.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+
 class PurchaseService {
   final SupabaseClient _supabase = SupabaseConfig.client;
   final TaxService _taxService = TaxService();
@@ -29,7 +30,8 @@ class PurchaseService {
   final SubscriptionService _subscriptionService = SubscriptionService();
   final PeriodService _periodService = PeriodService();
   final VoucherService _voucherService = VoucherService();
-  final OfflineDocumentRepository _offlineDocuments = OfflineDocumentRepository();
+  final OfflineDocumentRepository _offlineDocuments =
+      OfflineDocumentRepository();
   final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
 
   AuthService? _authService;
@@ -58,11 +60,12 @@ class PurchaseService {
   // ============================================================
   // 🏦 محرك تسجيل حركة الصندوق المحدث للتوثيق
   // ============================================================
-// ============================================================
+  // ============================================================
   // 🔄 محرك عكس حركة الصندوق عند الحذف والتعديل
   // ============================================================
-Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
-      String companyId) async {
+  Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
+    String companyId,
+  ) async {
     try {
       final isValid = await _subscriptionService.isSubscriptionValid(companyId);
       if (!isValid) {
@@ -70,8 +73,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         if (!isTrial) {
           return {
             'can_create': false,
-            'message':
-                'tr_local_f4e761'.tr(),
+            'message': 'tr_local_f4e761'.tr(),
             'reason': 'expired',
           };
         }
@@ -136,8 +138,8 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
           if (record.status != OfflineDocumentStatus.conflict &&
               record.status != OfflineDocumentStatus.rejected) {
             final purchaseId = record.payload['purchase_id']?.toString();
-            final localDocumentId =
-                record.payload['local_document_id']?.toString();
+            final localDocumentId = record.payload['local_document_id']
+                ?.toString();
             if (purchaseId != null && purchaseId.isNotEmpty) {
               cancelledPurchaseIds.add(purchaseId);
             }
@@ -185,12 +187,14 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     for (final record in latestByPurchaseId.values) {
       final rawHeader = record.payload['header'];
       if (rawHeader is! Map) continue;
-      final purchase =
-          PurchaseModel.fromJson(Map<String, dynamic>.from(rawHeader));
+      final purchase = PurchaseModel.fromJson(
+        Map<String, dynamic>.from(rawHeader),
+      );
       if (periodId != null && purchase.periodId != periodId) continue;
       if (cashBoxId != null && purchase.cashBoxId != cashBoxId) continue;
       if (branchId != null && purchase.branchId != branchId) continue;
-      if (costCenterId != null && purchase.costCenterId != costCenterId) continue;
+      if (costCenterId != null && purchase.costCenterId != costCenterId)
+        continue;
       purchases.add(purchase);
     }
     purchases.removeWhere(
@@ -211,12 +215,16 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     final serverPurchases = <PurchaseModel>[];
     var serverReadSucceeded = false;
     try {
-      var query = _supabase.from(SupabaseConfig.tablePurchases).select('''
+      var query = _supabase
+          .from(SupabaseConfig.tablePurchases)
+          .select('''
           *,
           party:party_id(*),
           warehouse:warehouse_id(*),
           cash_box:cash_boxes(id, code, name_ar)
-        ''').eq('company_id', companyId).neq('status', 'cancelled');
+        ''')
+          .eq('company_id', companyId)
+          .neq('status', 'cancelled');
 
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
@@ -238,7 +246,8 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
 
       // Store only complete branch/company datasets; never replace an
       // unfiltered offline snapshot with a period/cash-box/cost-center subset.
-      final cacheable = (periodId == null || periodId.isEmpty) &&
+      final cacheable =
+          (periodId == null || periodId.isEmpty) &&
           (cashBoxId == null || cashBoxId.isEmpty) &&
           (costCenterId == null || costCenterId.isEmpty);
       if (cacheable) {
@@ -247,19 +256,23 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
             companyId: companyId,
             branchId: cacheBranchId,
             entityType: 'purchases',
-            records: rows.map((row) => OfflineCacheRecord(
-              companyId: companyId,
-              branchId: cacheBranchId,
-              entityType: 'purchases',
-              entityId: row['id'].toString(),
-              payload: row,
-              serverVersion: row['document_version']?.toString(),
-              fetchedAt: DateTime.now().toUtc(),
-            )),
+            records: rows.map(
+              (row) => OfflineCacheRecord(
+                companyId: companyId,
+                branchId: cacheBranchId,
+                entityType: 'purchases',
+                entityId: row['id'].toString(),
+                payload: row,
+                serverVersion: row['document_version']?.toString(),
+                fetchedAt: DateTime.now().toUtc(),
+              ),
+            ),
           );
         } catch (cacheError) {
           if (kDebugMode) {
-            print('Unable to refresh purchase invoice offline snapshot: $cacheError');
+            print(
+              'Unable to refresh purchase invoice offline snapshot: $cacheError',
+            );
           }
         }
       }
@@ -284,14 +297,18 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         serverPurchases.addAll(
           cached
               .map((record) => PurchaseModel.fromJson(record.payload))
-              .where((purchase) =>
-                  (periodId == null || purchase.periodId == periodId) &&
-                  (cashBoxId == null || purchase.cashBoxId == cashBoxId) &&
-                  (branchId == null || purchase.branchId == branchId) &&
-                  (costCenterId == null || purchase.costCenterId == costCenterId)),
+              .where(
+                (purchase) =>
+                    (periodId == null || purchase.periodId == periodId) &&
+                    (cashBoxId == null || purchase.cashBoxId == cashBoxId) &&
+                    (branchId == null || purchase.branchId == branchId) &&
+                    (costCenterId == null ||
+                        purchase.costCenterId == costCenterId),
+              ),
         );
       } catch (cacheError) {
-        if (kDebugMode) print('Error reading cached purchase invoices: $cacheError');
+        if (kDebugMode)
+          print('Error reading cached purchase invoices: $cacheError');
       }
     }
 
@@ -308,7 +325,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     );
     final merged = [...serverPurchases];
     for (final localPurchase in localPurchases) {
-      final existingIndex = merged.indexWhere((item) => item.id == localPurchase.id);
+      final existingIndex = merged.indexWhere(
+        (item) => item.id == localPurchase.id,
+      );
       if (existingIndex >= 0) {
         final existing = merged[existingIndex];
         merged[existingIndex] = localPurchase.copyWith(
@@ -459,20 +478,22 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       documentId: purchaseId,
       documentType: 'purchase_invoice',
     );
-    final lookupPurchaseId =
-        localCreate?.serverId?.isNotEmpty == true
-            ? localCreate!.serverId!
-            : purchaseId;
+    final lookupPurchaseId = localCreate?.serverId?.isNotEmpty == true
+        ? localCreate!.serverId!
+        : purchaseId;
 
     Map<String, dynamic>? serverPurchase;
     Object? serverReadError;
     try {
-      var query = _supabase.from(SupabaseConfig.tablePurchases).select('''
+      var query = _supabase
+          .from(SupabaseConfig.tablePurchases)
+          .select('''
           *,
           party:party_id(*),
           warehouse:warehouse_id(*),
           cash_box:cash_boxes(id, code, name_ar)
-        ''').eq('id', lookupPurchaseId);
+        ''')
+          .eq('id', lookupPurchaseId);
 
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
@@ -514,7 +535,8 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       }
     }
 
-    final hasUncommittedRevision = localRevision != null &&
+    final hasUncommittedRevision =
+        localRevision != null &&
         (localRevision.status == OfflineDocumentStatus.pending ||
             localRevision.status == OfflineDocumentStatus.syncing ||
             localRevision.status == OfflineDocumentStatus.failed);
@@ -528,11 +550,11 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       final fallbackHeader = hasUncommittedRevision && rawRevisionHeader is Map
           ? rawRevisionHeader
           : rawCreateHeader;
-      final hasLocalCreate = localCreate != null &&
+      final hasLocalCreate =
+          localCreate != null &&
           rawCreateHeader is Map &&
-          localCreate!.documentType == 'purchase_invoice';
-      if ((hasLocalCreate || hasUncommittedRevision) &&
-          fallbackHeader is Map) {
+          localCreate.documentType == 'purchase_invoice';
+      if ((hasLocalCreate || hasUncommittedRevision) && fallbackHeader is Map) {
         return PurchaseModel.fromJson(
           Map<String, dynamic>.from(fallbackHeader),
         );
@@ -561,8 +583,10 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     return PurchaseModel.fromJson(serverPurchase);
   }
 
-  Future<List<PurchaseModel>> getPurchasesByCashBox(
-      {required String companyId, required String cashBoxId}) async {
+  Future<List<PurchaseModel>> getPurchasesByCashBox({
+    required String companyId,
+    required String cashBoxId,
+  }) async {
     try {
       final response = await _supabase
           .from(SupabaseConfig.tablePurchases)
@@ -591,12 +615,17 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? costCenterId,
   }) async {
     try {
-      var query = _supabase.from(SupabaseConfig.tablePurchases).select('''
+      var query = _supabase
+          .from(SupabaseConfig.tablePurchases)
+          .select('''
           *,
           party:party_id(*),
           warehouse:warehouse_id(*),
           cash_box:cash_boxes(id, code, name_ar)
-        ''').eq('company_id', companyId).eq('party_id', partyId).neq('status', 'cancelled');
+        ''')
+          .eq('company_id', companyId)
+          .eq('party_id', partyId)
+          .neq('status', 'cancelled');
 
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
@@ -646,15 +675,18 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       if (rawItems is! List) return <PurchaseItemModel>[];
       return rawItems
           .whereType<Map>()
-          .map((item) => PurchaseItemModel.fromJson({
-                ...Map<String, dynamic>.from(item),
-                'purchase_id': purchaseId,
-              }))
+          .map(
+            (item) => PurchaseItemModel.fromJson({
+              ...Map<String, dynamic>.from(item),
+              'purchase_id': purchaseId,
+            }),
+          )
           .toList();
     }
 
     final rawRevisionItems = localRevision?.payload['items'];
-    final hasUncommittedRevision = localRevision != null &&
+    final hasUncommittedRevision =
+        localRevision != null &&
         (localRevision.status == OfflineDocumentStatus.pending ||
             localRevision.status == OfflineDocumentStatus.syncing ||
             localRevision.status == OfflineDocumentStatus.failed);
@@ -667,10 +699,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     }
 
     final localCreateItems = parseLocalItems(localCreate?.payload['items']);
-    final serverPurchaseId =
-        localCreate?.serverId?.isNotEmpty == true
-            ? localCreate!.serverId!
-            : purchaseId;
+    final serverPurchaseId = localCreate?.serverId?.isNotEmpty == true
+        ? localCreate!.serverId!
+        : purchaseId;
 
     try {
       final response = await _supabase
@@ -709,7 +740,8 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
           : lineSubtotal * (item.discountPercent / 100);
     }
 
-    final headerDiscount = (subtotal - lineDiscountTotal) * (discountPercent / 100);
+    final headerDiscount =
+        (subtotal - lineDiscountTotal) * (discountPercent / 100);
     final discountAmount = lineDiscountTotal + headerDiscount;
     final afterDiscount = subtotal - discountAmount;
 
@@ -717,8 +749,9 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     double finalBonusPercent;
     if (bonusAmount > 0) {
       finalBonusAmount = bonusAmount;
-      finalBonusPercent =
-          afterDiscount > 0 ? (bonusAmount / afterDiscount) * 100 : 0;
+      finalBonusPercent = afterDiscount > 0
+          ? (bonusAmount / afterDiscount) * 100
+          : 0;
     } else if (bonusPercent > 0) {
       finalBonusPercent = bonusPercent;
       finalBonusAmount = afterDiscount * (bonusPercent / 100);
@@ -732,16 +765,13 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     final taxableRatio = taxableBaseBeforeHeaderDiscount > 0
         ? afterBonus / taxableBaseBeforeHeaderDiscount
         : 0.0;
-    final lineTaxBeforeHeaderDiscount = items.fold<double>(
-      0,
-      (sum, item) {
-        final lineSubtotal = item.quantity * item.unitPrice;
-        final lineDiscount = item.discountAmount > 0
-            ? item.discountAmount
-            : lineSubtotal * (item.discountPercent / 100);
-        return sum + (lineSubtotal - lineDiscount) * (item.taxRate / 100);
-      },
-    );
+    final lineTaxBeforeHeaderDiscount = items.fold<double>(0, (sum, item) {
+      final lineSubtotal = item.quantity * item.unitPrice;
+      final lineDiscount = item.discountAmount > 0
+          ? item.discountAmount
+          : lineSubtotal * (item.discountPercent / 100);
+      return sum + (lineSubtotal - lineDiscount) * (item.taxRate / 100);
+    });
     final taxAmount = lineTaxBeforeHeaderDiscount * taxableRatio;
     final totalAmount = afterBonus + taxAmount;
     double remainingAmount = totalAmount - paidAmount;
@@ -759,7 +789,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     };
   }
 
-// ============================================================
+  // ============================================================
   // ✅ إنشاء فاتورة شراء جديدة
   // ============================================================
   /// Network reachability is separated from authorization/business failures:
@@ -778,9 +808,15 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     } catch (error) {
       final message = error.toString().toLowerCase();
       const transportMarkers = [
-        'socketexception', 'failed host lookup', 'network is unreachable',
-        'connection refused', 'connection reset', 'clientexception',
-        'handshakeexception', 'connection timed out', 'failed to fetch',
+        'socketexception',
+        'failed host lookup',
+        'network is unreachable',
+        'connection refused',
+        'connection reset',
+        'clientexception',
+        'handshakeexception',
+        'connection timed out',
+        'failed to fetch',
       ];
       return !transportMarkers.any(message.contains);
     }
@@ -793,14 +829,16 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? suppliedCode,
   }) async {
     Future<void> cacheCode(String code) async {
-      await _offlineCache.put(OfflineCacheRecord(
-        companyId: companyId,
-        branchId: '',
-        entityType: 'company_settings',
-        entityId: companyId,
-        payload: {'base_currency_code': code},
-        fetchedAt: DateTime.now().toUtc(),
-      ));
+      await _offlineCache.put(
+        OfflineCacheRecord(
+          companyId: companyId,
+          branchId: '',
+          entityType: 'company_settings',
+          entityId: companyId,
+          payload: {'base_currency_code': code},
+          fetchedAt: DateTime.now().toUtc(),
+        ),
+      );
     }
 
     final supplied = suppliedCode?.trim();
@@ -871,20 +909,28 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       if (item.productId == null || item.productId!.trim().isEmpty) {
         throw ArgumentError('يجب ربط كل سطر شراء بصنف صالح');
       }
-      if (!item.quantity.isFinite || item.quantity <= 0 ||
-          !item.unitPrice.isFinite || item.unitPrice < 0 ||
-          !item.discountPercent.isFinite || item.discountPercent < 0 ||
+      if (!item.quantity.isFinite ||
+          item.quantity <= 0 ||
+          !item.unitPrice.isFinite ||
+          item.unitPrice < 0 ||
+          !item.discountPercent.isFinite ||
+          item.discountPercent < 0 ||
           item.discountPercent > 100 ||
-          !item.taxRate.isFinite || item.taxRate < 0) {
+          !item.taxRate.isFinite ||
+          item.taxRate < 0) {
         throw ArgumentError('بيانات أحد أصناف الشراء غير صالحة');
       }
     }
-    if (!exchangeRate.isFinite || exchangeRate <= 0 ||
-        !paidAmount.isFinite || paidAmount < 0) {
+    if (!exchangeRate.isFinite ||
+        exchangeRate <= 0 ||
+        !paidAmount.isFinite ||
+        paidAmount < 0) {
       throw ArgumentError('سعر الصرف أو مبلغ السداد غير صالح');
     }
     if (paidAmount > 0 && paymentMethod == 'credit') {
-      throw ArgumentError('الدفعة الجزئية تتطلب تحديد طريقة دفع نقدية أو بنكية');
+      throw ArgumentError(
+        'الدفعة الجزئية تتطلب تحديد طريقة دفع نقدية أو بنكية',
+      );
     }
     if (paidAmount > 0 && paymentMethod == 'cash' && cashBoxId == null) {
       throw ArgumentError('يجب تحديد الصندوق للدفعة النقدية');
@@ -958,10 +1004,14 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         'tax_rate': item.taxRate,
         'tax_amount': lineTax,
         'total': lineSubtotal - lineDiscount + lineTax,
-        if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
-        if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
-        if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
-        if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
+        if (item.selectedUnitId != null)
+          'selected_unit_id': item.selectedUnitId,
+        if (item.selectedUnitName != null)
+          'selected_unit_name': item.selectedUnitName,
+        if (item.selectedQuantity != null)
+          'selected_quantity': item.selectedQuantity,
+        if (item.unitFactorToBase != null)
+          'unit_factor_to_base': item.unitFactorToBase,
         if (item.expiryDate != null)
           'expiry_date': item.expiryDate!.toIso8601String().split('T').first,
       };
@@ -1117,27 +1167,41 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? cashBoxId,
   }) async {
     if (items.isEmpty) throw ArgumentError('لا يمكن حفظ فاتورة شراء دون أصناف');
-    if (items.any((item) => item.productId == null || item.productId!.trim().isEmpty)) {
+    if (items.any(
+      (item) => item.productId == null || item.productId!.trim().isEmpty,
+    )) {
       throw ArgumentError('يجب ربط كل سطر شراء بصنف صالح');
     }
-    if (expectedVersion < 1) throw ArgumentError('إصدار فاتورة الشراء غير صالح');
-    if (companyId.trim().isEmpty) throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
+    if (expectedVersion < 1)
+      throw ArgumentError('إصدار فاتورة الشراء غير صالح');
+    if (companyId.trim().isEmpty)
+      throw ArgumentError('الشركة المالكة للفاتورة غير محددة');
 
     final hasConnection = await _hasBackendConnection(branchId);
     final userId = await OfflineUserScope.currentUserId();
-    if (userId == null) throw StateError('يجب تسجيل الدخول لتعديل فاتورة الشراء');
+    if (userId == null)
+      throw StateError('يجب تسجيل الدخول لتعديل فاتورة الشراء');
     Map<String, dynamic>? current;
     if (hasConnection) {
-      current = await _supabase.from(SupabaseConfig.tablePurchases)
-          .select('company_id, document_version, cost_center_id, period_id, cash_box_id')
-          .eq('id', purchaseId).maybeSingle();
+      current = await _supabase
+          .from(SupabaseConfig.tablePurchases)
+          .select(
+            'company_id, document_version, cost_center_id, period_id, cash_box_id',
+          )
+          .eq('id', purchaseId)
+          .maybeSingle();
       if (current == null) throw StateError('فاتورة الشراء غير موجودة');
       if (current['company_id']?.toString() != companyId) {
-        throw StateError('الشركة المرسلة لا تطابق الشركة المالكة لفاتورة الشراء');
+        throw StateError(
+          'الشركة المرسلة لا تطابق الشركة المالكة لفاتورة الشراء',
+        );
       }
-      final currentVersion = int.tryParse('${current['document_version'] ?? 1}') ?? 1;
+      final currentVersion =
+          int.tryParse('${current['document_version'] ?? 1}') ?? 1;
       if (currentVersion != expectedVersion) {
-        throw StateError('تعارض تعديل الفاتورة: الإصدار الحالي $currentVersion وليس $expectedVersion');
+        throw StateError(
+          'تعارض تعديل الفاتورة: الإصدار الحالي $currentVersion وليس $expectedVersion',
+        );
       }
     }
 
@@ -1147,46 +1211,72 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       allowNetworkLookup: hasConnection,
     );
     if (baseCurrency == null || baseCurrency.isEmpty) {
-      throw StateError('العملة الأساسية غير متاحة محلياً؛ لا يمكن حفظ تعديل آمن دونها');
+      throw StateError(
+        'العملة الأساسية غير متاحة محلياً؛ لا يمكن حفظ تعديل آمن دونها',
+      );
     }
     final effectivePeriodId = periodId ?? current?['period_id']?.toString();
     final effectiveCashBoxId = cashBoxId ?? current?['cash_box_id']?.toString();
     final header = <String, dynamic>{
-      'company_id': companyId, 'created_by': userId, 'party_id': partyId,
-      'branch_id': branchId, 'warehouse_id': warehouseId,
+      'company_id': companyId,
+      'created_by': userId,
+      'party_id': partyId,
+      'branch_id': branchId,
+      'warehouse_id': warehouseId,
       'date': date.toIso8601String().split('T').first,
-      if (dueDate != null) 'due_date': dueDate.toIso8601String().split('T').first,
+      if (dueDate != null)
+        'due_date': dueDate.toIso8601String().split('T').first,
       if (effectivePeriodId != null) 'period_id': effectivePeriodId,
       if (effectiveCashBoxId != null) 'cash_box_id': effectiveCashBoxId,
       if (current != null) 'cost_center_id': current['cost_center_id'],
-      'currency': currency, 'exchange_rate': exchangeRate,
-      'base_currency_code': baseCurrency, 'payment_method': paymentMethod,
-      'paid_amount': paidAmount, 'payment_status': paymentStatus,
-      'discount_percent': discountPercent, 'tax_rate': taxRate,
-      'bonus_percent': bonusPercent, 'bonus_amount': bonusAmount,
-      'notes': notes, 'requested_status': 'confirmed',
+      'currency': currency,
+      'exchange_rate': exchangeRate,
+      'base_currency_code': baseCurrency,
+      'payment_method': paymentMethod,
+      'paid_amount': paidAmount,
+      'payment_status': paymentStatus,
+      'discount_percent': discountPercent,
+      'tax_rate': taxRate,
+      'bonus_percent': bonusPercent,
+      'bonus_amount': bonusAmount,
+      'notes': notes,
+      'requested_status': 'confirmed',
     };
     final itemPayloads = items.map((item) {
-      if (!item.quantity.isFinite || item.quantity <= 0 ||
-          !item.unitPrice.isFinite || item.unitPrice < 0 ||
-          !item.discountPercent.isFinite || item.discountPercent < 0 ||
-          item.discountPercent > 100 || !item.taxRate.isFinite || item.taxRate < 0) {
+      if (!item.quantity.isFinite ||
+          item.quantity <= 0 ||
+          !item.unitPrice.isFinite ||
+          item.unitPrice < 0 ||
+          !item.discountPercent.isFinite ||
+          item.discountPercent < 0 ||
+          item.discountPercent > 100 ||
+          !item.taxRate.isFinite ||
+          item.taxRate < 0) {
         throw ArgumentError('بيانات أحد أصناف الشراء غير صالحة');
       }
       final subtotal = item.quantity * item.unitPrice;
       final discount = subtotal * item.discountPercent / 100;
       final tax = (subtotal - discount) * item.taxRate / 100;
       return <String, dynamic>{
-        'product_id': item.productId, 'product_name': item.productName ?? '',
-        'quantity': item.quantity, 'unit_price': item.unitPrice,
-        'discount_percent': item.discountPercent, 'discount_amount': discount,
-        'tax_rate': item.taxRate, 'tax_amount': tax,
+        'product_id': item.productId,
+        'product_name': item.productName ?? '',
+        'quantity': item.quantity,
+        'unit_price': item.unitPrice,
+        'discount_percent': item.discountPercent,
+        'discount_amount': discount,
+        'tax_rate': item.taxRate,
+        'tax_amount': tax,
         'total': subtotal - discount + tax,
-        if (item.selectedUnitId != null) 'selected_unit_id': item.selectedUnitId,
-        if (item.selectedUnitName != null) 'selected_unit_name': item.selectedUnitName,
-        if (item.selectedQuantity != null) 'selected_quantity': item.selectedQuantity,
-        if (item.unitFactorToBase != null) 'unit_factor_to_base': item.unitFactorToBase,
-        if (item.expiryDate != null) 'expiry_date': item.expiryDate!.toIso8601String().split('T').first,
+        if (item.selectedUnitId != null)
+          'selected_unit_id': item.selectedUnitId,
+        if (item.selectedUnitName != null)
+          'selected_unit_name': item.selectedUnitName,
+        if (item.selectedQuantity != null)
+          'selected_quantity': item.selectedQuantity,
+        if (item.unitFactorToBase != null)
+          'unit_factor_to_base': item.unitFactorToBase,
+        if (item.expiryDate != null)
+          'expiry_date': item.expiryDate!.toIso8601String().split('T').first,
       };
     }).toList();
 
@@ -1201,17 +1291,34 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     if (calculations['remainingAmount']! < -0.000001) {
       throw ArgumentError('مبلغ السداد أكبر من إجمالي فاتورة الشراء');
     }
-    for (final status in [OfflineDocumentStatus.pending, OfflineDocumentStatus.syncing, OfflineDocumentStatus.failed, OfflineDocumentStatus.conflict]) {
-      final existingOperations = await _offlineDocuments.getByStatus(companyId: companyId, status: status, branchId: branchId);
-      if (existingOperations.any((entry) => entry.documentType == 'purchase_invoice_update' && entry.payload['purchase_id']?.toString() == purchaseId)) {
-        throw StateError('يوجد تعديل سابق لهذه الفاتورة بانتظار المزامنة أو معالجة التعارض؛ حدّث الفاتورة أولاً.');
+    for (final status in [
+      OfflineDocumentStatus.pending,
+      OfflineDocumentStatus.syncing,
+      OfflineDocumentStatus.failed,
+      OfflineDocumentStatus.conflict,
+    ]) {
+      final existingOperations = await _offlineDocuments.getByStatus(
+        companyId: companyId,
+        status: status,
+        branchId: branchId,
+      );
+      if (existingOperations.any(
+        (entry) =>
+            entry.documentType == 'purchase_invoice_update' &&
+            entry.payload['purchase_id']?.toString() == purchaseId,
+      )) {
+        throw StateError(
+          'يوجد تعديل سابق لهذه الفاتورة بانتظار المزامنة أو معالجة التعارض؛ حدّث الفاتورة أولاً.',
+        );
       }
     }
     final operationDocumentId = newOfflineOperationId();
     final now = DateTime.now().toIso8601String();
     final calculatedPaymentStatus = calculations['remainingAmount']! <= 0.009
         ? PurchaseModel.paymentPaid
-        : paidAmount > 0 ? PurchaseModel.paymentPartial : PurchaseModel.paymentUnpaid;
+        : paidAmount > 0
+        ? PurchaseModel.paymentPartial
+        : PurchaseModel.paymentUnpaid;
     final localHeader = <String, dynamic>{
       'id': purchaseId,
       'purchase_number': purchaseNumber,
@@ -1223,7 +1330,8 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       'status': PurchaseModel.statusConfirmed,
       'is_posted': true,
       'date': date.toIso8601String().split('T').first,
-      if (dueDate != null) 'due_date': dueDate.toIso8601String().split('T').first,
+      if (dueDate != null)
+        'due_date': dueDate.toIso8601String().split('T').first,
       'party_id': partyId,
       'branch_id': branchId,
       'warehouse_id': warehouseId,
@@ -1248,24 +1356,35 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     await _offlineDocuments.saveQueuedDocument(
       documentType: 'purchase_invoice_update',
       operationType: 'purchase_invoice.update',
-      companyId: companyId, branchId: branchId, userId: userId,
+      companyId: companyId,
+      branchId: branchId,
+      userId: userId,
       deviceId: await OfflineDeviceIdentity.id,
       documentId: operationDocumentId,
       localNumber: 'UPDATE-$purchaseId-$expectedVersion',
       payload: {
-        'operation': 'update', 'purchase_id': purchaseId,
-        'expected_version': expectedVersion, 'header': {...header, ...localHeader}, 'items': itemPayloads,
+        'operation': 'update',
+        'purchase_id': purchaseId,
+        'expected_version': expectedVersion,
+        'header': {...header, ...localHeader},
+        'items': itemPayloads,
       },
     );
     if (!hasConnection) return null;
     await OfflineSyncService.instance.syncPendingNow();
-    final queued = await _offlineDocuments.getById(companyId: companyId, documentId: operationDocumentId);
-    if (queued?.status == OfflineDocumentStatus.synced) return getPurchaseWithDetails(purchaseId);
-    if (queued?.status == OfflineDocumentStatus.conflict || queued?.status == OfflineDocumentStatus.rejected) {
+    final queued = await _offlineDocuments.getById(
+      companyId: companyId,
+      documentId: operationDocumentId,
+    );
+    if (queued?.status == OfflineDocumentStatus.synced)
+      return getPurchaseWithDetails(purchaseId);
+    if (queued?.status == OfflineDocumentStatus.conflict ||
+        queued?.status == OfflineDocumentStatus.rejected) {
       throw StateError(queued?.lastError ?? 'تعذر مزامنة تعديل فاتورة الشراء');
     }
     return null;
   }
+
   // ============================================================
   // 🗑️ حذف فاتورة شراء وإرجاع المخزون والأموال
   // ============================================================
@@ -1273,10 +1392,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
   /// journal, supplier ledger and stock movements in one PostgreSQL transaction.
   /// The local tombstone hides the invoice until sync succeeds; conflicts restore
   /// visibility so the user can resolve the rejected cancellation.
-  Future<bool> cancelPurchase(
-    PurchaseModel purchase, {
-    String? reason,
-  }) async {
+  Future<bool> cancelPurchase(PurchaseModel purchase, {String? reason}) async {
     final purchaseId = purchase.id;
     final companyId = purchase.companyId;
     final branchId = purchase.branchId;
@@ -1391,19 +1507,24 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
   // ============================================================
   // دوال مساعدة أخرى
   // ============================================================
-Future<bool> updatePaymentStatus(
-      {required String purchaseId,
-      required double paidAmount,
-      String? cashBoxId}) async {
+  Future<bool> updatePaymentStatus({
+    required String purchaseId,
+    required double paidAmount,
+    String? cashBoxId,
+  }) async {
     try {
       if (!paidAmount.isFinite || paidAmount <= 0) {
         return false;
       }
       final user = _supabase.auth.currentUser;
       if (user == null) return false;
-      final invoice = await _supabase.from(SupabaseConfig.tablePurchases)
-          .select('id,company_id,branch_id,party_id,purchase_number,total_amount,paid_amount,remaining_amount,currency,exchange_rate,date,period_id,cost_center_id,status,is_posted')
-          .eq('id', purchaseId).maybeSingle();
+      final invoice = await _supabase
+          .from(SupabaseConfig.tablePurchases)
+          .select(
+            'id,company_id,branch_id,party_id,purchase_number,total_amount,paid_amount,remaining_amount,currency,exchange_rate,date,period_id,cost_center_id,status,is_posted',
+          )
+          .eq('id', purchaseId)
+          .maybeSingle();
       if (invoice == null ||
           invoice['company_id'] == null ||
           invoice['branch_id'] == null ||
@@ -1413,7 +1534,8 @@ Future<bool> updatePaymentStatus(
       }
       final currency = (invoice['currency'] ?? 'YER').toString();
       final rate = (invoice['exchange_rate'] as num?)?.toDouble() ?? 1.0;
-      final remaining = (invoice['remaining_amount'] as num?)?.toDouble() ??
+      final remaining =
+          (invoice['remaining_amount'] as num?)?.toDouble() ??
           ((invoice['total_amount'] as num).toDouble() -
               (invoice['paid_amount'] as num? ?? 0).toDouble());
       if (paidAmount > remaining + 0.009 || remaining <= 0.009) return false;
@@ -1443,25 +1565,31 @@ Future<bool> updatePaymentStatus(
     }
   }
 
-  Future<bool> updatePurchaseStatus(
-      {required String purchaseId, required String status}) async {
-    debugPrint('رفض تغيير حالة فاتورة الشراء مباشرةً؛ يجب أن يتم التغيير عبر مسار ترحيل أو إلغاء ذري.');
+  Future<bool> updatePurchaseStatus({
+    required String purchaseId,
+    required String status,
+  }) async {
+    debugPrint(
+      'رفض تغيير حالة فاتورة الشراء مباشرةً؛ يجب أن يتم التغيير عبر مسار ترحيل أو إلغاء ذري.',
+    );
     return false;
   }
 
-  Future<List<PurchaseModel>> getPurchasesByDateRange(
-      {required String companyId,
-      required DateTime startDate,
-      required DateTime endDate,
-      String? periodId,
-      String? cashBoxId,
-      String? branchId,
-      String? costCenterId}) async {
+  Future<List<PurchaseModel>> getPurchasesByDateRange({
+    required String companyId,
+    required DateTime startDate,
+    required DateTime endDate,
+    String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+  }) async {
     try {
       var query = _supabase
           .from(SupabaseConfig.tablePurchases)
           .select(
-              '*, party:party_id(*), warehouse:warehouse_id(*), cash_box:cash_boxes(id, code, name_ar)')
+            '*, party:party_id(*), warehouse:warehouse_id(*), cash_box:cash_boxes(id, code, name_ar)',
+          )
           .eq('company_id', companyId)
           .gte('date', startDate.toIso8601String())
           .lte('date', endDate.toIso8601String());
@@ -1484,17 +1612,21 @@ Future<bool> updatePaymentStatus(
     }
   }
 
-  Future<Map<String, dynamic>> getPurchasesStats(String companyId,
-      {String? periodId,
-      String? cashBoxId,
-      String? branchId,
-      String? costCenterId}) async {
+  Future<Map<String, dynamic>> getPurchasesStats(
+    String companyId, {
+    String? periodId,
+    String? cashBoxId,
+    String? branchId,
+    String? costCenterId,
+  }) async {
     try {
-      final purchases = await getPurchases(companyId,
-          periodId: periodId,
-          cashBoxId: cashBoxId,
-          branchId: branchId,
-          costCenterId: costCenterId);
+      final purchases = await getPurchases(
+        companyId,
+        periodId: periodId,
+        cashBoxId: cashBoxId,
+        branchId: branchId,
+        costCenterId: costCenterId,
+      );
       double totalPurchases = 0,
           totalPaid = 0,
           totalRemaining = 0,
@@ -1527,7 +1659,7 @@ Future<bool> updatePaymentStatus(
         'periodId': periodId,
         'cashBoxId': cashBoxId,
         'branchId': branchId,
-        'costCenterId': costCenterId
+        'costCenterId': costCenterId,
       };
     } catch (e) {
       return {
@@ -1542,18 +1674,22 @@ Future<bool> updatePaymentStatus(
         'periodId': periodId,
         'cashBoxId': cashBoxId,
         'branchId': branchId,
-        'costCenterId': costCenterId
+        'costCenterId': costCenterId,
       };
     }
   }
 
-  Future<Map<String, dynamic>> getPurchasesStatsByCashBox(
-      {required String companyId, required String cashBoxId}) async {
+  Future<Map<String, dynamic>> getPurchasesStatsByCashBox({
+    required String companyId,
+    required String cashBoxId,
+  }) async {
     try {
       final boxBalance = await getCashBoxBalance(cashBoxId);
 
       final purchases = await getPurchasesByCashBox(
-          companyId: companyId, cashBoxId: cashBoxId);
+        companyId: companyId,
+        cashBoxId: cashBoxId,
+      );
       double totalPurchases = 0,
           totalPaid = 0,
           totalRemaining = 0,
@@ -1602,15 +1738,17 @@ Future<bool> updatePaymentStatus(
     }
   }
 
-  Future<List<PurchaseModel>> getPurchasesByBranch(
-      {required String companyId,
-      required String branchId,
-      String? cashBoxId}) async {
+  Future<List<PurchaseModel>> getPurchasesByBranch({
+    required String companyId,
+    required String branchId,
+    String? cashBoxId,
+  }) async {
     try {
       var query = _supabase
           .from(SupabaseConfig.tablePurchases)
           .select(
-              '*, party:party_id(*), warehouse:warehouse_id(*), cash_box:cash_boxes(id, code, name_ar)')
+            '*, party:party_id(*), warehouse:warehouse_id(*), cash_box:cash_boxes(id, code, name_ar)',
+          )
           .eq('company_id', companyId)
           .eq('branch_id', branchId);
       if (cashBoxId != null) query = query.eq('cash_box_id', cashBoxId);
@@ -1621,17 +1759,19 @@ Future<bool> updatePaymentStatus(
     }
   }
 
-  Future<List<PurchaseModel>> getPurchasesForCurrentBranch(
-      {String? cashBoxId}) async {
+  Future<List<PurchaseModel>> getPurchasesForCurrentBranch({
+    String? cashBoxId,
+  }) async {
     try {
       if (_authService == null) return [];
       final companyId = await _authService!.getCurrentCompanyId();
       final currentBranchId = _authService!.currentBranchId;
       if (companyId == null || currentBranchId == null) return [];
       return await getPurchasesByBranch(
-          companyId: companyId,
-          branchId: currentBranchId,
-          cashBoxId: cashBoxId);
+        companyId: companyId,
+        branchId: currentBranchId,
+        cashBoxId: cashBoxId,
+      );
     } catch (e) {
       return [];
     }
@@ -1648,9 +1788,11 @@ Future<bool> updatePaymentStatus(
   }
 
   Future<double> getExchangeRate(String currencyCode, {String? companyId}) {
-    return CompanyExchangeRateService().getRate(currencyCode, companyId: companyId);
+    return CompanyExchangeRateService().getRate(
+      currencyCode,
+      companyId: companyId,
+    );
   }
-
 
   Future<List<Map<String, dynamic>>> getCurrencies() async {
     try {

@@ -207,7 +207,7 @@ void main() {
         companyIdResolver: (userId) async => 'company-1',
         rpc: (functionName, params) async {
           calls.add(functionName);
-          throw PostgrestException(
+          throw const PostgrestException(
             message: 'Product create rejected by server',
             code: '23503',
           );
