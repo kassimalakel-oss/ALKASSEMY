@@ -476,12 +476,18 @@ class PurchaseService {
     String? branchId,
     String? costCenterId,
   }) async {
-    final localCreate = await _offlineDocuments.getByDocumentId(
-      documentId: purchaseId,
-      documentType: 'purchase_invoice',
-    );
-    final lookupPurchaseId = localCreate?.serverId?.isNotEmpty == true
-        ? localCreate!.serverId!
+    OfflineDocumentRecord? localCreate;
+    try {
+      localCreate = await _offlineDocuments.getByDocumentId(
+        documentId: purchaseId,
+        documentType: 'purchase_invoice',
+      );
+    } catch (error) {
+      debugPrint('تعذر قراءة مستند فاتورة الشراء المحلي: $error');
+    }
+    final localServerId = localCreate?.serverId;
+    final lookupPurchaseId = localServerId != null && localServerId.isNotEmpty
+        ? localServerId
         : purchaseId;
 
     Map<String, dynamic>? serverPurchase;
@@ -544,18 +550,24 @@ class PurchaseService {
             localRevision.status == OfflineDocumentStatus.failed);
     final rawRevisionHeader = localRevision?.payload['header'];
     final rawCreateHeader = localCreate?.payload['header'];
+    final hasUncommittedCreate =
+        localCreate != null &&
+        (localCreate.status == OfflineDocumentStatus.pending ||
+            localCreate.status == OfflineDocumentStatus.syncing ||
+            localCreate.status == OfflineDocumentStatus.failed ||
+            localCreate.status == OfflineDocumentStatus.conflict ||
+            localCreate.status == OfflineDocumentStatus.rejected);
+    final hasLocalCreate = hasUncommittedCreate && rawCreateHeader is Map;
 
     if (serverPurchase == null) {
-      // New invoices must remain openable from their encrypted local document
-      // before the first successful sync, including when the server responds
-      // with no row rather than throwing a network exception.
+      // New invoices remain openable before first sync. A synced local
+      // snapshot is used only for an actual server-read failure, not when the
+      // server successfully confirms that the row does not exist.
       final fallbackHeader = hasUncommittedRevision && rawRevisionHeader is Map
           ? rawRevisionHeader
-          : rawCreateHeader;
-      final hasLocalCreate =
-          localCreate != null &&
-          rawCreateHeader is Map &&
-          localCreate.documentType == 'purchase_invoice';
+          : hasLocalCreate
+              ? rawCreateHeader
+              : null;
       if ((hasLocalCreate || hasUncommittedRevision) && fallbackHeader is Map) {
         return PurchaseModel.fromJson(
           Map<String, dynamic>.from(fallbackHeader),
@@ -701,8 +713,16 @@ class PurchaseService {
     }
 
     final localCreateItems = parseLocalItems(localCreate?.payload['items']);
-    final serverPurchaseId = localCreate?.serverId?.isNotEmpty == true
-        ? localCreate!.serverId!
+    final hasUncommittedCreate =
+        localCreate != null &&
+        (localCreate.status == OfflineDocumentStatus.pending ||
+            localCreate.status == OfflineDocumentStatus.syncing ||
+            localCreate.status == OfflineDocumentStatus.failed ||
+            localCreate.status == OfflineDocumentStatus.conflict ||
+            localCreate.status == OfflineDocumentStatus.rejected);
+    final localServerId = localCreate?.serverId;
+    final serverPurchaseId = localServerId != null && localServerId.isNotEmpty
+        ? localServerId
         : purchaseId;
 
     try {
@@ -714,9 +734,11 @@ class PurchaseService {
       if (rows.isNotEmpty) {
         return rows.map(PurchaseItemModel.fromJson).toList();
       }
-      // The server may not have committed this local document yet, or the
-      // local ID may not have a matching server line. Keep the saved lines.
-      if (localCreateItems.isNotEmpty) return localCreateItems;
+      // A pending local create may not have server-side lines yet. Do not
+      // resurrect stale local lines after the server confirms an empty result.
+      if (hasUncommittedCreate && localCreateItems.isNotEmpty) {
+        return localCreateItems;
+      }
       return [];
     } catch (e) {
       if (localCreateItems.isNotEmpty) return localCreateItems;
