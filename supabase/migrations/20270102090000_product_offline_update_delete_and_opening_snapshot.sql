@@ -265,6 +265,9 @@ DECLARE
   v_inserted integer;
   v_inbox public.offline_operation_inbox%ROWTYPE;
   v_product public.products%ROWTYPE;
+  v_target_branch_id uuid;
+  v_target_warehouse_id uuid;
+  v_warehouse_branch_id uuid;
   v_result jsonb;
 BEGIN
   IF v_user_id IS NULL THEN
@@ -326,18 +329,37 @@ BEGIN
   IF v_product.is_active IS FALSE THEN
     RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='لا يمكن تعديل صنف غير نشط';
   END IF;
-  IF v_changes ? 'branch_id' AND NULLIF(v_changes->>'branch_id','') IS NOT NULL THEN
-    PERFORM public.assert_company_branch_write_access(
-      v_company_id, NULLIF(v_changes->>'branch_id','')::uuid, v_user_id
-    );
-  END IF;
-  IF v_changes ? 'warehouse_id' AND NULLIF(v_changes->>'warehouse_id','') IS NOT NULL THEN
-    IF NOT EXISTS (
-      SELECT 1 FROM public.warehouses w
-      WHERE w.id=NULLIF(v_changes->>'warehouse_id','')::uuid
-        AND w.company_id=v_company_id AND w.is_active IS DISTINCT FROM false
-    ) THEN
-      RAISE EXCEPTION USING ERRCODE='23503', MESSAGE='المخزن المحدد غير نشط أو لا يتبع الشركة';
+  IF v_changes ? 'branch_id' OR v_changes ? 'warehouse_id' THEN
+    v_target_branch_id := CASE
+      WHEN v_changes ? 'branch_id' THEN NULLIF(v_changes->>'branch_id','')::uuid
+      ELSE v_product.branch_id
+    END;
+    v_target_warehouse_id := CASE
+      WHEN v_changes ? 'warehouse_id' THEN NULLIF(v_changes->>'warehouse_id','')::uuid
+      ELSE v_product.warehouse_id
+    END;
+    IF v_target_branch_id IS NOT NULL THEN
+      PERFORM public.assert_company_branch_write_access(
+        v_company_id, v_target_branch_id, v_user_id
+      );
+    END IF;
+    IF v_target_warehouse_id IS NOT NULL THEN
+      SELECT w.branch_id INTO v_warehouse_branch_id
+      FROM public.warehouses w
+      WHERE w.id=v_target_warehouse_id
+        AND w.company_id=v_company_id
+        AND w.is_active IS DISTINCT FROM false;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE='23503', MESSAGE='المخزن المحدد غير نشط أو لا يتبع الشركة';
+      END IF;
+      IF v_warehouse_branch_id IS NOT NULL THEN
+        IF v_target_branch_id IS DISTINCT FROM v_warehouse_branch_id THEN
+          RAISE EXCEPTION USING ERRCODE='23514', MESSAGE='الفرع المحدد لا يطابق فرع المخزن';
+        END IF;
+        PERFORM public.assert_company_branch_write_access(
+          v_company_id, v_warehouse_branch_id, v_user_id
+        );
+      END IF;
     END IF;
   END IF;
   IF v_product.document_version IS DISTINCT FROM v_expected_version THEN
