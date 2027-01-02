@@ -513,8 +513,11 @@ class ProductService {
           .maybeSingle();
       if (response == null) {
         final companyId = await _authService?.getCurrentCompanyId();
-        if (companyId == null) return null;
-        return _resolveProductSnapshot(companyId: companyId, productId: id);
+        if (companyId != null) {
+          return _resolveProductSnapshot(companyId: companyId, productId: id);
+        }
+        final local = await _getProductRecordForMutation(id);
+        return local == null ? null : ProductModel.fromJson(local.payload);
       }
       final row = Map<String, dynamic>.from(response);
       return _resolveProductSnapshot(
@@ -525,8 +528,13 @@ class ProductService {
     } catch (e) {
       if (kDebugMode) print('Error fetching product by id: $e');
       final companyId = await _authService?.getCurrentCompanyId();
-      if (companyId == null) return null;
-      return _resolveProductSnapshot(companyId: companyId, productId: id);
+      if (companyId != null) {
+        return _resolveProductSnapshot(companyId: companyId, productId: id);
+      }
+      final local = await _offlineCache.getByEntityId(
+        entityType: 'products', entityId: id,
+      );
+      return local == null ? null : ProductModel.fromJson(local.payload);
     }
   }
 
@@ -1525,7 +1533,13 @@ class ProductService {
       return response.map((json) => ProductModel.fromJson(json)).toList();
     } catch (e) {
       if (kDebugMode) print('Error searching products: $e');
-      return [];
+      final cached = await getCachedProducts(companyId, branchId: branchId);
+      final needle = query.toLowerCase();
+      return cached.where((product) =>
+        product.name.toLowerCase().contains(needle) ||
+        product.code.toLowerCase().contains(needle) ||
+        (product.barcode ?? '').toLowerCase().contains(needle)
+      ).take(20).toList();
     }
   }
 
@@ -1544,7 +1558,14 @@ class ProductService {
       return response.map((json) => ProductModel.fromJson(json)).toList();
     } catch (e) {
       if (kDebugMode) print('Error in quick search: $e');
-      return [];
+      final cached = await getCachedProducts(companyId, branchId: branchId);
+      final needle = query.toLowerCase();
+      return cached.where((product) =>
+        product.name.toLowerCase().contains(needle) ||
+        (product.nameAr ?? '').toLowerCase().contains(needle) ||
+        product.code.toLowerCase().contains(needle) ||
+        (product.barcode ?? '').toLowerCase().contains(needle)
+      ).take(10).toList();
     }
   }
 }
