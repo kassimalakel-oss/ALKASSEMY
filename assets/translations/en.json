@@ -5713,5 +5713,10 @@
   "camera_start_failed": "The camera could not start. Check camera permission and try again.",
   "barcode_scanner_computer_hint": "Connect a USB or Bluetooth barcode scanner and scan here, or use your computer camera.",
   "opening_stock_quantity": "Opening quantity",
-  "opening_stock_quantity_hint": "Enter the quantity physically on hand in each warehouse. Leave 0 if there is no opening stock in that warehouse."
+  "opening_stock_quantity_hint": "Enter the quantity physically on hand in each warehouse. Leave 0 if there is no opening stock in that warehouse.",
+  "product_sync_pending": "Waiting to sync",
+  "product_sync_conflict": "Sync conflict — review required",
+  "product_sync_create_pending": "Product saved locally and will sync automatically when connection returns.",
+  "product_sync_update_pending": "Changes saved locally and will sync automatically when connection returns.",
+  "product_sync_delete_pending": "Product hidden locally; deletion will sync when connection returns."
 }
