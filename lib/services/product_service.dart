@@ -610,7 +610,7 @@ class ProductService {
         return local == null ? null : ProductModel.fromJson(local.payload);
       }
       final row = Map<String, dynamic>.from(response);
-      return _resolveProductSnapshot(
+      return await _resolveProductSnapshot(
         companyId: row['company_id'].toString(),
         productId: id,
         branchId: branchId,
@@ -650,7 +650,7 @@ class ProductService {
         return null;
       }
       final row = Map<String, dynamic>.from(response);
-      return _resolveProductSnapshot(
+      return await _resolveProductSnapshot(
         companyId: companyId,
         productId: row['id'].toString(),
         branchId: branchId,
@@ -690,7 +690,7 @@ class ProductService {
         return null;
       }
       final row = Map<String, dynamic>.from(response);
-      return _resolveProductSnapshot(
+      return await _resolveProductSnapshot(
         companyId: companyId,
         productId: row['id'].toString(),
         serverRow: row,
