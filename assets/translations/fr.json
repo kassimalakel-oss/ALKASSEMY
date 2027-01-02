@@ -1,5 +1,6 @@
 {
-  "sales_invoice_saved_pending_sync": "La facture {0} a été enregistrée localement et attend sa synchronisation avec le serveur.",
+  "sales_stock_balance_unknown": "Le stock de ce produit ne peut pas être vérifié localement. Connectez-vous pour actualiser le stock avant de finaliser la vente.",
+"sales_invoice_saved_pending_sync": "La facture {0} a été enregistrée localement et attend sa synchronisation avec le serveur.",
 "123456789": "123456789",
   "appName": "AlQasimi Soft",
   "appDescription": "Système de Gestion d'Établissement",
