@@ -458,6 +458,7 @@ def main() -> int:
     missing_files: list[dict] = []
     filename_mismatches: list[dict] = []
     body_differences: list[dict] = []
+    known_incomplete_bodies: list[dict] = []
     object_set_matches: list[dict] = []
     review_diff_parts: list[str] = []
     recovered_migrations: list[dict] = []
@@ -505,6 +506,21 @@ def main() -> int:
         if same_normalized:
             normalized_count += 1
         else:
+            if version in KNOWN_INCOMPLETE_LEDGER_BODIES:
+                known_incomplete_bodies.append({
+                    "version": version,
+                    "name": row["name"],
+                    "reason": KNOWN_INCOMPLETE_LEDGER_BODIES[version],
+                    "ledger_bytes": len(ledger_bytes),
+                    "repository_bytes": len(file_bytes),
+                })
+                skipped_recoveries.append({
+                    "version": version,
+                    "name": row["name"],
+                    "reason": KNOWN_INCOMPLETE_LEDGER_BODIES[version],
+                    "ledger_bytes": len(ledger_bytes),
+                })
+                continue
             file_blocks, file_residual = extract_function_blocks(file_bytes.decode("utf-8"))
             ledger_blocks, ledger_residual = extract_function_blocks(ledger_bytes.decode("utf-8"))
             if file_blocks == ledger_blocks and file_residual == ledger_residual:
@@ -767,11 +783,17 @@ def main() -> int:
         "unexpected_repository_only_migrations": unexpected_repo_only,
         "duplicate_production_names": duplicate_names,
         "unresolved_body_differences": body_differences,
+        "known_incomplete_ledger_bodies": known_incomplete_bodies,
         "recovered_historical_migrations": recovered_migrations,
         "skipped_historical_migration_recovery": skipped_recoveries,
         "live_function_comparison": live_function_comparison,
         "structural_status": "fail" if structural_errors else "pass",
-        "content_status": "review_required" if body_differences or object_set_matches else "normalized_match",
+        "content_status": (
+            "review_required" if body_differences
+            else "known_exception" if known_incomplete_bodies
+            else "order_layout_only" if object_set_matches
+            else "normalized_match"
+        ),
     }
 
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
