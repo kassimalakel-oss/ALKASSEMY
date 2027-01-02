@@ -573,3 +573,88 @@ The production ledger row for `20261227133000_fix_purchase_return_historical_cos
 ### Schema comparison boundary
 
 The production schema archive retains ACLs so isolated permission contracts can verify the real grants. Structural schema diffs are now generated from a same-server restored baseline and exclude ACLs, which are checked separately by the security contracts. This avoids false differences caused by owner rendering and the Supabase-versus-Debian PostgreSQL 17.11 catalog deparser. The forward-upgrade diff is expected to contain the reporting RPC changes from the pending ledger/currency migrations and the audit metadata reconciliation; it is not a full empty-database replay.
+
+
+## Exact historical SQL reconciliation after ledger recovery (2027-01-02)
+
+The full production migration statement comparison was rerun on branch
+windows-github-ui-redesign-2026-12-31 after restoring the historical source
+bodies. The source of truth was the read-only
+supabase_migrations.schema_migrations.statements value for each applied
+version. For each recovered file, both SHA-256 and the Git blob SHA were
+verified against the statement retained in the production ledger.
+
+Commit cefbb0169a1c5d2e837fb5f4f984b0588cd6db0e restores exactly 27 historical
+migration files. No new migration version was created, no existing version
+was renamed, and no production ledger row was changed.
+
+### Post-recovery inventory result
+
+- Production migration ledger rows: 250.
+- Repository migration files: 254.
+- Byte-exact file/ledger matches: 177.
+- SQL-normalized matches: 239 (including the byte-exact matches).
+- Function-object/order-layout-only candidates: 10. These have the same
+  function object set and residual SQL; only ordering/layout differs.
+- Unresolved SQL body differences: 0.
+- Structural inventory: pass.
+- Missing repository files: 0.
+- Filename/name mismatches: 0.
+- Duplicate repository version prefixes: 0.
+- Unexpected repository-only migrations: 0.
+- Four repository-only migrations remain as pending forward changes:
+  - 20270101120000_align_balance_sheet_rpc_period_scope
+  - 20270101130000_reconcile_missing_worker_and_journal_migration_effects
+  - 20270102010000_require_configured_base_currency_for_ledger_reports
+  - 20270102020000_reconcile_live_zakat_acl_and_audit_comment
+
+Three duplicate migration names remain in the production ledger, each at its
+recorded distinct versions. These historical rows were not deleted, merged,
+or renamed.
+
+### One documented historical-body limitation
+
+The ledger row for
+20261227133000_fix_purchase_return_historical_cost_snapshot contains only a
+69-byte function declaration, not the original function body. The repository
+file is 6,104 bytes and its current function definition matches the live
+production catalog. The file was deliberately not replaced with the truncated
+ledger declaration, and no missing historical SQL was fabricated.
+
+### Live function comparison
+
+The current catalog comparison classifies 235 function definitions as:
+- 196 fully consistent with the latest repository and historical definitions.
+- 30 explained by later migration rewrites.
+- 2 intentional later drops documented by subsequent migrations.
+- 4 pending repository function changes, represented by the four repository-only
+  forward migrations above.
+- 1 forward repository definition that matches the live catalog, associated
+  with the incomplete historical statement described above.
+- 2 overload/source ambiguities: public.convert_currency and
+  public.get_trial_balance. These remain explicitly marked for manual
+  signature-level review; they are not silently treated as equivalent.
+
+No unexplained live function-definition drift remains in this comparison.
+The 10 order/layout-only migration candidates are not body differences and
+were left unchanged.
+
+### Verification and safety boundary
+
+Database Integration run 53223233506 completed successfully on commit
+cefbb0169a1c5d2e837fb5f4f984b0588cd6db0e. It passed the selected migration
+contracts, transactional behavior tests, concurrency tests, and the
+forward-only upgrade contracts from a schema-only production snapshot.
+Flutter Analyze run 53223096777 also completed successfully on the parent
+commit c5499323e0a7e3276b313c2005e716ab37efa73a; the subsequent commit changed
+only SQL migration files, so no Dart source changed between those commits.
+
+This remains a production-schema forward-upgrade test, not a clean-from-empty
+rebuild. The repository still lacks an authoritative pre-2026-12-23 bootstrap
+schema. The one truncated historical body and the two overload/source
+ambiguities remain provenance/review limitations.
+
+No production DDL, data, migration-history row, RLS policy, grant, or cron
+configuration was changed during this reconciliation. The 27 file changes
+were confined to repository source files and reproduce the exact SQL strings
+already recorded in the production migration ledger.
