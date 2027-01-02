@@ -1,5 +1,6 @@
 {
-  "123456789": "123456789",
+  "sales_invoice_saved_pending_sync": "La factura {0} se guardó localmente y está pendiente de sincronización con el servidor.",
+"123456789": "123456789",
   "appName": "AlQasimi Soft",
   "appDescription": "Sistema de Gestión de Establecimientos",
   "appVersion": "Versión 1.0.0",
