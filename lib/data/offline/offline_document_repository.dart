@@ -292,7 +292,7 @@ class OfflineDocumentRepository {
       'offline_documents',
       where: 'document_type = ? AND company_id = ? AND user_id = ?',
       whereArgs: ['product_uom', companyId, userId],
-      orderBy: 'updated_at DESC',
+      orderBy: 'created_at DESC',
     );
     for (final row in rows) {
       final record = await OfflineDocumentRecord.fromRow(row);
