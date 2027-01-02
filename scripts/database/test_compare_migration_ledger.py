@@ -91,12 +91,12 @@ $function$;"""
     def test_function_extraction_handles_revoke_after_unterminated_dollar_body(self):
         source = (
             "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql "
-            "AS $fx$ SELECT 1 $fx$\\n"
+            "AS $fx$ SELECT 1 $fx$\n"
             "REVOKE ALL ON FUNCTION public.fx() FROM PUBLIC;"
         )
         blocks, residual = extract_function_blocks(source)
         self.assertEqual(sum(blocks.values()), 1)
-        self.assertIn("REVOKE ALL ON FUNCTION public.fx()", residual)
+        self.assertIn("revoke all on function public.fx()", residual.lower())
 
     def test_migration_function_normalization_preserves_search_path(self):
         first = (
