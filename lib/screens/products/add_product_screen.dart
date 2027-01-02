@@ -173,6 +173,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (_companyId != null) {
         _codeController.text =
             await _productService.generateProductCode(_companyId!);
+        await _loadProductCategories();
       }
     } catch (e) {
       debugPrint('Error: $e');
