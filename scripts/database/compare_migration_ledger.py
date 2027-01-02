@@ -18,6 +18,7 @@ EXPECTED_REPO_ONLY = {
     "20270101120000_align_balance_sheet_rpc_period_scope",
     "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
     "20270102010000_require_configured_base_currency_for_ledger_reports",
+    "20270102020000_reconcile_live_zakat_acl_and_audit_comment",
 }
 
 
@@ -182,7 +183,7 @@ def normalize_sql(source: str) -> str:
     return "".join(code_segments).strip()
 
 
-def normalize_function_definition(source: str) -> str:
+def normalize_function_definition(source: str, *, strip_search_path: bool = True) -> str:
     """Compare function code while auditing search_path separately."""
     normalized = normalize_sql(source).rstrip(";").strip()
     header, marker, body = normalized.partition("as$dollar$")
@@ -200,12 +201,13 @@ def normalize_function_definition(source: str) -> str:
         header,
         flags=re.IGNORECASE,
     )
-    header = re.sub(
-        r"\s*\bSET\s+search_path\s+TO\s*(?:'[^']*'|[a-z_][a-z_0-9$]*)(?:\s*,\s*(?:'[^']*'|[a-z_][a-z_0-9$]*))*",
-        "",
-        header,
-        flags=re.IGNORECASE,
-    )
+    if strip_search_path:
+        header = re.sub(
+            r"\s*\bSET\s+search_path\s+TO\s*(?:'[^']*'|[a-z_][a-z_0-9$]*)(?:\s*,\s*(?:'[^']*'|[a-z_][a-z_0-9$]*))*",
+            "",
+            header,
+            flags=re.IGNORECASE,
+        )
     # The SQL tokenizer can trim the separator before a dollar-quoted body.
     header = header.rstrip() + " "
     return header + marker + body
@@ -362,6 +364,14 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
             ):
                 end = close + len(tag)
                 break
+            next_statement = re.match(
+                r"\s*(?:CREATE|ALTER|DROP|GRANT|REVOKE|COMMENT|INSERT|UPDATE|DELETE|DO|BEGIN|COMMIT|SELECT|SET|RESET|TRUNCATE|WITH)\b",
+                source[close + len(tag) :],
+                re.IGNORECASE,
+            )
+            if next_statement:
+                end = close + len(tag)
+                break
             close = source.find(tag, close + len(tag))
         if end < 0:
             continue
@@ -369,7 +379,7 @@ def extract_function_blocks(source: str) -> tuple[Counter, str]:
         function_name = match.group(1).lower()
         if "." not in function_name:
             function_name = "public." + function_name
-        blocks[(function_name, normalize_sql(source[match.start() : end]))] += 1
+        blocks[(function_name, normalize_function_definition(source[match.start() : end], strip_search_path=False))] += 1
 
     residual_parts: list[str] = []
     cursor = 0

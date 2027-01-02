@@ -33,8 +33,8 @@ BEGIN
                           v_row->>'invoice_id', v_row->>'journal_id', v_row->>'voucher_id');
   v_company_id := NULLIF(v_row->>'company_id', '')::uuid;
 
-  -- Prefer authenticated JWT identity. Trusted offline-sync writes may carry
-  -- the actor captured when the operation was queued on the device.
+  -- Prefer the authenticated JWT identity. For trusted server-side offline-sync
+  -- writes, retain the actor explicitly carried by the persisted document.
   v_actor_id := auth.uid();
   IF v_actor_id IS NULL THEN
     BEGIN
@@ -63,6 +63,8 @@ BEGIN
 END;
 $$;
 
+-- Attach auditing to business and configuration tables, excluding the audit
+-- sink itself and authentication secrets/telemetry that should not be copied.
 DO $$
 DECLARE
   r record;
@@ -97,4 +99,4 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_record_changed_at
   ON public.audit_logs (table_name, record_id, changed_at DESC);
 
 COMMENT ON FUNCTION public.audit_log_trigger() IS
-'Captures row-level INSERT/UPDATE/DELETE events with actor identity and before/after JSON snapshots.';
+'Captures row-level INSERT/UPDATE/DELETE audit events with authenticated actor identity and before/after JSON snapshots.';

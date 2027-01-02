@@ -166,7 +166,7 @@ jobs:
             echo "workflow_run_id=${GITHUB_RUN_ID}"
             echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "database_engine=PostgreSQL 17"
-            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
+            echo "content=schema-only; no table rows; restore snapshot includes ACLs; structural diff excludes ACLs"
             echo "schemas=auth,public,private,integration_private,zakat_private"
           } > /tmp/alqasemy-schema-metadata.txt
 
@@ -205,6 +205,22 @@ jobs:
           psql -v ON_ERROR_STOP=1 \
             -h 127.0.0.1 -U postgres -d alqasemy_test \
             -f /tmp/alqasemy-schema.sql
+
+      - name: Capture restored production schema structure baseline (ACLs excluded)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          pg_dump "postgresql://postgres:postgres@127.0.0.1:5432/alqasemy_test" \
+            --schema-only \
+            --no-owner \
+            --no-privileges \
+            --schema=auth \
+            --schema=public \
+            --schema=private \
+            --schema=integration_private \
+            --schema=zakat_private \
+            --file=/tmp/alqasemy-schema-structure.sql
+          sha256sum /tmp/alqasemy-schema-structure.sql > /tmp/alqasemy-schema-structure.sha256
 
       - name: Apply product units and retail packaging migration in isolated database
         env:
@@ -1157,12 +1173,13 @@ jobs:
             --schema=private \
             --schema=integration_private \
             --schema=zakat_private \
+            --no-privileges \
             --file=/tmp/alqasemy-upgraded-schema.sql
           sha256sum /tmp/alqasemy-upgraded-schema.sql > /tmp/alqasemy-upgraded-schema.sha256
 
           set +e
           diff -u -L production-schema -L isolated-upgrade-schema \
-            /tmp/alqasemy-schema.sql \
+            /tmp/alqasemy-schema-structure.sql \
             /tmp/alqasemy-upgraded-schema.sql \
             > /tmp/alqasemy-schema-upgrade.diff
           diff_status=$?
@@ -1177,11 +1194,11 @@ jobs:
             echo "branch=${GITHUB_REF_NAME}"
             echo "commit=${GITHUB_SHA}"
             echo "workflow_run_id=${GITHUB_RUN_ID}"
-            echo "comparison=production schema-only snapshot vs isolated database after selected historical migration reapplication and contract tests"
+            echo "comparison=restored production schema structure vs isolated database after selected historical migration reapplication; ACLs excluded from text diff and checked by contracts"
             echo "schemas=auth,public,private,integration_private,zakat_private"
-            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
+            echo "content=schema-only; no table rows; restore snapshot includes ACLs; structural diff excludes ACLs"
             echo "replay_scope=selected historical migration reapplication; not a forward-only upgrade replay or full empty-database replay"
-            echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
+            echo "production_schema_structure_sha256=$(sha256sum /tmp/alqasemy-schema-structure.sql | awk '{print $1}')"
             echo "isolated_schema_sha256=$(sha256sum /tmp/alqasemy-upgraded-schema.sql | awk '{print $1}')"
             echo "diff_exit_code=${diff_status}"
             echo "diff_lines=$(wc -l < /tmp/alqasemy-schema-upgrade.diff)"
@@ -1196,6 +1213,8 @@ jobs:
             /tmp/alqasemy-schema.sql
             /tmp/alqasemy-schema.sha256
             /tmp/alqasemy-schema-metadata.txt
+            /tmp/alqasemy-schema-structure.sql
+            /tmp/alqasemy-schema-structure.sha256
             /tmp/alqasemy-upgraded-schema.sql
             /tmp/alqasemy-upgraded-schema.sha256
             /tmp/alqasemy-schema-upgrade.diff
@@ -1218,6 +1237,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101120000_align_balance_sheet_rpc_period_scope.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102010000_require_configured_base_currency_for_ledger_reports.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102020000_reconcile_live_zakat_acl_and_audit_comment.sql
 
       - name: Verify forward-only reporting and worker migration contracts
         env:
@@ -1228,6 +1248,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/reporting_income_cashflow_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/party_ledger_base_currency_guard_contract.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/integration_worker_migration_recovery_contract.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/tests/database/live_zakat_acl_and_audit_comment_reconciliation_contract.sql
 
       - name: Capture forward-only upgrade schema and compare with production snapshot
         env:
@@ -1241,11 +1262,12 @@ jobs:
             --schema=private \
             --schema=integration_private \
             --schema=zakat_private \
+            --no-privileges \
             --file=/tmp/alqasemy-forward-upgraded-schema.sql
           sha256sum /tmp/alqasemy-forward-upgraded-schema.sql > /tmp/alqasemy-forward-upgraded-schema.sha256
           set +e
           diff -u -L production-schema -L forward-upgraded-schema \
-            /tmp/alqasemy-schema.sql \
+            /tmp/alqasemy-schema-structure.sql \
             /tmp/alqasemy-forward-upgraded-schema.sql \
             > /tmp/alqasemy-forward-upgrade-schema.diff
           diff_status=$?
@@ -1259,11 +1281,11 @@ jobs:
             echo "branch=${GITHUB_REF_NAME}"
             echo "commit=${GITHUB_SHA}"
             echo "workflow_run_id=${GITHUB_RUN_ID}"
-            echo "comparison=production schema-only snapshot vs isolated database after only pending forward migrations"
+            echo "comparison=restored production schema structure vs isolated database after pending forward migrations; ACLs excluded from text diff and checked by contracts"
             echo "schemas=auth,public,private,integration_private,zakat_private"
-            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
-            echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, and 20270102010000; not a full empty-database historical replay"
-            echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
+            echo "content=schema-only; no table rows; restore snapshot includes ACLs; structural diff excludes ACLs"
+            echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, 20270102010000, and 20270102020000; not a full empty-database historical replay"
+            echo "production_schema_structure_sha256=$(sha256sum /tmp/alqasemy-schema-structure.sql | awk '{print $1}')"
             echo "forward_schema_sha256=$(sha256sum /tmp/alqasemy-forward-upgraded-schema.sql | awk '{print $1}')"
             echo "diff_exit_code=${diff_status}"
             echo "diff_lines=$(wc -l < /tmp/alqasemy-forward-upgrade-schema.diff)"
@@ -1278,6 +1300,8 @@ jobs:
             /tmp/alqasemy-schema.sql
             /tmp/alqasemy-schema.sha256
             /tmp/alqasemy-schema-metadata.txt
+            /tmp/alqasemy-schema-structure.sql
+            /tmp/alqasemy-schema-structure.sha256
             /tmp/alqasemy-forward-upgraded-schema.sql
             /tmp/alqasemy-forward-upgraded-schema.sha256
             /tmp/alqasemy-forward-upgrade-schema.diff

@@ -88,7 +88,8 @@ BEGIN
  total_wallet=CASE WHEN p_payment_method='wallet' THEN COALESCE(total_wallet,0)+total ELSE total_wallet END
  WHERE id=p_session_id;
  RETURN jsonb_build_object('success',true,'duplicate',false,'transaction_id',txn_id,'transaction_number',txn_number,'subtotal',subtotal,'discount_amount',item_discount+header_discount,'tax_amount',tax_total,'total_amount',total,'total_cost',round(total_cost,2));
-END; $function$;
+END; $function$
+;
 CREATE OR REPLACE FUNCTION public.create_pos_return_full_v1(p_original_transaction_id uuid, p_session_id uuid, p_company_id uuid, p_branch_id uuid, p_warehouse_id uuid, p_user_id uuid, p_return_number text, p_items jsonb, p_reason text, p_period_id uuid, p_currency text, p_exchange_rate numeric)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -136,6 +137,5 @@ BEGIN
  END LOOP;
  UPDATE public.pos_returns SET total_amount=round(total,2),discount_amount=round(discount_total,2),tax_amount=round(tax_total,2) WHERE id=return_id;
  RETURN jsonb_build_object('success',true,'duplicate',false,'return_id',return_id,'return_number',p_return_number,'total_amount',round(total,2),'discount_amount',round(discount_total,2),'tax_amount',round(tax_total,2));
-END; $function$;
-REVOKE ALL ON FUNCTION public.create_pos_return_full_v1(uuid,uuid,uuid,uuid,uuid,uuid,text,jsonb,text,uuid,text,numeric) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.create_pos_return_full_v1(uuid,uuid,uuid,uuid,uuid,uuid,text,jsonb,text,uuid,text,numeric) TO authenticated;
+END; $function$
+;

@@ -270,10 +270,11 @@ $$;
 
 revoke all on function public.get_company_zakat_profiles(uuid) from public, anon;
 revoke all on function public.create_company_zakat_profile(jsonb) from public, anon;
-revoke all on function public.create_company_zakat_calculation(jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.create_company_zakat_calculation(jsonb,jsonb) from public, anon;
 revoke all on function public.get_company_zakat_calculations(uuid) from public, anon;
 grant execute on function public.get_company_zakat_profiles(uuid) to authenticated;
 grant execute on function public.create_company_zakat_profile(jsonb) to authenticated;
+grant execute on function public.create_company_zakat_calculation(jsonb,jsonb) to authenticated;
 grant execute on function public.get_company_zakat_calculations(uuid) to authenticated;
 
 comment on function public.create_company_zakat_profile(jsonb) is

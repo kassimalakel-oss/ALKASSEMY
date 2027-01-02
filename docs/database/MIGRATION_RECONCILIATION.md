@@ -335,7 +335,7 @@ This section supersedes earlier planning/status statements in this document wher
 - The two repository `atomic_sales_invoice_cancellation` files have distinct SQL bodies/contracts. The migration ledger cannot prove which body was applied at each duplicate historical version.
 - The repository has one source file for each of the two return migration names, while the production ledger records each name twice. The repository history available to this audit contains no later per-version source bodies that prove the second application. The shared return SQL body must not be treated as proof of both historical bodies.
 - Three original production migration names still have no corresponding original source files in the repository: `integration_dispatcher_vault_worker_token`, `integration_worker_role_claim_compatibility`, and `secure_post_journal_entry_v3_authenticated_access`. The new forward-recovery migration `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql` reconstructs selected required effects from verified live catalog definitions; it is not represented as the original historical SQL.
-- Three repository-only migrations remain pending against the production ledger: `20270101120000_align_balance_sheet_rpc_period_scope.sql`, `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`, and `20270102010000_require_configured_base_currency_for_ledger_reports.sql`.
+- Four repository-only migrations remain pending against the production ledger: `20270101120000_align_balance_sheet_rpc_period_scope.sql`, `20270101130000_reconcile_missing_worker_and_journal_migration_effects.sql`, and `20270102010000_require_configured_base_currency_for_ledger_reports.sql`.
 - Latest verification: Flutter Analyze run `53188681913` and Database Integration run `53188681900` both completed successfully on the same HEAD above. The Flutter run passed analyzer and unit tests. The isolated database run passed the selected database contracts, including the consolidated worker/journal recovery contract.
 
 ### What this verification does and does not establish
@@ -364,7 +364,7 @@ A further source-history and baseline audit was performed before attempting a de
 
 ### Safe replay boundary
 
-The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the three repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
+The valid next automated test is an **upgrade replay**, not a clean-from-zero replay: restore a schema-only snapshot of the current production database into a disposable PostgreSQL/Supabase-compatible environment, verify the baseline fingerprint, apply only the four repository migrations absent from the production ledger in version order, run their contracts, and compare the resulting schema against the expected forward changes. This tests the pending production upgrade without replaying already-applied migrations over their own effects.
 
 A true clean-from-zero replay remains blocked until an authoritative pre-`20261223110315` schema/bootstrap baseline and the five missing historical SQL bodies (or an approved, documented disposition for each) are supplied. This check performed no production writes.
 
@@ -560,3 +560,16 @@ No production function, data, schema, or RLS policy was changed. The forward mig
 ### Preserve production grants in isolated schema replay (2027-01-02)
 
 The schema-only snapshot and both isolated schema exports now retain PostgreSQL ACLs and default privileges instead of using `pg_dump --no-privileges`. The isolated databases create the Supabase roles referenced by those grants before restoring the snapshot. This is necessary for permission contracts to reflect production: the production catalog confirms `get_income_statement` and `get_cash_flow` deny `anon` and grant execution to `authenticated` and `service_role`. The previous schema-only export omitted those ACLs and therefore produced a false contract failure in the disposable database. This correction affects only CI's isolated environment and does not change production grants or RLS.
+
+
+### Forward reconciliation of live permission and audit metadata (2027-01-02)
+
+Read-only production catalog checks found two live states that were newer than their original migration records: `public.create_company_zakat_calculation(jsonb,jsonb)` is executable by `service_role` only (not `anon` or `authenticated`), and the live comment on `public.audit_log_trigger()` includes device/operation context and PostgREST request IP/user-agent context. The historical migration source was restored to the recorded SQL, and a new idempotent forward migration `20270102020000_reconcile_live_zakat_acl_and_audit_comment.sql` records those live states. Its isolated contract checks all three role permissions and the exact comment. No production function, ACL, comment, data, or RLS policy was changed during this work.
+
+### Migration statement capture limitation
+
+The production ledger row for `20261227133000_fix_purchase_return_historical_cost_snapshot` stores only a 69-byte function declaration, not the function body. It is not safe to replace the repository file with that truncated ledger value. The repository function definition was instead checked against the live PostgreSQL catalog and retained as the verified source representation; the historical body remains unavailable from the ledger. This is one of the explicit limitations preventing a claim of full clean replay.
+
+### Schema comparison boundary
+
+The production schema archive retains ACLs so isolated permission contracts can verify the real grants. Structural schema diffs are now generated from a same-server restored baseline and exclude ACLs, which are checked separately by the security contracts. This avoids false differences caused by owner rendering and the Supabase-versus-Debian PostgreSQL 17.11 catalog deparser. The forward-upgrade diff is expected to contain the reporting RPC changes from the pending ledger/currency migrations and the audit metadata reconciliation; it is not a full empty-database replay.

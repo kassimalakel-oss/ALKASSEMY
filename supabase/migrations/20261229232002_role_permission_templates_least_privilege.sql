@@ -1,17 +1,25 @@
--- Reviewed, least-privilege permission matrix for company default roles.
 create table if not exists private.company_default_role_permission_templates (
- role_name text not null, permission_name text not null, primary key(role_name,permission_name)
+  role_name text not null, permission_name text not null,
+  primary key(role_name,permission_name)
 );
 insert into private.company_default_role_permission_templates(role_name,permission_name)
-select x.role_name,pn from (values
+select x.role_name,p.permission_name from (values
 ('user',array['dashboard.view','notifications.view']::text[]),
 ('sales',array['customers.create','customers.update','customers.view','dashboard.view','notifications.send','notifications.view','payments.create','payments.edit','payments.view','pos.cancel','pos.close_session','pos.create','pos.edit','pos.open_session','pos.view','products.create','products.update','products.view','receipt_vouchers.create','receipt_vouchers.edit','receipt_vouchers.view','sales_returns.create','sales_returns.view','sales.create','sales.update','sales.view']::text[]),
 ('viewer',array['accounts.view','branches.view','budget.view','companies.view','currencies.view','customers.view','dashboard.view','employees.view','integrations.view','inventory_counts.view','inventory.view','journal_vouchers.view','journals.view','notifications.view','parties.view','payment_vouchers.view','payments.view','pos.view','products.view','purchase_returns.view','purchases.view','receipt_vouchers.view','reports.view','roles.view','sales_returns.view','sales.view','settings.view','stock_movements.view','subscriptions.view','suppliers.view','taxes.view','units.view','users.view','warehouses.view','zakat.view']::text[]),
 ('manager',array['branches.create','branches.update','branches.view','currencies.create','currencies.update','currencies.view','customers.create','customers.update','customers.view','dashboard.view','employees.create','employees.update','employees.view','inventory_counts.approve','inventory_counts.create','inventory_counts.update','inventory_counts.view','inventory.create','inventory.update','inventory.view','journal_vouchers.create','journal_vouchers.view','journals.approve','journals.create','journals.edit','journals.view','notifications.send','notifications.view','parties.manage','parties.view','payment_vouchers.create','payment_vouchers.edit','payment_vouchers.view','payments.approve','payments.create','payments.edit','payments.view','pos.cancel','pos.close_session','pos.create','pos.edit','pos.open_session','pos.view','products.create','products.update','products.view','purchase_returns.create','purchase_returns.view','purchases.create','purchases.update','purchases.view','receipt_vouchers.create','receipt_vouchers.edit','receipt_vouchers.view','reports.export','reports.print','reports.view','sales_returns.create','sales_returns.view','sales.create','sales.update','sales.view','stock_movements.export','stock_movements.view','suppliers.create','suppliers.update','suppliers.view','taxes.create','taxes.update','taxes.view','units.create','units.update','units.view','users.create','users.update','users.view','warehouses.create','warehouses.update','warehouses.view']::text[]),
 ('accountant',array['accounts.create','accounts.update','accounts.view','currencies.create','currencies.update','currencies.view','customers.create','customers.update','customers.view','dashboard.view','journal_vouchers.create','journal_vouchers.view','journals.approve','journals.create','journals.edit','journals.view','notifications.send','notifications.view','parties.manage','parties.view','payment_vouchers.create','payment_vouchers.edit','payment_vouchers.view','payments.approve','payments.create','payments.edit','payments.view','purchase_returns.create','purchase_returns.view','purchases.create','purchases.update','purchases.view','receipt_vouchers.create','receipt_vouchers.edit','receipt_vouchers.view','reports.export','reports.print','reports.view','sales_returns.create','sales_returns.view','sales.create','sales.update','sales.view','suppliers.create','suppliers.update','suppliers.view']::text[]),
 ('warehouse_keeper',array['dashboard.view','inventory_counts.approve','inventory_counts.create','inventory_counts.update','inventory_counts.view','inventory.create','inventory.update','inventory.view','products.create','products.update','products.view','purchase_returns.create','purchase_returns.view','stock_movements.export','stock_movements.view','suppliers.create','suppliers.update','suppliers.view','units.create','units.update','units.view','warehouses.create','warehouses.update','warehouses.view']::text[])
-) x(role_name,permission_names) cross join lateral unnest(x.permission_names) pn
-on conflict do nothing;
+) as x(role_name,permission_names) cross join lateral unnest(x.permission_names) p(permission_name)
+on conflict(role_name,permission_name) do nothing;
+
+do $$ declare v_missing text; begin
+  select t.role_name||'.'||t.permission_name into v_missing
+  from private.company_default_role_permission_templates t
+  left join public.permissions p on p.name=t.permission_name and coalesce(p.is_active,true)
+  where p.id is null limit 1;
+  if v_missing is not null then raise exception 'Default role template references missing permission %',v_missing; end if;
+end $$;
 
 create or replace function private.ensure_company_default_roles_v1(p_company_id uuid)
 returns jsonb language plpgsql security definer
@@ -77,7 +85,7 @@ begin
 end $$;
 
 do $$ declare v_company_id uuid; begin
- for v_company_id in select id from public.companies order by created_at,id loop
-  perform private.ensure_company_default_roles_v1(v_company_id);
- end loop;
+  for v_company_id in select id from public.companies order by created_at,id loop
+    perform private.ensure_company_default_roles_v1(v_company_id);
+  end loop;
 end $$;

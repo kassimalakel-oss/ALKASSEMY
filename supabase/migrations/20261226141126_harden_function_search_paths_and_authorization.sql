@@ -7,8 +7,10 @@ DECLARE
   v_new text;
   v_count integer;
 BEGIN
+  -- Pin a deterministic, safe search_path on every application function
+  -- that currently inherits the caller/session search_path.
   FOR r IN
-    SELECT p.oid
+    SELECT p.oid, n.nspname
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE p.prokind='f'
@@ -24,6 +26,7 @@ BEGIN
     );
   END LOOP;
 
+  -- Never return the platform-only permission in ordinary company permission lists.
   SELECT pg_get_functiondef(p.oid) INTO v_def
   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.proname='get_user_permissions'
@@ -38,6 +41,8 @@ BEGIN
   v_def := replace(v_def, v_old, v_new);
   EXECUTE v_def;
 
+  -- POS close must use the central company/branch identity, never a mutable
+  -- profile role label such as "owner" as an authorization bypass.
   SELECT pg_get_functiondef(p.oid) INTO v_def
   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.proname='close_pos_session_v1'

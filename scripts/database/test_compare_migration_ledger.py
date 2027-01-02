@@ -13,6 +13,7 @@ class NormalizeSqlTests(unittest.TestCase):
                 "20270101120000_align_balance_sheet_rpc_period_scope",
                 "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
                 "20270102010000_require_configured_base_currency_for_ledger_reports",
+                "20270102020000_reconcile_live_zakat_acl_and_audit_comment",
             },
         )
 
@@ -86,6 +87,40 @@ $function$;"""
         blocks, residual = extract_function_blocks(source)
         self.assertEqual(sum(blocks.values()), 2)
         self.assertEqual(residual, "")
+
+    def test_function_extraction_handles_revoke_after_unterminated_dollar_body(self):
+        source = (
+            "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql "
+            "AS $fx$ SELECT 1 $fx$\\n"
+            "REVOKE ALL ON FUNCTION public.fx() FROM PUBLIC;"
+        )
+        blocks, residual = extract_function_blocks(source)
+        self.assertEqual(sum(blocks.values()), 1)
+        self.assertIn("REVOKE ALL ON FUNCTION public.fx()", residual)
+
+    def test_migration_function_normalization_preserves_search_path(self):
+        first = (
+            "CREATE OR REPLACE FUNCTION public.fx() RETURNS integer LANGUAGE sql "
+            "SET search_path = '' AS $fx$ SELECT 1 $fx$;"
+        )
+        second = first.replace("SET search_path = ''", "SET search_path TO 'public'")
+        first_blocks, _ = extract_function_blocks(first)
+        second_blocks, _ = extract_function_blocks(second)
+        self.assertNotEqual(first_blocks, second_blocks)
+
+    def test_migration_function_normalization_handles_catalog_deparse_equivalence(self):
+        first = (
+            "CREATE OR REPLACE FUNCTION public.fx(p_at timestamptz, p_kind text DEFAULT 'SPOT') "
+            "RETURNS integer LANGUAGE sql SET search_path = '' AS $fx$ SELECT 1 $fx$;"
+        )
+        second = (
+            "CREATE OR REPLACE FUNCTION public.fx(p_at timestamp with time zone, "
+            "p_kind text DEFAULT 'SPOT'::text) RETURNS integer LANGUAGE sql "
+            "SET search_path TO '' AS $function$ SELECT 1 $function$;"
+        )
+        first_blocks, _ = extract_function_blocks(first)
+        second_blocks, _ = extract_function_blocks(second)
+        self.assertEqual(first_blocks, second_blocks)
 
     def test_later_function_rewrite_detects_regprocedure_reference(self):
         ledger = {
