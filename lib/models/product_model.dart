@@ -35,6 +35,9 @@ class ProductModel {
   final String? brand;
   final String companyId;
   final bool isActive;
+  /// Local Outbox state; these flags are never persisted to the products table.
+  final bool isOfflinePendingSync;
+  final bool hasOfflineSyncConflict;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -67,6 +70,8 @@ class ProductModel {
     this.brand,
     required this.companyId,
     this.isActive = true,
+    this.isOfflinePendingSync = false,
+    this.hasOfflineSyncConflict = false,
     required this.createdAt,
     required this.updatedAt,
     // ✅ الحقول الجديدة
@@ -97,6 +102,8 @@ class ProductModel {
       brand: json['brand'],
       companyId: json['company_id'] ?? '',
       isActive: json['is_active'] ?? true,
+      isOfflinePendingSync: json['_offline_pending_sync'] == true,
+      hasOfflineSyncConflict: json['_offline_sync_conflict'] == true,
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] ?? '') ?? DateTime.now(),
       // ✅ الحقول الجديدة
@@ -170,6 +177,8 @@ class ProductModel {
     String? brand,
     String? companyId,
     bool? isActive,
+    bool? isOfflinePendingSync,
+    bool? hasOfflineSyncConflict,
     DateTime? createdAt,
     DateTime? updatedAt,
     // ✅ الحقول الجديدة
@@ -200,6 +209,8 @@ class ProductModel {
       brand: brand ?? this.brand,
       companyId: companyId ?? this.companyId,
       isActive: isActive ?? this.isActive,
+      isOfflinePendingSync: isOfflinePendingSync ?? this.isOfflinePendingSync,
+      hasOfflineSyncConflict: hasOfflineSyncConflict ?? this.hasOfflineSyncConflict,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       branchId: branchId ?? this.branchId,
