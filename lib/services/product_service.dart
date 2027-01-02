@@ -1773,7 +1773,6 @@ class ProductService {
   Future<Map<String, bool>> getProductSyncState(
     String productId, {
     required String companyId,
-    String branchId = '',
   }) async {
     final record = await _offlineCache.getByEntityId(
       entityType: 'products',
