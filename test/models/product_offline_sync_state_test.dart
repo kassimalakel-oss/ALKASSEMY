@@ -63,8 +63,8 @@ void main() {
       });
 
       final json = product.toJson();
-      expect(json, isNot(contains('_offline_pending_sync')));
-      expect(json, isNot(contains('_offline_sync_conflict')));
+      expect(json.containsKey('_offline_pending_sync'), isFalse);
+      expect(json.containsKey('_offline_sync_conflict'), isFalse);
     });
   });
 }
