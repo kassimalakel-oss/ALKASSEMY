@@ -127,7 +127,7 @@ class ExchangeRateService {
             !model.rate.isFinite || model.rate <= 0) {
           continue;
         }
-        final pair = '${from}_${to}';
+        final pair = '${from}_$to';
         // The query is newest-first. Keep the newest quote for each pair.
         if (!cachedPairs.add(pair)) continue;
         await cache.put(OfflineCacheRecord(
@@ -142,7 +142,7 @@ class ExchangeRateService {
           },
           fetchedAt: fetchedAt,
         ));
-        final inversePair = '${to}_${from}';
+        final inversePair = '${to}_$from';
         if (!explicitPairs.contains(inversePair) &&
             cachedPairs.add(inversePair)) {
           await cache.put(OfflineCacheRecord(
