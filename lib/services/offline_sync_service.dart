@@ -27,6 +27,7 @@ bool isPermanentOfflineSyncFailure(String? code, String message) {
     '23514',
     '22001',
     '42501',
+    '55000',
   }.contains(code);
 }
 
