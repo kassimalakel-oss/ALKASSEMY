@@ -1775,35 +1775,18 @@ class ProductService {
     required String companyId,
     String branchId = '',
   }) async {
-    final scopes = <String>{
-      branchId,
-      _authService?.currentBranchId ?? '',
-      '',
+    final record = await _offlineCache.getByEntityId(
+      entityType: 'products',
+      entityId: productId,
+      companyId: companyId,
+      includeDeleted: true,
+    );
+    final payload = record?.payload ?? const <String, dynamic>{};
+    return {
+      'pending': payload['_offline_pending_sync'] == true,
+      'conflict': payload['_offline_sync_conflict'] == true,
+      'deleted': record?.isDeleted == true || payload['is_active'] == false,
     };
-    Map<String, bool>? synchronizedState;
-    for (final scope in scopes) {
-      final records = await _offlineCache.getAll(
-        companyId: companyId,
-        branchId: scope,
-        entityType: 'products',
-        includeDeleted: true,
-      );
-      for (final record in records) {
-        if (record.entityId != productId) continue;
-        final payload = record.payload;
-        final state = {
-          'pending': payload['_offline_pending_sync'] == true,
-          'conflict': payload['_offline_sync_conflict'] == true,
-          'deleted': record.isDeleted || payload['is_active'] == false,
-        };
-        if (state['pending'] == true || state['conflict'] == true) {
-          return state;
-        }
-        synchronizedState ??= state;
-      }
-    }
-    return synchronizedState ??
-        const {'pending': false, 'conflict': false, 'deleted': false};
   }
 
   Future<List<ProductModel>> searchProducts(String companyId, String query,
