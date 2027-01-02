@@ -189,7 +189,6 @@ class ProductService {
   }
 
   // ============================================================
-  // 🆕 فحص صلاحية الاشتراك قبل إضافة منتج  // ============================================================
   // 🆕 فحص صلاحية الاشتراك قبل إضافة منتج
   // ============================================================
   Future<Map<String, dynamic>> _checkSubscriptionBeforeAdd(
@@ -376,7 +375,7 @@ class ProductService {
     }
   }
 
-  Future<List<ProductModel>> getCachedProductsForCurrentBranch()  Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
+  Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
     if (_authService == null) return [];
     final companyId = await _authService!.getCurrentCompanyId();
     final currentBranchId = _authService!.currentBranchId;
@@ -865,6 +864,9 @@ class ProductService {
       if (record == null || record.isDeleted) return null;
       final current = Map<String, dynamic>.from(record.payload);
       if (current['is_active'] == false) return null;
+      if (data.containsKey('quantity')) {
+        throw ArgumentError('تغيير كمية الصنف يجب أن يمر عبر حركات المخزون.');
+      }
       final allowed = <String>{
         'code','barcode','name','name_ar','unit','purchase_price',
         'purchase_price_currency_code','selling_price','min_quantity',
@@ -876,9 +878,6 @@ class ProductService {
           if (allowed.contains(entry.key)) entry.key: entry.value,
       };
       if (changes.isEmpty) return ProductModel.fromJson(current);
-      if (changes.containsKey('quantity')) {
-        throw ArgumentError('تغيير كمية الصنف يجب أن يمر عبر حركات المخزون.');
-      }
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null || userId.isEmpty) {
         throw StateError('يجب تسجيل الدخول لحفظ تعديل الصنف محلياً.');
@@ -936,7 +935,6 @@ class ProductService {
   }
 
   // ============================================================
-  // ✅ دوال المخزون  // ============================================================
   // ✅ دوال المخزون (branch_inventory)
   // 🔧 جميع عمليات الكتابة تمر الآن عبر StockMovementService:
   //    الحركة تُدرج مرة واحدة → التريغر يحدّث
@@ -1444,7 +1442,7 @@ class ProductService {
     }
   }
 
-  Future<List<ProductModel>> searchProducts  Future<List<ProductModel>> searchProducts(String companyId, String query,
+  Future<List<ProductModel>> searchProducts(String companyId, String query,
       {String? branchId}) async {
     try {
       final response = await _supabase
