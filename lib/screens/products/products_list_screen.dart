@@ -439,7 +439,15 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                 : _error != null
                     ? _buildErrorWidget(primaryColor)
                     : _products.isEmpty
-                        ? _buildEmptyWidget(canCreate, primaryColor, isDark)
+                        ? Column(
+                            children: [
+                              _buildOfflineSyncSummary(),
+                              Expanded(
+                                child: _buildEmptyWidget(
+                                    canCreate, primaryColor, isDark),
+                              ),
+                            ],
+                          )
                         : RefreshIndicator(
                             onRefresh: _refreshData,
                             color: primaryColor,
