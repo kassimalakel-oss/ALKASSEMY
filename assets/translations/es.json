@@ -1,5 +1,6 @@
 {
-  "sales_invoice_saved_pending_sync": "La factura {0} se guardó localmente y está pendiente de sincronización con el servidor.",
+  "sales_stock_balance_unknown": "No se puede verificar localmente el stock de este producto. Conéctese para actualizar el saldo del almacén antes de completar la venta.",
+"sales_invoice_saved_pending_sync": "La factura {0} se guardó localmente y está pendiente de sincronización con el servidor.",
 "123456789": "123456789",
   "appName": "AlQasimi Soft",
   "appDescription": "Sistema de Gestión de Establecimientos",
