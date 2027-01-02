@@ -84,7 +84,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.initState();
     _loadCompanyId();
     _loadBranches();
-    _loadProductCategories();
   }
 
 
