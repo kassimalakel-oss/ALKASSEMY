@@ -150,7 +150,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
       final success = await _productService.deleteProduct(widget.product.id!);
       if (success && mounted) {
         final syncState =
-            await _productService.getProductSyncState(widget.product.id!);
+            await _productService.getProductSyncState(
+              widget.product.id!, companyId: widget.product.companyId);
         if (!mounted) return;
         final message = syncState['conflict'] == true
             ? 'product_sync_conflict'.tr()
