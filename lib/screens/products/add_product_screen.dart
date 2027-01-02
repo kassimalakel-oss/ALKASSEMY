@@ -130,8 +130,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   companyId: _companyId!, name: name.text.trim(), parentId: parentId);
                 if (dialogContext.mounted) Navigator.pop(dialogContext, row);
               } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                if (dialogContext.mounted) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
                     SnackBar(content: Text(e.toString())),
                   );
                 }
