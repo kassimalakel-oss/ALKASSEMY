@@ -469,10 +469,12 @@ class ProductService {
   Future<ProductModel?> _resolveProductSnapshot({
     required String companyId,
     required String productId,
+    String? branchId,
     Map<String, dynamic>? serverRow,
   }) async {
     final cachedRows = await _offlineCache.getAll(
       companyId: companyId,
+      branchId: branchId ?? _authService?.currentBranchId ?? '',
       entityType: 'products',
       includeDeleted: true,
     );
@@ -514,7 +516,7 @@ class ProductService {
       if (response == null) {
         final companyId = await _authService?.getCurrentCompanyId();
         if (companyId != null) {
-          return _resolveProductSnapshot(companyId: companyId, productId: id);
+          return _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
         }
         final local = await _getProductRecordForMutation(id);
         return local == null ? null : ProductModel.fromJson(local.payload);
@@ -529,7 +531,7 @@ class ProductService {
       if (kDebugMode) print('Error fetching product by id: $e');
       final companyId = await _authService?.getCurrentCompanyId();
       if (companyId != null) {
-        return _resolveProductSnapshot(companyId: companyId, productId: id);
+        return _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
       }
       final local = await _offlineCache.getByEntityId(
         entityType: 'products', entityId: id,
@@ -558,6 +560,7 @@ class ProductService {
       return _resolveProductSnapshot(
         companyId: companyId,
         productId: row['id'].toString(),
+        branchId: branchId,
         serverRow: row,
       );
     } catch (e) {
