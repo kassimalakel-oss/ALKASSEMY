@@ -1,4 +1,3 @@
-import 'dart:async';
 // lib/services/product_service.dart
 // ============================================================
 // 🔧 نسخة مُصحَّحة — الصنف تعريف فقط، الكمية من الحركات فقط
@@ -153,9 +152,12 @@ class ProductService {
   /// Call while online to prime the small set of reference data needed for
   /// offline product creation with opening stock.
   Future<void> warmOfflineProductContext({required String companyId}) async {
-    await _getCompanyBaseCurrency(companyId);
-    await _periodService.getOpenPeriods(companyId);
-    await _resolveWarehouseId(companyId: companyId);
+    await Future.wait([
+      _getCompanyBaseCurrency(companyId),
+      _periodService.getOpenPeriods(companyId),
+      _resolveWarehouseId(companyId: companyId),
+      _exchangeRateService.getCompanyExchangeRates(companyId),
+    ]);
   }
 
   Future<OfflineCacheRecord?> _getProductRecordForMutation(String productId) async {
@@ -307,7 +309,7 @@ class ProductService {
           .eq('is_active', true)
           .order('name');
 
-      unawaited(warmOfflineProductContext(companyId: companyId));
+      await warmOfflineProductContext(companyId: companyId);
       final now = DateTime.now().toUtc();
       final serverIds = <String>{};
       final mergedRows = <Map<String, dynamic>>[];
