@@ -175,11 +175,22 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     if (confirm == true) {
       final success = await _productService.deleteProduct(product.id!);
       if (success && mounted) {
+        final syncState =
+            await _productService.getProductSyncState(product.id!);
+        if (!mounted) return;
+        final message = syncState['conflict'] == true
+            ? 'product_sync_conflict'.tr()
+            : syncState['pending'] == true
+                ? 'product_sync_delete_pending'.tr()
+                : '${'product_deleted'.tr()}: "${product.displayName}"';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content:
-                Text('${'product_deleted'.tr()}: "${product.displayName}"'),
-            backgroundColor: Colors.green));
-        _loadProducts();
+            content: Text(message),
+            backgroundColor: syncState['conflict'] == true
+                ? Colors.orange.shade800
+                : syncState['pending'] == true
+                    ? Colors.blueGrey
+                    : Colors.green));
+        await _loadProducts();
       }
     }
   }
@@ -418,6 +429,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                 isDark ? ThemeHelper.darkCard : Colors.white,
                             child: Column(children: [
                               _buildStatsCards(stats, settings, isDark),
+                              _buildOfflineSyncSummary(isDark),
                               Expanded(
                                 child: _buildProductsList(
                                   settings, canEdit, canDelete, isDark, primaryColor,
@@ -653,6 +665,10 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                 size: 16,
                                 color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ]),
+                        if (p.hasOfflineSyncConflict || p.isOfflinePendingSync) ...[
+                          const SizedBox(height: 6),
+                          _buildProductSyncBadge(p),
+                        ],
                       ])),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Container(
@@ -686,6 +702,105 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
           ),
         );
       },
+      ),
+    );
+  }
+
+  Widget _buildOfflineSyncSummary(bool isDark) {
+    final conflicts =
+        _products.where((product) => product.hasOfflineSyncConflict).length;
+    final pending = _products
+        .where((product) =>
+            product.isOfflinePendingSync && !product.hasOfflineSyncConflict)
+        .length;
+    if (conflicts == 0 && pending == 0) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: conflicts > 0
+            ? Colors.orange.withValues(alpha: 0.10)
+            : Colors.blueGrey.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: conflicts > 0
+              ? Colors.orange.withValues(alpha: 0.35)
+              : Colors.blueGrey.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 6,
+        children: [
+          if (pending > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_upload_outlined,
+                    size: 16, color: Colors.blueGrey),
+                const SizedBox(width: 5),
+                Text('${'product_sync_pending'.tr()} ($pending)'),
+              ],
+            ),
+          if (conflicts > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sync_problem,
+                    size: 16, color: Colors.orange.shade800),
+                const SizedBox(width: 5),
+                Text(
+                  '${'product_sync_conflict'.tr()} ($conflicts)',
+                  style: TextStyle(
+                    color: Colors.orange.shade900,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductSyncBadge(ProductModel product) {
+    final conflict = product.hasOfflineSyncConflict;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: conflict
+            ? Colors.orange.withValues(alpha: 0.12)
+            : Colors.blueGrey.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: conflict
+              ? Colors.orange.withValues(alpha: 0.45)
+              : Colors.blueGrey.withValues(alpha: 0.30),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            conflict ? Icons.sync_problem : Icons.cloud_upload_outlined,
+            size: 14,
+            color: conflict ? Colors.orange.shade800 : Colors.blueGrey,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            conflict
+                ? 'product_sync_conflict'.tr()
+                : 'product_sync_pending'.tr(),
+            style: TextStyle(
+              fontSize: 11,
+              color: conflict ? Colors.orange.shade900 : Colors.blueGrey,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
