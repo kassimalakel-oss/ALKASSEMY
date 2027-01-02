@@ -66,9 +66,7 @@ class ProductService {
     }
   }
 
-  /// تحديد المخزن: المُمرَّر → مخزن الصنف → أول مخزن نشط للشركة
-  /// 🔧 يحل مشكلة warehouse_id=NULL مقابل '' التي كانت تسبب
-  ///    تكرار صفوف branch_inventory (تضاعف الكميات)
+  /// Resolves the default warehouse from the online source or the scoped offline snapshot.
   Future<String?> _resolveWarehouseId({
     required String companyId,
     String? preferredWarehouseId,
@@ -80,33 +78,118 @@ class ProductService {
     if (productWarehouseId != null && productWarehouseId.isNotEmpty) {
       return productWarehouseId;
     }
+    final cached = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: 'warehouses',
+    );
     try {
-      final r = await _supabase
+      final response = await _supabase
           .from('warehouses')
-          .select('id')
+          .select('id,company_id,is_active,is_default,created_at')
           .eq('company_id', companyId)
-          .order('created_at')
-          .limit(1)
+          .eq('is_active', true)
+          .order('is_default', ascending: false)
+          .order('created_at');
+      final rows = List<Map<String, dynamic>>.from(response);
+      await _offlineCache.replaceScope(
+        companyId: companyId,
+        entityType: 'warehouses',
+        records: rows.map((row) => OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'warehouses',
+          entityId: row['id'].toString(),
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+        )),
+      );
+      return rows.isEmpty ? null : rows.first['id']?.toString();
+    } catch (error) {
+      if (kDebugMode) print('Using cached warehouses for offline product opening: $error');
+      final rows = cached
+          .where((record) => record.payload['is_active'] != false)
+          .map((record) => record.payload)
+          .toList()
+        ..sort((a, b) {
+          final aDefault = a['is_default'] == true ? 1 : 0;
+          final bDefault = b['is_default'] == true ? 1 : 0;
+          return bDefault.compareTo(aDefault);
+        });
+      return rows.isEmpty ? null : rows.first['id']?.toString();
+    }
+  }
+
+  Future<String?> _getCompanyBaseCurrency(String companyId) async {
+    try {
+      final settings = await _supabase
+          .from('company_settings')
+          .select('company_id,base_currency_code,updated_at')
+          .eq('company_id', companyId)
           .maybeSingle();
-      return r?['id'] as String?;
-    } catch (_) {
-      // محاولة بدون فلتر الشركة (توافق مع مخططات مختلفة)
-      try {
-        final r = await _supabase
-            .from('warehouses')
-            .select('id')
-            .order('created_at')
-            .limit(1)
-            .maybeSingle();
-        return r?['id'] as String?;
-      } catch (e) {
-        if (kDebugMode) print('Error resolving warehouse: $e');
-        return null;
+      if (settings != null) {
+        final row = Map<String, dynamic>.from(settings);
+        await _offlineCache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'company_settings',
+          entityId: companyId,
+          payload: row,
+          fetchedAt: DateTime.now().toUtc(),
+          serverVersion: row['updated_at']?.toString(),
+        ));
+        final code = row['base_currency_code']?.toString().trim();
+        if (code != null && code.isNotEmpty) return code.toUpperCase();
       }
+    } catch (error) {
+      if (kDebugMode) print('Using cached company currency for offline product creation: $error');
+    }
+    final cached = await _offlineCache.getByEntityId(
+      entityType: 'company_settings',
+      entityId: companyId,
+    );
+    final code = cached?.payload['base_currency_code']?.toString().trim();
+    return code == null || code.isEmpty ? null : code.toUpperCase();
+  }
+
+  /// Call while online to prime the small set of reference data needed for
+  /// offline product creation with opening stock.
+  Future<void> warmOfflineProductContext({required String companyId}) async {
+    await _getCompanyBaseCurrency(companyId);
+    await _periodService.getOpenPeriods(companyId);
+    await _resolveWarehouseId(companyId: companyId);
+  }
+
+  Future<OfflineCacheRecord?> _getProductRecordForMutation(String productId) async {
+    final cached = await _offlineCache.getByEntityId(
+      entityType: 'products',
+      entityId: productId,
+    );
+    if (cached != null) return cached;
+    try {
+      final row = await _supabase
+          .from(SupabaseConfig.tableProducts)
+          .select()
+          .eq('id', productId)
+          .maybeSingle();
+      if (row == null) return null;
+      final payload = Map<String, dynamic>.from(row);
+      final record = OfflineCacheRecord(
+        companyId: payload['company_id'].toString(),
+        branchId: payload['branch_id']?.toString() ?? '',
+        entityType: 'products',
+        entityId: productId,
+        payload: payload,
+        fetchedAt: DateTime.now().toUtc(),
+        serverVersion: payload['updated_at']?.toString(),
+      );
+      await _offlineCache.put(record);
+      return record;
+    } catch (error) {
+      if (kDebugMode) print('Product mutation requires a cached product snapshot: $error');
+      return null;
     }
   }
 
   // ============================================================
+  // 🆕 فحص صلاحية الاشتراك قبل إضافة منتج  // ============================================================
   // 🆕 فحص صلاحية الاشتراك قبل إضافة منتج
   // ============================================================
   Future<Map<String, dynamic>> _checkSubscriptionBeforeAdd(
@@ -204,10 +287,18 @@ class ProductService {
         .toList(growable: false);
   }
 
-  /// Refreshes the product snapshot from Supabase and persists it locally.
-  /// If the network is unavailable, the last successful local snapshot is used.
+  /// Refreshes products while preserving newer local revisions and tombstones.
   Future<List<ProductModel>> getProducts(String companyId,
       {String? branchId, String? warehouseId}) async {
+    final localRows = await _offlineCache.getAll(
+      companyId: companyId,
+      branchId: branchId ?? '',
+      entityType: 'products',
+      includeDeleted: true,
+    );
+    final localById = <String, OfflineCacheRecord>{
+      for (final row in localRows) row.entityId: row,
+    };
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableProducts)
@@ -217,38 +308,52 @@ class ProductService {
           .order('name');
 
       final now = DateTime.now().toUtc();
-      final cachedPending = await _offlineCache.getAll(
-        companyId: companyId, branchId: branchId ?? '', entityType: 'products',
-      );
-      final serverIds = response.map((row) => row['id']?.toString()).whereType<String>().toSet();
-      final pendingRows = cachedPending.where((row) =>
-          row.payload['_offline_pending_sync'] == true && !serverIds.contains(row.entityId));
-      final mergedRows = <Map<String, dynamic>>[
-        ...pendingRows.map((row) => Map<String, dynamic>.from(row.payload)),
-        ...response.map((row) => Map<String, dynamic>.from(row)),
-      ];
-      final records = <OfflineCacheRecord>[
-        ...pendingRows.map((row) => OfflineCacheRecord(
-              companyId: companyId,
-              branchId: branchId ?? '',
-              entityType: 'products',
-              entityId: row.entityId,
-              payload: Map<String, dynamic>.from(row.payload),
-              fetchedAt: now,
-              serverVersion: row.serverVersion,
-            )),
-        ...response
-            .where((json) => json['id'] != null)
-            .map((json) => OfflineCacheRecord(
-                  companyId: companyId,
-                  branchId: branchId ?? '',
-                  entityType: 'products',
-                  entityId: json['id'].toString(),
-                  payload: Map<String, dynamic>.from(json),
-                  fetchedAt: now,
-                  serverVersion: json['updated_at']?.toString(),
-                )),
-      ];
+      final serverIds = <String>{};
+      final mergedRows = <Map<String, dynamic>>[];
+      final records = <OfflineCacheRecord>[];
+      for (final raw in response) {
+        final server = Map<String, dynamic>.from(raw);
+        final id = server['id']?.toString();
+        if (id == null || id.isEmpty) continue;
+        serverIds.add(id);
+        final local = localById[id];
+        if (local?.isDeleted == true) {
+          records.add(local!);
+          continue;
+        }
+        final localVersion = (local?.payload['document_version'] as num?)?.toInt() ?? 0;
+        final serverVersion = (server['document_version'] as num?)?.toInt() ?? 1;
+        final keepLocal = local != null &&
+            local.payload['_offline_pending_sync'] == true &&
+            localVersion > serverVersion;
+        if (keepLocal) {
+          mergedRows.add(Map<String, dynamic>.from(local.payload));
+          records.add(local);
+        } else {
+          mergedRows.add(server);
+          records.add(OfflineCacheRecord(
+            companyId: companyId,
+            branchId: branchId ?? '',
+            entityType: 'products',
+            entityId: id,
+            payload: server,
+            fetchedAt: now,
+            serverVersion: server['updated_at']?.toString(),
+          ));
+        }
+      }
+
+      for (final local in localRows) {
+        if (local.isDeleted) {
+          if (!records.any((row) => row.entityId == local.entityId)) records.add(local);
+          continue;
+        }
+        if (serverIds.contains(local.entityId)) continue;
+        if (local.payload['_offline_pending_sync'] == true) {
+          mergedRows.add(Map<String, dynamic>.from(local.payload));
+          records.add(local);
+        }
+      }
 
       await _offlineCache.replaceScope(
         companyId: companyId,
@@ -256,7 +361,10 @@ class ProductService {
         entityType: 'products',
         records: records,
       );
-      return mergedRows.map(ProductModel.fromJson).toList();
+      return mergedRows
+          .where((row) => row['is_active'] != false)
+          .map(ProductModel.fromJson)
+          .toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching products; using local snapshot: $e');
       try {
@@ -268,7 +376,7 @@ class ProductService {
     }
   }
 
-  Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
+  Future<List<ProductModel>> getCachedProductsForCurrentBranch()  Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
     if (_authService == null) return [];
     final companyId = await _authService!.getCurrentCompanyId();
     final currentBranchId = _authService!.currentBranchId;
@@ -520,6 +628,7 @@ class ProductService {
     final data = prepared.toJson()
       ..['id'] = prepared.id
       ..['quantity'] = 0
+      ..['document_version'] = 1
       ..['created_at'] = prepared.createdAt.toUtc().toIso8601String()
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
     return _queueProductCreate(prepared, data, const [], null);
@@ -585,68 +694,106 @@ class ProductService {
         throw Exception('منتج بنفس الرقم ${prepared.code} موجود مسبقاً');
       }
 
-      String? baseCurrency;
-      try {
-        final settings = await _supabase.from('company_settings')
-            .select('base_currency_code').eq('company_id', prepared.companyId).maybeSingle();
-        baseCurrency = settings?['base_currency_code']?.toString().trim();
-      } catch (_) {}
-      final hasOpeningRows = openings.any((row) => (row['quantity'] as num? ?? 0) > 0);
+      final openingDate = DateTime.now();
+      final baseCurrency = await _getCompanyBaseCurrency(prepared.companyId);
+      final hasOpeningRows = openings.any((row) {
+        final quantity = (row['quantity'] as num?)?.toDouble() ?? 0;
+        return quantity > 0;
+      });
       if ((baseCurrency == null || baseCurrency.isEmpty) && hasOpeningRows) {
-        throw StateError('العملة الأساسية غير متاحة؛ لا يمكن ترحيل قيمة الرصيد الافتتاحي بأمان.');
+        throw StateError('العملة الأساسية غير متاحة محلياً؛ لا يمكن حفظ رصيد افتتاحي غير محدد العملة.');
       }
-      baseCurrency ??= prepared.purchasePriceCurrencyCode?.trim();
-      if (baseCurrency == null || baseCurrency.isEmpty) {
+      final resolvedBaseCurrency = baseCurrency ?? prepared.purchasePriceCurrencyCode?.trim().toUpperCase();
+      if (resolvedBaseCurrency == null || resolvedBaseCurrency.isEmpty) {
         throw StateError('تعذر تحديد العملة الأساسية للشركة؛ لم يتم إنشاء الصنف.');
       }
       if (prepared.purchasePriceCurrencyCode == null ||
           prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
-        prepared = prepared.copyWith(purchasePriceCurrencyCode: baseCurrency);
+        prepared = prepared.copyWith(purchasePriceCurrencyCode: resolvedBaseCurrency);
       }
-      final openingRows = openings
-          .where((row) => (row['quantity'] as num? ?? 0) > 0)
-          .toList();
+      final openingRows = openings.where((row) {
+        final quantity = (row['quantity'] as num?)?.toDouble() ?? 0;
+        return quantity > 0;
+      }).toList();
+      final warehouseIds = <String>{};
+      for (final row in openingRows) {
+        final warehouseId = row['warehouse_id']?.toString() ?? '';
+        final quantity = (row['quantity'] as num?)?.toDouble();
+        final cost = (row['unit_cost'] as num?)?.toDouble() ?? prepared.purchasePrice;
+        if (warehouseId.isEmpty || !warehouseIds.add(warehouseId)) {
+          throw StateError('يجب تحديد مخزن صالح ومختلف لكل رصيد افتتاحي.');
+        }
+        if (quantity == null || !quantity.isFinite || quantity <= 0 ||
+            !cost.isFinite || cost < 0) {
+          throw StateError('كمية أو تكلفة الرصيد الافتتاحي غير صالحة.');
+        }
+      }
+
       double openingCostRate = 1.0;
-      final sourceCostCurrency = prepared.purchasePriceCurrencyCode!.trim();
-      if (openingRows.isNotEmpty && sourceCostCurrency != baseCurrency) {
+      final sourceCostCurrency = prepared.purchasePriceCurrencyCode!.trim().toUpperCase();
+      DateTime fxSnapshotAt = DateTime.now().toUtc();
+      if (openingRows.isNotEmpty && sourceCostCurrency != resolvedBaseCurrency) {
         final rate = await _exchangeRateService.getExchangeRateValue(
           fromCurrencyCode: sourceCostCurrency,
-          toCurrencyCode: baseCurrency,
+          toCurrencyCode: resolvedBaseCurrency,
           companyId: prepared.companyId,
+          allowStaleCache: true,
         );
         if (rate == null || !rate.isFinite || rate <= 0) {
           throw StateError(
-            'لا يمكن تحويل تكلفة الرصيد الافتتاحي من $sourceCostCurrency إلى $baseCurrency؛ لم يتم إنشاء الصنف.',
+            'لا يوجد سعر صرف حديث محفوظ للعملة $sourceCostCurrency → $resolvedBaseCurrency؛ اتصل بالإنترنت لتحديث السعر قبل إنشاء الرصيد الافتتاحي.',
           );
         }
         openingCostRate = rate;
+        final cachedRates = await _offlineCache.getAll(
+          companyId: prepared.companyId,
+          entityType: 'exchange_rates',
+        );
+        final rateId = '${sourceCostCurrency}_${resolvedBaseCurrency}_SPOT';
+        for (final cachedRate in cachedRates) {
+          if (cachedRate.entityId == rateId) {
+            fxSnapshotAt = cachedRate.fetchedAt.toUtc();
+            break;
+          }
+        }
       }
 
       final openingPeriod = openingRows.isEmpty
           ? null
           : await _periodService.getOrCreatePeriod(
               companyId: prepared.companyId,
-              date: DateTime.now(),
+              date: openingDate,
               autoCreate: true,
               autoOpenClosed: false,
             );
       if (openingRows.isNotEmpty && openingPeriod?.id == null) {
-        throw StateError('لا توجد فترة مالية مفتوحة لترحيل قيد الرصيد الافتتاحي.');
+        throw StateError(
+          'لا توجد فترة مالية مفتوحة محفوظة محلياً تغطي تاريخ الرصيد الافتتاحي؛ حدّث الفترات المالية قبل العمل دون اتصال.',
+        );
       }
 
       final payload = prepared.toJson()
         ..['id'] = prepared.id
-        ..['created_at'] = prepared.createdAt.toIso8601String()
-        ..['opening_period_id'] = openingPeriod?.id;
+        ..['document_version'] = 1
+        ..['created_at'] = prepared.createdAt.toUtc().toIso8601String()
+        ..['opening_period_id'] = openingPeriod?.id
+        ..['opening_date'] = openingRows.isEmpty
+            ? null
+            : openingDate.toIso8601String().split('T').first;
       final normalizedOpenings = openingRows
-          .map((row) => {
-                'warehouse_id': row['warehouse_id'],
-                'quantity': row['quantity'],
-                'unit_cost':
-                    ((row['unit_cost'] as num?)?.toDouble() ??
-                        prepared.purchasePrice) *
-                    openingCostRate,
-              })
+          .map((row) {
+            final sourceUnitCost =
+                (row['unit_cost'] as num?)?.toDouble() ?? prepared.purchasePrice;
+            return {
+              'warehouse_id': row['warehouse_id'],
+              'quantity': row['quantity'],
+              'unit_cost': sourceUnitCost * openingCostRate,
+              'source_unit_cost': sourceUnitCost,
+              'source_currency_code': sourceCostCurrency,
+              'fx_rate': openingCostRate,
+              'fx_snapshot_at': fxSnapshotAt.toIso8601String(),
+            };
+          })
           .toList();
       final batch = (batchNo != null || productionDate != null || expiryDate != null)
           ? {
@@ -709,34 +856,87 @@ class ProductService {
     );
   }
 
-  // 🛡️ درع حماية: منع أي تعديل مباشر للكمية من أي شاشة
-  //    (كان باباً خلفياً لفساد الكاش وتضاعف الأرصدة)
+  /// Queues a versioned product master-data revision locally, then syncs it
+  /// through the shared Outbox. Stock quantity is never part of this payload.
   Future<ProductModel?> updateProduct(
       String id, Map<String, dynamic> data) async {
     try {
-      final safeData = Map<String, dynamic>.from(data);
-      if (safeData.containsKey('quantity')) {
-        if (kDebugMode) {
-          print('⚠️ تم رفض تعديل quantity مباشرة في updateProduct — '
-              'tr_local_5d67bc'.tr());
-        }
-        safeData.remove('quantity');
+      final record = await _getProductRecordForMutation(id);
+      if (record == null || record.isDeleted) return null;
+      final current = Map<String, dynamic>.from(record.payload);
+      if (current['is_active'] == false) return null;
+      final allowed = <String>{
+        'code','barcode','name','name_ar','unit','purchase_price',
+        'purchase_price_currency_code','selling_price','min_quantity',
+        'max_quantity','category','category_id','brand','branch_id',
+        'warehouse_id','branch_specific_price','production_date','expiry_date',
+      };
+      final changes = <String, dynamic>{
+        for (final entry in data.entries)
+          if (allowed.contains(entry.key)) entry.key: entry.value,
+      };
+      if (changes.isEmpty) return ProductModel.fromJson(current);
+      if (changes.containsKey('quantity')) {
+        throw ArgumentError('تغيير كمية الصنف يجب أن يمر عبر حركات المخزون.');
       }
-
-      final response = await _supabase
-          .from(SupabaseConfig.tableProducts)
-          .update({...safeData, 'updated_at': DateTime.now().toIso8601String()})
-          .eq('id', id)
-          .select()
-          .single();
-      return ProductModel.fromJson(response);
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null || userId.isEmpty) {
+        throw StateError('يجب تسجيل الدخول لحفظ تعديل الصنف محلياً.');
+      }
+      final expectedVersion =
+          (current['document_version'] as num?)?.toInt() ?? 1;
+      final nextVersion = expectedVersion + 1;
+      final operationDocumentId = newOfflineOperationId();
+      final deviceId = await OfflineDeviceIdentity.id;
+      final payload = <String, dynamic>{
+        'product_id': id,
+        'company_id': record.companyId,
+        'expected_version': expectedVersion,
+        'changes': changes,
+      };
+      final document = await OfflineDocumentRepository().saveQueuedDocument(
+        documentType: 'product_update',
+        operationType: 'product.update',
+        companyId: record.companyId,
+        branchId: record.branchId,
+        userId: userId,
+        deviceId: deviceId,
+        documentId: operationDocumentId,
+        localNumber: current['code']?.toString(),
+        payload: payload,
+      );
+      final updated = <String, dynamic>{
+        ...current,
+        ...changes,
+        'document_version': nextVersion,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        '_offline_pending_sync': true,
+        '_offline_operation_id': document.operationId,
+      };
+      await _offlineCache.put(OfflineCacheRecord(
+        companyId: record.companyId,
+        branchId: record.branchId,
+        entityType: 'products',
+        entityId: id,
+        payload: updated,
+        fetchedAt: DateTime.now().toUtc(),
+        serverVersion: record.serverVersion,
+      ));
+      try {
+        await OfflineSyncService.instance.initialize();
+        await OfflineSyncService.instance.syncPendingNow();
+      } catch (error) {
+        if (kDebugMode) print('Product update queued for later synchronization: $error');
+      }
+      return ProductModel.fromJson(updated);
     } catch (e) {
-      if (kDebugMode) print('Error updating product: $e');
+      if (kDebugMode) print('Error queuing product update: $e');
       return null;
     }
   }
 
   // ============================================================
+  // ✅ دوال المخزون  // ============================================================
   // ✅ دوال المخزون (branch_inventory)
   // 🔧 جميع عمليات الكتابة تمر الآن عبر StockMovementService:
   //    الحركة تُدرج مرة واحدة → التريغر يحدّث
@@ -1183,19 +1383,68 @@ class ProductService {
     }
   }
 
+  /// Soft-deletes a product through the same durable Outbox used by create/update.
+  /// The server keeps all historical stock and document references intact.
   Future<bool> deleteProduct(String id) async {
     try {
-      await _supabase
-          .from(SupabaseConfig.tableProducts)
-          .update({'is_active': false}).eq('id', id);
+      final record = await _getProductRecordForMutation(id);
+      if (record == null || record.isDeleted) return false;
+      final current = Map<String, dynamic>.from(record.payload);
+      if (current['is_active'] == false) return true;
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null || userId.isEmpty) {
+        throw StateError('يجب تسجيل الدخول لحفظ حذف الصنف محلياً.');
+      }
+      final expectedVersion =
+          (current['document_version'] as num?)?.toInt() ?? 1;
+      final operationDocumentId = newOfflineOperationId();
+      final deviceId = await OfflineDeviceIdentity.id;
+      final document = await OfflineDocumentRepository().saveQueuedDocument(
+        documentType: 'product_delete',
+        operationType: 'product.delete',
+        companyId: record.companyId,
+        branchId: record.branchId,
+        userId: userId,
+        deviceId: deviceId,
+        documentId: operationDocumentId,
+        localNumber: current['code']?.toString(),
+        payload: {
+          'product_id': id,
+          'company_id': record.companyId,
+          'expected_version': expectedVersion,
+        },
+      );
+      final deleted = <String, dynamic>{
+        ...current,
+        'is_active': false,
+        'document_version': expectedVersion + 1,
+        '_offline_pending_sync': true,
+        '_offline_operation_id': document.operationId,
+      };
+      await _offlineCache.put(OfflineCacheRecord(
+        companyId: record.companyId,
+        branchId: record.branchId,
+        entityType: 'products',
+        entityId: id,
+        payload: deleted,
+        fetchedAt: DateTime.now().toUtc(),
+        serverVersion: record.serverVersion,
+        isDeleted: true,
+      ));
+      try {
+        await OfflineSyncService.instance.initialize();
+        await OfflineSyncService.instance.syncPendingNow();
+      } catch (error) {
+        if (kDebugMode) print('Product deletion queued for later synchronization: $error');
+      }
       return true;
     } catch (e) {
-      if (kDebugMode) print('Error deleting product: $e');
+      if (kDebugMode) print('Error queuing product deletion: $e');
       return false;
     }
   }
 
-  Future<List<ProductModel>> searchProducts(String companyId, String query,
+  Future<List<ProductModel>> searchProducts  Future<List<ProductModel>> searchProducts(String companyId, String query,
       {String? branchId}) async {
     try {
       final response = await _supabase
