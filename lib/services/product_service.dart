@@ -1,3 +1,4 @@
+import 'dart:async';
 // lib/services/product_service.dart
 // ============================================================
 // 🔧 نسخة مُصحَّحة — الصنف تعريف فقط، الكمية من الحركات فقط
@@ -306,6 +307,7 @@ class ProductService {
           .eq('is_active', true)
           .order('name');
 
+      unawaited(warmOfflineProductContext(companyId: companyId));
       final now = DateTime.now().toUtc();
       final serverIds = <String>{};
       final mergedRows = <Map<String, dynamic>>[];
