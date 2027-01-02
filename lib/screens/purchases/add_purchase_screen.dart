@@ -883,9 +883,13 @@ class _AddPurchaseScreenState extends State<AddPurchaseScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'purchase_created'.tr(args: [purchase.purchaseNumber]),
+              purchase.purchaseNumber.startsWith('LOCAL-')
+                  ? 'purchase_saved_pending_sync'.tr()
+                  : 'purchase_created'.tr(args: [purchase.purchaseNumber]),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: purchase.purchaseNumber.startsWith('LOCAL-')
+                ? Colors.orange
+                : Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
         );
