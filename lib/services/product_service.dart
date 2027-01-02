@@ -942,6 +942,12 @@ class ProductService {
           prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
         prepared = prepared.copyWith(purchasePriceCurrencyCode: resolvedBaseCurrency);
       }
+      for (final row in openings) {
+        final quantity = (row['quantity'] as num?)?.toDouble() ?? 0;
+        if (!quantity.isFinite || quantity < 0) {
+          throw StateError('كمية الرصيد الافتتاحي يجب أن تكون صفراً أو أكثر.');
+        }
+      }
       final openingRows = openings.where((row) {
         final quantity = (row['quantity'] as num?)?.toDouble() ?? 0;
         return quantity > 0;
