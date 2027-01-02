@@ -419,7 +419,8 @@ class ProductService {
         if (serverIds.contains(local.entityId)) {
           continue;
         }
-        if (local.payload['_offline_pending_sync'] == true) {
+        if (local.payload['_offline_pending_sync'] == true ||
+            local.payload['_offline_sync_conflict'] == true) {
           mergedRows.add(Map<String, dynamic>.from(local.payload));
           records.add(local);
         }
