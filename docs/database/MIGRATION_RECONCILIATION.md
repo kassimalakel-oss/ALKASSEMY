@@ -669,3 +669,47 @@ No production DDL, data, migration-history row, RLS policy, grant, or cron
 configuration was changed during this reconciliation. The 27 file changes
 were confined to repository source files and reproduce the exact SQL strings
 already recorded in the production migration ledger.
+
+
+## Signature-level overload reconciliation (2027-01-02)
+
+The earlier signature-only SQL check counted the expected overloads but did not
+compare each overload's body. It has been strengthened to verify each exact
+identity signature independently, inspect the live function definition, and
+assert the implementation and security/volatility attributes.
+
+- `public.convert_currency`: the legacy three-argument overload and the
+  company-scoped five-argument overload both match their latest repository
+  definitions in `20261226172549_currency_rounding_policy.sql`. The company
+  overload uses the company exchange-rate resolver and rounds in the target
+  currency; the legacy overload refuses cross-currency conversion without
+  company context.
+- `public.get_trial_balance`: the six-argument as-of overload matches its
+  historical definition. The three-argument date-range overload in the live
+  catalog contains the strict configured-base-currency guard, while the
+  historical ledger body in `20261225222430` predates that guard. The exact
+  live catalog definition has therefore been recorded as the forward-only
+  repository migration
+  `20270102030000_reconcile_live_trial_balance_currency_guard.sql`.
+- The isolated forward-upgrade workflow now applies that migration after the
+  four previously pending forward migrations. The overload contract checks
+  exact identity signatures, rejects unexpected extra overloads, and validates
+  the key body invariants plus security/volatility attributes.
+- The migration is repository-only pending work. It has not been applied to
+  production. No production DDL, data, migration ledger row, grant, or RLS
+  policy was changed.
+
+The migration-ledger audit now compares the two overload sets by identity
+signature instead of treating the function name as a single object. The
+name-level summary may still report multiple overloads as ambiguous; the
+signature-level result is the authoritative per-overload comparison.
+
+### Rebuild gate remains closed
+
+The overload work does not resolve the missing authoritative pre-migration
+bootstrap schema or the truncated 69-byte historical statement for
+`20261227133000`. The current production schema snapshot is suitable for
+isolated forward-upgrade testing only. A clean-from-empty historical replay
+must remain blocked until an authoritative baseline and a documented
+disposition for the incomplete historical body are available and the replay
+passes in a disposable database.
