@@ -552,6 +552,20 @@ class OfflineSyncService with WidgetsBindingObserver {
               debugPrint('Product UoM cache confirmation failed: $cacheError');
             }
           }
+          if (isProductOperation) {
+            try {
+              await _markProductCacheSynced(
+                operationId: operation.operationId,
+                companyId: operation.companyId,
+                branchId: operation.branchId,
+                result: result,
+              );
+            } catch (cacheError) {
+              // The server transaction is committed; cache confirmation is
+              // repairable and must not cause the RPC to be replayed.
+              debugPrint('Product cache confirmation failed: $cacheError');
+            }
+          }
         } on OfflineSyncDocumentBindingException catch (error) {
           await _outbox.markConflict(
             operation.operationId,
@@ -564,6 +578,19 @@ class OfflineSyncService with WidgetsBindingObserver {
               operation.operationId,
               error: message,
             );
+            if (operation.operationType == 'product.update' ||
+                operation.operationType == 'product.delete') {
+              try {
+                await _refreshProductCacheAfterConflict(
+                  operationId: operation.operationId,
+                  companyId: operation.companyId,
+                  branchId: operation.branchId,
+                  productId: operation.payload['product_id']?.toString() ?? '',
+                );
+              } catch (cacheError) {
+                debugPrint('Product conflict cache refresh failed: $cacheError');
+              }
+            }
           } else {
             await _outbox.markFailed(
               operation.operationId,
@@ -583,6 +610,116 @@ class OfflineSyncService with WidgetsBindingObserver {
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> _markProductCacheSynced({
+    required String operationId,
+    required String companyId,
+    required String? branchId,
+    required Map<String, dynamic> result,
+  }) async {
+    final productId = result['product_id']?.toString();
+    if (productId == null || productId.isEmpty) return;
+    final cache = OfflineCacheRepository();
+    final records = await cache.getAll(
+      companyId: companyId,
+      branchId: branchId ?? '',
+      entityType: 'products',
+      includeDeleted: true,
+    );
+    OfflineCacheRecord? record;
+    for (final candidate in records) {
+      if (candidate.entityId == productId) {
+        record = candidate;
+        break;
+      }
+    }
+    if (record == null ||
+        record.payload['_offline_operation_id']?.toString() != operationId) {
+      return;
+    }
+    final serverProduct = result['product'];
+    final payload = serverProduct is Map
+        ? Map<String, dynamic>.from(serverProduct)
+        : Map<String, dynamic>.from(record.payload);
+    payload.remove('_offline_pending_sync');
+    payload.remove('_offline_operation_id');
+    payload['last_sync_operation_id'] =
+        result['last_sync_operation_id']?.toString() ?? operationId;
+    await cache.put(OfflineCacheRecord(
+      companyId: record.companyId,
+      branchId: record.branchId,
+      entityType: 'products',
+      entityId: productId,
+      payload: payload,
+      fetchedAt: DateTime.now().toUtc(),
+      serverVersion: payload['updated_at']?.toString() ?? record.serverVersion,
+      isDeleted: record.isDeleted || payload['is_active'] == false,
+    ));
+  }
+
+  Future<void> _refreshProductCacheAfterConflict({
+    required String operationId,
+    required String companyId,
+    required String? branchId,
+    required String productId,
+  }) async {
+    if (productId.isEmpty || _supabase == null) return;
+    final cache = OfflineCacheRepository();
+    final records = await cache.getAll(
+      companyId: companyId,
+      branchId: branchId ?? '',
+      entityType: 'products',
+      includeDeleted: true,
+    );
+    OfflineCacheRecord? record;
+    for (final candidate in records) {
+      if (candidate.entityId == productId) {
+        record = candidate;
+        break;
+      }
+    }
+    if (record == null ||
+        record.payload['_offline_operation_id']?.toString() != operationId) {
+      return;
+    }
+    final serverRow = await _supabase!
+        .from(SupabaseConfig.tableProducts)
+        .select()
+        .eq('company_id', companyId)
+        .eq('id', productId)
+        .maybeSingle();
+    if (serverRow == null) {
+      final payload = Map<String, dynamic>.from(record.payload)
+        ..remove('_offline_pending_sync')
+        ..remove('_offline_operation_id')
+        ..['_offline_sync_conflict'] = true;
+      await cache.put(OfflineCacheRecord(
+        companyId: record.companyId,
+        branchId: record.branchId,
+        entityType: 'products',
+        entityId: productId,
+        payload: payload,
+        fetchedAt: DateTime.now().toUtc(),
+        serverVersion: record.serverVersion,
+        isDeleted: true,
+      ));
+      return;
+    }
+    final payload = Map<String, dynamic>.from(serverRow)
+      ..remove('_offline_pending_sync')
+      ..remove('_offline_operation_id')
+      ..['_offline_sync_conflict'] = true;
+    await cache.put(OfflineCacheRecord(
+      companyId: record.companyId,
+      branchId: record.branchId,
+      entityType: 'products',
+      entityId: productId,
+      payload: payload,
+      fetchedAt: DateTime.now().toUtc(),
+      serverVersion: payload['updated_at']?.toString() ?? record.serverVersion,
+      isDeleted: payload['is_active'] == false,
+    ));
   }
 
   Future<void> _markProductCategoryCacheSynced({required String operationId,required Map<String,dynamic> result}) async {
