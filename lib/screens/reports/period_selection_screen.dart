@@ -2,6 +2,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:easy_localization/easy_localization.dart';
+import '../../config/supabase_config.dart';
+import '../../models/fiscal_period_model.dart';
+import '../../services/period_service.dart';
+import '../accounts/period_management_screen.dart';
 class PeriodSelectionScreen extends StatefulWidget {
   final DateTime initialStartDate;
   final DateTime initialEndDate;
@@ -20,12 +24,65 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
   late DateTime _startDate;
   late DateTime _endDate;
   String _selectedPeriodType = 'custom';
+  String? _companyId;
+  List<FiscalPeriodModel> _fiscalPeriods = [];
+  FiscalPeriodModel? _selectedFiscalPeriod;
+  bool _loadingFiscalPeriods = true;
 
   @override
   void initState() {
     super.initState();
     _startDate = widget.initialStartDate;
     _endDate = widget.initialEndDate;
+    _loadFiscalPeriods();
+  }
+
+  Future<void> _loadFiscalPeriods() async {
+    try {
+      final client = SupabaseConfig.client;
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return;
+      final profile = await client
+          .from('user_profiles')
+          .select('company_id')
+          .eq('id', userId)
+          .maybeSingle();
+      final companyId = profile?['company_id']?.toString();
+      if (companyId == null || companyId.isEmpty) return;
+      final periods = await PeriodService().getPeriods(companyId);
+      if (!mounted) return;
+      setState(() {
+        _companyId = companyId;
+        _fiscalPeriods = periods
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
+        for (final period in _fiscalPeriods) {
+          if (!widget.initialStartDate.isBefore(period.startDate) &&
+              !widget.initialEndDate.isAfter(period.endDate)) {
+            _selectedFiscalPeriod = period;
+            break;
+          }
+        }
+        _loadingFiscalPeriods = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingFiscalPeriods = false);
+    }
+  }
+
+  Future<void> _openPeriodManagement() async {
+    final userId = SupabaseConfig.client.auth.currentUser?.id;
+    final companyId = _companyId;
+    if (userId == null || companyId == null || companyId.isEmpty) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PeriodManagementScreen(
+          companyId: companyId,
+          userId: userId,
+        ),
+      ),
+    );
+    await _loadFiscalPeriods();
   }
 
   Future<void> _selectStartDate() async {
@@ -120,15 +177,26 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _buildFiscalPeriodSelector(),
+            const SizedBox(height: 24),
             _buildQuickPeriods(),
             const SizedBox(height: 24),
             _buildCustomPeriodSelector(),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
+                if (_selectedFiscalPeriod == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('اختر فترة مالية مسجلة قبل فتح التقرير.'),
+                    ),
+                  );
+                  return;
+                }
                 Navigator.pop(context, {
-                  'startDate': _startDate,
-                  'endDate': _endDate,
+                  'startDate': _selectedFiscalPeriod!.startDate,
+                  'endDate': _selectedFiscalPeriod!.endDate,
+                  'periodId': _selectedFiscalPeriod!.id,
                 });
               },
               style: ElevatedButton.styleFrom(
@@ -136,6 +204,63 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               child: Text('tr_local_abe315'.tr()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFiscalPeriodSelector() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('period_management'.tr(),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            if (_loadingFiscalPeriods)
+              const LinearProgressIndicator()
+            else if (_fiscalPeriods.isEmpty)
+              Text('no_periods_available'.tr()),
+            if (_fiscalPeriods.isNotEmpty)
+              DropdownButtonFormField<FiscalPeriodModel>(
+                value: _selectedFiscalPeriod,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'filter_choose_period'.tr(),
+                  border: const OutlineInputBorder(),
+                ),
+                items: _fiscalPeriods.map((period) {
+                  return DropdownMenuItem<FiscalPeriodModel>(
+                    value: period,
+                    child: Text(
+                      '${period.periodName} — ${period.dateRangeText}'
+                      '${period.isClosed ? ' (مغلقة)' : ''}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }).toList(),
+                onChanged: (period) {
+                  if (period == null) return;
+                  setState(() {
+                    _selectedFiscalPeriod = period;
+                    _startDate = period.startDate;
+                    _endDate = period.endDate;
+                    _selectedPeriodType = 'custom';
+                  });
+                },
+              ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: _openPeriodManagement,
+                icon: const Icon(Icons.calendar_month),
+                label: Text('period_management'.tr()),
+              ),
             ),
           ],
         ),
