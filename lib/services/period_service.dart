@@ -50,6 +50,25 @@ class PeriodService {
     String? parentPeriodId,
   }) async {
     try {
+      final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
+      final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day);
+      if (normalizedEnd.isBefore(normalizedStart)) {
+        throw ArgumentError('Period end date must not be before start date.');
+      }
+
+      // Reject overlapping active periods for the same company before insert.
+      final overlap = await _supabase
+          .from('fiscal_periods')
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('is_active', true)
+          .lte('start_date', normalizedEnd.toIso8601String().split('T').first)
+          .gte('end_date', normalizedStart.toIso8601String().split('T').first)
+          .limit(1);
+      if (overlap.isNotEmpty) {
+        throw StateError('An active fiscal period already overlaps this date range.');
+      }
+
       final year = startDate.year;
 
       final response = await _supabase
@@ -208,8 +227,8 @@ class PeriodService {
   Future<FiscalPeriodModel?> getOrCreatePeriod({
     required String companyId,
     required DateTime date,
-    bool autoCreate = true,
-    bool autoOpenClosed = true,
+    bool autoCreate = false,
+    bool autoOpenClosed = false,
   }) async {
     try {
       // 1. البحث عن فترة تغطي التاريخ (مع تضمين المغلقة)
@@ -241,11 +260,9 @@ class PeriodService {
           }
         }
 
-        // إذا لم نتمكن من فتحها، أنشئ فترة جديدة
-        if (autoCreate) {
-          if (kDebugMode) print('⚠️ Cannot reopen period, creating new one...');
-          return await _createPeriodForDate(companyId, date);
-        }
+        // A closed period is a historical accounting boundary. Never create
+        // another period over the same dates as a fallback.
+        return null;
       }
 
       // 4. إذا لم توجد فترة، أنشئ واحدة
@@ -313,7 +330,7 @@ class PeriodService {
     required String companyId,
     required DateTime date,
     bool allowClosed = false,
-    bool autoCreate = true,
+    bool autoCreate = false,
   }) async {
     try {
       // ✅ استدعاء الدالة مباشرة (بدون _periodService)
@@ -1004,12 +1021,13 @@ class PeriodService {
 
     try {
       final existing = await getPeriodsByYear(companyId, year);
-      if (existing.isNotEmpty) {
-        if (kDebugMode) print('⚠️ Periods for year $year already exist');
-        return existing;
-      }
+      final existingMonths = existing
+          .where((period) => period.isMonthly)
+          .map((period) => period.periodNumber)
+          .toSet();
 
       for (int month = 1; month <= 12; month++) {
+        if (existingMonths.contains(month)) continue;
         final startDate = DateTime(year, month, 1);
         final endDate = month == 12
             ? DateTime(year, month, 31)
