@@ -1,5 +1,6 @@
 {
-  "sales_invoice_saved_pending_sync": "Invoice {0} was saved locally and is waiting to sync with the server.",
+  "sales_stock_balance_unknown": "This product's stock balance cannot be verified locally. Connect to refresh the warehouse balance before completing the sale.",
+"sales_invoice_saved_pending_sync": "Invoice {0} was saved locally and is waiting to sync with the server.",
 "123456789": "123456789",
   "appName": "AlQasimi Soft",
   "appDescription": "Facility Management System",
