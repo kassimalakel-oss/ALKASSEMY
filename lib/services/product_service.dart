@@ -464,6 +464,44 @@ class ProductService {
     }
   }
 
+  Future<ProductModel?> _resolveProductSnapshot({
+    required String companyId,
+    required String productId,
+    Map<String, dynamic>? serverRow,
+  }) async {
+    final cachedRows = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: 'products',
+      includeDeleted: true,
+    );
+    OfflineCacheRecord? local;
+    for (final row in cachedRows) {
+      if (row.entityId == productId) {
+        local = row;
+        break;
+      }
+    }
+    if (local?.isDeleted == true || local?.payload['is_active'] == false) {
+      return null;
+    }
+    if (serverRow == null) {
+      if (local != null && local.payload['_offline_pending_sync'] == true) {
+        return ProductModel.fromJson(local.payload);
+      }
+      return null;
+    }
+    if (local != null && local.payload['_offline_pending_sync'] == true) {
+      final localVersion =
+          (local.payload['document_version'] as num?)?.toInt() ?? 0;
+      final serverVersion =
+          (serverRow['document_version'] as num?)?.toInt() ?? 1;
+      if (localVersion > serverVersion) {
+        return ProductModel.fromJson(local.payload);
+      }
+    }
+    return ProductModel.fromJson(serverRow);
+  }
+
   Future<ProductModel?> getProductById(String id, {String? branchId}) async {
     try {
       final response = await _supabase
@@ -471,18 +509,22 @@ class ProductService {
           .select()
           .eq('id', id)
           .maybeSingle();
-      if (response == null) return null;
-      return ProductModel.fromJson(response);
+      if (response == null) {
+        final companyId = await _authService?.getCurrentCompanyId();
+        if (companyId == null) return null;
+        return _resolveProductSnapshot(companyId: companyId, productId: id);
+      }
+      final row = Map<String, dynamic>.from(response);
+      return _resolveProductSnapshot(
+        companyId: row['company_id'].toString(),
+        productId: id,
+        serverRow: row,
+      );
     } catch (e) {
       if (kDebugMode) print('Error fetching product by id: $e');
-      try {
-        final companyId = await _authService?.getCurrentCompanyId();
-        if (companyId != null) {
-          final cached = await getCachedProducts(companyId, branchId: branchId);
-          for (final item in cached) { if (item.id == id) return item; }
-        }
-      } catch (_) {}
-      return null;
+      final companyId = await _authService?.getCurrentCompanyId();
+      if (companyId == null) return null;
+      return _resolveProductSnapshot(companyId: companyId, productId: id);
     }
   }
 
@@ -495,14 +537,25 @@ class ProductService {
           .eq('company_id', companyId)
           .eq('code', code)
           .maybeSingle();
-      if (response == null) return null;
-      return ProductModel.fromJson(response);
+      if (response == null) {
+        final cached = await getCachedProducts(companyId, branchId: branchId);
+        for (final item in cached) {
+          if (item.code == code) return item;
+        }
+        return null;
+      }
+      final row = Map<String, dynamic>.from(response);
+      return _resolveProductSnapshot(
+        companyId: companyId,
+        productId: row['id'].toString(),
+        serverRow: row,
+      );
     } catch (e) {
       if (kDebugMode) print('Error fetching product by code: $e');
-      try {
-        final cached = await getCachedProducts(companyId, branchId: branchId);
-        for (final item in cached) { if (item.code == code) return item; }
-      } catch (_) {}
+      final cached = await getCachedProducts(companyId, branchId: branchId);
+      for (final item in cached) {
+        if (item.code == code) return item;
+      }
       return null;
     }
   }
@@ -517,10 +570,25 @@ class ProductService {
           .eq('barcode', barcode)
           .eq('is_active', true)
           .maybeSingle();
-      if (response == null) return null;
-      return ProductModel.fromJson(response);
+      if (response == null) {
+        final cached = await getCachedProducts(companyId, branchId: branchId);
+        for (final item in cached) {
+          if (item.barcode == barcode) return item;
+        }
+        return null;
+      }
+      final row = Map<String, dynamic>.from(response);
+      return _resolveProductSnapshot(
+        companyId: companyId,
+        productId: row['id'].toString(),
+        serverRow: row,
+      );
     } catch (e) {
       if (kDebugMode) print('Error fetching product by barcode: $e');
+      final cached = await getCachedProducts(companyId, branchId: branchId);
+      for (final item in cached) {
+        if (item.barcode == barcode) return item;
+      }
       return null;
     }
   }
