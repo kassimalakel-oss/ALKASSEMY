@@ -17,6 +17,8 @@ DECLARE
   v_trial_range_volatility "char";
   v_trial_as_of_volatility "char";
   v_trial_range_compact text;
+  v_convert_legacy_compact text;
+  v_convert_company_compact text;
 BEGIN
   SELECT count(*) INTO v_convert_overloads
   FROM pg_proc p
@@ -57,12 +59,14 @@ BEGIN
      OR v_convert_legacy_volatility <> 's' OR v_convert_company_volatility <> 's' THEN
     RAISE EXCEPTION 'convert_currency overload security/volatility attributes drifted';
   END IF;
-  IF position('round_currency_amount(p_amount, p_to_currency_code)' IN lower(v_convert_legacy)) = 0
+  v_convert_legacy_compact := regexp_replace(lower(v_convert_legacy), '\\s+', '', 'g');
+  v_convert_company_compact := regexp_replace(lower(v_convert_company), '\\s+', '', 'g');
+  IF position('round_currency_amount(p_amount,p_to_currency_code)' IN v_convert_legacy_compact) = 0
      OR position('company context is required' IN lower(v_convert_legacy)) = 0 THEN
     RAISE EXCEPTION 'Legacy convert_currency overload no longer enforces company context and target-currency rounding';
   END IF;
   IF position('get_company_exchange_rate' IN lower(v_convert_company)) = 0
-     OR position('round_currency_amount(p_amount * v_rate, p_to_currency_code)' IN lower(v_convert_company)) = 0 THEN
+     OR position('round_currency_amount(p_amount*v_rate,p_to_currency_code)' IN v_convert_company_compact) = 0 THEN
     RAISE EXCEPTION 'Company-scoped convert_currency overload no longer uses company rates and target-currency rounding';
   END IF;
 
