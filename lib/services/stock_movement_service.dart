@@ -1073,20 +1073,36 @@ class StockMovementService {
           .eq('product_id', productId);
 
       double balance = 0.0;
-
-      for (final r in rows) {
-        final qty = ((r['quantity'] ?? 0) as num).toDouble();
-        if (StockMovementModel.isIncomingMovementType(r['type']?.toString())) {
+      for (final row in rows) {
+        final qty = ((row['quantity'] ?? 0) as num).toDouble();
+        if (StockMovementModel.isIncomingMovementType(row['type']?.toString())) {
           balance += qty;
         } else {
           balance -= qty;
         }
       }
-
-      return balance;
-    } catch (e) {
-      return 0.0;
+      if (rows.isNotEmpty) return balance;
+    } catch (error) {
+      if (kDebugMode) print('Using cached product total balance offline: $error');
     }
+
+    final product = await _cache.getByEntityId(
+      entityType: 'products',
+      entityId: productId,
+    );
+    if (product == null) return 0.0;
+    final cachedRows = await _cache.getAll(
+      companyId: product.companyId,
+      entityType: 'product_stock',
+    );
+    double cachedBalance = 0;
+    for (final row in cachedRows) {
+      if (row.payload['product_id']?.toString() != productId) continue;
+      final value = row.payload['quantity'];
+      final quantity = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+      if (quantity != null && quantity.isFinite) cachedBalance += quantity;
+    }
+    return cachedBalance;
   }
 
   Future<bool> isStockAvailable({
