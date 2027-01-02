@@ -1,5 +1,6 @@
 {
-  "123456789": "123456789",
+  "sales_invoice_saved_pending_sync": "La facture {0} a été enregistrée localement et attend sa synchronisation avec le serveur.",
+"123456789": "123456789",
   "appName": "AlQasimi Soft",
   "appDescription": "Système de Gestion d'Établissement",
   "appVersion": "Version 1.0.0",
