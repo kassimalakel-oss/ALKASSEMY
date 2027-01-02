@@ -490,7 +490,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ? 'product_sync_create_pending'.tr()
                     : '${'product_created'.tr()} (${_selectedWarehouseIds.length} ${'warehouses'.tr()})',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor:
+                  created.isOfflinePendingSync ? Colors.blueGrey : Colors.green,
             ),
           );
 
