@@ -1001,26 +1001,68 @@ class StockMovementService {
     required String warehouseId,
     String? companyId,
   }) async {
-    // product_stock is the company-scoped canonical projection with an
-    // authenticated SELECT policy. item_warehouse_stock is a legacy mirror
-    // whose RLS intentionally has no client SELECT policy.
-    var query = _supabase
-        .from('product_stock')
-        .select('quantity')
-        .eq('product_id', productId)
-        .eq('warehouse_id', warehouseId);
-    if (companyId != null && companyId.isNotEmpty) {
-      query = query.eq('company_id', companyId);
+    final cacheId = '${productId}::${warehouseId}';
+    try {
+      var query = _supabase
+          .from('product_stock')
+          .select('quantity,company_id,product_id,warehouse_id')
+          .eq('product_id', productId)
+          .eq('warehouse_id', warehouseId);
+      if (companyId != null && companyId.isNotEmpty) {
+        query = query.eq('company_id', companyId);
+      }
+      final row = await query.maybeSingle();
+      if (row == null) {
+        final cached = await _cache.getByEntityId(
+          entityType: 'product_stock',
+          entityId: cacheId,
+        );
+        if (cached != null && cached.payload['_offline_pending_sync'] == true) {
+          return (cached.payload['quantity'] as num?)?.toDouble() ?? 0.0;
+        }
+        if (companyId != null && companyId.isNotEmpty) {
+          await _cache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'product_stock',
+            entityId: cacheId,
+            payload: {
+              'company_id': companyId,
+              'product_id': productId,
+              'warehouse_id': warehouseId,
+              'quantity': 0,
+            },
+            fetchedAt: DateTime.now().toUtc(),
+          ));
+        }
+        return 0.0;
+      }
+      final value = row['quantity'];
+      final quantity = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+      if (quantity == null || !quantity.isFinite) {
+        throw StateError('Invalid company-scoped warehouse stock quantity for product $productId');
+      }
+      final resolvedCompanyId = row['company_id']?.toString() ?? companyId;
+      if (resolvedCompanyId != null && resolvedCompanyId.isNotEmpty) {
+        await _cache.put(OfflineCacheRecord(
+          companyId: resolvedCompanyId,
+          entityType: 'product_stock',
+          entityId: cacheId,
+          payload: Map<String, dynamic>.from(row)..['quantity'] = quantity,
+          fetchedAt: DateTime.now().toUtc(),
+        ));
+      }
+      return quantity;
+    } catch (error) {
+      if (kDebugMode) print('Using cached product stock projection offline: $error');
+      final cached = await _cache.getByEntityId(
+        entityType: 'product_stock',
+        entityId: cacheId,
+      );
+      final value = cached?.payload['quantity'];
+      final quantity = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+      if (quantity != null && quantity.isFinite) return quantity;
+      rethrow;
     }
-    final row = await query.maybeSingle();
-    if (row == null) return 0.0;
-    final value = row['quantity'];
-    if (value is num && value.isFinite) return value.toDouble();
-    final parsed = double.tryParse(value?.toString() ?? '');
-    if (parsed == null || !parsed.isFinite) {
-      throw StateError('Invalid company-scoped warehouse stock quantity for product $productId');
-    }
-    return parsed;
   }
 
   Future<double> getProductTotalBalance(String productId) async {
