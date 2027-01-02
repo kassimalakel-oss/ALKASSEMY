@@ -165,12 +165,19 @@ class ProductService {
   /// Call while online to prime the small set of reference data needed for
   /// offline product creation with opening stock.
   Future<void> warmOfflineProductContext({required String companyId}) async {
-    await Future.wait([
-      _getCompanyBaseCurrency(companyId),
-      _periodService.getOpenPeriods(companyId),
-      _resolveWarehouseId(companyId: companyId, branchId: _authService?.currentBranchId),
-      _exchangeRateService.getCompanyExchangeRates(companyId),
-    ]);
+    try {
+      await Future.wait([
+        _getCompanyBaseCurrency(companyId),
+        _periodService.getOpenPeriods(companyId),
+        _resolveWarehouseId(
+          companyId: companyId,
+          branchId: _authService?.currentBranchId,
+        ),
+        _exchangeRateService.getCompanyExchangeRates(companyId),
+      ]);
+    } catch (error) {
+      if (kDebugMode) print('Offline product reference warm-up incomplete: $error');
+    }
   }
 
   Future<OfflineCacheRecord?> _getProductRecordForMutation(String productId) async {
@@ -728,13 +735,12 @@ class ProductService {
       try { prepared = prepared.copyWith(code: await generateProductCode(prepared.companyId)); }
       catch (_) { prepared = prepared.copyWith(code: 'PRD-${DateTime.now().millisecondsSinceEpoch}'); }
     }
-    if (prepared.purchasePriceCurrencyCode == null || prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
-      try {
-        final settings = await _supabase.from('company_settings').select('base_currency_code')
-            .eq('company_id', prepared.companyId).maybeSingle();
-        final currency = settings?['base_currency_code']?.toString().trim();
-        if (currency != null && currency.isNotEmpty) prepared = prepared.copyWith(purchasePriceCurrencyCode: currency);
-      } catch (_) {}
+    if (prepared.purchasePriceCurrencyCode == null ||
+        prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
+      final currency = await _getCompanyBaseCurrency(prepared.companyId);
+      if (currency != null && currency.isNotEmpty) {
+        prepared = prepared.copyWith(purchasePriceCurrencyCode: currency);
+      }
     }
     if (prepared.purchasePriceCurrencyCode == null || prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
       throw StateError('العملة الأساسية غير متاحة محلياً؛ لم يُحفظ الصنف بعملة مجهولة.');
@@ -832,7 +838,11 @@ class ProductService {
       if (prepared.code.isEmpty || prepared.code == 'GLOBAL') {
         prepared = prepared.copyWith(code: await generateProductCode(prepared.companyId));
       }
-      final existing = await getProductByCode(prepared.companyId, prepared.code);
+      final existing = await getProductByCode(
+        prepared.companyId,
+        prepared.code,
+        branchId: prepared.branchId ?? _authService?.currentBranchId,
+      );
       if (existing != null && existing.id != prepared.id) {
         throw Exception('منتج بنفس الرقم ${prepared.code} موجود مسبقاً');
       }
