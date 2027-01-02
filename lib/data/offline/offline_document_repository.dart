@@ -252,6 +252,32 @@ class OfflineDocumentRepository {
   /// Finds the newest locally queued revision for a purchase owned by
   /// the currently authenticated user. The payload is encrypted, so the
   /// purchase ID is matched after decrypting candidate rows.
+  /// Finds a local document by its globally unique document ID while
+  /// enforcing the authenticated user scope. Useful when the caller does not
+  /// yet know the server company/ID mapping for a locally-created document.
+  Future<OfflineDocumentRecord?> getByDocumentId({
+    required String documentId,
+    String? documentType,
+  }) async {
+    final userId = await _currentUserId();
+    if (userId == null || userId.isEmpty) return null;
+    final where = StringBuffer('document_id = ? AND user_id = ?');
+    final args = <Object?>[documentId, userId];
+    if (documentType != null && documentType.isNotEmpty) {
+      where.write(' AND document_type = ?');
+      args.add(documentType);
+    }
+    final db = await _database.database;
+    final rows = await db.query(
+      'offline_documents',
+      where: where.toString(),
+      whereArgs: args,
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return OfflineDocumentRecord.fromRow(rows.first);
+  }
+
   Future<OfflineDocumentRecord?> getLatestPurchaseUpdate({
     required String purchaseId,
     required String userId,
