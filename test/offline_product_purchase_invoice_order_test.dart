@@ -259,7 +259,7 @@ void main() {
               'product': {'id': 'product-local-1'},
             };
           }
-          throw PostgrestException(
+          throw const PostgrestException(
             message: 'Product unit rejected by server',
             code: '23503',
           );
