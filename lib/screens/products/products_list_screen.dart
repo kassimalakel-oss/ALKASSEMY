@@ -178,7 +178,9 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       if (success && mounted) {
         final syncState =
             await _productService.getProductSyncState(
-              product.id!, companyId: product.companyId);
+              product.id!,
+              companyId: product.companyId,
+              branchId: product.branchId ?? '');
         if (!mounted) return;
         final message = syncState['conflict'] == true
             ? 'product_sync_conflict'.tr()
