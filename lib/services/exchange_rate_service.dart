@@ -119,6 +119,7 @@ class ExchangeRateService {
     required String toCurrencyCode,
     String rateType = 'SPOT',
     DateTime? effectiveDate,
+    bool allowStaleCache = false,
   }) async {
     final fromCode = fromCurrencyCode.trim().toUpperCase();
     final toCode = toCurrencyCode.trim().toUpperCase();
@@ -198,7 +199,8 @@ class ExchangeRateService {
           final parsed = value is num ? value.toDouble() : double.tryParse('$value');
           final age = DateTime.now().toUtc().difference(row.fetchedAt.toUtc());
           if (parsed != null && parsed.isFinite && parsed > 0 &&
-              !age.isNegative && age <= const Duration(minutes: 15)) {
+              !age.isNegative &&
+              age <= (allowStaleCache ? const Duration(days: 30) : const Duration(minutes: 15))) {
             return parsed;
           }
         }
