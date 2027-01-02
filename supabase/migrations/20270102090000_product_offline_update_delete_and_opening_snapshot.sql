@@ -245,8 +245,7 @@ BEGIN
  SELECT * INTO v_product FROM public.products WHERE id=v_product_id;
  RETURN to_jsonb(v_product);
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_product_update_v1(
   p_operation_id uuid,
