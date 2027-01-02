@@ -389,8 +389,9 @@ class ProductService {
         final localVersion = (local?.payload['document_version'] as num?)?.toInt() ?? 0;
         final serverVersion = (server['document_version'] as num?)?.toInt() ?? 1;
         final keepLocal = local != null &&
-            local.payload['_offline_pending_sync'] == true &&
-            localVersion > serverVersion;
+            (local.payload['_offline_sync_conflict'] == true ||
+                (local.payload['_offline_pending_sync'] == true &&
+                    localVersion > serverVersion));
         if (keepLocal) {
           mergedRows.add(Map<String, dynamic>.from(local.payload));
           records.add(local);
@@ -888,7 +889,18 @@ class ProductService {
         print('Product queued for later synchronization: $error');
       }
     }
-    return ProductModel.fromJson(productPayload);
+    final confirmed = await _offlineCache.getByEntityId(
+      entityType: 'products',
+      entityId: documentId,
+    );
+    return ProductModel.fromJson(
+      confirmed?.payload ??
+          {
+            ...productPayload,
+            '_offline_pending_sync': true,
+            '_offline_operation_id': document.operationId,
+          },
+    );
   }
 
   // ============================================================
@@ -1178,7 +1190,8 @@ class ProductService {
           print('Product update queued for later synchronization: $error');
         }
       }
-      return ProductModel.fromJson(updated);
+      final confirmed = await _getProductRecordForMutation(id);
+      return ProductModel.fromJson(confirmed?.payload ?? updated);
     } catch (e) {
       if (kDebugMode) {
         print('Error queuing product update: $e');
@@ -1751,6 +1764,17 @@ class ProductService {
       }
       return false;
     }
+  }
+
+  /// Reads the durable Outbox markers for a product, including delete tombstones.
+  Future<Map<String, bool>> getProductSyncState(String productId) async {
+    final record = await _getProductRecordForMutation(productId);
+    final payload = record?.payload ?? const <String, dynamic>{};
+    return {
+      'pending': payload['_offline_pending_sync'] == true,
+      'conflict': payload['_offline_sync_conflict'] == true,
+      'deleted': record?.isDeleted == true || payload['is_active'] == false,
+    };
   }
 
   Future<List<ProductModel>> searchProducts(String companyId, String query,
