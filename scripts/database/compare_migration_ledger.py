@@ -24,6 +24,18 @@ EXPECTED_REPO_ONLY = {
     "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
     "20270102010000_require_configured_base_currency_for_ledger_reports",
     "20270102020000_reconcile_live_zakat_acl_and_audit_comment",
+    "20270102030000_reconcile_live_trial_balance_currency_guard",
+}
+
+OVERLOAD_SIGNATURES = {
+    "public.convert_currency": {
+        "p_amount numeric, p_from_currency_code text, p_to_currency_code text",
+        "p_company_id uuid, p_amount numeric, p_from_currency_code text, p_to_currency_code text, p_effective_at timestamp with time zone",
+    },
+    "public.get_trial_balance": {
+        "p_company_id uuid, p_start_date date, p_end_date date",
+        "p_company_id uuid, p_as_of_date date, p_period_id uuid, p_cash_box_id uuid, p_branch_id uuid, p_cost_center_id uuid",
+    },
 }
 
 
@@ -403,6 +415,60 @@ def group_function_blocks(source: str) -> dict[str, list[str]]:
     return dict(grouped)
 
 
+def function_identity_arguments(block: str) -> str:
+    """Return PostgreSQL-style named identity arguments from one CREATE FUNCTION block."""
+    match = re.search(
+        r"\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+"
+        r"[A-Za-z_][A-Za-z_0-9$]*(?:\\.[A-Za-z_][A-Za-z_0-9$]*)?\\s*\\((.*?)\\)\\s*RETURNS\\b",
+        block,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        raise ValueError("Could not parse function argument list from function definition")
+
+    raw_arguments = match.group(1)
+    arguments: list[str] = []
+    current: list[str] = []
+    depth = 0
+    in_single = False
+    i = 0
+    while i < len(raw_arguments):
+        ch = raw_arguments[i]
+        if ch == "'" and (i + 1 >= len(raw_arguments) or raw_arguments[i + 1] != "'"):
+            in_single = not in_single
+        elif ch == "'" and in_single and i + 1 < len(raw_arguments) and raw_arguments[i + 1] == "'":
+            current.extend([ch, raw_arguments[i + 1]])
+            i += 2
+            continue
+        elif not in_single:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                arguments.append("".join(current).strip())
+                current.clear()
+                i += 1
+                continue
+        current.append(ch)
+        i += 1
+    if current:
+        arguments.append("".join(current).strip())
+
+    identity: list[str] = []
+    for argument in arguments:
+        argument = re.split(r"\\s+DEFAULT\\s+|\\s*:=\\s*", argument, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+        argument = re.sub(r"^(?:IN|OUT|INOUT|VARIADIC)\\s+", "", argument, flags=re.IGNORECASE)
+        parts = argument.split(None, 1)
+        if len(parts) != 2:
+            raise ValueError(f"Could not parse function argument declaration: {argument}")
+        name, type_name = parts
+        type_name = re.sub(r"\\btimestamptz\\b", "timestamp with time zone", type_name, flags=re.IGNORECASE)
+        type_name = re.sub(r"\\s+", " ", type_name).strip().lower()
+        identity.append(f"{name.lower()} {type_name}")
+    return ", ".join(identity)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("ledger_tsv", type=Path)
@@ -449,11 +515,27 @@ def main() -> int:
             latest_repository_functions[function_name] = {"version": version, "blocks": blocks}
 
     latest_historical_functions: dict[str, dict] = {}
+    latest_repository_overloads: dict[str, dict[str, dict]] = defaultdict(dict)
+    latest_historical_overloads: dict[str, dict[str, dict]] = defaultdict(dict)
+    for version, path in sorted(files_by_version.items()):
+        grouped = group_function_blocks(path.read_text(encoding="utf-8"))
+        for function_name, blocks in grouped.items():
+            for block in blocks:
+                identity_args = function_identity_arguments(block)
+                latest_repository_overloads[function_name][identity_args] = {
+                    "version": version, "block": block
+                }
+
     for version, row in sorted(ledger.items()):
         historical_source = row["sql"].decode("utf-8")
         grouped = group_function_blocks(historical_source)
         for function_name, blocks in grouped.items():
             latest_historical_functions[function_name] = {"version": version, "blocks": blocks}
+            for block in blocks:
+                identity_args = function_identity_arguments(block)
+                latest_historical_overloads[function_name][identity_args] = {
+                    "version": version, "block": block
+                }
 
     missing_files: list[dict] = []
     filename_mismatches: list[dict] = []
@@ -611,6 +693,83 @@ def main() -> int:
         if not live_functions:
             raise ValueError("Live function export is empty; catalog comparison cannot be trusted")
 
+        overload_signature_details: list[dict] = []
+        for function_name, expected_signatures in sorted(OVERLOAD_SIGNATURES.items()):
+            live_by_signature = {
+                entry["identity_args"]: entry
+                for entry in live_functions.get(function_name, [])
+            }
+            repo_by_signature = latest_repository_overloads.get(function_name, {})
+            history_by_signature = latest_historical_overloads.get(function_name, {})
+            signature_rows: list[dict] = []
+            for identity_args in sorted(expected_signatures):
+                repo_entry = repo_by_signature.get(identity_args)
+                history_entry = history_by_signature.get(identity_args)
+                live_entry = live_by_signature.get(identity_args)
+                row = {
+                    "identity_arguments": identity_args,
+                    "repository_version": repo_entry["version"] if repo_entry else None,
+                    "historical_version": history_entry["version"] if history_entry else None,
+                    "live_present": live_entry is not None,
+                }
+                if repo_entry and live_entry:
+                    row["matches_repository"] = (
+                        compact_sql_fragment(normalize_function_definition(live_entry["definition"]))
+                        == compact_sql_fragment(normalize_function_definition(repo_entry["block"]))
+                    )
+                else:
+                    row["matches_repository"] = False
+                if history_entry and live_entry:
+                    row["matches_history"] = (
+                        compact_sql_fragment(normalize_function_definition(live_entry["definition"]))
+                        == compact_sql_fragment(normalize_function_definition(history_entry["block"]))
+                    )
+                else:
+                    row["matches_history"] = False
+
+                if not live_entry:
+                    row["status"] = "missing_live_signature"
+                elif not repo_entry:
+                    row["status"] = "missing_repository_signature"
+                elif row["matches_repository"] and row["matches_history"]:
+                    row["status"] = "matches_repository_and_history"
+                elif row["matches_repository"]:
+                    row["status"] = "matches_repository_only"
+                    row["classification"] = (
+                        "forward_repository_definition_matches_live"
+                        if repo_entry["version"] not in ledger
+                        else "repository_definition_matches_live_but_history_differs"
+                    )
+                elif row["matches_history"]:
+                    row["status"] = "matches_history_only"
+                else:
+                    row["status"] = "definition_drift"
+                signature_rows.append(row)
+
+            unexpected_live_signatures = sorted(set(live_by_signature) - expected_signatures)
+            all_live_match_repository = all(
+                row["live_present"] and row["matches_repository"]
+                for row in signature_rows
+            )
+            overload_signature_details.append({
+                "function": function_name,
+                "expected_signatures": sorted(expected_signatures),
+                "live_signatures": sorted(live_by_signature),
+                "unexpected_live_signatures": unexpected_live_signatures,
+                "signature_count_matches": (
+                    set(live_by_signature) == expected_signatures
+                    and len(live_by_signature) == len(expected_signatures)
+                ),
+                "status": (
+                    "resolved"
+                    if all_live_match_repository
+                    and set(live_by_signature) == expected_signatures
+                    and len(live_by_signature) == len(expected_signatures)
+                    else "review_required"
+                ),
+                "overloads": signature_rows,
+            })
+
         live_details: list[dict] = []
         for function_name, historical_entry in sorted(latest_historical_functions.items()):
             repository_entry = latest_repository_functions.get(function_name)
@@ -745,6 +904,15 @@ def main() -> int:
             "classification_counts": dict(sorted(live_classification_counts.items())),
             "config_comparison": live_function_config_comparison,
             "details": live_details,
+            "overload_signature_comparison": {
+                "status": (
+                    "resolved"
+                    if overload_signature_details
+                    and all(item["status"] == "resolved" for item in overload_signature_details)
+                    else "review_required"
+                ),
+                "functions": overload_signature_details,
+            },
         }
 
     repo_only = sorted(
