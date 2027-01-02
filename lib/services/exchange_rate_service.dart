@@ -96,7 +96,7 @@ class ExchangeRateService {
 
       final response = await query.order('created_at', ascending: false);
 
-      return response.map((json) {
+      final models = response.map((json) {
         // إضافة بيانات العملات إلى النموذج
         json['from_currency_code'] = json['from_currency']?['code'];
         json['to_currency_code'] = json['to_currency']?['code'];
@@ -106,6 +106,46 @@ class ExchangeRateService {
             json['to_currency']?['name_ar'] ?? json['to_currency']?['name'];
         return ExchangeRateModel.fromJson(json);
       }).toList();
+
+      // Keep current SPOT quotes in the same bounded offline cache consumed by
+      // getExchangeRateValue; also cache the mathematically exact inverse.
+      final cache = OfflineCacheRepository();
+      final fetchedAt = DateTime.now().toUtc();
+      for (final model in models) {
+        final from = model.fromCurrencyCode?.trim().toUpperCase();
+        final to = model.toCurrencyCode?.trim().toUpperCase();
+        if (!onlyCurrent || !model.isCurrent ||
+            model.rateType.trim().toUpperCase() != 'SPOT' ||
+            from == null || from.isEmpty || to == null || to.isEmpty ||
+            !model.rate.isFinite || model.rate <= 0) {
+          continue;
+        }
+        await cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'exchange_rates',
+          entityId: '${from}_${to}_SPOT',
+          payload: {
+            'from_currency_code': from,
+            'to_currency_code': to,
+            'rate_type': 'SPOT',
+            'rate': model.rate,
+          },
+          fetchedAt: fetchedAt,
+        ));
+        await cache.put(OfflineCacheRecord(
+          companyId: companyId,
+          entityType: 'exchange_rates',
+          entityId: '${to}_${from}_SPOT',
+          payload: {
+            'from_currency_code': to,
+            'to_currency_code': from,
+            'rate_type': 'SPOT',
+            'rate': 1 / model.rate,
+          },
+          fetchedAt: fetchedAt,
+        ));
+      }
+      return models;
     } catch (e) {
       if (kDebugMode) print('Error fetching company exchange rates: $e');
       return [];
@@ -134,6 +174,7 @@ class ExchangeRateService {
         companyId: companyId,
         rateType: rateType,
         effectiveDate: effectiveDate,
+        allowStaleCache: allowStaleCache,
       );
       if (rate == null || !rate.isFinite || rate <= 0) return null;
 
