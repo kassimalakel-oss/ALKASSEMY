@@ -470,7 +470,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
       if (created != null && mounted) {
         // 3) المنتج العالمي (قاعدة الباركود المشتركة)
-        if (p.barcode != null && p.barcode!.isNotEmpty) {
+        if (!created.isOfflinePendingSync &&
+            p.barcode != null && p.barcode!.isNotEmpty) {
           _globalService.addProduct(
             name: p.name,
             nameAr: p.nameAr,
@@ -485,11 +486,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                  '${'product_created'.tr()} (${_selectedWarehouseIds.length} ${'warehouses'.tr()})'),
+                created.isOfflinePendingSync
+                    ? 'product_sync_create_pending'.tr()
+                    : '${'product_created'.tr()} (${_selectedWarehouseIds.length} ${'warehouses'.tr()})',
+              ),
               backgroundColor: Colors.green,
             ),
           );
 
+          // A server-backed UOM upsert cannot run until the product itself
+          // exists on the server. Keep the offline product in the Outbox first.
+          if (!created.isOfflinePendingSync) {
           // New products receive their base unit atomically in the database.
           // Offer the packaging editor immediately so users can define cartons,
           // boxes and other retail units without having to find the product again.
@@ -544,6 +551,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
             );
             if (!mounted) return;
+          }
           }
 
           final workspace = WorkspaceNavigationScope.maybeOf(context);
