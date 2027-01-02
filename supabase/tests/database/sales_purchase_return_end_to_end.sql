@@ -277,6 +277,22 @@ BEGIN
     RAISE EXCEPTION 'Purchase retry was not idempotent: %',v_purchase_retry;
   END IF;
   v_purchase_id := (v_purchase->>'purchase_id')::uuid;
+
+  -- Replaying the same create operation must not duplicate any committed
+  -- inventory movement or accounting journal. The invoice has two source lines.
+  IF (SELECT count(*) FROM public.stock_movements
+       WHERE reference_type='purchase' AND reference_id=v_purchase_id)
+       <> (SELECT count(*) FROM public.purchase_items WHERE purchase_id=v_purchase_id)
+     OR (SELECT count(*) FROM public.journal_entries
+          WHERE id=(v_purchase->>'journal_entry_id')::uuid)<>1
+     OR (SELECT count(*) FROM public.purchases WHERE id=v_purchase_id)<>1 THEN
+    RAISE EXCEPTION 'Purchase create retry duplicated or lost inventory/accounting effects: purchase=%, stock=%, lines=%, journal=%',
+      (SELECT count(*) FROM public.purchases WHERE id=v_purchase_id),
+      (SELECT count(*) FROM public.stock_movements WHERE reference_type='purchase' AND reference_id=v_purchase_id),
+      (SELECT count(*) FROM public.purchase_items WHERE purchase_id=v_purchase_id),
+      (SELECT count(*) FROM public.journal_entries WHERE id=(v_purchase->>'journal_entry_id')::uuid);
+  END IF;
+
   SELECT id INTO v_purchase_item_id FROM public.purchase_items WHERE purchase_id=v_purchase_id AND selected_unit_id=v_uom;
 
   -- The shared RPC must not silently interpret an unknown operation as create.
