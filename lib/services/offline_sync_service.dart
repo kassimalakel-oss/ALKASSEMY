@@ -558,7 +558,6 @@ class OfflineSyncService with WidgetsBindingObserver {
               await _markProductCacheSynced(
                 operationId: operation.operationId,
                 companyId: operation.companyId,
-                branchId: operation.branchId,
                 result: result,
               );
             } catch (cacheError) {
@@ -585,7 +584,6 @@ class OfflineSyncService with WidgetsBindingObserver {
                 await _refreshProductCacheAfterConflict(
                   operationId: operation.operationId,
                   companyId: operation.companyId,
-                  branchId: operation.branchId,
                   productId: operation.payload['product_id']?.toString() ?? '',
                 );
               } catch (cacheError) {
@@ -616,25 +614,17 @@ class OfflineSyncService with WidgetsBindingObserver {
   Future<void> _markProductCacheSynced({
     required String operationId,
     required String companyId,
-    required String? branchId,
     required Map<String, dynamic> result,
   }) async {
     final productId = result['product_id']?.toString();
     if (productId == null || productId.isEmpty) return;
     final cache = OfflineCacheRepository();
-    final records = await cache.getAll(
+    final record = await cache.getByEntityId(
       companyId: companyId,
-      branchId: branchId ?? '',
       entityType: 'products',
+      entityId: productId,
       includeDeleted: true,
     );
-    OfflineCacheRecord? record;
-    for (final candidate in records) {
-      if (candidate.entityId == productId) {
-        record = candidate;
-        break;
-      }
-    }
     if (record == null ||
         record.payload['_offline_operation_id']?.toString() != operationId) {
       return;
@@ -662,24 +652,16 @@ class OfflineSyncService with WidgetsBindingObserver {
   Future<void> _refreshProductCacheAfterConflict({
     required String operationId,
     required String companyId,
-    required String? branchId,
     required String productId,
   }) async {
     if (productId.isEmpty || _supabase == null) return;
     final cache = OfflineCacheRepository();
-    final records = await cache.getAll(
+    final record = await cache.getByEntityId(
       companyId: companyId,
-      branchId: branchId ?? '',
       entityType: 'products',
+      entityId: productId,
       includeDeleted: true,
     );
-    OfflineCacheRecord? record;
-    for (final candidate in records) {
-      if (candidate.entityId == productId) {
-        record = candidate;
-        break;
-      }
-    }
     if (record == null ||
         record.payload['_offline_operation_id']?.toString() != operationId) {
       return;
