@@ -300,7 +300,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270102090000_product_offline_update_delete_and_opening_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270102075847_product_offline_update_delete_and_opening_snapshot.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/offline_product_master_sync_contract.sql
 
       - name: Apply product units and retail packaging migration in isolated database
@@ -1320,7 +1320,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102010000_require_configured_base_currency_for_ledger_reports.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102020000_reconcile_live_zakat_acl_and_audit_comment.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102030000_reconcile_live_trial_balance_currency_guard.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102090000_product_offline_update_delete_and_opening_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f supabase/migrations/20270102075847_product_offline_update_delete_and_opening_snapshot.sql
 
       - name: Verify forward-only reporting and worker migration contracts
         env:
