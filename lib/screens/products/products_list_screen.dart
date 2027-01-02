@@ -28,6 +28,9 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
   bool _isLoading = true;
   String? _error;
   String _searchQuery = '';
+  int _pendingSyncCount = 0;
+  int _pendingDeleteSyncCount = 0;
+  int _syncConflictCount = 0;
 
   final ProductService _productService = ProductService();
   late NotificationService _notificationService;
@@ -50,9 +53,21 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       final authService = Provider.of<AuthService>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
       if (companyId != null) {
+        final branchId = authService.currentBranchId;
         final products = await _productService.getProducts(
-          companyId, branchId: authService.currentBranchId);
-        if (mounted) setState(() => _products = products);
+          companyId, branchId: branchId);
+        final syncSummary = await _productService.getProductSyncSummary(
+          companyId,
+          branchId: branchId,
+        );
+        if (mounted) {
+          setState(() {
+            _products = products;
+            _pendingSyncCount = syncSummary['pending'] ?? 0;
+            _pendingDeleteSyncCount = syncSummary['pending_deletes'] ?? 0;
+            _syncConflictCount = syncSummary['conflicts'] ?? 0;
+          });
+        }
         _checkStockAndNotify(companyId);
       }
     } catch (e) {
@@ -710,13 +725,9 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
   }
 
   Widget _buildOfflineSyncSummary() {
-    final conflicts =
-        _products.where((product) => product.hasOfflineSyncConflict).length;
-    final pending = _products
-        .where((product) =>
-            product.isOfflinePendingSync && !product.hasOfflineSyncConflict)
-        .length;
-    if (conflicts == 0 && pending == 0) {
+    if (_pendingSyncCount == 0 &&
+        _pendingDeleteSyncCount == 0 &&
+        _syncConflictCount == 0) {
       return const SizedBox.shrink();
     }
     return Container(
@@ -724,12 +735,12 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: conflicts > 0
+        color: _syncConflictCount > 0
             ? Colors.orange.withValues(alpha: 0.10)
             : Colors.blueGrey.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: conflicts > 0
+          color: _syncConflictCount > 0
               ? Colors.orange.withValues(alpha: 0.35)
               : Colors.blueGrey.withValues(alpha: 0.25),
         ),
@@ -738,17 +749,29 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
         spacing: 14,
         runSpacing: 6,
         children: [
-          if (pending > 0)
+          if (_pendingSyncCount > 0)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.cloud_upload_outlined,
                     size: 16, color: Colors.blueGrey),
                 const SizedBox(width: 5),
-                Text('${'product_sync_pending'.tr()} ($pending)'),
+                Text('${'product_sync_pending'.tr()} ($_pendingSyncCount)'),
               ],
             ),
-          if (conflicts > 0)
+          if (_pendingDeleteSyncCount > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.delete_outline,
+                    size: 16, color: Colors.blueGrey),
+                const SizedBox(width: 5),
+                Text(
+                  '${'product_sync_deletes_pending'.tr()} ($_pendingDeleteSyncCount)',
+                ),
+              ],
+            ),
+          if (_syncConflictCount > 0)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -756,7 +779,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                     size: 16, color: Colors.orange.shade800),
                 const SizedBox(width: 5),
                 Text(
-                  '${'product_sync_conflict'.tr()} ($conflicts)',
+                  '${'product_sync_conflict'.tr()} ($_syncConflictCount)',
                   style: TextStyle(
                     color: Colors.orange.shade900,
                     fontWeight: FontWeight.w600,
