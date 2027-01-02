@@ -5721,5 +5721,6 @@
   "product_sync_create_pending": "تم حفظ الصنف محلياً، وسيُزامن تلقائياً عند عودة الاتصال.",
   "product_sync_update_pending": "تم حفظ التعديل محلياً، وسيُزامن تلقائياً عند عودة الاتصال.",
   "product_sync_delete_pending": "تم إخفاء الصنف محلياً، وسيُزامن الحذف عند عودة الاتصال.",
-  "product_sync_deletes_pending": "حذف بانتظار المزامنة"
+  "product_sync_deletes_pending": "حذف بانتظار المزامنة",
+  "purchase_saved_pending_sync": "تم حفظ فاتورة الشراء محلياً، وستتم مزامنتها تلقائياً عند عودة الاتصال."
 }
