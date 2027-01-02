@@ -59,8 +59,8 @@ BEGIN
      OR v_convert_legacy_volatility <> 's' OR v_convert_company_volatility <> 's' THEN
     RAISE EXCEPTION 'convert_currency overload security/volatility attributes drifted';
   END IF;
-  v_convert_legacy_compact := regexp_replace(lower(v_convert_legacy), '\\s+', '', 'g');
-  v_convert_company_compact := regexp_replace(lower(v_convert_company), '\\s+', '', 'g');
+  v_convert_legacy_compact := regexp_replace(lower(v_convert_legacy), '[[:space:]]+', '', 'g');
+  v_convert_company_compact := regexp_replace(lower(v_convert_company), '[[:space:]]+', '', 'g');
   IF position('round_currency_amount(p_amount,p_to_currency_code)' IN v_convert_legacy_compact) = 0
      OR position('company context is required' IN lower(v_convert_legacy)) = 0 THEN
     RAISE EXCEPTION 'Legacy convert_currency overload no longer enforces company context and target-currency rounding';
