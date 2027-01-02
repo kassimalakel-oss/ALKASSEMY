@@ -173,6 +173,7 @@ class ExchangeRateService {
     String? companyId,
     String rateType = 'SPOT',
     DateTime? effectiveDate,
+    bool allowStaleCache = false,
   }) async {
     final fromCode = fromCurrencyCode.trim().toUpperCase();
     final toCode = toCurrencyCode.trim().toUpperCase();
