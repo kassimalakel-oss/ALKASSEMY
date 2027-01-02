@@ -278,8 +278,8 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='بيانات تعديل الصنف غير مكتملة';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM jsonb_object_keys(v_changes) AS k
-    WHERE k NOT IN (
+    SELECT 1 FROM jsonb_object_keys(v_changes) AS keys(key)
+    WHERE key NOT IN (
       'code','barcode','name','name_ar','unit','purchase_price',
       'purchase_price_currency_code','selling_price','min_quantity',
       'max_quantity','category','category_id','brand','branch_id',
