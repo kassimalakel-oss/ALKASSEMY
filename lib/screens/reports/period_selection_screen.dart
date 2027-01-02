@@ -55,6 +55,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
         _companyId = companyId;
         _fiscalPeriods = periods
           ..sort((a, b) => b.startDate.compareTo(a.startDate));
+        _selectedFiscalPeriod = null;
         for (final period in _fiscalPeriods) {
           if (!widget.initialStartDate.isBefore(period.startDate) &&
               !widget.initialEndDate.isAfter(period.endDate)) {
@@ -62,9 +63,11 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
             break;
           }
         }
-        _loadingFiscalPeriods = false;
       });
     } catch (_) {
+      // Keep the custom date-range selector usable when reference data is
+      // temporarily unavailable.
+    } finally {
       if (mounted) setState(() => _loadingFiscalPeriods = false);
     }
   }
