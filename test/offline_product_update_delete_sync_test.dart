@@ -77,11 +77,24 @@ void main() {
       );
 
       final requests = <Map<String, dynamic>>[];
+      var offlineAttemptsRemaining = 2;
       final localServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server = localServer;
       localServer.listen((request) async {
         final body = jsonDecode(await utf8.decoder.bind(request).join()) as Map<String, dynamic>;
         requests.add(body);
+        if (offlineAttemptsRemaining > 0) {
+          offlineAttemptsRemaining--;
+          request.response
+            ..headers.contentType = ContentType.json
+            ..statusCode = HttpStatus.serviceUnavailable
+            ..write(jsonEncode({
+              'code': 'PGRST000',
+              'message': 'temporary network unavailable',
+            }));
+          await request.response.close();
+          return;
+        }
         final payload = Map<String, dynamic>.from(body['p_payload'] as Map);
         final expectedVersion = (payload['expected_version'] as num).toInt();
         final isDelete = expectedVersion == 2;
@@ -129,18 +142,39 @@ void main() {
         },
       );
 
+      // First pass simulates airplane mode / an unreachable API. Both
+      // mutations must remain durable and retryable in their original order.
       await service.syncPendingNow();
 
       expect(requests, hasLength(2));
       expect(requests[0]['p_operation_id'], update.operationId);
       expect(requests[1]['p_operation_id'], deletion.operationId);
-      expect((requests[0]['p_payload'] as Map)['expected_version'], 1);
-      expect((requests[1]['p_payload'] as Map)['expected_version'], 2);
-      final outboxRows = await connection.query('sync_outbox', orderBy: 'created_at ASC');
-      final documentRows = await connection.query('offline_documents', orderBy: 'created_at ASC');
+      var outboxRows = await connection.query('sync_outbox', orderBy: 'created_at ASC');
+      var documentRows = await connection.query('offline_documents', orderBy: 'created_at ASC');
       expect(outboxRows, hasLength(2));
-      expect(outboxRows.every((row) => row['status'] == 'synced'), isTrue);
+      expect(outboxRows.every((row) => row['status'] == 'failed'), isTrue);
       expect(documentRows, hasLength(2));
+      expect(documentRows.every((row) => row['status'] == 'failed'), isTrue);
+
+      await connection.update(
+        'sync_outbox',
+        {'next_attempt_at': DateTime.now().toUtc().subtract(const Duration(minutes: 1)).toIso8601String()},
+        where: 'operation_id IN (?, ?)',
+        whereArgs: [update.operationId, deletion.operationId],
+      );
+      offlineAttemptsRemaining = 0;
+      await service.syncPendingNow();
+
+      expect(requests, hasLength(4));
+      expect(requests[2]['p_operation_id'], update.operationId);
+      expect(requests[3]['p_operation_id'], deletion.operationId);
+      expect(requests[2]['p_payload'], requests[0]['p_payload']);
+      expect(requests[3]['p_payload'], requests[1]['p_payload']);
+      expect((requests[2]['p_payload'] as Map)['expected_version'], 1);
+      expect((requests[3]['p_payload'] as Map)['expected_version'], 2);
+      outboxRows = await connection.query('sync_outbox', orderBy: 'created_at ASC');
+      documentRows = await connection.query('offline_documents', orderBy: 'created_at ASC');
+      expect(outboxRows.every((row) => row['status'] == 'synced'), isTrue);
       expect(documentRows.every((row) => row['status'] == 'synced'), isTrue);
     } finally {
       if (supabase != null) await supabase.dispose();
