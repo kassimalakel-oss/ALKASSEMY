@@ -5713,5 +5713,10 @@
   "camera_start_failed": "No se pudo iniciar la cámara. Comprueba el permiso y vuelve a intentarlo.",
   "barcode_scanner_computer_hint": "Conecta un lector de códigos de barras USB o Bluetooth y escanea aquí, o utiliza la cámara del ordenador.",
   "opening_stock_quantity": "Cantidad inicial",
-  "opening_stock_quantity_hint": "Introduce la cantidad física disponible en cada almacén. Deja 0 si no hay existencias iniciales."
+  "opening_stock_quantity_hint": "Introduce la cantidad física disponible en cada almacén. Deja 0 si no hay existencias iniciales.",
+  "product_sync_pending": "Pendiente de sincronización",
+  "product_sync_conflict": "Conflicto de sincronización: requiere revisión",
+  "product_sync_create_pending": "Producto guardado localmente; se sincronizará al recuperar la conexión.",
+  "product_sync_update_pending": "Cambios guardados localmente; se sincronizarán al recuperar la conexión.",
+  "product_sync_delete_pending": "Producto ocultado localmente; la eliminación se sincronizará al recuperar la conexión."
 }
