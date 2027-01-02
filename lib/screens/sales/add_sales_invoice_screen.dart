@@ -101,6 +101,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
 
   // أرصدة المنتجات للمخزن المختار
   final Map<String, double> _stockBalances = {};
+  final Set<String> _unknownStockProductIds = {};
 
   // ============================================================
   // القوائم
@@ -241,6 +242,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       return;
     }
     final Map<String, double> tmp = {};
+    final unknown = <String>{};
     for (final p in _products) {
       if (p.id == null) continue;
       try {
@@ -249,14 +251,26 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
           warehouseId: _selectedWarehouseId!,
           companyId: _companyId!,
         );
-      } catch (_) {
-        tmp[p.id!] = 0;
+      } catch (error) {
+        // Preserve a previously known balance; otherwise mark it unknown.
+        final previous = _stockBalances[p.id!];
+        if (previous != null) {
+          tmp[p.id!] = previous;
+        } else {
+          unknown.add(p.id!);
+        }
+        debugPrint('Sales stock balance unavailable for ${p.id}: $error');
       }
     }
     if (mounted) {
-      setState(() => _stockBalances
-        ..clear()
-        ..addAll(tmp));
+      setState(() {
+        _stockBalances
+          ..clear()
+          ..addAll(tmp);
+        _unknownStockProductIds
+          ..clear()
+          ..addAll(unknown);
+      });
     }
   }
 
@@ -1065,6 +1079,12 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       }
     }
     for (final entry in requiredByProduct.entries) {
+      if (_unknownStockProductIds.contains(entry.key)) {
+        _showError(
+          'تعذر التحقق من رصيد هذا الصنف محلياً. اتصل بالنظام لتحديث رصيد المخزن قبل اعتماد البيع.',
+        );
+        return;
+      }
       final available = _availableQty(entry.key);
       if (available < entry.value) {
         String? name;
@@ -1149,10 +1169,17 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
       if (!mounted) return;
 
       if (invoice != null) {
+        final isQueuedOffline =
+            invoice.invoiceNumber.startsWith('LOCAL-') ||
+            invoice.status == SalesInvoiceModel.statusDraft;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('invoice_created'.tr(args: [invoice.invoiceNumber])),
-            backgroundColor: Colors.green,
+            content: Text(
+              isQueuedOffline
+                  ? 'sales_invoice_saved_pending_sync'.tr(args: [invoice.invoiceNumber])
+                  : 'invoice_created'.tr(args: [invoice.invoiceNumber]),
+            ),
+            backgroundColor: isQueuedOffline ? Colors.orange : Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
         );
