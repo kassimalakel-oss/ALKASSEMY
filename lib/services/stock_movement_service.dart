@@ -1016,6 +1016,7 @@ class StockMovementService {
         final cached = await _cache.getByEntityId(
           entityType: 'product_stock',
           entityId: cacheId,
+          companyId: companyId,
         );
         if (cached != null && cached.payload['_offline_pending_sync'] == true) {
           return (cached.payload['quantity'] as num?)?.toDouble() ?? 0.0;
@@ -1057,6 +1058,7 @@ class StockMovementService {
       final cached = await _cache.getByEntityId(
         entityType: 'product_stock',
         entityId: cacheId,
+        companyId: companyId,
       );
       final value = cached?.payload['quantity'];
       final quantity = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
