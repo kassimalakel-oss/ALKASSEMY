@@ -12,6 +12,10 @@ import 'package:uuid/uuid.dart';
 import '../config/supabase_config.dart';
 import '../models/product_model.dart';
 import '../data/offline/offline_cache_repository.dart';
+import '../data/offline/offline_database.dart';
+import '../data/offline/offline_document_repository.dart';
+import '../data/offline/offline_operation_id.dart';
+import 'offline_sync_service.dart';
 import '../models/product_inventory_model.dart';
 import '../services/subscription_service.dart';
 import 'auth_service.dart';
@@ -213,7 +217,17 @@ class ProductService {
           .order('name');
 
       final now = DateTime.now().toUtc();
-      final records = response
+      final cachedPending = await _offlineCache.getAll(
+        companyId: companyId, branchId: branchId ?? '', entityType: 'products',
+      );
+      final serverIds = response.map((row) => row['id']?.toString()).whereType<String>().toSet();
+      final pendingRows = cachedPending.where((row) =>
+          row.payload['_offline_pending_sync'] == true && !serverIds.contains(row.entityId));
+      final mergedRows = <Map<String, dynamic>>[
+        ...pendingRows.map((row) => Map<String, dynamic>.from(row.payload)),
+        ...response.map((row) => Map<String, dynamic>.from(row)),
+      ];
+      final records = <OfflineCacheRecord>[...pendingRows
           .where((json) => json['id'] != null)
           .map((json) => OfflineCacheRecord(
                 companyId: companyId,
@@ -224,7 +238,8 @@ class ProductService {
                 fetchedAt: now,
                 serverVersion: json['updated_at']?.toString(),
               ))
-          .toList(growable: false);
+          .toList(growable: false),
+      ];
 
       await _offlineCache.replaceScope(
         companyId: companyId,
@@ -232,7 +247,7 @@ class ProductService {
         entityType: 'products',
         records: records,
       );
-      return response.map((json) => ProductModel.fromJson(json)).toList();
+      return mergedRows.map(ProductModel.fromJson).toList();
     } catch (e) {
       if (kDebugMode) print('Error fetching products; using local snapshot: $e');
       try {
@@ -344,6 +359,13 @@ class ProductService {
       return ProductModel.fromJson(response);
     } catch (e) {
       if (kDebugMode) print('Error fetching product by id: $e');
+      try {
+        final companyId = await _authService?.getCurrentCompanyId();
+        if (companyId != null) {
+          final cached = await getCachedProducts(companyId, branchId: branchId);
+          for (final item in cached) { if (item.id == id) return item; }
+        }
+      } catch (_) {}
       return null;
     }
   }
@@ -361,6 +383,10 @@ class ProductService {
       return ProductModel.fromJson(response);
     } catch (e) {
       if (kDebugMode) print('Error fetching product by code: $e');
+      try {
+        final cached = await getCachedProducts(companyId, branchId: branchId);
+        for (final item in cached) { if (item.code == code) return item; }
+      } catch (_) {}
       return null;
     }
   }
@@ -464,63 +490,62 @@ class ProductService {
   //    للرصيد الافتتاحي استخدم createProductWithOpeningStock 👇
   // ============================================================
   Future<ProductModel?> createProduct(ProductModel product) async {
-    try {
-      final check = await _checkSubscriptionBeforeAdd(product.companyId);
-      if (!check['can_add']) throw Exception(check['message']);
-
-      ProductModel updatedProduct = product;
-      if (product.code.isEmpty || product.code == 'GLOBAL') {
-        final generatedCode = await generateProductCode(product.companyId);
-        updatedProduct = product.copyWith(code: generatedCode);
-      }
-
-      final existing =
-          await getProductByCode(updatedProduct.companyId, updatedProduct.code);
-      if (existing != null) {
-        throw Exception('منتج بنفس الرقم ${updatedProduct.code} موجود مسبقاً');
-      }
-
-      if (updatedProduct.purchasePriceCurrencyCode == null ||
-          updatedProduct.purchasePriceCurrencyCode!.trim().isEmpty) {
-        final settings = await _supabase
-            .from('company_settings')
-            .select('base_currency_code')
-            .eq('company_id', updatedProduct.companyId)
-            .maybeSingle();
-        final baseCurrencyCode =
-            settings?['base_currency_code']?.toString().trim();
-        if (baseCurrencyCode == null || baseCurrencyCode.isEmpty) {
-          throw StateError(
-            'تعذر تحديد العملة الأساسية للشركة؛ لم يتم إنشاء الصنف حتى لا تُحفظ تكلفة بعملة مجهولة.',
-          );
-        }
-        updatedProduct = updatedProduct.copyWith(
-          purchasePriceCurrencyCode: baseCurrencyCode,
-        );
-      }
-
-      final data = updatedProduct.toJson();
-      // 🔧 الصنف يُعرَّف بكمية صفر — الرصيد من الحركات فقط
-      data['quantity'] = 0;
-
-      final response = await _supabase
-          .from(SupabaseConfig.tableProducts)
-          .insert(data)
-          .select()
-          .single();
-
-      return ProductModel.fromJson(response);
-    } on PostgrestException catch (e) {
-      // 🛡️ قيد الفرادة (uq_products_company_code) يمنع التكرار نهائياً
-      if (e.code == '23505') {
-        throw Exception('tr_local_f1c69b'.tr());
-      }
-      if (kDebugMode) print('Error creating product: $e');
-      rethrow;
-    } catch (e) {
-      if (kDebugMode) print('Error creating product: $e');
-      rethrow;
+    final check = await _checkSubscriptionBeforeAdd(product.companyId);
+    if (!check['can_add']) throw Exception(check['message']);
+    var prepared = product.copyWith(id: product.id ?? const Uuid().v4());
+    if (prepared.code.isEmpty || prepared.code == 'GLOBAL') {
+      try { prepared = prepared.copyWith(code: await generateProductCode(prepared.companyId)); }
+      catch (_) { prepared = prepared.copyWith(code: 'PRD-${DateTime.now().millisecondsSinceEpoch}'); }
     }
+    if (prepared.purchasePriceCurrencyCode == null || prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
+      try {
+        final settings = await _supabase.from('company_settings').select('base_currency_code')
+            .eq('company_id', prepared.companyId).maybeSingle();
+        final currency = settings?['base_currency_code']?.toString().trim();
+        if (currency != null && currency.isNotEmpty) prepared = prepared.copyWith(purchasePriceCurrencyCode: currency);
+      } catch (_) {}
+    }
+    if (prepared.purchasePriceCurrencyCode == null || prepared.purchasePriceCurrencyCode!.trim().isEmpty) {
+      throw StateError('العملة الأساسية غير متاحة محلياً؛ لم يُحفظ الصنف بعملة مجهولة.');
+    }
+    final data = prepared.toJson()
+      ..['id'] = prepared.id
+      ..['quantity'] = 0
+      ..['created_at'] = prepared.createdAt.toUtc().toIso8601String()
+      ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
+    return _queueProductCreate(prepared, data, const [], null);
+  }
+
+  /// Persists product data and its outbox event in the same local transaction.
+  /// Stock and accounting effects are still committed only by the atomic RPC.
+  Future<ProductModel?> _queueProductCreate(
+    ProductModel product, Map<String, dynamic> productPayload,
+    List<Map<String, dynamic>> openings, Map<String, dynamic>? batch,
+  ) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) throw StateError('يجب تسجيل الدخول لحفظ الصنف محلياً.');
+    final deviceId = await OfflineDatabase.instance.getOrCreateDeviceId();
+    final documentId = product.id ?? newOfflineOperationId();
+    productPayload['id'] = documentId;
+    final payload = <String, dynamic>{'product': productPayload, 'openings': openings, 'batch': batch};
+    final document = await OfflineDocumentRepository().saveQueuedDocument(
+      documentType: 'product', operationType: 'product.create',
+      companyId: product.companyId, userId: userId, deviceId: deviceId,
+      documentId: documentId, localNumber: product.code, payload: payload,
+    );
+    await _offlineCache.put(OfflineCacheRecord(
+      companyId: product.companyId, branchId: product.branchId ?? '',
+      entityType: 'products', entityId: documentId,
+      payload: {...productPayload, '_offline_pending_sync': true, '_offline_operation_id': document.operationId},
+      fetchedAt: DateTime.now().toUtc(),
+    ));
+    try {
+      await OfflineSyncService.instance.initialize();
+      await OfflineSyncService.instance.syncPendingNow();
+    } catch (error) {
+      if (kDebugMode) print('Product queued for later synchronization: $error');
+    }
+    return ProductModel.fromJson(productPayload);
   }
 
   // ============================================================
@@ -551,13 +576,17 @@ class ProductService {
         throw Exception('منتج بنفس الرقم ${prepared.code} موجود مسبقاً');
       }
 
-      final settings = await _supabase
-          .from('company_settings')
-          .select('base_currency_code')
-          .eq('company_id', prepared.companyId)
-          .maybeSingle();
-      final baseCurrency =
-          settings?['base_currency_code']?.toString().trim();
+      String? baseCurrency;
+      try {
+        final settings = await _supabase.from('company_settings')
+            .select('base_currency_code').eq('company_id', prepared.companyId).maybeSingle();
+        baseCurrency = settings?['base_currency_code']?.toString().trim();
+      } catch (_) {}
+      final hasOpeningRows = openings.any((row) => (row['quantity'] as num? ?? 0) > 0);
+      if ((baseCurrency == null || baseCurrency.isEmpty) && hasOpeningRows) {
+        throw StateError('العملة الأساسية غير متاحة؛ لا يمكن ترحيل قيمة الرصيد الافتتاحي بأمان.');
+      }
+      baseCurrency ??= prepared.purchasePriceCurrencyCode?.trim();
       if (baseCurrency == null || baseCurrency.isEmpty) {
         throw StateError('تعذر تحديد العملة الأساسية للشركة؛ لم يتم إنشاء الصنف.');
       }
@@ -618,19 +647,7 @@ class ProductService {
             }
           : null;
 
-      final response = await _supabase.rpc(
-        'create_product_with_opening_stocks_v2',
-        params: {
-          'p_product': payload,
-          'p_openings': normalizedOpenings,
-          'p_batch': batch,
-          'p_user_id': userId,
-        },
-      );
-      if (response is! Map) {
-        throw StateError('لم تُرجع قاعدة البيانات الصنف المنشأ');
-      }
-      return ProductModel.fromJson(Map<String, dynamic>.from(response));
+      return _queueProductCreate(prepared, payload, normalizedOpenings, batch);
     } on PostgrestException catch (e) {
       if (e.code == '23505') {
         throw Exception('رقم الصنف أو الباركود مستخدم مسبقاً داخل الشركة');

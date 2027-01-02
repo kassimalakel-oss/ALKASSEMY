@@ -13,6 +13,7 @@ import 'offline_user_scope.dart';
 String? offlineServerIdFromResult(Map<String, dynamic> result) {
   for (final key in const [
     'document_id',
+    'product_id',
     'entry_id',
     'invoice_id',
     'purchase_id',
@@ -31,6 +32,7 @@ String? offlineServerIdFromResult(Map<String, dynamic> result) {
 String? offlineServerNumberFromResult(Map<String, dynamic> result) {
   for (final key in const [
     'document_number',
+    'product_code',
     'entry_number',
     'invoice_number',
     'purchase_number',

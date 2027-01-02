@@ -343,6 +343,7 @@ class OfflineSyncService with WidgetsBindingObserver {
           ),
           'journal_entry.create': ('journal_entry', 'post_journal_entry_v3'),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
+          'product.create': ('product', 'sync_product_create_v1'),
           'product_category.upsert': ('product_category', 'sync_product_category_upsert_v1'),
           'product_uom.upsert': (
             'product_uom',
@@ -458,7 +459,9 @@ class OfflineSyncService with WidgetsBindingObserver {
           final isVoucher =
               operation.operationType.endsWith('_voucher.create') ||
                   isInvoicePayment;
-          final serverId = isJournalEntry
+          final serverId = operation.operationType == 'product.create'
+              ? result['product_id']
+              : isJournalEntry
               ? result['entry_id']
               : isVoucher
                   ? result['voucher_id']
@@ -471,7 +474,9 @@ class OfflineSyncService with WidgetsBindingObserver {
                               : isPurchase
                               ? result['purchase_id']
                               : result['invoice_id'];
-          final serverNumber = isJournalEntry
+          final serverNumber = operation.operationType == 'product.create'
+              ? result['product_code']
+              : isJournalEntry
               ? result['entry_number']
               : isVoucher
                   ? result['voucher_number']
