@@ -848,7 +848,8 @@ class ProductService {
     final payload = <String, dynamic>{'product': productPayload, 'openings': openings, 'batch': batch};
     final document = await OfflineDocumentRepository().saveQueuedDocument(
       documentType: 'product', operationType: 'product.create',
-      companyId: product.companyId, userId: userId, deviceId: deviceId,
+      companyId: product.companyId, branchId: product.branchId,
+      userId: userId, deviceId: deviceId,
       documentId: documentId, localNumber: product.code, payload: payload,
     );
     await _offlineCache.put(OfflineCacheRecord(
