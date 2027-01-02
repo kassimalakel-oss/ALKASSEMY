@@ -555,3 +555,8 @@ A live-catalog comparison found three repository function bodies that differed f
 - `public.post_voucher_header_core_v1` in migration `20261226234722`.
 
 No production function, data, schema, or RLS policy was changed. The forward migration `20270102010000_require_configured_base_currency_for_ledger_reports.sql` is explicitly allowlisted as a pending repository-only migration and is included in the isolated forward-upgrade workflow; it has not been applied to production.
+
+
+### Preserve production grants in isolated schema replay (2027-01-02)
+
+The schema-only snapshot and both isolated schema exports now retain PostgreSQL ACLs and default privileges instead of using `pg_dump --no-privileges`. The isolated databases create the Supabase roles referenced by those grants before restoring the snapshot. This is necessary for permission contracts to reflect production: the production catalog confirms `get_income_statement` and `get_cash_flow` deny `anon` and grant execution to `authenticated` and `service_role`. The previous schema-only export omitted those ACLs and therefore produced a false contract failure in the disposable database. This correction affects only CI's isolated environment and does not change production grants or RLS.

@@ -152,7 +152,6 @@ jobs:
           pg_dump "$SUPABASE_DB_URL" \
             --schema-only \
             --no-owner \
-            --no-privileges \
             --schema=auth \
             --schema=public \
             --schema=private \
@@ -167,7 +166,7 @@ jobs:
             echo "workflow_run_id=${GITHUB_RUN_ID}"
             echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "database_engine=PostgreSQL 17"
-            echo "content=schema-only; no table rows"
+            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
             echo "schemas=auth,public,private,integration_private,zakat_private"
           } > /tmp/alqasemy-schema-metadata.txt
 
@@ -186,7 +185,23 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -c "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test <<'SQL'
+CREATE ROLE anon;
+          CREATE ROLE authenticated;
+          CREATE ROLE service_role BYPASSRLS;
+          CREATE ROLE authenticator NOINHERIT;
+          CREATE ROLE dashboard_user;
+          CREATE ROLE pgbouncer LOGIN;
+          CREATE ROLE supabase_admin LOGIN BYPASSRLS;
+          CREATE ROLE supabase_auth_admin LOGIN NOINHERIT;
+          CREATE ROLE supabase_etl_admin LOGIN BYPASSRLS;
+          CREATE ROLE supabase_functions_admin LOGIN NOINHERIT;
+          CREATE ROLE supabase_privileged_role;
+          CREATE ROLE supabase_read_only_user LOGIN BYPASSRLS;
+          CREATE ROLE supabase_realtime_admin NOINHERIT;
+          CREATE ROLE supabase_replication_admin LOGIN;
+          CREATE ROLE supabase_storage_admin LOGIN NOINHERIT;
+SQL
 
       - name: Prepare isolated schema restore target
         env:
@@ -1153,7 +1168,6 @@ jobs:
           pg_dump "postgresql://postgres:postgres@127.0.0.1:5432/alqasemy_test" \
             --schema-only \
             --no-owner \
-            --no-privileges \
             --schema=auth \
             --schema=public \
             --schema=private \
@@ -1181,7 +1195,7 @@ jobs:
             echo "workflow_run_id=${GITHUB_RUN_ID}"
             echo "comparison=production schema-only snapshot vs isolated database after selected historical migration reapplication and contract tests"
             echo "schemas=auth,public,private,integration_private,zakat_private"
-            echo "content=schema-only; no table rows"
+            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
             echo "replay_scope=selected historical migration reapplication; not a forward-only upgrade replay or full empty-database replay"
             echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
             echo "isolated_schema_sha256=$(sha256sum /tmp/alqasemy-upgraded-schema.sql | awk '{print $1}')"
@@ -1210,6 +1224,23 @@ jobs:
           PGPASSWORD: postgres
         run: |
           createdb -h 127.0.0.1 -U postgres -T template0 alqasemy_upgrade
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade <<'SQL'
+CREATE ROLE anon;
+          CREATE ROLE authenticated;
+          CREATE ROLE service_role BYPASSRLS;
+          CREATE ROLE authenticator NOINHERIT;
+          CREATE ROLE dashboard_user;
+          CREATE ROLE pgbouncer LOGIN;
+          CREATE ROLE supabase_admin LOGIN BYPASSRLS;
+          CREATE ROLE supabase_auth_admin LOGIN NOINHERIT;
+          CREATE ROLE supabase_etl_admin LOGIN BYPASSRLS;
+          CREATE ROLE supabase_functions_admin LOGIN NOINHERIT;
+          CREATE ROLE supabase_privileged_role;
+          CREATE ROLE supabase_read_only_user LOGIN BYPASSRLS;
+          CREATE ROLE supabase_realtime_admin NOINHERIT;
+          CREATE ROLE supabase_replication_admin LOGIN;
+          CREATE ROLE supabase_storage_admin LOGIN NOINHERIT;
+SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -c "DROP SCHEMA IF EXISTS public CASCADE;"
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_upgrade -f /tmp/alqasemy-schema.sql
 
@@ -1238,7 +1269,6 @@ jobs:
           pg_dump "postgresql://postgres:postgres@127.0.0.1:5432/alqasemy_upgrade" \
             --schema-only \
             --no-owner \
-            --no-privileges \
             --schema=auth \
             --schema=public \
             --schema=private \
@@ -1264,7 +1294,7 @@ jobs:
             echo "workflow_run_id=${GITHUB_RUN_ID}"
             echo "comparison=production schema-only snapshot vs isolated database after only pending forward migrations"
             echo "schemas=auth,public,private,integration_private,zakat_private"
-            echo "content=schema-only; no table rows"
+            echo "content=schema-only; no table rows; schema ACLs and default privileges included"
             echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, and 20270102010000; not a full empty-database historical replay"
             echo "production_schema_sha256=$(sha256sum /tmp/alqasemy-schema.sql | awk '{print $1}')"
             echo "forward_schema_sha256=$(sha256sum /tmp/alqasemy-forward-upgraded-schema.sql | awk '{print $1}')"
