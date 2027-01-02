@@ -405,7 +405,11 @@ class DashboardDrawer extends StatelessWidget {
             'add_journal_entry'.tr(),
             () => _navigateTo(context, const AddJournalEntryScreen())));
       }
-      if (pp.hasPermission('periods.view')) {
+      // Period administration is part of accounting access. Keep period
+      // creation visible to accounting users even when legacy role data does
+      // not yet contain the dedicated periods.view permission.
+      if (pp.hasPermission('periods.view') ||
+          pp.hasPermission('accounts.view')) {
         acc.add(_buildDrawerItem(
             context,
             Icons.calendar_month,
@@ -415,6 +419,9 @@ class DashboardDrawer extends StatelessWidget {
                 PeriodManagementScreen(
                     companyId: _getCompanyId(context),
                     userId: _getUserId(context)))));
+      }
+      // Closing is privileged and remains behind the dedicated permission.
+      if (pp.hasPermission('periods.view')) {
         acc.add(_buildDrawerItem(
             context,
             Icons.lock,
