@@ -152,8 +152,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         final syncState =
             await _productService.getProductSyncState(
               widget.product.id!,
-              companyId: widget.product.companyId,
-              branchId: widget.product.branchId ?? '');
+              companyId: widget.product.companyId);
         if (!mounted) return;
         final message = syncState['conflict'] == true
             ? 'product_sync_conflict'.tr()
