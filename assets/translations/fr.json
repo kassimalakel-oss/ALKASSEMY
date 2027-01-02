@@ -5718,5 +5718,6 @@
   "product_sync_conflict": "Conflit de synchronisation — vérification requise",
   "product_sync_create_pending": "Produit enregistré localement ; synchronisation automatique au retour de la connexion.",
   "product_sync_update_pending": "Modifications enregistrées localement ; synchronisation automatique au retour de la connexion.",
-  "product_sync_delete_pending": "Produit masqué localement ; suppression synchronisée au retour de la connexion."
+  "product_sync_delete_pending": "Produit masqué localement ; suppression synchronisée au retour de la connexion.",
+  "product_sync_deletes_pending": "Suppressions en attente de synchronisation"
 }
