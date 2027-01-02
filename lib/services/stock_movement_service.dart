@@ -14,8 +14,14 @@ import 'package:easy_localization/easy_localization.dart';
 /// item_warehouse_stock + branch_inventory بشكل ذرّي.
 /// لا قراءة-ثم-كتابة، لا تحديث يدوي للكميات من الدارت إطلاقاً.
 class StockMovementService {
-  final SupabaseClient _supabase = SupabaseConfig.client;
-  final OfflineCacheRepository _cache = OfflineCacheRepository();
+  StockMovementService({
+    SupabaseClient? client,
+    OfflineCacheRepository? cache,
+  })  : _supabase = client ?? SupabaseConfig.client,
+        _cache = cache ?? OfflineCacheRepository();
+
+  final SupabaseClient _supabase;
+  final OfflineCacheRepository _cache;
 
   Future<void> _cacheMovementRows(
     String companyId,
