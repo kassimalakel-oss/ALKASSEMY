@@ -15,8 +15,12 @@ import 'pdf/base_pdf_generator.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 class BarcodeService extends BasePdfGenerator {
-  final SupabaseClient _supabase = SupabaseConfig.client;
-  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
+  BarcodeService({SupabaseClient? client, OfflineCacheRepository? cache})
+      : _supabase = client ?? SupabaseConfig.client,
+        _offlineCache = cache ?? OfflineCacheRepository();
+
+  final SupabaseClient _supabase;
+  final OfflineCacheRepository _offlineCache;
 
   static String _cleanBarcode(String input) {
     return input.trim().replaceAll(RegExp(r'\s+'), '');
