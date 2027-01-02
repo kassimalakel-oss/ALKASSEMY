@@ -753,7 +753,7 @@ class ProductService {
       final stockCacheId = '${documentId}::${warehouseId}';
       await _offlineCache.put(OfflineCacheRecord(
         companyId: product.companyId,
-        branchId: product.branchId ?? '',
+        branchId: '',
         entityType: 'product_stock',
         entityId: stockCacheId,
         payload: {
