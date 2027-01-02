@@ -49,12 +49,13 @@ class ProductService {
     try {
       final r = await _supabase
           .from(SupabaseConfig.tableProducts)
-          .select('company_id, warehouse_id, name, purchase_price, purchase_price_currency_code')
+          .select('company_id, branch_id, warehouse_id, name, purchase_price, purchase_price_currency_code')
           .eq('id', productId)
           .maybeSingle();
       if (r == null) return null;
       return {
         'company_id': r['company_id'] as String?,
+        'branch_id': r['branch_id'] as String?,
         'warehouse_id': r['warehouse_id'] as String?,
         'name': r['name'] as String?,
         'purchase_price': r['purchase_price'],
@@ -71,6 +72,7 @@ class ProductService {
     required String companyId,
     String? preferredWarehouseId,
     String? productWarehouseId,
+    String? branchId,
   }) async {
     if (preferredWarehouseId != null && preferredWarehouseId.isNotEmpty) {
       return preferredWarehouseId;
@@ -78,17 +80,35 @@ class ProductService {
     if (productWarehouseId != null && productWarehouseId.isNotEmpty) {
       return productWarehouseId;
     }
+    final requestedBranchId = branchId ?? _authService?.currentBranchId;
     final cached = await _offlineCache.getAll(
       companyId: companyId,
       entityType: 'warehouses',
     );
+    List<Map<String, dynamic>> chooseWarehouseRows(
+        Iterable<Map<String, dynamic>> source) {
+      final rows = source.where((row) =>
+        row['is_active'] != false &&
+        (requestedBranchId == null || requestedBranchId.isEmpty ||
+         row['branch_id'] == null ||
+         row['branch_id'].toString() == requestedBranchId)
+      ).toList();
+      rows.sort((a, b) {
+        final aBranch = a['branch_id']?.toString() == requestedBranchId ? 1 : 0;
+        final bBranch = b['branch_id']?.toString() == requestedBranchId ? 1 : 0;
+        if (aBranch != bBranch) return bBranch.compareTo(aBranch);
+        final aDefault = a['is_default'] == true ? 1 : 0;
+        final bDefault = b['is_default'] == true ? 1 : 0;
+        return bDefault.compareTo(aDefault);
+      });
+      return rows;
+    }
     try {
       final response = await _supabase
           .from('warehouses')
-          .select('id,company_id,is_active,is_default,created_at')
+          .select('id,company_id,branch_id,is_active,is_default,created_at')
           .eq('company_id', companyId)
           .eq('is_active', true)
-          .order('is_default', ascending: false)
           .order('created_at');
       final rows = List<Map<String, dynamic>>.from(response);
       await _offlineCache.replaceScope(
@@ -102,19 +122,12 @@ class ProductService {
           fetchedAt: DateTime.now().toUtc(),
         )),
       );
-      return rows.isEmpty ? null : rows.first['id']?.toString();
+      final selected = chooseWarehouseRows(rows);
+      return selected.isEmpty ? null : selected.first['id']?.toString();
     } catch (error) {
       if (kDebugMode) print('Using cached warehouses for offline product opening: $error');
-      final rows = cached
-          .where((record) => record.payload['is_active'] != false)
-          .map((record) => record.payload)
-          .toList()
-        ..sort((a, b) {
-          final aDefault = a['is_default'] == true ? 1 : 0;
-          final bDefault = b['is_default'] == true ? 1 : 0;
-          return bDefault.compareTo(aDefault);
-        });
-      return rows.isEmpty ? null : rows.first['id']?.toString();
+      final selected = chooseWarehouseRows(cached.map((record) => record.payload));
+      return selected.isEmpty ? null : selected.first['id']?.toString();
     }
   }
 
@@ -155,7 +168,7 @@ class ProductService {
     await Future.wait([
       _getCompanyBaseCurrency(companyId),
       _periodService.getOpenPeriods(companyId),
-      _resolveWarehouseId(companyId: companyId),
+      _resolveWarehouseId(companyId: companyId, branchId: _authService?.currentBranchId),
       _exchangeRateService.getCompanyExchangeRates(companyId),
     ]);
   }
@@ -963,6 +976,7 @@ class ProductService {
         companyId: product.companyId,
         preferredWarehouseId: warehouseId,
         productWarehouseId: product.warehouseId,
+        branchId: branchId ?? product.branchId,
       );
     }
     if (openingQuantity > 0 && resolvedWarehouse == null) {
@@ -1090,6 +1104,7 @@ class ProductService {
         companyId: info['company_id']!,
         preferredWarehouseId: warehouseId,
         productWarehouseId: info['warehouse_id'],
+        branchId: branchId ?? info['branch_id'],
       );
       if (wh == null) {
         if (kDebugMode) print('⚠️ updateProductQuantity: لا يوجد مخزن محدد');
