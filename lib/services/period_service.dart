@@ -333,13 +333,21 @@ class PeriodService {
     bool autoCreate = false,
   }) async {
     try {
-      // ✅ استدعاء الدالة مباشرة (بدون _periodService)
-      final period = await getOrCreatePeriod(
-        companyId: companyId,
-        date: date,
-        autoCreate: autoCreate,
-        autoOpenClosed: allowClosed,
+      // Resolve an existing period first. Reporting may explicitly read a
+      // closed period, but validation must never reopen it as a side effect.
+      var period = await getPeriodByDate(
+        companyId,
+        date,
+        includeClosed: true,
       );
+      if (period == null && autoCreate) {
+        period = await getOrCreatePeriod(
+          companyId: companyId,
+          date: date,
+          autoCreate: true,
+          autoOpenClosed: false,
+        );
+      }
 
       if (period == null) {
         return {
