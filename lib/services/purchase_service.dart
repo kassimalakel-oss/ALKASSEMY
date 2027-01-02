@@ -455,6 +455,15 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
     String? branchId,
     String? costCenterId,
   }) async {
+    final localCreate = await _offlineDocuments.getByDocumentId(
+      documentId: purchaseId,
+      documentType: 'purchase_invoice',
+    );
+    final lookupPurchaseId =
+        localCreate?.serverId?.isNotEmpty == true
+            ? localCreate!.serverId!
+            : purchaseId;
+
     Map<String, dynamic>? serverPurchase;
     Object? serverReadError;
     try {
@@ -463,7 +472,7 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
           party:party_id(*),
           warehouse:warehouse_id(*),
           cash_box:cash_boxes(id, code, name_ar)
-        ''').eq('id', purchaseId);
+        ''').eq('id', lookupPurchaseId);
 
       if (periodId != null && periodId.isNotEmpty) {
         query = query.eq('period_id', periodId);
@@ -494,6 +503,12 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
           purchaseId: purchaseId,
           userId: userId,
         );
+        if (localRevision == null && lookupPurchaseId != purchaseId) {
+          localRevision = await _offlineDocuments.getLatestPurchaseUpdate(
+            purchaseId: lookupPurchaseId,
+            userId: userId,
+          );
+        }
       } catch (error) {
         debugPrint('تعذر قراءة رأس تعديل فاتورة الشراء المحلي: $error');
       }
@@ -503,27 +518,41 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
         (localRevision.status == OfflineDocumentStatus.pending ||
             localRevision.status == OfflineDocumentStatus.syncing ||
             localRevision.status == OfflineDocumentStatus.failed);
-    final rawHeader = localRevision?.payload['header'];
-    final canUseLocalFallback = localRevision != null &&
-        (hasUncommittedRevision ||
-            localRevision.status == OfflineDocumentStatus.synced);
+    final rawRevisionHeader = localRevision?.payload['header'];
+    final rawCreateHeader = localCreate?.payload['header'];
+
     if (serverPurchase == null) {
-      // A missing row is different from an offline read failure. When the
-      // server is unreachable, a synced local snapshot is also a valid cache.
-      if (serverReadError == null ||
-          !canUseLocalFallback ||
-          rawHeader is! Map) {
-        return null;
+      // New invoices must remain openable from their encrypted local document
+      // before the first successful sync, including when the server responds
+      // with no row rather than throwing a network exception.
+      final fallbackHeader = hasUncommittedRevision && rawRevisionHeader is Map
+          ? rawRevisionHeader
+          : rawCreateHeader;
+      final hasLocalCreate = localCreate != null &&
+          rawCreateHeader is Map &&
+          localCreate!.documentType == 'purchase_invoice';
+      if ((hasLocalCreate || hasUncommittedRevision) &&
+          fallbackHeader is Map) {
+        return PurchaseModel.fromJson(
+          Map<String, dynamic>.from(fallbackHeader),
+        );
       }
-      return PurchaseModel.fromJson(Map<String, dynamic>.from(rawHeader));
+      if (serverReadError != null &&
+          localCreate != null &&
+          rawCreateHeader is Map) {
+        return PurchaseModel.fromJson(
+          Map<String, dynamic>.from(rawCreateHeader),
+        );
+      }
+      return null;
     }
 
-    if (hasUncommittedRevision && rawHeader is Map) {
+    if (hasUncommittedRevision && rawRevisionHeader is Map) {
       // Keep server-side relation objects while presenting the complete local
       // revision header, including nullable fields such as due_date.
       return PurchaseModel.fromJson({
         ...serverPurchase,
-        ...Map<String, dynamic>.from(rawHeader),
+        ...Map<String, dynamic>.from(rawRevisionHeader),
         'party': serverPurchase['party'],
         'warehouse': serverPurchase['warehouse'],
         'cash_box': serverPurchase['cash_box'],
@@ -603,37 +632,61 @@ Future<Map<String, dynamic>> _checkSubscriptionBeforeCreate(
       }
     }
 
-    final rawItems = localRevision?.payload['items'];
+    OfflineDocumentRecord? localCreate;
+    try {
+      localCreate = await _offlineDocuments.getByDocumentId(
+        documentId: purchaseId,
+        documentType: 'purchase_invoice',
+      );
+    } catch (e) {
+      debugPrint('تعذر قراءة سطور فاتورة الشراء المحلية: $e');
+    }
+
+    List<PurchaseItemModel> parseLocalItems(dynamic rawItems) {
+      if (rawItems is! List) return <PurchaseItemModel>[];
+      return rawItems
+          .whereType<Map>()
+          .map((item) => PurchaseItemModel.fromJson({
+                ...Map<String, dynamic>.from(item),
+                'purchase_id': purchaseId,
+              }))
+          .toList();
+    }
+
+    final rawRevisionItems = localRevision?.payload['items'];
     final hasUncommittedRevision = localRevision != null &&
         (localRevision.status == OfflineDocumentStatus.pending ||
             localRevision.status == OfflineDocumentStatus.syncing ||
             localRevision.status == OfflineDocumentStatus.failed);
-    final localItems = rawItems is List
-        ? rawItems
-            .whereType<Map>()
-            .map((item) => PurchaseItemModel.fromJson({
-                  ...Map<String, dynamic>.from(item),
-                  'purchase_id': purchaseId,
-                }))
-            .toList()
-        : <PurchaseItemModel>[];
+    final revisionItems = parseLocalItems(rawRevisionItems);
 
-    // An explicitly empty local list is meaningful: it must not silently
-    // resurrect the old server lines while a revision is pending.
-    if (hasUncommittedRevision && rawItems is List) {
-      return localItems;
+    // An explicitly empty local list is meaningful: do not resurrect older
+    // server lines while an uncommitted revision is waiting for synchronization.
+    if (hasUncommittedRevision && rawRevisionItems is List) {
+      return revisionItems;
     }
+
+    final localCreateItems = parseLocalItems(localCreate?.payload['items']);
+    final serverPurchaseId =
+        localCreate?.serverId?.isNotEmpty == true
+            ? localCreate!.serverId!
+            : purchaseId;
 
     try {
       final response = await _supabase
           .from(SupabaseConfig.tablePurchaseItems)
           .select('*, product:product_id(*)')
-          .eq('purchase_id', purchaseId);
-      return response.map((json) => PurchaseItemModel.fromJson(json)).toList();
+          .eq('purchase_id', serverPurchaseId);
+      final rows = List<Map<String, dynamic>>.from(response);
+      if (rows.isNotEmpty) {
+        return rows.map(PurchaseItemModel.fromJson).toList();
+      }
+      // The server may not have committed this local document yet, or the
+      // local ID may not have a matching server line. Keep the saved lines.
+      if (localCreateItems.isNotEmpty) return localCreateItems;
+      return [];
     } catch (e) {
-      // A successfully synchronized local revision is still a valid fallback
-      // while the server is temporarily unreachable.
-      if (localItems.isNotEmpty) return localItems;
+      if (localCreateItems.isNotEmpty) return localCreateItems;
       return [];
     }
   }
