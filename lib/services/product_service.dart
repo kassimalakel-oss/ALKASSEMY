@@ -12,7 +12,7 @@ import 'package:uuid/uuid.dart';
 import '../config/supabase_config.dart';
 import '../models/product_model.dart';
 import '../data/offline/offline_cache_repository.dart';
-import '../data/offline/offline_database.dart';
+import '../data/offline/offline_device_identity.dart';
 import '../data/offline/offline_document_repository.dart';
 import '../data/offline/offline_operation_id.dart';
 import 'offline_sync_service.dart';
@@ -533,7 +533,7 @@ class ProductService {
   ) async {
     final userId = _supabase.auth.currentUser?.id;
     if (userId == null || userId.isEmpty) throw StateError('يجب تسجيل الدخول لحفظ الصنف محلياً.');
-    final deviceId = await OfflineDatabase.instance.getOrCreateDeviceId();
+    final deviceId = await OfflineDeviceIdentity.id;
     final documentId = product.id ?? newOfflineOperationId();
     productPayload['id'] = documentId;
     final payload = <String, dynamic>{'product': productPayload, 'openings': openings, 'batch': batch};

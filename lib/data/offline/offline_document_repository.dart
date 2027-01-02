@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'offline_database.dart';
+import 'offline_device_identity.dart';
 import 'offline_operation_id.dart';
 import 'offline_payload_cipher.dart';
 import 'sync_outbox_repository.dart';
@@ -121,6 +122,8 @@ class OfflineDocumentRepository {
     }
 
     final now = DateTime.now().toUtc();
+    // Match the installation identity enforced by the outbox on every document row.
+    final stableDeviceId = await OfflineDeviceIdentity.id;
     final stableDocumentId = documentId ?? newOfflineOperationId();
     final operationId = newOfflineOperationId();
     final localLabel = localNumber ??
@@ -135,7 +138,7 @@ class OfflineDocumentRepository {
       companyId: companyId,
       branchId: branchId,
       userId: userId,
-      deviceId: deviceId,
+      deviceId: stableDeviceId,
       schemaVersion: schemaVersion,
       payload: {'document_id': stableDocumentId},
       createdAt: now,
@@ -152,7 +155,7 @@ class OfflineDocumentRepository {
           'company_id': companyId,
           'branch_id': branchId,
           'user_id': userId,
-          'device_id': deviceId,
+          'device_id': stableDeviceId,
           'local_number': localLabel,
           'payload_json': encryptedPayload,
           'status': OfflineDocumentStatus.pending.name,
@@ -170,7 +173,7 @@ class OfflineDocumentRepository {
       companyId: companyId,
       branchId: branchId,
       userId: userId,
-      deviceId: deviceId,
+      deviceId: stableDeviceId,
       localNumber: localLabel,
       payload: payload,
       createdAt: now,
