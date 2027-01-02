@@ -227,18 +227,27 @@ class ProductService {
         ...pendingRows.map((row) => Map<String, dynamic>.from(row.payload)),
         ...response.map((row) => Map<String, dynamic>.from(row)),
       ];
-      final records = <OfflineCacheRecord>[...pendingRows
-          .where((json) => json['id'] != null)
-          .map((json) => OfflineCacheRecord(
-                companyId: companyId,
-                branchId: branchId ?? '',
-                entityType: 'products',
-                entityId: json['id'].toString(),
-                payload: Map<String, dynamic>.from(json),
-                fetchedAt: now,
-                serverVersion: json['updated_at']?.toString(),
-              ))
-          .toList(growable: false),
+      final records = <OfflineCacheRecord>[
+        ...pendingRows.map((row) => OfflineCacheRecord(
+              companyId: companyId,
+              branchId: branchId ?? '',
+              entityType: 'products',
+              entityId: row.entityId,
+              payload: Map<String, dynamic>.from(row.payload),
+              fetchedAt: now,
+              serverVersion: row.serverVersion,
+            )),
+        ...response
+            .where((json) => json['id'] != null)
+            .map((json) => OfflineCacheRecord(
+                  companyId: companyId,
+                  branchId: branchId ?? '',
+                  entityType: 'products',
+                  entityId: json['id'].toString(),
+                  payload: Map<String, dynamic>.from(json),
+                  fetchedAt: now,
+                  serverVersion: json['updated_at']?.toString(),
+                )),
       ];
 
       await _offlineCache.replaceScope(
