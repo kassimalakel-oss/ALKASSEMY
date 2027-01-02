@@ -1767,14 +1767,29 @@ class ProductService {
   }
 
   /// Reads the durable Outbox markers for a product, including delete tombstones.
-  Future<Map<String, bool>> getProductSyncState(String productId) async {
-    final record = await _getProductRecordForMutation(productId);
-    final payload = record?.payload ?? const <String, dynamic>{};
-    return {
-      'pending': payload['_offline_pending_sync'] == true,
-      'conflict': payload['_offline_sync_conflict'] == true,
-      'deleted': record?.isDeleted == true || payload['is_active'] == false,
-    };
+  /// This lookup is cache-only so checking a queued deletion never triggers a
+  /// network read that could replace its local tombstone with an old server row.
+  Future<Map<String, bool>> getProductSyncState(
+    String productId, {
+    required String companyId,
+    String branchId = '',
+  }) async {
+    final records = await _offlineCache.getAll(
+      companyId: companyId,
+      branchId: branchId,
+      entityType: 'products',
+      includeDeleted: true,
+    );
+    for (final record in records) {
+      if (record.entityId != productId) continue;
+      final payload = record.payload;
+      return {
+        'pending': payload['_offline_pending_sync'] == true,
+        'conflict': payload['_offline_sync_conflict'] == true,
+        'deleted': record.isDeleted || payload['is_active'] == false,
+      };
+    }
+    return const {'pending': false, 'conflict': false, 'deleted': false};
   }
 
   Future<List<ProductModel>> searchProducts(String companyId, String query,
