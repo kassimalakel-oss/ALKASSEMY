@@ -62,7 +62,7 @@ void main() {
     );
   }
 
-  Future<({OfflineDocumentRecord product, OfflineDocumentRecord purchase})>
+  Future<({OfflineDocumentRecord product, OfflineDocumentRecord unit, OfflineDocumentRecord purchase})>
       queueProductAndPurchase(OfflineDocumentRepository documents) async {
     final product = await documents.saveQueuedDocument(
       documentType: 'product',
@@ -89,6 +89,29 @@ void main() {
 
     await Future<void>.delayed(const Duration(milliseconds: 5));
 
+    final unit = await documents.saveQueuedDocument(
+      documentType: 'product_uom',
+      operationType: 'product_uom.upsert',
+      companyId: 'company-1',
+      branchId: 'branch-1',
+      userId: 'user-1',
+      deviceId: 'device-1',
+      documentId: 'unit-operation-document-1',
+      localNumber: 'CASE',
+      payload: {
+        'id': 'unit-local-1',
+        'company_id': 'company-1',
+        'product_id': 'product-local-1',
+        'name': 'Case',
+        'kind': 'packaging',
+        'factor_to_base': 12,
+        'is_base': false,
+        'is_active': true,
+      },
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+
     final purchase = await documents.saveQueuedDocument(
       documentType: 'purchase_invoice',
       operationType: 'purchase_invoice.create',
@@ -110,6 +133,10 @@ void main() {
           {
             'product_id': 'product-local-1',
             'product_name': 'Offline purchase item',
+            'selected_unit_id': 'unit-local-1',
+            'selected_unit_name': 'Case',
+            'selected_quantity': 3,
+            'unit_factor_to_base': 12,
             'quantity': 3,
             'unit_price': 18,
             'expiry_date': '2028-01-01',
@@ -117,7 +144,7 @@ void main() {
         ],
       },
     );
-    return (product: product, purchase: purchase);
+    return (product: product, unit: unit, purchase: purchase);
   }
 
   test('purchase invoice waits for and follows its local product create', () async {
@@ -150,6 +177,15 @@ void main() {
               'product': {'id': 'product-local-1'},
             };
           }
+          if (functionName == 'sync_product_uom_upsert_v1') {
+            expect(payload['id'], 'unit-local-1');
+            return {
+              'success': true,
+              'duplicate': false,
+              'product_uom_id': 'unit-local-1',
+              'name': 'Case',
+            };
+          }
           expect(functionName, 'sync_purchase_invoice_create_v1');
           final items = List<Map<String, dynamic>>.from(payload['items'] as List);
           expect(items.single['product_id'], 'product-local-1');
@@ -166,12 +202,20 @@ void main() {
 
       expect(calls, [
         'sync_product_create_v1',
+        'sync_product_uom_upsert_v1',
         'sync_purchase_invoice_create_v1',
       ]);
       expect(
         (await fixture.documents.getById(
           companyId: 'company-1',
           documentId: queued.product.documentId,
+        ))?.status,
+        OfflineDocumentStatus.synced,
+      );
+      expect(
+        (await fixture.documents.getById(
+          companyId: 'company-1',
+          documentId: queued.unit.documentId,
         ))?.status,
         OfflineDocumentStatus.synced,
       );
@@ -182,6 +226,68 @@ void main() {
       expect(syncedPurchase?.status, OfflineDocumentStatus.synced);
       expect(syncedPurchase?.serverId, 'purchase-server-1');
       expect(syncedPurchase?.serverNumber, 'PI-0001');
+    } finally {
+      OfflinePayloadCipher.instanceForTesting = fixture.previousCipher;
+      await fixture.database.close();
+      await fixture.directory.delete(recursive: true);
+    }
+  });
+
+  test('purchase invoice is held when its selected local unit is not synced', () async {
+    final fixture = await createFixture();
+    try {
+      final queued = await queueProductAndPurchase(fixture.documents);
+      final calls = <String>[];
+      final outbox = SyncOutboxRepository(
+        database: fixture.database,
+        userIdResolver: () async => 'user-1',
+        cipher: fixture.cipher,
+      );
+      final service = OfflineSyncService.testing(
+        outbox: outbox,
+        documents: fixture.documents,
+        currentUserId: () => 'user-1',
+        companyIdResolver: (userId) async => 'company-1',
+        rpc: (functionName, params) async {
+          calls.add(functionName);
+          if (functionName == 'sync_product_create_v1') {
+            return {
+              'success': true,
+              'duplicate': false,
+              'product_id': 'product-local-1',
+              'product_code': 'PRD-LOCAL-1',
+              'product': {'id': 'product-local-1'},
+            };
+          }
+          throw PostgrestException(
+            message: 'Product unit rejected by server',
+            code: '23503',
+          );
+        },
+      );
+
+      await service.syncPendingNow();
+
+      expect(calls, [
+        'sync_product_create_v1',
+        'sync_product_uom_upsert_v1',
+      ]);
+      final syncedProduct = await fixture.documents.getById(
+        companyId: 'company-1',
+        documentId: queued.product.documentId,
+      );
+      final conflictedUnit = await fixture.documents.getById(
+        companyId: 'company-1',
+        documentId: queued.unit.documentId,
+      );
+      final heldPurchase = await fixture.documents.getById(
+        companyId: 'company-1',
+        documentId: queued.purchase.documentId,
+      );
+      expect(syncedProduct?.status, OfflineDocumentStatus.synced);
+      expect(conflictedUnit?.status, OfflineDocumentStatus.conflict);
+      expect(heldPurchase?.status, OfflineDocumentStatus.failed);
+      expect(heldPurchase?.lastError, contains('مزامنة وحدة الصنف'));
     } finally {
       OfflinePayloadCipher.instanceForTesting = fixture.previousCipher;
       await fixture.database.close();
@@ -207,16 +313,24 @@ void main() {
         companyIdResolver: (userId) async => 'company-1',
         rpc: (functionName, params) async {
           calls.add(functionName);
-          throw const PostgrestException(
-            message: 'Product create rejected by server',
-            code: '23503',
-          );
+          if (functionName == 'sync_product_create_v1') {
+            throw const PostgrestException(
+              message: 'Product create rejected by server',
+              code: '23503',
+            );
+          }
+          return {
+            'success': true,
+            'duplicate': false,
+            'product_uom_id': 'unit-local-1',
+            'name': 'Case',
+          };
         },
       );
 
       await service.syncPendingNow();
 
-      expect(calls, ['sync_product_create_v1']);
+      expect(calls, ['sync_product_create_v1', 'sync_product_uom_upsert_v1']);
       final conflictedProduct = await fixture.documents.getById(
         companyId: 'company-1',
         documentId: queued.product.documentId,
