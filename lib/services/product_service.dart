@@ -853,7 +853,7 @@ class ProductService {
       documentId: documentId, localNumber: product.code, payload: payload,
     );
     await _offlineCache.put(OfflineCacheRecord(
-      companyId: product.companyId, branchId: product.branchId ?? '',
+      companyId: product.companyId, branchId: '',
       entityType: 'products', entityId: documentId,
       payload: {...productPayload, '_offline_pending_sync': true, '_offline_operation_id': document.operationId},
       fetchedAt: DateTime.now().toUtc(),
