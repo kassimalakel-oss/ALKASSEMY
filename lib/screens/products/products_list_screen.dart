@@ -50,7 +50,8 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       final authService = Provider.of<AuthService>(context, listen: false);
       final companyId = await authService.getCurrentCompanyId();
       if (companyId != null) {
-        final products = await _productService.getProducts(companyId);
+        final products = await _productService.getProducts(
+          companyId, branchId: authService.currentBranchId);
         if (mounted) setState(() => _products = products);
         _checkStockAndNotify(companyId);
       }
@@ -430,7 +431,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                 isDark ? ThemeHelper.darkCard : Colors.white,
                             child: Column(children: [
                               _buildStatsCards(stats, settings, isDark),
-                              _buildOfflineSyncSummary(isDark),
+                              _buildOfflineSyncSummary(),
                               Expanded(
                                 child: _buildProductsList(
                                   settings, canEdit, canDelete, isDark, primaryColor,
@@ -707,7 +708,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     );
   }
 
-  Widget _buildOfflineSyncSummary(bool isDark) {
+  Widget _buildOfflineSyncSummary() {
     final conflicts =
         _products.where((product) => product.hasOfflineSyncConflict).length;
     final pending = _products
