@@ -671,6 +671,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            Text(
+              'opening_stock_quantity_hint'.tr(),
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.grey[400] : Colors.grey[700],
+              ),
+            ),
+            const SizedBox(height: 10),
             ..._warehouses.map((warehouse) {
               final isSelected = _selectedWarehouseIds.contains(warehouse.id);
               return Container(
@@ -731,7 +739,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                     if (isSelected)
                       SizedBox(
-                        width: 100,
+                        width: 132,
                         child: TextFormField(
                           controller: _warehouseQuantities[warehouse.id],
                           keyboardType: const TextInputType.numberWithOptions(
@@ -741,9 +749,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                               fontSize: 13,
                               color: isDark ? Colors.white : Colors.black87),
                           decoration: InputDecoration(
+                            labelText: 'opening_stock_quantity'.tr(),
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 8),
+                                horizontal: 8, vertical: 10),
                             hintText: '0',
                             hintStyle: TextStyle(
                                 color: Colors.grey[500], fontSize: 12),
