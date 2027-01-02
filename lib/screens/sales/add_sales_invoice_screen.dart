@@ -1081,7 +1081,7 @@ class _AddSalesInvoiceScreenState extends State<AddSalesInvoiceScreen>
     for (final entry in requiredByProduct.entries) {
       if (_unknownStockProductIds.contains(entry.key)) {
         _showError(
-          'تعذر التحقق من رصيد هذا الصنف محلياً. اتصل بالنظام لتحديث رصيد المخزن قبل اعتماد البيع.',
+          'sales_stock_balance_unknown'.tr(),
         );
         return;
       }
