@@ -15,6 +15,10 @@ from pathlib import Path
 
 
 MIGRATION_RE = re.compile(r"^(\d{14})_(.+)\.sql$")
+KNOWN_INCOMPLETE_LEDGER_BODIES = {
+    "20261227133000": "Production ledger retains only a 69-byte declaration; the full historical body cannot be reconstructed from this row.",
+}
+
 EXPECTED_REPO_ONLY = {
     "20270101120000_align_balance_sheet_rpc_period_scope",
     "20270101130000_reconcile_missing_worker_and_journal_migration_effects",
@@ -405,6 +409,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("migration-ledger-audit.json"))
     parser.add_argument("--live-functions", type=Path)
     parser.add_argument("--diff-output", type=Path, help="Write unified diffs for unresolved migration SQL differences")
+    parser.add_argument("--recovered-output-dir", type=Path, help="Export exact ledger SQL bodies for review; does not modify repository files")
     args = parser.parse_args()
 
     migration_dir = Path("supabase/migrations")
@@ -455,6 +460,10 @@ def main() -> int:
     body_differences: list[dict] = []
     object_set_matches: list[dict] = []
     review_diff_parts: list[str] = []
+    recovered_migrations: list[dict] = []
+    skipped_recoveries: list[dict] = []
+    if args.recovered_output_dir:
+        args.recovered_output_dir.mkdir(parents=True, exist_ok=True)
     exact_count = 0
     normalized_count = 0
 
@@ -543,6 +552,24 @@ def main() -> int:
                         tofile=f"repository/{path.name}",
                     )
                 )
+                if args.recovered_output_dir:
+                    if version in KNOWN_INCOMPLETE_LEDGER_BODIES:
+                        skipped_recoveries.append({
+                            "version": version,
+                            "name": row["name"],
+                            "reason": KNOWN_INCOMPLETE_LEDGER_BODIES[version],
+                            "ledger_bytes": len(ledger_bytes),
+                        })
+                    elif row["statement_count"] == 1:
+                        recovered_path = args.recovered_output_dir / path.name
+                        recovered_path.write_bytes(ledger_bytes)
+                        recovered_migrations.append({
+                            "version": version,
+                            "name": row["name"],
+                            "file": recovered_path.name,
+                            "bytes": len(ledger_bytes),
+                            "sha256": hashlib.sha256(ledger_bytes).hexdigest(),
+                        })
 
     live_function_comparison = None
     if args.live_functions:
@@ -740,6 +767,8 @@ def main() -> int:
         "unexpected_repository_only_migrations": unexpected_repo_only,
         "duplicate_production_names": duplicate_names,
         "unresolved_body_differences": body_differences,
+        "recovered_historical_migrations": recovered_migrations,
+        "skipped_historical_migration_recovery": skipped_recoveries,
         "live_function_comparison": live_function_comparison,
         "structural_status": "fail" if structural_errors else "pass",
         "content_status": "review_required" if body_differences or object_set_matches else "normalized_match",
@@ -748,6 +777,8 @@ def main() -> int:
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.diff_output:
         args.diff_output.write_text("".join(review_diff_parts), encoding="utf-8")
+    if args.recovered_output_dir:
+        print(f"Exported {len(recovered_migrations)} exact historical SQL bodies for review; skipped {len(skipped_recoveries)} incomplete ledger bodies.")
     print(
         "Migration ledger audit: "
         f"{len(ledger)} production rows; {len(files_by_version)} repository files; "
