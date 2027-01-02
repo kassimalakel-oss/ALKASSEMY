@@ -5711,5 +5711,7 @@
   "uom_activate_confirm": "هل تريد إعادة تفعيل الوحدة {}؟",
   "uom_inactive_label": "غير نشطة",
   "camera_start_failed": "تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا ثم أعد المحاولة.",
-  "barcode_scanner_computer_hint": "يمكنك توصيل قارئ الباركود USB أو Bluetooth ومسح الرمز هنا، أو استخدام كاميرا الكمبيوتر."
+  "barcode_scanner_computer_hint": "يمكنك توصيل قارئ الباركود USB أو Bluetooth ومسح الرمز هنا، أو استخدام كاميرا الكمبيوتر.",
+  "opening_stock_quantity": "الكمية الافتتاحية",
+  "opening_stock_quantity_hint": "أدخل الكمية الموجودة فعلياً في كل مخزن. اتركها 0 إذا لم يكن للصنف رصيد افتتاحي في ذلك المخزن."
 }
