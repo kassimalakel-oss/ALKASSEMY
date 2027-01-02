@@ -1767,6 +1767,48 @@ class ProductService {
     }
   }
 
+  /// Counts product sync work from the local cache, including hidden delete
+  /// tombstones so pending deletions remain visible after the product row hides.
+  Future<Map<String, int>> getProductSyncSummary(
+    String companyId, {
+    String? branchId,
+  }) async {
+    try {
+      final records = await _offlineCache.getAll(
+        companyId: companyId,
+        branchId: branchId ?? '',
+        entityType: 'products',
+        includeDeleted: true,
+      );
+      var pending = 0;
+      var pendingDeletes = 0;
+      var conflicts = 0;
+      for (final record in records) {
+        final payload = record.payload;
+        final isConflict = payload['_offline_sync_conflict'] == true;
+        final isPending = payload['_offline_pending_sync'] == true;
+        final isDeleted = record.isDeleted || payload['is_active'] == false;
+        if (isConflict) {
+          conflicts++;
+        } else if (isPending && isDeleted) {
+          pendingDeletes++;
+        } else if (isPending) {
+          pending++;
+        }
+      }
+      return {
+        'pending': pending,
+        'pending_deletes': pendingDeletes,
+        'conflicts': conflicts,
+      };
+    } catch (error) {
+      if (kDebugMode) {
+        print('Could not read product sync summary: $error');
+      }
+      return const {'pending': 0, 'pending_deletes': 0, 'conflicts': 0};
+    }
+  }
+
   /// Reads the durable Outbox markers for a product, including delete tombstones.
   /// This lookup is cache-only so checking a queued deletion never triggers a
   /// network read that could replace its local tombstone with an old server row.
