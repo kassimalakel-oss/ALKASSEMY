@@ -713,3 +713,129 @@ isolated forward-upgrade testing only. A clean-from-empty historical replay
 must remain blocked until an authoritative baseline and a documented
 disposition for the incomplete historical body are available and the replay
 passes in a disposable database.
+
+
+## Bootstrap baseline and truncated-body recovery (2027-01-02)
+
+### Result: historical body recovered; pre-first-migration bootstrap baseline not found
+
+This investigation separates two questions that must not be conflated:
+1. Can the incomplete 69-byte ledger statement for migration
+   `20261227133000_fix_purchase_return_historical_cost_snapshot` be
+   reconstructed from independent source evidence?
+2. Is there an authoritative schema snapshot from before the first recorded
+   migration on 2026-12-23, sufficient to replay all migrations from an empty
+   database?
+
+The first question now has a documented, corroborated source recovery. The
+second remains unresolved and is the hard blocker for a clean-from-empty replay.
+
+#### 1. Recovery of migration 20261227133000
+
+The production migration ledger row contains only 69 bytes for this version.
+The repository file is not a fabricated replacement: its Git history records
+the complete evolution of the source:
+
+| Commit | UTC time | Evidence |
+|---|---|---|
+| `2de712b6e2d2a51327c5c88a07e2346522964a9b` | 2026-12-27 13:33:20 | Adds the full 156-line migration and purchase-return historical base-cost trigger. |
+| `8a85e30e373cd4ff5aed78638e7b30cfb566f269` | 2026-12-27 14:03:43 | Adds `SECURITY DEFINER` and hardens `search_path` to `pg_catalog, public, pg_temp`; the intermediate edit has an incomplete dollar-quote delimiter. |
+| `23da431bc0b27234a97443480d11a2e9d3db01f9` | 2026-12-27 14:07:05 | Corrects the delimiter to `AS $$`, restoring valid SQL. |
+
+The current repository file is 5,719 UTF-8 bytes and has Git blob SHA
+`8a3dac590012f21a224e441643185d977e91e85d`. Its function definition was
+compared with the read-only production catalog definition of
+`public.guard_purchase_return_source_line()`: the function body, security
+definer setting, and hardened search path agree. The live function retains the
+same source-line linkage, company ownership validation, base-currency cost
+snapshot preference, historical discount/bonus allocation fallback, and
+over-return quantity guard.
+
+Disposition:
+- Keep the full repository migration file unchanged as the recovered source.
+- Classify the 69-byte production ledger row as a truncated historical record,
+  not as the original migration body.
+- Record the Git commit provenance and live-catalog corroboration; do not claim
+  that the production ledger itself has been repaired or now contains the full
+  body.
+- Do not insert, update, delete, or repair the production migration-history row.
+
+This is strong source and live-effect corroboration, but the commits are
+unsigned GitHub commits. It is not a cryptographic signature from Supabase
+proving which complete SQL text was submitted at deployment time.
+
+#### 2. Search for a pre-2026-12-23 bootstrap schema
+
+No authoritative pre-first-migration baseline was found in the accessible
+project and repository sources:
+
+- Supabase project `ALQASEMYSOFT` was created on 2026-04-09. The production
+  migration inventory begins at `20261223110315`; no earlier recorded
+  migration is available to supply the initial schema.
+- The repository's root commit is
+  `1a5b6eae31df18d400c6da06edf5f68126f27c3a`, dated 2026-12-26, with no
+  parent commit. It imports an application snapshot and the migration files;
+  it does not preserve the repository's pre-2026-12-23 Git history.
+- The initial repository tree contains no standalone bootstrap schema,
+  pre-migration `pg_dump`, or schema-only baseline artifact. The original
+  Database Integration workflow instead exported the then-live production
+  schema with `pg_dump --schema-only` and restored that snapshot before
+  testing selected migrations. That is a forward-upgrade fixture, not an
+  empty-database bootstrap.
+- The first recorded migration,
+  `20261223110315_wallet_account_id_store_wallet_number_as_text`, executes
+  `ALTER TABLE public.wallet_payments`. The next migration replaces an
+  existing `public.post_journal_entry_v3` and references existing
+  `user_profiles`, `company_branches`, `user_branches`,
+  `journal_entries`, and `post_journal_entry_v2`. These are explicit
+  dependencies on schema objects that predate the migration sequence.
+- The only Supabase development branch exposed by the project is named
+  `main`; its status is `MIGRATIONS_FAILED`, and it has
+  `with_data=false`. It is not an authoritative bootstrap baseline and is
+  not used as one.
+- The earlier repository path `manastalnajah/ALQASEMY-SOFT` was not
+  accessible through the connected GitHub account during this investigation;
+  no baseline was inferred from that inaccessible location.
+
+#### 3. Rebuild gate and required evidence
+
+A clean-from-empty replay remains **BLOCKED**. Do not run a claimed full
+historical replay by substituting the current production schema snapshot: that
+would merely repeat the already-tested forward-upgrade scenario.
+
+To unblock the rebuild, obtain one independently verifiable artifact created
+before `20261223110315`, such as:
+- a schema-only PostgreSQL dump of the project before the first recorded
+  migration, with capture date and SHA-256;
+- the original bootstrap DDL/source repository that created the initial
+  Supabase schema; or
+- a provider backup/export from a point before the first migration, restored
+  into a disposable project and exported as schema-only.
+
+The artifact must include the schemas, extensions, enum/domain types,
+functions, triggers, constraints, indexes, and required Supabase role/auth
+prerequisites needed by the migrations. Its provenance and capture time must
+be documented. A current production dump, a branch marked
+`MIGRATIONS_FAILED`, or a reconstructed schema inferred from today's catalog
+does not satisfy this requirement.
+
+Once an authoritative baseline is available, the clean replay must:
+1. Initialize an empty disposable PostgreSQL/Supabase-compatible database
+   with only the documented platform prerequisites.
+2. Restore the verified bootstrap schema, then apply every repository
+   migration in timestamp order, including the recovered
+   `20261227133000` body and all later migrations.
+3. Stop on the first migration failure; do not skip or manually patch a
+   migration to make the replay appear successful.
+4. Run the full accounting, inventory, currency, document-revision,
+   idempotency, concurrency, RLS/grant, and function-signature contracts.
+5. Compare the resulting schema with a separately captured production
+   schema snapshot, classifying intentional forward-only changes separately
+   from unexplained drift.
+6. Archive the baseline checksum, migration-by-migration log, contract
+   results, and structural comparison.
+
+Until those conditions pass, production migration deployment and a
+"migration chain fully safe" declaration remain prohibited. No production
+DDL, data, migration-history row, RLS policy, grant, or cron configuration
+was changed during this investigation.
