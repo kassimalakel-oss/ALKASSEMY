@@ -227,7 +227,7 @@ void main() {
       );
       expect(conflictedProduct?.status, OfflineDocumentStatus.conflict);
       expect(heldPurchase?.status, OfflineDocumentStatus.failed);
-      expect(heldPurchase?.lastError, contains('لم تتم مزامنة الصنف'));
+      expect(heldPurchase?.lastError, contains('تتم مزامنة الصنف المحلي'));
     } finally {
       OfflinePayloadCipher.instanceForTesting = fixture.previousCipher;
       await fixture.database.close();
