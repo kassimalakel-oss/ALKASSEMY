@@ -418,8 +418,8 @@ def group_function_blocks(source: str) -> dict[str, list[str]]:
 def function_identity_arguments(block: str) -> str:
     """Return PostgreSQL-style named identity arguments from one CREATE FUNCTION block."""
     match = re.search(
-        r"\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+"
-        r"[A-Za-z_][A-Za-z_0-9$]*(?:\\.[A-Za-z_][A-Za-z_0-9$]*)?\\s*\\((.*?)\\)\\s*RETURNS\\b",
+        r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+"
+        r"[A-Za-z_][A-Za-z_0-9$]*(?:\.[A-Za-z_][A-Za-z_0-9$]*)?\s*\((.*?)\)\s*RETURNS\b",
         block,
         re.IGNORECASE | re.DOTALL,
     )
@@ -457,14 +457,14 @@ def function_identity_arguments(block: str) -> str:
 
     identity: list[str] = []
     for argument in arguments:
-        argument = re.split(r"\\s+DEFAULT\\s+|\\s*:=\\s*", argument, maxsplit=1, flags=re.IGNORECASE)[0].strip()
-        argument = re.sub(r"^(?:IN|OUT|INOUT|VARIADIC)\\s+", "", argument, flags=re.IGNORECASE)
+        argument = re.split(r"\s+DEFAULT\s+|\s*:=\s*", argument, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+        argument = re.sub(r"^(?:IN|OUT|INOUT|VARIADIC)\s+", "", argument, flags=re.IGNORECASE)
         parts = argument.split(None, 1)
         if len(parts) != 2:
             raise ValueError(f"Could not parse function argument declaration: {argument}")
         name, type_name = parts
-        type_name = re.sub(r"\\btimestamptz\\b", "timestamp with time zone", type_name, flags=re.IGNORECASE)
-        type_name = re.sub(r"\\s+", " ", type_name).strip().lower()
+        type_name = re.sub(r"\btimestamptz\b", "timestamp with time zone", type_name, flags=re.IGNORECASE)
+        type_name = re.sub(r"\s+", " ", type_name).strip().lower()
         identity.append(f"{name.lower()} {type_name}")
     return ", ".join(identity)
 
