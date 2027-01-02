@@ -520,6 +520,8 @@ def main() -> int:
     for version, path in sorted(files_by_version.items()):
         grouped = group_function_blocks(path.read_text(encoding="utf-8"))
         for function_name, blocks in grouped.items():
+            if function_name not in OVERLOAD_SIGNATURES:
+                continue
             for block in blocks:
                 identity_args = function_identity_arguments(block)
                 latest_repository_overloads[function_name][identity_args] = {
@@ -531,6 +533,8 @@ def main() -> int:
         grouped = group_function_blocks(historical_source)
         for function_name, blocks in grouped.items():
             latest_historical_functions[function_name] = {"version": version, "blocks": blocks}
+            if function_name not in OVERLOAD_SIGNATURES:
+                continue
             for block in blocks:
                 identity_args = function_identity_arguments(block)
                 latest_historical_overloads[function_name][identity_args] = {
