@@ -323,6 +323,23 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE='23503', MESSAGE='الصنف المطلوب تعديله غير موجود في الشركة';
   END IF;
+  IF v_product.is_active IS FALSE THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='لا يمكن تعديل صنف غير نشط';
+  END IF;
+  IF v_changes ? 'branch_id' AND NULLIF(v_changes->>'branch_id','') IS NOT NULL THEN
+    PERFORM public.assert_company_branch_write_access(
+      v_company_id, NULLIF(v_changes->>'branch_id','')::uuid, v_user_id
+    );
+  END IF;
+  IF v_changes ? 'warehouse_id' AND NULLIF(v_changes->>'warehouse_id','') IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.warehouses w
+      WHERE w.id=NULLIF(v_changes->>'warehouse_id','')::uuid
+        AND w.company_id=v_company_id AND w.is_active IS DISTINCT FROM false
+    ) THEN
+      RAISE EXCEPTION USING ERRCODE='23503', MESSAGE='المخزن المحدد غير نشط أو لا يتبع الشركة';
+    END IF;
+  END IF;
   IF v_product.document_version IS DISTINCT FROM v_expected_version THEN
     RAISE EXCEPTION USING ERRCODE='40001',
       MESSAGE='STALE_DOCUMENT_VERSION: تغير الصنف على جهاز آخر؛ أعد تحميل بياناته قبل اعتماد التعديل';
@@ -438,6 +455,9 @@ BEGIN
   WHERE id=v_product_id AND company_id=v_company_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE='23503', MESSAGE='الصنف المطلوب حذفه غير موجود في الشركة';
+  END IF;
+  IF v_product.is_active IS FALSE THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='الصنف غير نشط بالفعل';
   END IF;
   IF v_product.document_version IS DISTINCT FROM v_expected_version THEN
     RAISE EXCEPTION USING ERRCODE='40001',
