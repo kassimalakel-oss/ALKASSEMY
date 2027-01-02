@@ -343,6 +343,7 @@ class OfflineSyncService with WidgetsBindingObserver {
           ),
           'journal_entry.create': ('journal_entry', 'post_journal_entry_v3'),
           'stock_transfer.apply': ('stock_transfer', 'sync_stock_transfer_v1'),
+          'product_category.upsert': ('product_category', 'sync_product_category_upsert_v1'),
           'product_uom.upsert': (
             'product_uom',
             'sync_product_uom_upsert_v1'
@@ -453,6 +454,7 @@ class OfflineSyncService with WidgetsBindingObserver {
               operation.operationType == 'invoice_payment.create';
           final isProductUom =
               operation.operationType == 'product_uom.upsert';
+          final isProductCategory = operation.operationType == 'product_category.upsert';
           final isVoucher =
               operation.operationType.endsWith('_voucher.create') ||
                   isInvoicePayment;
@@ -464,7 +466,9 @@ class OfflineSyncService with WidgetsBindingObserver {
                       ? result['return_id']
                       : isProductUom
                           ? result['product_uom_id']
-                          : isPurchase
+                          : isProductCategory
+                              ? result['category_id']
+                              : isPurchase
                               ? result['purchase_id']
                               : result['invoice_id'];
           final serverNumber = isJournalEntry
@@ -473,7 +477,7 @@ class OfflineSyncService with WidgetsBindingObserver {
                   ? result['voucher_number']
                   : isReturn
                       ? result['return_number']
-                      : isProductUom
+                      : isProductUom || isProductCategory
                           ? result['name']
                           : isPurchase
                               ? result['purchase_number']
@@ -510,7 +514,9 @@ class OfflineSyncService with WidgetsBindingObserver {
                                       ? 'لم يؤكد الخادم ترحيل القيد اليومي'
                                       : isProductUom
                                           ? 'لم يؤكد الخادم حفظ وحدة القياس'
-                                          : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
+                                          : isProductCategory
+                                              ? 'لم يؤكد الخادم حفظ مجموعة الأصناف'
+                                              : 'لم يؤكد الخادم اعتماد فاتورة البيع'),
             );
           }
 
@@ -518,6 +524,10 @@ class OfflineSyncService with WidgetsBindingObserver {
             operation.operationId,
             serverResult: result,
           );
+          if (isProductCategory) {
+            try { await _markProductCategoryCacheSynced(operationId: operation.operationId, result: result); }
+            catch (cacheError) { debugPrint('Product category cache confirmation failed: $cacheError'); }
+          }
           if (isProductUom) {
             try {
               await _markProductUomCacheSynced(
@@ -561,6 +571,16 @@ class OfflineSyncService with WidgetsBindingObserver {
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> _markProductCategoryCacheSynced({required String operationId,required Map<String,dynamic> result}) async {
+    final id=result['category_id']?.toString(); if(id==null||id.isEmpty)return;
+    final cache=OfflineCacheRepository(); final record=await cache.getByEntityId(entityType:'product_categories',entityId:id);
+    if(record==null||record.payload['_offline_operation_id']?.toString()!=operationId)return;
+    final payload=Map<String,dynamic>.from(record.payload)..remove('_offline_pending_sync')..remove('_offline_operation_id');
+    payload['last_sync_operation_id']=result['last_sync_operation_id']?.toString()??operationId;
+    final updatedAt=result['updated_at']?.toString(); if(updatedAt!=null)payload['updated_at']=updatedAt;
+    await cache.put(OfflineCacheRecord(companyId:record.companyId,branchId:record.branchId,entityType:record.entityType,entityId:record.entityId,payload:payload,fetchedAt:DateTime.now().toUtc(),serverVersion:updatedAt??record.serverVersion,isDeleted:record.isDeleted));
   }
 
   Future<void> _markProductUomCacheSynced({
