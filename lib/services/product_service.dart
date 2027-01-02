@@ -52,7 +52,9 @@ class ProductService {
           .select('company_id, branch_id, warehouse_id, name, purchase_price, purchase_price_currency_code')
           .eq('id', productId)
           .maybeSingle();
-      if (r == null) return null;
+      if (r == null) {
+        return null;
+      }
       return {
         'company_id': r['company_id'] as String?,
         'branch_id': r['branch_id'] as String?,
@@ -62,7 +64,9 @@ class ProductService {
         'purchase_price_currency_code': r['purchase_price_currency_code'],
       };
     } catch (e) {
-      if (kDebugMode) print('Error getting product info: $e');
+      if (kDebugMode) {
+        print('Error getting product info: $e');
+      }
       return null;
     }
   }
@@ -96,7 +100,9 @@ class ProductService {
       rows.sort((a, b) {
         final aBranch = a['branch_id']?.toString() == requestedBranchId ? 1 : 0;
         final bBranch = b['branch_id']?.toString() == requestedBranchId ? 1 : 0;
-        if (aBranch != bBranch) return bBranch.compareTo(aBranch);
+        if (aBranch != bBranch) {
+          return bBranch.compareTo(aBranch);
+        }
         final aDefault = a['is_default'] == true ? 1 : 0;
         final bDefault = b['is_default'] == true ? 1 : 0;
         return bDefault.compareTo(aDefault);
@@ -125,7 +131,9 @@ class ProductService {
       final selected = chooseWarehouseRows(rows);
       return selected.isEmpty ? null : selected.first['id']?.toString();
     } catch (error) {
-      if (kDebugMode) print('Using cached warehouses for offline product opening: $error');
+      if (kDebugMode) {
+        print('Using cached warehouses for offline product opening: $error');
+      }
       final selected = chooseWarehouseRows(cached.map((record) => record.payload));
       return selected.isEmpty ? null : selected.first['id']?.toString();
     }
@@ -149,10 +157,14 @@ class ProductService {
           serverVersion: row['updated_at']?.toString(),
         ));
         final code = row['base_currency_code']?.toString().trim();
-        if (code != null && code.isNotEmpty) return code.toUpperCase();
+        if (code != null && code.isNotEmpty) {
+          return code.toUpperCase();
+        }
       }
     } catch (error) {
-      if (kDebugMode) print('Using cached company currency for offline product creation: $error');
+      if (kDebugMode) {
+        print('Using cached company currency for offline product creation: $error');
+      }
     }
     final cached = await _offlineCache.getByEntityId(
       entityType: 'company_settings',
@@ -176,7 +188,9 @@ class ProductService {
         _exchangeRateService.getCompanyExchangeRates(companyId),
       ]);
     } catch (error) {
-      if (kDebugMode) print('Offline product reference warm-up incomplete: $error');
+      if (kDebugMode) {
+        print('Offline product reference warm-up incomplete: $error');
+      }
     }
   }
 
@@ -195,7 +209,9 @@ class ProductService {
           includeDeleted: true,
         );
         for (final row in scopedRows) {
-          if (row.entityId == productId) return row;
+          if (row.entityId == productId) {
+            return row;
+          }
         }
       }
     }
@@ -203,14 +219,18 @@ class ProductService {
       entityType: 'products',
       entityId: productId,
     );
-    if (cached != null) return cached;
+    if (cached != null) {
+      return cached;
+    }
     try {
       final row = await _supabase
           .from(SupabaseConfig.tableProducts)
           .select()
           .eq('id', productId)
           .maybeSingle();
-      if (row == null) return null;
+      if (row == null) {
+        return null;
+      }
       final payload = Map<String, dynamic>.from(row);
       final record = OfflineCacheRecord(
         companyId: payload['company_id'].toString(),
@@ -224,7 +244,9 @@ class ProductService {
       await _offlineCache.put(record);
       return record;
     } catch (error) {
-      if (kDebugMode) print('Product mutation requires a cached product snapshot: $error');
+      if (kDebugMode) {
+        print('Product mutation requires a cached product snapshot: $error');
+      }
       return null;
     }
   }
@@ -355,7 +377,9 @@ class ProductService {
       for (final raw in response) {
         final server = Map<String, dynamic>.from(raw);
         final id = server['id']?.toString();
-        if (id == null || id.isEmpty) continue;
+        if (id == null || id.isEmpty) {
+          continue;
+        }
         serverIds.add(id);
         final local = localById[id];
         if (local?.isDeleted == true) {
@@ -386,10 +410,14 @@ class ProductService {
 
       for (final local in localRows) {
         if (local.isDeleted) {
-          if (!records.any((row) => row.entityId == local.entityId)) records.add(local);
+          if (!records.any((row) => row.entityId == local.entityId)) {
+            records.add(local);
+          }
           continue;
         }
-        if (serverIds.contains(local.entityId)) continue;
+        if (serverIds.contains(local.entityId)) {
+          continue;
+        }
         if (local.payload['_offline_pending_sync'] == true) {
           mergedRows.add(Map<String, dynamic>.from(local.payload));
           records.add(local);
@@ -407,33 +435,47 @@ class ProductService {
           .map(ProductModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching products; using local snapshot: $e');
+      if (kDebugMode) {
+        print('Error fetching products; using local snapshot: $e');
+      }
       try {
         return await getCachedProducts(companyId, branchId: branchId);
       } catch (cacheError) {
-        if (kDebugMode) print('Error reading local products: $cacheError');
+        if (kDebugMode) {
+          print('Error reading local products: $cacheError');
+        }
         return [];
       }
     }
   }
 
   Future<List<ProductModel>> getCachedProductsForCurrentBranch() async {
-    if (_authService == null) return [];
+    if (_authService == null) {
+      return [];
+    }
     final companyId = await _authService!.getCurrentCompanyId();
     final currentBranchId = _authService!.currentBranchId;
-    if (companyId == null || currentBranchId == null) return [];
+    if (companyId == null || currentBranchId == null) {
+      return [];
+    }
     return getCachedProducts(companyId, branchId: currentBranchId);
   }
 
   Future<List<ProductModel>> getProductsForCurrentBranch() async {
     try {
-      if (_authService == null) return [];
+      if (_authService == null) {
+        return [];
+      }
       final companyId = await _authService!.getCurrentCompanyId();
       final currentBranchId = _authService!.currentBranchId;
-      if (companyId == null || currentBranchId == null) return [];
+      if (companyId == null || currentBranchId == null) {
+        return [];
+      }
       return await getProducts(companyId, branchId: currentBranchId);
     } catch (e) {
-      if (kDebugMode) print('Error fetching products for current branch: $e');
+      if (kDebugMode) {
+        print('Error fetching products for current branch: $e');
+      }
       return [];
     }
   }
@@ -462,7 +504,9 @@ class ProductService {
           .where((product) => product.companyId == companyId && product.isActive)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching products in warehouse: $e');
+      if (kDebugMode) {
+        print('Error fetching products in warehouse: $e');
+      }
       return [];
     }
   }
@@ -482,7 +526,9 @@ class ProductService {
           ''').eq('warehouses.branch_id', branchId).gt('quantity', 0);
       return response;
     } catch (e) {
-      if (kDebugMode) print('Error fetching products with stock: $e');
+      if (kDebugMode) {
+        print('Error fetching products with stock: $e');
+      }
       return [];
     }
   }
@@ -501,7 +547,9 @@ class ProductService {
           .toSet();
       return allProducts.where((p) => lowProductIds.contains(p.id)).toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching low stock products: $e');
+      if (kDebugMode) {
+        print('Error fetching low stock products: $e');
+      }
       return [];
     }
   }
@@ -556,7 +604,7 @@ class ProductService {
       if (response == null) {
         final companyId = await _authService?.getCurrentCompanyId();
         if (companyId != null) {
-          return _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
+          return await _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
         }
         final local = await _getProductRecordForMutation(id);
         return local == null ? null : ProductModel.fromJson(local.payload);
@@ -569,10 +617,12 @@ class ProductService {
         serverRow: row,
       );
     } catch (e) {
-      if (kDebugMode) print('Error fetching product by id: $e');
+      if (kDebugMode) {
+        print('Error fetching product by id: $e');
+      }
       final companyId = await _authService?.getCurrentCompanyId();
       if (companyId != null) {
-        return _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
+        return await _resolveProductSnapshot(companyId: companyId, productId: id, branchId: branchId);
       }
       final local = await _offlineCache.getByEntityId(
         entityType: 'products', entityId: id,
@@ -593,7 +643,9 @@ class ProductService {
       if (response == null) {
         final cached = await getCachedProducts(companyId, branchId: branchId);
         for (final item in cached) {
-          if (item.code == code) return item;
+          if (item.code == code) {
+            return item;
+          }
         }
         return null;
       }
@@ -605,10 +657,14 @@ class ProductService {
         serverRow: row,
       );
     } catch (e) {
-      if (kDebugMode) print('Error fetching product by code: $e');
+      if (kDebugMode) {
+        print('Error fetching product by code: $e');
+      }
       final cached = await getCachedProducts(companyId, branchId: branchId);
       for (final item in cached) {
-        if (item.code == code) return item;
+        if (item.code == code) {
+          return item;
+        }
       }
       return null;
     }
@@ -627,7 +683,9 @@ class ProductService {
       if (response == null) {
         final cached = await getCachedProducts(companyId, branchId: branchId);
         for (final item in cached) {
-          if (item.barcode == barcode) return item;
+          if (item.barcode == barcode) {
+            return item;
+          }
         }
         return null;
       }
@@ -638,10 +696,14 @@ class ProductService {
         serverRow: row,
       );
     } catch (e) {
-      if (kDebugMode) print('Error fetching product by barcode: $e');
+      if (kDebugMode) {
+        print('Error fetching product by barcode: $e');
+      }
       final cached = await getCachedProducts(companyId, branchId: branchId);
       for (final item in cached) {
-        if (item.barcode == barcode) return item;
+        if (item.barcode == barcode) {
+          return item;
+        }
       }
       return null;
     }
@@ -658,7 +720,9 @@ class ProductService {
     try {
       final product =
           await getProductByBarcode(companyId, barcode, branchId: branchId);
-      if (product == null) return null;
+      if (product == null) {
+        return null;
+      }
 
       final quantity =
           await getProductStockInBranch(
@@ -670,7 +734,9 @@ class ProductService {
         'is_available': quantity > 0,
       };
     } catch (e) {
-      if (kDebugMode) print('Error fetching product by barcode with stock: $e');
+      if (kDebugMode) {
+        print('Error fetching product by barcode with stock: $e');
+      }
       return null;
     }
   }
@@ -705,7 +771,9 @@ class ProductService {
           .order('created_at', ascending: false)
           .limit(1);
 
-      if (response.isEmpty) return 'PRD-0001';
+      if (response.isEmpty) {
+        return 'PRD-0001';
+      }
 
       final lastCode = response[0]['code'] as String;
       final match = RegExp(r'PRD-(\d+)').firstMatch(lastCode);
@@ -729,7 +797,9 @@ class ProductService {
   // ============================================================
   Future<ProductModel?> createProduct(ProductModel product) async {
     final check = await _checkSubscriptionBeforeAdd(product.companyId);
-    if (!check['can_add']) throw Exception(check['message']);
+    if (!check['can_add']) {
+      throw Exception(check['message']);
+    }
     var prepared = product.copyWith(id: product.id ?? const Uuid().v4());
     if (prepared.code.isEmpty || prepared.code == 'GLOBAL') {
       try { prepared = prepared.copyWith(code: await generateProductCode(prepared.companyId)); }
@@ -761,7 +831,9 @@ class ProductService {
     List<Map<String, dynamic>> openings, Map<String, dynamic>? batch,
   ) async {
     final userId = _supabase.auth.currentUser?.id;
-    if (userId == null || userId.isEmpty) throw StateError('يجب تسجيل الدخول لحفظ الصنف محلياً.');
+    if (userId == null || userId.isEmpty) {
+      throw StateError('يجب تسجيل الدخول لحفظ الصنف محلياً.');
+    }
     final deviceId = await OfflineDeviceIdentity.id;
     final documentId = product.id ?? newOfflineOperationId();
     productPayload['id'] = documentId;
@@ -787,8 +859,10 @@ class ProductService {
     for (final opening in openings) {
       final warehouseId = opening['warehouse_id']?.toString();
       final quantity = (opening['quantity'] as num?)?.toDouble() ?? 0;
-      if (warehouseId == null || warehouseId.isEmpty || quantity <= 0) continue;
-      final stockCacheId = '${documentId}::${warehouseId}';
+      if (warehouseId == null || warehouseId.isEmpty || quantity <= 0) {
+        continue;
+      }
+      final stockCacheId = '$documentId::$warehouseId';
       await _offlineCache.put(OfflineCacheRecord(
         companyId: product.companyId,
         branchId: '',
@@ -810,7 +884,9 @@ class ProductService {
       await OfflineSyncService.instance.initialize();
       await OfflineSyncService.instance.syncPendingNow();
     } catch (error) {
-      if (kDebugMode) print('Product queued for later synchronization: $error');
+      if (kDebugMode) {
+        print('Product queued for later synchronization: $error');
+      }
     }
     return ProductModel.fromJson(productPayload);
   }
@@ -832,7 +908,9 @@ class ProductService {
   }) async {
     try {
       final check = await _checkSubscriptionBeforeAdd(product.companyId);
-      if (!check['can_add']) throw Exception(check['message']);
+      if (!check['can_add']) {
+        throw Exception(check['message']);
+      }
 
       var prepared = product.copyWith(id: product.id ?? const Uuid().v4());
       if (prepared.code.isEmpty || prepared.code == 'GLOBAL') {
@@ -961,10 +1039,14 @@ class ProductService {
       if (e.code == '23505') {
         throw Exception('رقم الصنف أو الباركود مستخدم مسبقاً داخل الشركة');
       }
-      if (kDebugMode) print('Error creating product and opening stocks: $e');
+      if (kDebugMode) {
+        print('Error creating product and opening stocks: $e');
+      }
       rethrow;
     } catch (e) {
-      if (kDebugMode) print('Error creating product and opening stocks: $e');
+      if (kDebugMode) {
+        print('Error creating product and opening stocks: $e');
+      }
       rethrow;
     }
   }
@@ -1016,9 +1098,13 @@ class ProductService {
       String id, Map<String, dynamic> data) async {
     try {
       final record = await _getProductRecordForMutation(id);
-      if (record == null || record.isDeleted) return null;
+      if (record == null || record.isDeleted) {
+        return null;
+      }
       final current = Map<String, dynamic>.from(record.payload);
-      if (current['is_active'] == false) return null;
+      if (current['is_active'] == false) {
+        return null;
+      }
       if (data.containsKey('quantity')) {
         throw ArgumentError('تغيير كمية الصنف يجب أن يمر عبر حركات المخزون.');
       }
@@ -1032,7 +1118,9 @@ class ProductService {
         for (final entry in data.entries)
           if (allowed.contains(entry.key)) entry.key: entry.value,
       };
-      if (changes.isEmpty) return ProductModel.fromJson(current);
+      if (changes.isEmpty) {
+        return ProductModel.fromJson(current);
+      }
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null || userId.isEmpty) {
         throw StateError('يجب تسجيل الدخول لحفظ تعديل الصنف محلياً.');
@@ -1080,11 +1168,15 @@ class ProductService {
         await OfflineSyncService.instance.initialize();
         await OfflineSyncService.instance.syncPendingNow();
       } catch (error) {
-        if (kDebugMode) print('Product update queued for later synchronization: $error');
+        if (kDebugMode) {
+          print('Product update queued for later synchronization: $error');
+        }
       }
       return ProductModel.fromJson(updated);
     } catch (e) {
-      if (kDebugMode) print('Error queuing product update: $e');
+      if (kDebugMode) {
+        print('Error queuing product update: $e');
+      }
       return null;
     }
   }
@@ -1105,10 +1197,14 @@ class ProductService {
     String? warehouseId,
   }) async {
     try {
-      if (newQuantity < 0) return false;
+      if (newQuantity < 0) {
+        return false;
+      }
 
       final info = await _getProductInfo(productId);
-      if (info == null || info['company_id'] == null) return false;
+      if (info == null || info['company_id'] == null) {
+        return false;
+      }
 
       final wh = await _resolveWarehouseId(
         companyId: info['company_id']!,
@@ -1117,7 +1213,9 @@ class ProductService {
         branchId: branchId,
       );
       if (wh == null) {
-        if (kDebugMode) print('⚠️ updateProductQuantity: لا يوجد مخزن محدد');
+        if (kDebugMode) {
+          print('⚠️ updateProductQuantity: لا يوجد مخزن محدد');
+        }
         return false;
       }
 
@@ -1183,7 +1281,9 @@ class ProductService {
       );
       return true;
     } catch (e) {
-      if (kDebugMode) print('Error updating product quantity: $e');
+      if (kDebugMode) {
+        print('Error updating product quantity: $e');
+      }
       return false;
     }
   }
@@ -1208,7 +1308,9 @@ class ProductService {
         (sum, row) => sum + ((row['quantity'] as num?) ?? 0).toDouble(),
       );
     } catch (e) {
-      if (kDebugMode) print('Error getting product stock in branch: $e');
+      if (kDebugMode) {
+        print('Error getting product stock in branch: $e');
+      }
       return 0.0;
     }
   }
@@ -1244,9 +1346,15 @@ class ProductService {
         id, name, branch_id, company_branches:branch_id(name)
       )
     ''');
-    if (branchId != null) query = query.eq('warehouses.branch_id', branchId);
-    if (warehouseId != null) query = query.eq('warehouse_id', warehouseId);
-    if (productId != null) query = query.eq('product_id', productId);
+    if (branchId != null) {
+      query = query.eq('warehouses.branch_id', branchId);
+    }
+    if (warehouseId != null) {
+      query = query.eq('warehouse_id', warehouseId);
+    }
+    if (productId != null) {
+      query = query.eq('product_id', productId);
+    }
     final rows = await query.order('product_id');
     return rows.map<Map<String, dynamic>>((raw) {
       final row = Map<String, dynamic>.from(raw);
@@ -1266,7 +1374,9 @@ class ProductService {
     final grouped = <String, Map<String, dynamic>>{};
     for (final row in rows) {
       final productId = row['product_id']?.toString();
-      if (productId == null || productId.isEmpty) continue;
+      if (productId == null || productId.isEmpty) {
+        continue;
+      }
       final existing = grouped[productId];
       if (existing == null) {
         grouped[productId] = {
@@ -1298,7 +1408,9 @@ class ProductService {
           .map(ProductInventoryModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching product inventories: $e');
+      if (kDebugMode) {
+        print('Error fetching product inventories: $e');
+      }
       return [];
     }
   }
@@ -1321,7 +1433,9 @@ class ProductService {
           .map(ProductInventoryModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching branch inventory: $e');
+      if (kDebugMode) {
+        print('Error fetching branch inventory: $e');
+      }
       return [];
     }
   }
@@ -1336,7 +1450,9 @@ class ProductService {
           .map(ProductInventoryModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching warehouse inventory: $e');
+      if (kDebugMode) {
+        print('Error fetching warehouse inventory: $e');
+      }
       return [];
     }
   }
@@ -1357,7 +1473,9 @@ class ProductService {
       final targetBranchIds = branchId == null
           ? branchIds
           : branchIds.where((id) => id == branchId).toList();
-      if (targetBranchIds.isEmpty) return [];
+      if (targetBranchIds.isEmpty) {
+        return [];
+      }
 
       final branchRows = await Future.wait(
         targetBranchIds.map((id) async {
@@ -1371,7 +1489,9 @@ class ProductService {
           .map(ProductInventoryModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching company inventory: $e');
+      if (kDebugMode) {
+        print('Error fetching company inventory: $e');
+      }
       return [];
     }
   }
@@ -1389,7 +1509,9 @@ class ProductService {
           .where((item) => item.minQuantity > 0 && item.quantity <= item.minQuantity)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching low stock inventory: $e');
+      if (kDebugMode) {
+        print('Error fetching low stock inventory: $e');
+      }
       return [];
     }
   }
@@ -1405,7 +1527,9 @@ class ProductService {
           .map(ProductInventoryModel.fromJson)
           .toList();
     } catch (e) {
-      if (kDebugMode) print('Error fetching out of stock inventory: $e');
+      if (kDebugMode) {
+        print('Error fetching out of stock inventory: $e');
+      }
       return [];
     }
   }
@@ -1424,16 +1548,22 @@ class ProductService {
     String? updatedBy,
   }) async {
     try {
-      if (!quantity.isFinite || quantity <= 0) return false;
+      if (!quantity.isFinite || quantity <= 0) {
+        return false;
+      }
       final info = await _getProductInfo(productId);
-      if (info == null || info['company_id'] == null) return false;
+      if (info == null || info['company_id'] == null) {
+        return false;
+      }
       final wh = await _resolveWarehouseId(
         companyId: info['company_id']!,
         preferredWarehouseId: warehouseId,
         productWarehouseId: info['warehouse_id'],
         branchId: branchId,
       );
-      if (wh == null) return false;
+      if (wh == null) {
+        return false;
+      }
 
       final userId = _authService?.currentUserId;
       if (userId == null || userId.isEmpty ||
@@ -1494,7 +1624,9 @@ class ProductService {
       );
       return true;
     } catch (e) {
-      if (kDebugMode) print('Error adding stock: $e');
+      if (kDebugMode) {
+        print('Error adding stock: $e');
+      }
       return false;
     }
   }
@@ -1507,15 +1639,21 @@ class ProductService {
     String? updatedBy,
   }) async {
     try {
-      if (!quantity.isFinite || quantity <= 0) return false;
+      if (!quantity.isFinite || quantity <= 0) {
+        return false;
+      }
       final info = await _getProductInfo(productId);
-      if (info == null || info['company_id'] == null) return false;
+      if (info == null || info['company_id'] == null) {
+        return false;
+      }
       final wh = await _resolveWarehouseId(
         companyId: info['company_id']!,
         preferredWarehouseId: warehouseId,
         productWarehouseId: info['warehouse_id'],
       );
-      if (wh == null) return false;
+      if (wh == null) {
+        return false;
+      }
 
       final userId = _authService?.currentUserId;
       if (userId == null || userId.isEmpty ||
@@ -1533,7 +1671,9 @@ class ProductService {
       );
       return true;
     } catch (e) {
-      if (kDebugMode) print('Error deducting stock: $e');
+      if (kDebugMode) {
+        print('Error deducting stock: $e');
+      }
       return false;
     }
   }
@@ -1543,9 +1683,13 @@ class ProductService {
   Future<bool> deleteProduct(String id) async {
     try {
       final record = await _getProductRecordForMutation(id);
-      if (record == null || record.isDeleted) return false;
+      if (record == null || record.isDeleted) {
+        return false;
+      }
       final current = Map<String, dynamic>.from(record.payload);
-      if (current['is_active'] == false) return true;
+      if (current['is_active'] == false) {
+        return true;
+      }
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null || userId.isEmpty) {
         throw StateError('يجب تسجيل الدخول لحفظ حذف الصنف محلياً.');
@@ -1590,11 +1734,15 @@ class ProductService {
         await OfflineSyncService.instance.initialize();
         await OfflineSyncService.instance.syncPendingNow();
       } catch (error) {
-        if (kDebugMode) print('Product deletion queued for later synchronization: $error');
+        if (kDebugMode) {
+          print('Product deletion queued for later synchronization: $error');
+        }
       }
       return true;
     } catch (e) {
-      if (kDebugMode) print('Error queuing product deletion: $e');
+      if (kDebugMode) {
+        print('Error queuing product deletion: $e');
+      }
       return false;
     }
   }
@@ -1611,7 +1759,9 @@ class ProductService {
           .limit(20);
       return response.map((json) => ProductModel.fromJson(json)).toList();
     } catch (e) {
-      if (kDebugMode) print('Error searching products: $e');
+      if (kDebugMode) {
+        print('Error searching products: $e');
+      }
       final cached = await getCachedProducts(companyId, branchId: branchId);
       final needle = query.toLowerCase();
       return cached.where((product) =>
@@ -1624,7 +1774,9 @@ class ProductService {
 
   Future<List<ProductModel>> quickSearch(String companyId, String query,
       {String? branchId}) async {
-    if (query.isEmpty) return [];
+    if (query.isEmpty) {
+      return [];
+    }
     try {
       final response = await _supabase
           .from(SupabaseConfig.tableProducts)
@@ -1636,7 +1788,9 @@ class ProductService {
           .limit(10);
       return response.map((json) => ProductModel.fromJson(json)).toList();
     } catch (e) {
-      if (kDebugMode) print('Error in quick search: $e');
+      if (kDebugMode) {
+        print('Error in quick search: $e');
+      }
       final cached = await getCachedProducts(companyId, branchId: branchId);
       final needle = query.toLowerCase();
       return cached.where((product) =>
