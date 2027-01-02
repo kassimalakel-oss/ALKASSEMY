@@ -59,7 +59,9 @@ class StockMovementService {
         .toList();
   }
 
-  final PeriodService _periodService = PeriodService();
+  // Most stock reads do not need fiscal-period services; defer Supabase access
+  // until a movement operation actually resolves a period.
+  late final PeriodService _periodService = PeriodService();
 
   static const String _table = 'stock_movements';
 
