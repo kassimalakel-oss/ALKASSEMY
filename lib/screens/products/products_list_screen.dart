@@ -793,14 +793,18 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
             color: conflict ? Colors.orange.shade800 : Colors.blueGrey,
           ),
           const SizedBox(width: 5),
-          Text(
-            conflict
-                ? 'product_sync_conflict'.tr()
-                : 'product_sync_pending'.tr(),
-            style: TextStyle(
-              fontSize: 11,
-              color: conflict ? Colors.orange.shade900 : Colors.blueGrey,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              conflict
+                  ? 'product_sync_conflict'.tr()
+                  : 'product_sync_pending'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: conflict ? Colors.orange.shade900 : Colors.blueGrey,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
