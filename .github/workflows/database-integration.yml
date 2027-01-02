@@ -1359,7 +1359,7 @@ jobs:
             echo "comparison=restored production schema structure vs isolated database after pending forward migrations; ACLs excluded from text diff and checked by contracts"
             echo "schemas=auth,public,private,integration_private,zakat_private"
             echo "content=schema-only; no table rows; restore snapshot includes ACLs; structural diff excludes ACLs"
-            echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, 20270102010000, and 20270102020000; not a full empty-database historical replay"
+            echo "replay_scope=forward-only pending migrations 20270101120000, 20270101130000, 20270102010000, 20270102020000, and 20270102030000; not a full empty-database historical replay"
             echo "production_schema_structure_sha256=$(sha256sum /tmp/alqasemy-schema-structure.sql | awk '{print $1}')"
             echo "forward_schema_sha256=$(sha256sum /tmp/alqasemy-forward-upgraded-schema.sql | awk '{print $1}')"
             echo "diff_exit_code=${diff_status}"
