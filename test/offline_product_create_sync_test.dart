@@ -61,11 +61,23 @@ void main() {
             'name': 'Offline product',
             'unit': 'piece',
             'purchase_price': 12,
-            'purchase_price_currency_code': 'YER',
+            'purchase_price_currency_code': 'USD',
             'selling_price': 15,
-            'quantity': 0,
+            'quantity': 4,
+            'opening_period_id': 'period-1',
+            'opening_date': '2027-01-02',
           },
-          'openings': <Map<String, dynamic>>[],
+          'openings': <Map<String, dynamic>>[
+            {
+              'warehouse_id': 'warehouse-1',
+              'quantity': 4,
+              'unit_cost': 16.8,
+              'source_unit_cost': 12,
+              'source_currency_code': 'USD',
+              'fx_rate': 1.4,
+              'fx_snapshot_at': '2027-01-02T06:00:00Z',
+            },
+          ],
           'batch': null,
         },
       );
@@ -121,6 +133,18 @@ void main() {
       expect(requests, hasLength(1));
       expect(requests.single['p_operation_id'], document.operationId);
       expect(requests.single['p_payload'], containsPair('product', isA<Map>()));
+      final firstPayload = Map<String, dynamic>.from(requests.single['p_payload'] as Map);
+      final firstProduct = Map<String, dynamic>.from(firstPayload['product'] as Map);
+      final firstOpening = Map<String, dynamic>.from(
+        (firstPayload['openings'] as List).single as Map,
+      );
+      expect(firstProduct['opening_period_id'], 'period-1');
+      expect(firstProduct['opening_date'], '2027-01-02');
+      expect(firstOpening['unit_cost'], 16.8);
+      expect(firstOpening['source_unit_cost'], 12);
+      expect(firstOpening['source_currency_code'], 'USD');
+      expect(firstOpening['fx_rate'], 1.4);
+      expect(firstOpening['fx_snapshot_at'], '2027-01-02T06:00:00Z');
       var outboxRows = await connection.query('sync_outbox');
       var documentRows = await connection.query('offline_documents');
       expect(outboxRows.single['status'], 'failed');
