@@ -420,13 +420,14 @@ BEGIN
     INSERT INTO public.sales_invoice_items (
       invoice_id, product_id, product_name, quantity, unit_price,
       discount_percent, discount_amount, tax_rate, tax_amount, total,
-      created_at, expiry_date, cost_per_unit_base, cost_currency_code
+      created_at, expiry_date, cost_per_unit_base, cost_currency_code,
+      company_id, branch_id, warehouse_id, period_id
     ) VALUES (
       v_invoice_id, v_product_id, NULLIF(v_item->>'product_name', ''),
       v_quantity, v_unit_price, v_item_discount_percent, v_item_discount,
       v_item_tax_rate, v_item_tax, v_item_total,
       now(), NULLIF(v_item->>'expiry_date', '')::date,
-      v_cost, v_cost_currency
+      v_cost, v_cost_currency, v_company_id, v_branch_id, v_warehouse_id, v_period_id
     )
     RETURNING id INTO v_item_id;
 

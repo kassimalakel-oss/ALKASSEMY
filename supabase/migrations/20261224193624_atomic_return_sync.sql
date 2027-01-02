@@ -309,7 +309,7 @@ BEGIN
     IF v_product_id IS NOT NULL THEN
       INSERT INTO public.stock_movements(
         company_id,product_id,warehouse_id,type,quantity,reference_id,reference_type,
-        movement_number,unit_cost,unit_price,notes,created_by,period_id,
+        movement_number,unit_cost,unit_price,notes,created_by,movement_type,period_id,
         branch_id,reference_line_id
       ) VALUES (
         v_company_id,v_product_id,v_warehouse_id,
@@ -319,6 +319,7 @@ BEGIN
         'RET-'||replace(v_return_id::text,'-','')||'-'||replace(v_line_id::text,'-',''),
         COALESCE(v_cost,0),v_unit_price,
         'Return '||v_return_number,v_actor,
+        CASE WHEN p_return_kind='sales' THEN 'return_in' ELSE 'return_out' END,
         v_period_id,v_branch_id,v_line_id
       );
     END IF;

@@ -167,5 +167,3 @@ BEGIN
   EXECUTE p;
 END;
 $patch_guard$;
-
-COMMIT;

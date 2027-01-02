@@ -82,7 +82,7 @@ begin
  if v_base_currency is null then raise exception using errcode='P0002',message='Company base currency is missing';end if;
 
  with line_amounts as (
-  select jd.account_id,jd.party_id party_id,
+  select jd.account_id,coalesce(jd.party_id,je.party_id) party_id,
    upper(coalesce(jd.currency_code,je.currency_code,je.currency,v_base_currency)) line_currency,
    case when jd.base_currency_debit is not null then jd.base_currency_debit
     when coalesce(jd.debit,0)=0 then 0

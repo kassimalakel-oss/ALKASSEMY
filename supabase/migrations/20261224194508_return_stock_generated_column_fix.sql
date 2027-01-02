@@ -1,4 +1,4 @@
--- Keep return stock writes compatible with generated movement_type and synchronize on-account party history.
+-- Replace return RPCs so stock_movements generated columns are not supplied by callers.
 CREATE OR REPLACE FUNCTION public.sync_return_create_core_v1(
   p_operation_id uuid,
   p_payload jsonb,
@@ -335,13 +335,6 @@ BEGIN
     SELECT CASE WHEN p_return_kind='sales' THEN customer_account_id ELSE supplier_account_id END
       INTO v_party_account_id FROM public.parties
     WHERE id=v_party_id AND company_id=v_company_id;
-    IF v_party_account_id IS NULL THEN
-      SELECT id INTO v_party_account_id FROM public.chart_of_accounts
-      WHERE company_id=v_company_id
-        AND code=CASE WHEN p_return_kind='sales' THEN '1300' ELSE '2100' END
-        AND COALESCE(is_active,true) AND COALESCE(is_postable,true)
-      LIMIT 1;
-    END IF;
   END IF;
   IF v_party_account_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='تعذر تحديد الحساب المقابل للطرف أو الصندوق';
@@ -407,19 +400,6 @@ BEGIN
     UPDATE public.purchase_returns SET journal_entry_id=v_journal_id WHERE id=v_return_id AND company_id=v_company_id;
   END IF;
 
-  IF v_cash_box_id IS NULL THEN
-    INSERT INTO public.party_transactions (
-      party_id,reference_id,reference_type,reference_number,amount,type,
-      transaction_date,description,is_posted,posted_at,posted_by,
-      company_id,created_at,updated_at
-    ) VALUES (
-      v_party_id,v_return_id,p_return_kind||'_return',v_return_number,v_total_base,
-      CASE WHEN p_return_kind='sales' THEN 'credit' ELSE 'debit' END,
-      v_date,CASE WHEN p_return_kind='sales' THEN 'مرتجع مبيعات ' ELSE 'مرتجع مشتريات ' END||v_return_number,
-      true,now(),v_actor,v_company_id,now(),now()
-    );
-  END IF;
-
   v_result := jsonb_build_object(
     'success',true,
     'return_id',v_return_id,
@@ -475,10 +455,6 @@ DECLARE
   v_direction text;
   v_reversal_type text;
   v_result jsonb;
-  v_party_tx_count integer;
-  v_party_tx_amount numeric;
-  v_party_tx_expected numeric;
-  v_party_reversal_count integer;
 BEGIN
   IF v_actor IS NULL THEN
     RAISE EXCEPTION USING ERRCODE='42501', MESSAGE='يجب تسجيل الدخول لإلغاء المرتجع';
@@ -701,59 +677,6 @@ BEGIN
   END IF;
   IF NOT FOUND THEN
     RAISE EXCEPTION USING ERRCODE='40001', MESSAGE='تغيرت حالة المرتجع أثناء الإلغاء؛ أعد المحاولة';
-  END IF;
-
-  IF v_original.cash_box_id IS NULL AND v_original.party_id IS NOT NULL THEN
-    SELECT count(*),min(pt.amount)
-      INTO v_party_tx_count,v_party_tx_amount
-    FROM public.party_transactions pt
-    WHERE pt.party_id=v_original.party_id AND pt.company_id=v_company_id
-      AND pt.reference_id=p_return_id AND pt.reference_type=p_return_kind||'_return'
-      AND pt.reference_number=v_return_number
-      AND pt.type=CASE WHEN p_return_kind='sales' THEN 'credit' ELSE 'debit' END
-      AND COALESCE(pt.is_posted,false);
-    IF v_party_tx_count>1 THEN
-      RAISE EXCEPTION USING ERRCODE='23514',
-        MESSAGE='توجد حركات طرف مكررة للمرتجع؛ تعذر عكس كشف الطرف بأمان';
-    ELSIF v_party_tx_count=1 THEN
-      SELECT COALESCE(sum(
-        CASE WHEN p_return_kind='sales'
-          THEN COALESCE(jd.base_currency_credit,jd.credit*COALESCE(jd.exchange_rate,1))
-          ELSE COALESCE(jd.base_currency_debit,jd.debit*COALESCE(jd.exchange_rate,1))
-        END
-      ),0)
-      INTO v_party_tx_expected
-      FROM public.journal_details jd
-      WHERE jd.entry_id=v_original.id AND jd.party_id=v_original.party_id;
-      IF abs(v_party_tx_amount-v_party_tx_expected)>0.01 THEN
-        RAISE EXCEPTION USING ERRCODE='23514',
-          MESSAGE='حركة الطرف الأصلية لا تطابق مبلغ الطرف في القيد؛ تعذر الإلغاء بأمان';
-      END IF;
-      SELECT count(*) INTO v_party_reversal_count
-      FROM public.party_transactions pt
-      WHERE pt.party_id=v_original.party_id AND pt.company_id=v_company_id
-        AND pt.reference_id=p_return_id AND pt.reference_type=p_return_kind||'_return'
-        AND pt.reference_number='CANCEL-'||v_return_number
-        AND pt.amount=v_party_tx_amount
-        AND pt.type=CASE WHEN p_return_kind='sales' THEN 'debit' ELSE 'credit' END
-        AND COALESCE(pt.is_posted,false);
-      IF v_party_reversal_count=0 THEN
-        INSERT INTO public.party_transactions (
-          party_id,reference_id,reference_type,reference_number,amount,type,
-          transaction_date,description,is_posted,posted_at,posted_by,
-          company_id,created_at,updated_at
-        ) VALUES (
-          v_original.party_id,p_return_id,p_return_kind||'_return',
-          'CANCEL-'||v_return_number,v_party_tx_amount,
-          CASE WHEN p_return_kind='sales' THEN 'debit' ELSE 'credit' END,
-          current_date,'عكس مرتجع '||v_return_number,true,now(),v_actor,
-          v_company_id,now(),now()
-        );
-      ELSIF v_party_reversal_count<>1 THEN
-        RAISE EXCEPTION USING ERRCODE='40001',
-          MESSAGE='CONFLICT: حركة عكس كشف الطرف غير متطابقة';
-      END IF;
-    END IF;
   END IF;
 
   v_result := jsonb_build_object(

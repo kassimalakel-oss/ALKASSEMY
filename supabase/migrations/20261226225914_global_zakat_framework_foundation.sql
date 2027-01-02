@@ -35,18 +35,13 @@ create table if not exists zakat_private.company_zakat_profiles (
   constraint zakat_profile_rate_range check (rate is null or (rate >= 0 and rate <= 100)),
   constraint zakat_profile_day_basis check (day_count_basis is null or day_count_basis > 0),
   constraint zakat_profile_dates check (effective_to is null or effective_to >= effective_from),
-  constraint zakat_profile_method check (calculation_method in
-    ('net_assets','sources_and_uses','custom_ruleset')),
-  constraint zakat_profile_calendar check (calendar_type in
-    ('hijri','gregorian','fiscal','custom')),
-  constraint zakat_profile_verification check (verification_status in
-    ('draft','under_review','verified','rejected'))
+  constraint zakat_profile_method check (calculation_method in ('net_assets','sources_and_uses','custom_ruleset')),
+  constraint zakat_profile_calendar check (calendar_type in ('hijri','gregorian','fiscal','custom')),
+  constraint zakat_profile_verification check (verification_status in ('draft','under_review','verified','rejected'))
 );
 
 create unique index if not exists uq_zakat_profile_company_framework_period
-  on zakat_private.company_zakat_profiles
-  (company_id, framework_key, effective_from);
-
+  on zakat_private.company_zakat_profiles(company_id, framework_key, effective_from);
 create index if not exists ix_zakat_profile_company_active
   on zakat_private.company_zakat_profiles(company_id, is_active);
 
@@ -83,13 +78,10 @@ create table if not exists zakat_private.calculations (
   constraint zakat_calculation_nonnegative_assets check (eligible_assets >= 0),
   constraint zakat_calculation_nonnegative_liabilities check (deductible_liabilities >= 0),
   constraint zakat_calculation_rate check (applied_rate is null or (applied_rate >= 0 and applied_rate <= 100)),
-  constraint zakat_calculation_status check (status in
-    ('draft','calculated','under_review','approved','posted','partially_paid','paid','cancelled'))
+  constraint zakat_calculation_status check (status in ('draft','calculated','under_review','approved','posted','partially_paid','paid','cancelled'))
 );
-
 create unique index if not exists uq_zakat_calculation_company_profile_period
   on zakat_private.calculations(company_id, profile_id, period_start, period_end);
-
 create index if not exists ix_zakat_calculations_company_date
   on zakat_private.calculations(company_id, calculation_date desc);
 
@@ -111,11 +103,9 @@ create table if not exists zakat_private.calculation_lines (
   valuation_date date,
   notes text,
   created_at timestamptz not null default now(),
-  constraint zakat_line_treatment check (treatment in
-    ('included','deducted','excluded','deferred','manual_adjustment')),
+  constraint zakat_line_treatment check (treatment in ('included','deducted','excluded','deferred','manual_adjustment')),
   constraint zakat_line_exchange_rate check (exchange_rate is null or exchange_rate > 0)
 );
-
 create index if not exists ix_zakat_lines_calculation
   on zakat_private.calculation_lines(calculation_id, category);
 
@@ -138,19 +128,13 @@ create table if not exists zakat_private.payments (
   created_at timestamptz not null default now(),
   constraint zakat_payment_status check (status in ('recorded','reversed'))
 );
-
 create index if not exists ix_zakat_payments_company_date
   on zakat_private.payments(company_id, payment_date desc);
 create index if not exists ix_zakat_payments_calculation
   on zakat_private.payments(calculation_id);
 
-comment on schema zakat_private is
-  'Private storage for jurisdiction-configurable Zakat calculations; access only through reviewed API functions.';
-comment on table zakat_private.company_zakat_profiles is
-  'Company-specific legal/accounting Zakat framework. Rates and rules are explicit and never defaulted globally.';
-comment on table zakat_private.calculations is
-  'Immutable-ready calculation header with input and rule snapshots; approval/posting is a separate workflow.';
-comment on table zakat_private.calculation_lines is
-  'Auditable source lines for included, deducted, excluded, deferred and manually adjusted balances.';
-comment on table zakat_private.payments is
-  'Zakat settlement records; journal/voucher links are nullable until an approved posting workflow is implemented.';
+comment on schema zakat_private is 'Private storage for jurisdiction-configurable Zakat calculations; access only through reviewed API functions.';
+comment on table zakat_private.company_zakat_profiles is 'Company-specific legal/accounting Zakat framework. Rates and rules are explicit and never defaulted globally.';
+comment on table zakat_private.calculations is 'Calculation header with input and rule snapshots; approval/posting is a separate workflow.';
+comment on table zakat_private.calculation_lines is 'Auditable source lines for included, deducted, excluded, deferred and manually adjusted balances.';
+comment on table zakat_private.payments is 'Zakat settlement records; journal/voucher links are nullable until an approved posting workflow is implemented.';

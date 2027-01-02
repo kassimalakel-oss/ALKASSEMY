@@ -1,4 +1,3 @@
--- Company-wide, idempotent default role provisioning.
 create or replace function private.ensure_company_default_roles_v1(p_company_id uuid)
 returns jsonb language plpgsql security definer
 set search_path = pg_catalog, public, private, pg_temp set row_security = off
@@ -27,32 +26,35 @@ begin
     select id into v_role_id from public.roles
     where company_id=p_company_id and lower(name)=lower(v_template.role_name)
     order by created_at,id limit 1;
+
     if v_role_id is null then
       insert into public.roles(company_id,name,name_ar,description,is_system,is_active,priority)
       values(p_company_id,v_template.role_name,v_template.role_name_ar,v_template.role_description,true,true,v_template.role_priority)
       returning id into v_role_id;
       v_created := v_created + 1;
-    end if;
-    with source_role as (
-      select r.id from public.roles r
-      join public.role_permissions rp on rp.role_id=r.id
+
+      with source_role as (
+        select r.id from public.roles r
+        join public.role_permissions rp on rp.role_id=r.id
+        join public.permissions p on p.id=rp.permission_id
+        where r.company_id is not null and r.company_id<>p_company_id
+          and lower(r.name)=lower(v_template.role_name)
+          and coalesce(p.is_active,true) and p.name<>'system.owner'
+        group by r.id
+        order by count(distinct p.id) desc, max(r.updated_at) desc nulls last, r.id
+        limit 1
+      )
+      insert into public.role_permissions(role_id,permission_id)
+      select v_role_id,rp.permission_id from source_role sr
+      join public.role_permissions rp on rp.role_id=sr.id
       join public.permissions p on p.id=rp.permission_id
-      where r.company_id is not null and r.company_id<>p_company_id
-        and lower(r.name)=lower(v_template.role_name)
-        and coalesce(p.is_active,true) and p.name<>'system.owner'
-      group by r.id
-      order by count(distinct p.id) desc, max(r.updated_at) desc nulls last, r.id
-      limit 1
-    )
-    insert into public.role_permissions(role_id,permission_id)
-    select v_role_id,rp.permission_id from source_role sr
-    join public.role_permissions rp on rp.role_id=sr.id
-    join public.permissions p on p.id=rp.permission_id
-    where p.name<>'system.owner' and coalesce(p.is_active,true)
-    on conflict(role_id,permission_id) do nothing;
-    get diagnostics v_rows = row_count;
-    v_linked := v_linked + v_rows;
+      where p.name<>'system.owner' and coalesce(p.is_active,true)
+      on conflict(role_id,permission_id) do nothing;
+      get diagnostics v_rows = row_count;
+      v_linked := v_linked + v_rows;
+    end if;
   end loop;
+
   if exists(select 1 from unnest(v_expected) as x(role_name)
     where not exists(select 1 from public.roles r where r.company_id=p_company_id
       and lower(r.name)=lower(x.role_name) and coalesce(r.is_active,true))) then

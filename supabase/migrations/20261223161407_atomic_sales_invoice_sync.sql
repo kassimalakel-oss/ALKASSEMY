@@ -538,13 +538,14 @@ BEGIN
     INSERT INTO public.sales_invoice_items (
       invoice_id, product_id, product_name, quantity, unit_price,
       discount_percent, discount_amount, tax_rate, tax_amount, total,
-      created_at, expiry_date, cost_per_unit_base, cost_currency_code
+      created_at, expiry_date, cost_per_unit_base, cost_currency_code,
+      company_id, branch_id, warehouse_id, period_id
     ) VALUES (
       v_invoice_id, v_product_id, NULLIF(v_item->>'product_name', ''),
       v_quantity, v_unit_price, v_item_discount_percent, v_item_discount,
       v_item_tax_rate, v_item_tax, v_item_total,
       now(), NULLIF(v_item->>'expiry_date', '')::date,
-      v_cost, v_cost_currency
+      v_cost, v_cost_currency, v_company_id, v_branch_id, v_warehouse_id, v_period_id
     )
     RETURNING id INTO v_item_id;
 
@@ -741,22 +742,6 @@ BEGIN
   END IF;
   v_journal_id := (v_journal_result->>'entry_id')::uuid;
   v_journal_number := NULLIF(v_journal_result->>'entry_number', '')::integer;
-
-  -- Keep the customer statement synchronized with the outstanding receivable.
-  -- The journal remains the source of truth for the balance; this row supplies
-  -- the invoice-level transaction history used by party statement screens.
-  IF v_remaining > 0 AND v_party_id IS NOT NULL THEN
-    INSERT INTO public.party_transactions (
-      party_id, reference_id, reference_type, reference_number, amount,
-      type, transaction_date, description, is_posted, posted_at, posted_by,
-      company_id, created_at, updated_at
-    ) VALUES (
-      v_party_id, v_invoice_id, 'sales_invoice', v_invoice_number,
-      round(v_remaining / v_rate, 2), 'debit', v_date,
-      'فاتورة بيع رقم ' || v_invoice_number,
-      true, now(), v_actor, v_company_id, now(), now()
-    );
-  END IF;
 
   UPDATE public.sales_invoices
   SET is_posted = true,

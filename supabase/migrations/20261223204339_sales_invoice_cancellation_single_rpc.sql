@@ -24,9 +24,6 @@ DECLARE
   v_details jsonb;
   v_journal_result jsonb;
   v_reversal_journal_id uuid;
-  v_party_tx_count integer;
-  v_party_tx_amount numeric;
-  v_party_reversal_count integer;
   v_movement record;
   v_result jsonb;
 BEGIN
@@ -275,14 +272,14 @@ BEGIN
     INSERT INTO public.stock_movements (
       company_id, product_id, warehouse_id, type, quantity,
       reference_id, reference_type, unit_cost, unit_price,
-      notes, created_by, period_id, branch_id,
+      notes, created_by, movement_type, period_id, branch_id,
       reference_line_id, batch_id, reverses_movement_id, created_at
     ) VALUES (
       v_movement.company_id, v_movement.product_id, v_movement.warehouse_id,
       'reversal_in', v_movement.quantity,
       p_invoice_id, 'sale_cancellation', v_movement.unit_cost, v_movement.unit_price,
       'عكس حركة فاتورة البيع ' || COALESCE(v_invoice.invoice_number, ''),
-      v_actor, v_period_id, v_movement.branch_id,
+      v_actor, 'reversal_in', v_period_id, v_movement.branch_id,
       v_movement.reference_line_id, v_movement.batch_id, v_movement.id, now()
     );
   END LOOP;
@@ -298,53 +295,6 @@ BEGIN
       updated_at = now()
   WHERE id = p_invoice_id
     AND company_id = v_invoice.company_id;
-
-  -- Reverse the customer statement movement only when the original invoice
-  -- actually created one. Keep the reversal idempotent and in base currency.
-  IF v_invoice.party_id IS NOT NULL THEN
-    SELECT count(*), min(pt.amount)
-      INTO v_party_tx_count, v_party_tx_amount
-    FROM public.party_transactions pt
-    WHERE pt.party_id = v_invoice.party_id
-      AND pt.company_id = v_invoice.company_id
-      AND pt.reference_id = p_invoice_id
-      AND pt.reference_type = 'sales_invoice'
-      AND pt.reference_number = v_invoice.invoice_number
-      AND pt.type = 'debit'
-      AND COALESCE(pt.is_posted, false);
-
-    IF v_party_tx_count > 1 THEN
-      RAISE EXCEPTION USING ERRCODE='23514',
-        MESSAGE='توجد حركات مدينة مكررة لفاتورة البيع؛ تعذر عكس كشف العميل بأمان';
-    ELSIF v_party_tx_count = 1 THEN
-      SELECT count(*) INTO v_party_reversal_count
-      FROM public.party_transactions pt
-      WHERE pt.party_id = v_invoice.party_id
-        AND pt.company_id = v_invoice.company_id
-        AND pt.reference_id = p_invoice_id
-        AND pt.reference_type = 'sales_invoice'
-        AND pt.reference_number = 'CANCEL-' || v_invoice.invoice_number
-        AND pt.type = 'credit'
-        AND COALESCE(pt.is_posted, false)
-        AND abs(pt.amount - v_party_tx_amount) <= 0.01;
-
-      IF v_party_reversal_count = 0 THEN
-        INSERT INTO public.party_transactions (
-          party_id, reference_id, reference_type, reference_number, amount,
-          type, transaction_date, description, is_posted, posted_at, posted_by,
-          company_id, created_at, updated_at
-        ) VALUES (
-          v_invoice.party_id, p_invoice_id, 'sales_invoice',
-          'CANCEL-' || v_invoice.invoice_number, v_party_tx_amount,
-          'credit', current_date, 'عكس فاتورة بيع ' || v_invoice.invoice_number,
-          true, now(), v_actor, v_invoice.company_id, now(), now()
-        );
-      ELSIF v_party_reversal_count <> 1 THEN
-        RAISE EXCEPTION USING ERRCODE='40001',
-          MESSAGE='CONFLICT: حركة عكس كشف العميل غير متطابقة';
-      END IF;
-    END IF;
-  END IF;
 
   v_result := jsonb_build_object(
     'success', true,
@@ -369,4 +319,3 @@ $function$;
 REVOKE ALL ON FUNCTION public.cancel_sales_invoice_v1(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.cancel_sales_invoice_v1(uuid, text) FROM anon;
 GRANT EXECUTE ON FUNCTION public.cancel_sales_invoice_v1(uuid, text) TO authenticated;
-

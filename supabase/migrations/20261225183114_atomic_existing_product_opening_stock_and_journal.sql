@@ -1,9 +1,21 @@
--- Add opening stock to an existing product and post its inventory/capital journal atomically.
-CREATE OR REPLACE FUNCTION public.add_product_opening_stock_atomic_v1(p_company_id uuid, p_product_id uuid, p_warehouse_id uuid, p_quantity numeric, p_unit_cost_base numeric, p_user_id uuid, p_period_id uuid, p_batch_id uuid DEFAULT NULL::uuid, p_batch_no text DEFAULT NULL::text, p_production_date date DEFAULT NULL::date, p_expiry_date date DEFAULT NULL::date, p_notes text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+CREATE OR REPLACE FUNCTION public.add_product_opening_stock_atomic_v1(
+ p_company_id uuid,
+ p_product_id uuid,
+ p_warehouse_id uuid,
+ p_quantity numeric,
+ p_unit_cost_base numeric,
+ p_user_id uuid,
+ p_period_id uuid,
+ p_batch_id uuid DEFAULT NULL,
+ p_batch_no text DEFAULT NULL,
+ p_production_date date DEFAULT NULL,
+ p_expiry_date date DEFAULT NULL,
+ p_notes text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
  v_actor uuid:=auth.uid();
@@ -95,9 +107,6 @@ BEGIN
    COALESCE(NULLIF(btrim(p_notes),''),'Opening stock'),
    v_actor,v_period_id,now()
   ) RETURNING id INTO v_existing_movement;
- ELSE
-  SELECT quantity,unit_cost,batch_id INTO p_quantity,p_unit_cost_base,v_batch_id
-  FROM public.stock_movements WHERE id=v_existing_movement;
  END IF;
 
  IF v_period_id IS NULL OR NOT EXISTS(
@@ -146,4 +155,4 @@ BEGIN
   'quantity',p_quantity,'unit_cost_base',p_unit_cost_base,'value',v_value
  );
 END;
-$function$
+$function$;

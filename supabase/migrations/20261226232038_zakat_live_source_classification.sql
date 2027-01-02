@@ -309,7 +309,7 @@ declare
  v_ready boolean:=true;v_controlled_accounts uuid[]:='{}';
  v_amount numeric;v_treatment text;
 begin
- if auth.uid() is null then raise exception using errcode='42501',message='Authentication required'; end if;
+ if v_actor_is_null(auth.uid()) then raise exception using errcode='42501',message='Authentication required'; end if;
  v_catalog:=public.get_company_zakat_source_catalog(p_company_id,p_profile_id,p_as_of);
  select coalesce(array_agg(distinct inventory_control_account_id) filter(where inventory_control_account_id is not null),'{}')
  into v_controlled_accounts from zakat_private.source_classifications

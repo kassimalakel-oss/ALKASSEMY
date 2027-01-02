@@ -178,6 +178,65 @@ REVOKE ALL ON FUNCTION public.set_company_user_branch_v1(uuid,uuid,text,boolean,
 GRANT EXECUTE ON FUNCTION public.set_company_user_branch_v1(uuid,uuid,text,boolean,boolean)
   TO authenticated;
 
+-- Validate the profile's default branch against an actual active membership.
+CREATE OR REPLACE FUNCTION private.validate_user_profile_default_branch()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $default_branch_guard$
+BEGIN
+  IF NEW.default_branch_id IS DISTINCT FROM OLD.default_branch_id
+     AND NEW.default_branch_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.user_branches ub
+       JOIN public.company_branches b
+         ON b.id=ub.branch_id AND b.company_id=ub.company_id
+       WHERE ub.user_id=NEW.id
+         AND ub.company_id=NEW.company_id
+         AND ub.branch_id=NEW.default_branch_id
+         AND COALESCE(b.is_active,false)
+     ) THEN
+    RAISE EXCEPTION USING ERRCODE='42501',
+      MESSAGE='الفرع الافتراضي يجب أن يكون فرعاً نشطاً مسنداً للمستخدم ضمن شركته';
+  END IF;
+  RETURN NEW;
+END;
+$default_branch_guard$;
+
+DROP TRIGGER IF EXISTS trg_validate_user_profile_default_branch ON public.user_profiles;
+CREATE TRIGGER trg_validate_user_profile_default_branch
+BEFORE UPDATE OF default_branch_id ON public.user_profiles
+FOR EACH ROW EXECUTE FUNCTION private.validate_user_profile_default_branch();
+REVOKE ALL ON FUNCTION private.validate_user_profile_default_branch() FROM PUBLIC,anon,authenticated;
+
+-- Keep user_profiles.default_branch_id synchronized for every default
+-- membership, including users provisioned through the invitation RPC.
+CREATE OR REPLACE FUNCTION private.sync_user_profile_default_branch()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $sync_default_branch$
+BEGIN
+  IF COALESCE(NEW.is_default,false) THEN
+    UPDATE public.user_profiles
+    SET default_branch_id=NEW.branch_id,updated_at=now()
+    WHERE id=NEW.user_id
+      AND company_id=NEW.company_id
+      AND default_branch_id IS DISTINCT FROM NEW.branch_id;
+  END IF;
+  RETURN NEW;
+END;
+$sync_default_branch$;
+
+DROP TRIGGER IF EXISTS trg_sync_user_profile_default_branch ON public.user_branches;
+CREATE TRIGGER trg_sync_user_profile_default_branch
+AFTER INSERT OR UPDATE OF is_default,branch_id,company_id ON public.user_branches
+FOR EACH ROW EXECUTE FUNCTION private.sync_user_profile_default_branch();
+REVOKE ALL ON FUNCTION private.sync_user_profile_default_branch() FROM PUBLIC,anon,authenticated;
+
 -- Replace legacy company policies with active-membership and company-admin scopes.
 DROP POLICY IF EXISTS companies_authenticated_write ON public.companies;
 DROP POLICY IF EXISTS "Company owners can manage company" ON public.companies;
