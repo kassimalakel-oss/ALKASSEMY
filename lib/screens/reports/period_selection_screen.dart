@@ -188,18 +188,10 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
-                if (_selectedFiscalPeriod == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('اختر فترة مالية مسجلة قبل فتح التقرير.'),
-                    ),
-                  );
-                  return;
-                }
                 Navigator.pop(context, {
-                  'startDate': _selectedFiscalPeriod!.startDate,
-                  'endDate': _selectedFiscalPeriod!.endDate,
-                  'periodId': _selectedFiscalPeriod!.id,
+                  'startDate': _selectedFiscalPeriod?.startDate ?? _startDate,
+                  'endDate': _selectedFiscalPeriod?.endDate ?? _endDate,
+                  'periodId': _selectedFiscalPeriod?.id,
                 });
               },
               style: ElevatedButton.styleFrom(
