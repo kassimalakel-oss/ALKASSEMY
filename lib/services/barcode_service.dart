@@ -9,30 +9,55 @@ import 'package:printing/printing.dart';
 
 import '../config/supabase_config.dart';
 import '../models/product_barcode_model.dart';
+import '../data/offline/offline_cache_repository.dart';
 import 'pdf/base_pdf_generator.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 
 class BarcodeService extends BasePdfGenerator {
   final SupabaseClient _supabase = SupabaseConfig.client;
+  final OfflineCacheRepository _offlineCache = OfflineCacheRepository();
 
   static String _cleanBarcode(String input) {
     return input.trim().replaceAll(RegExp(r'\s+'), '');
+  }
+
+  Future<ProductBarcodeModel?> _findCachedBarcode({
+    required String companyId,
+    required String normalizedBarcode,
+  }) async {
+    final records = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: 'products',
+    );
+    for (final record in records) {
+      final row = record.payload;
+      if (row['is_active'] == false) continue;
+      final cachedBarcode = _cleanBarcode(row['barcode']?.toString() ?? '');
+      if (cachedBarcode.isEmpty ||
+          cachedBarcode.toLowerCase() != normalizedBarcode.toLowerCase()) {
+        continue;
+      }
+      return ProductBarcodeModel(
+        productId: row['id']?.toString() ?? record.entityId,
+        productName: (row['name_ar'] ?? row['name'] ?? '').toString(),
+        productCode: (row['code'] ?? row['product_code'] ?? '').toString(),
+        barcode: cachedBarcode,
+        sellingPrice: (row['selling_price'] as num?)?.toDouble(),
+        quantity: (row['quantity'] as num?)?.toDouble(),
+      );
+    }
+    return null;
   }
 
   Future<ProductBarcodeModel?> findByBarcode({
     required String companyId,
     required String barcode,
   }) async {
+    final cleanBarcode = _cleanBarcode(barcode);
+    if (cleanBarcode.isEmpty) return null;
+
     try {
-      final cleanBarcode = barcode
-          .trim()
-          .replaceAll(RegExp(r'\s+'), '')
-          .replaceAll(RegExp(r'[\n\r]+'), '');
-
-      debugPrint(
-          '🔍 [BarcodeService] البحث عن: "$cleanBarcode" للشركة: $companyId');
-
       final response = await _supabase
           .from('product_barcode_view')
           .select(
@@ -42,12 +67,7 @@ class BarcodeService extends BasePdfGenerator {
           .eq('barcode', cleanBarcode)
           .maybeSingle();
 
-      if (response != null) {
-        debugPrint('✅ [BarcodeService] نجح البحث الدقيق!');
-        return ProductBarcodeModel.fromJson(response);
-      }
-
-      final fallbackResponse = await _supabase
+      final row = response ?? await _supabase
           .from('product_barcode_view')
           .select(
             'company_id, product_id, product_name, product_code, barcode, selling_price, quantity',
@@ -56,31 +76,46 @@ class BarcodeService extends BasePdfGenerator {
           .ilike('barcode', cleanBarcode)
           .maybeSingle();
 
-      if (fallbackResponse != null) {
-        debugPrint('✅ [BarcodeService] نجح البحث غير الحساس للأحرف!');
-        return ProductBarcodeModel.fromJson(fallbackResponse);
-      }
-
-      debugPrint('❌ [BarcodeService] فشل البحث بالباركود.');
-      final allBarcodes = await _supabase
-          .from('product_barcode_view')
-          .select('barcode, product_name')
-          .eq('company_id', companyId);
-
-      if (allBarcodes.isEmpty) {
-        debugPrint('barcode_no_data_in_system'.tr());
-      } else {
-        debugPrint('📊 [BarcodeService] الباركودات الموجودة في النظام:');
-        for (var item in allBarcodes) {
-          debugPrint('   - ${item['product_name']}: "${item['barcode']}"');
+      if (row != null) {
+        final result = ProductBarcodeModel.fromJson(
+          Map<String, dynamic>.from(row),
+        );
+        if (result.productId.isNotEmpty) {
+          await _offlineCache.put(OfflineCacheRecord(
+            companyId: companyId,
+            entityType: 'product_barcodes',
+            entityId: result.productId,
+            payload: result.toJson(),
+            fetchedAt: DateTime.now().toUtc(),
+          ));
         }
+        return result;
       }
-
-      return null;
-    } catch (e) {
-      debugPrint('❌ [BarcodeService] خطأ غير متوقع: $e');
-      return null;
+    } catch (error) {
+      debugPrint('Barcode lookup using local product snapshot: $error');
     }
+
+    // Product master data is already warmed by ProductService.getProducts.
+    // This fallback also covers products created locally and waiting in Outbox.
+    final cachedProduct = await _findCachedBarcode(
+      companyId: companyId,
+      normalizedBarcode: cleanBarcode,
+    );
+    if (cachedProduct != null) return cachedProduct;
+
+    final cachedBarcodes = await _offlineCache.getAll(
+      companyId: companyId,
+      entityType: 'product_barcodes',
+    );
+    for (final record in cachedBarcodes) {
+      final cached = ProductBarcodeModel.fromJson(record.payload);
+      if (cached.barcode != null &&
+          _cleanBarcode(cached.barcode!).toLowerCase() ==
+              cleanBarcode.toLowerCase()) {
+        return cached;
+      }
+    }
+    return null;
   }
 
   Future<List<ProductBarcodeModel>> getBarcodes(String companyId) async {
