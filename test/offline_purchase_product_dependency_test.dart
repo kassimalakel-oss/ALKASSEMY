@@ -30,7 +30,7 @@ void main() {
 
   test('purchase waits for offline product and unit, then syncs exactly once', () async {
     final directory = await Directory.systemTemp.createTemp('purchase-product-dependency-');
-    final connection = await databaseFactoryFfi.openDatabase(directory.path + '/offline.db');
+    final connection = await databaseFactoryFfi.openDatabase('${directory.path}/offline.db');
     final database = OfflineDatabase.testing(connection);
     await database.createSchemaForTesting();
     final previousCipher = OfflinePayloadCipher.instance;
@@ -141,7 +141,7 @@ void main() {
               'purchase_id': 'purchase-local-1',
               'purchase_number': 'PUR-LOCAL-1',
             },
-          _ => {'success': false, 'message': 'Unexpected RPC: ' + functionName},
+          _ => {'success': false, 'message': 'Unexpected RPC: $functionName'},
         };
         request.response
           ..headers.contentType = ContentType.json
@@ -153,7 +153,7 @@ void main() {
       final localTransport = http.Client();
       transport = localTransport;
       final localSupabase = SupabaseClient(
-        'http://127.0.0.1:' + localServer.port.toString(),
+        'http://127.0.0.1:${localServer.port}',
         'test-anon-key',
         headers: const {'Authorization': 'Bearer test-user-token'},
         httpClient: localTransport,
