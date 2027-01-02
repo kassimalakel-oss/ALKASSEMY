@@ -161,6 +161,24 @@ class ProductService {
   }
 
   Future<OfflineCacheRecord?> _getProductRecordForMutation(String productId) async {
+    final companyId = await _authService?.getCurrentCompanyId();
+    if (companyId != null && companyId.isNotEmpty) {
+      final branchIds = <String>{
+        _authService?.currentBranchId ?? '',
+        '',
+      };
+      for (final branchId in branchIds) {
+        final scopedRows = await _offlineCache.getAll(
+          companyId: companyId,
+          branchId: branchId,
+          entityType: 'products',
+          includeDeleted: true,
+        );
+        for (final row in scopedRows) {
+          if (row.entityId == productId) return row;
+        }
+      }
+    }
     final cached = await _offlineCache.getByEntityId(
       entityType: 'products',
       entityId: productId,
@@ -527,6 +545,7 @@ class ProductService {
       return _resolveProductSnapshot(
         companyId: row['company_id'].toString(),
         productId: id,
+        branchId: branchId,
         serverRow: row,
       );
     } catch (e) {
