@@ -239,7 +239,7 @@ class OfflineSyncService with WidgetsBindingObserver {
   /// has not reached the server yet. Do not send the dependent invoice until
   /// that exact product document is confirmed synced. Existing server products
   /// have no local product-create document and remain valid references.
-  Future<void> _ensurePurchaseProductsSynchronized(
+  Future<void> _ensurePurchaseProductReferencesSynchronized(
     OfflineDocumentRecord purchase,
   ) async {
     final rawItems = purchase.payload['items'];
@@ -263,6 +263,25 @@ class OfflineSyncService with WidgetsBindingObserver {
         throw StateError(
           'فاتورة الشراء مؤجلة حتى تتم مزامنة الصنف المحلي $productId '
           '(الحالة: ${localProduct.status.name}).',
+        );
+      }
+    }
+
+    final unitIds = rawItems
+        .whereType<Map>()
+        .map((item) => item['selected_unit_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    for (final unitId in unitIds) {
+      final localUnit = await _documents.getLatestProductUomOperation(
+        companyId: purchase.companyId,
+        unitId: unitId,
+      );
+      if (localUnit != null &&
+          localUnit.status != OfflineDocumentStatus.synced) {
+        throw StateError(
+          'فاتورة الشراء مؤجلة حتى تتم مزامنة وحدة الصنف $unitId '
+          '(الحالة: ${localUnit.status.name}).',
         );
       }
     }
@@ -435,7 +454,7 @@ class OfflineSyncService with WidgetsBindingObserver {
 
           if (operation.operationType == 'purchase_invoice.create' ||
               operation.operationType == 'purchase_invoice.update') {
-            await _ensurePurchaseProductsSynchronized(document);
+            await _ensurePurchaseProductReferencesSynchronized(document);
           }
 
           final params = switch (operation.operationType) {
