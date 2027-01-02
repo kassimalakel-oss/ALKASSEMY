@@ -279,13 +279,6 @@ jobs:
             -h 127.0.0.1 -U postgres -d alqasemy_test \
             -f /tmp/alqasemy-schema.sql
 
-      - name: Apply offline product master sync migration in isolated database
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270102090000_product_offline_update_delete_and_opening_snapshot.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/offline_product_master_sync_contract.sql
-
 
       - name: Capture restored production schema structure baseline (ACLs excluded)
         env:
@@ -302,6 +295,13 @@ jobs:
             --schema=zakat_private \
             --file=/tmp/alqasemy-schema-structure.sql
           sha256sum /tmp/alqasemy-schema-structure.sql > /tmp/alqasemy-schema-structure.sha256
+
+      - name: Apply offline product master sync migration in isolated database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/migrations/20270102090000_product_offline_update_delete_and_opening_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d alqasemy_test -f supabase/tests/database/offline_product_master_sync_contract.sql
 
       - name: Apply product units and retail packaging migration in isolated database
         env:
