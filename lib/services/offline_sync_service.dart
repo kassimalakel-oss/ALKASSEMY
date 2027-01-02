@@ -684,7 +684,7 @@ class OfflineSyncService with WidgetsBindingObserver {
         record.payload['_offline_operation_id']?.toString() != operationId) {
       return;
     }
-    final serverRow = await _supabase!
+    final serverRow = await _supabase
         .from(SupabaseConfig.tableProducts)
         .select()
         .eq('company_id', companyId)
