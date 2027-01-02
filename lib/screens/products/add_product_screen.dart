@@ -16,6 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/product_service.dart';
+import '../../services/product_category_service.dart';
 import '../../services/global_product_service.dart';
 import '../../services/barcode_service.dart';
 import '../../services/branch_service.dart';
@@ -57,6 +58,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   String? _companyId;
   String? _selectedBranchId;
+  String? _selectedCategoryId;
+  List<Map<String, dynamic>> _productCategories = [];
   List<BranchModel> _branches = [];
   List<WarehouseModel> _warehouses = [];
 
@@ -81,6 +84,68 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.initState();
     _loadCompanyId();
     _loadBranches();
+    _loadProductCategories();
+  }
+
+
+  Future<void> _loadProductCategories() async {
+    final companyId = _companyId;
+    if (companyId == null) return;
+    try {
+      final rows = await ProductCategoryService().getCategories(companyId);
+      if (!mounted) return;
+      setState(() => _productCategories = rows);
+    } catch (e) { debugPrint('Error loading product categories: $e'); }
+  }
+
+  Future<void> _createProductCategory() async {
+    if (_companyId == null) return;
+    final name = TextEditingController();
+    String? parentId;
+    final created = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('إضافة مجموعة أصناف'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, autofocus: true,
+              decoration: const InputDecoration(labelText: 'اسم المجموعة')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              value: parentId,
+              decoration: const InputDecoration(labelText: 'المجموعة الرئيسية (اختياري)'),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('مجموعة رئيسية')),
+                ..._productCategories.map((row) => DropdownMenuItem<String?>(
+                  value: row['id']?.toString(), child: Text(row['name']?.toString() ?? ''))),
+              ],
+              onChanged: (value) => setDialogState(() => parentId = value),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text('cancel'.tr())),
+            FilledButton(onPressed: () async {
+              if (name.text.trim().isEmpty) return;
+              try {
+                final row = await ProductCategoryService().createCategory(
+                  companyId: _companyId!, name: name.text.trim(), parentId: parentId);
+                if (dialogContext.mounted) Navigator.pop(dialogContext, row);
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              }
+            }, child: Text('save'.tr())),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    if (created != null && mounted) {
+      await _loadProductCategories();
+      setState(() {
+        _selectedCategoryId = created['id']?.toString();
+        _categoryController.text = created['name']?.toString() ?? '';
+      });
+    }
   }
 
   String _formatDate(DateTime d) =>
@@ -356,6 +421,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         category: _categoryController.text.trim().isNotEmpty
             ? _categoryController.text.trim()
             : null,
+        categoryId: _selectedCategoryId,
         brand: _brandController.text.trim().isNotEmpty
             ? _brandController.text.trim()
             : null,
@@ -1015,14 +1081,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 16),
                   Wrap(spacing: 12, runSpacing: 12, children: [
                     SizedBox(
-                        width: 150,
-                        child: _buildTextField(
-                            controller: _categoryController,
-                            label: 'category'.tr(),
-                            hint: 'category_hint'.tr(),
-                            icon: Icons.category,
-                            isDark: isDark,
-                            primaryColor: primaryColor)),
+                      width: 220,
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedCategoryId,
+                        decoration: InputDecoration(
+                          labelText: 'دليل الأصناف',
+                          prefixIcon: const Icon(Icons.category),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        items: _productCategories.map((row) => DropdownMenuItem<String>(
+                          value: row['id'].toString(), child: Text(row['name']?.toString() ?? ''))).toList(),
+                        onChanged: (value) {
+                          Map<String, dynamic>? selected;
+                          for (final row in _productCategories) {
+                            if (row['id']?.toString() == value) { selected = row; break; }
+                          }
+                          setState(() {
+                            _selectedCategoryId = value;
+                            _categoryController.text = selected?['name']?.toString() ?? '';
+                          });
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'إضافة مجموعة جديدة',
+                      onPressed: _isSaving ? null : _createProductCategory,
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                    ),
                     SizedBox(
                         width: 150,
                         child: _buildTextField(

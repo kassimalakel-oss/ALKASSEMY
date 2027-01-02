@@ -619,7 +619,7 @@ class ProductService {
           : null;
 
       final response = await _supabase.rpc(
-        'create_product_with_opening_stocks_v1',
+        'create_product_with_opening_stocks_v2',
         params: {
           'p_product': payload,
           'p_openings': normalizedOpenings,

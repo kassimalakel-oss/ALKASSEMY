@@ -31,6 +31,7 @@ class ProductModel {
   final double minQuantity;
   final double maxQuantity;
   final String? category;
+  final String? categoryId;
   final String? brand;
   final String companyId;
   final bool isActive;
@@ -62,6 +63,7 @@ class ProductModel {
     this.minQuantity = 0,
     this.maxQuantity = 0,
     this.category,
+    this.categoryId,
     this.brand,
     required this.companyId,
     this.isActive = true,
@@ -91,6 +93,7 @@ class ProductModel {
       minQuantity: ((json['min_quantity'] ?? 0) as num).toDouble(),
       maxQuantity: ((json['max_quantity'] ?? 0) as num).toDouble(),
       category: json['category'],
+      categoryId: json['category_id']?.toString(),
       brand: json['brand'],
       companyId: json['company_id'] ?? '',
       isActive: json['is_active'] ?? true,
@@ -130,6 +133,7 @@ class ProductModel {
       'min_quantity': minQuantity,
       'max_quantity': maxQuantity,
       'category': category,
+      'category_id': categoryId,
       'brand': brand,
       'company_id': companyId,
       'is_active': isActive,
@@ -162,6 +166,7 @@ class ProductModel {
     double? minQuantity,
     double? maxQuantity,
     String? category,
+    String? categoryId,
     String? brand,
     String? companyId,
     bool? isActive,
@@ -191,6 +196,7 @@ class ProductModel {
       minQuantity: minQuantity ?? this.minQuantity,
       maxQuantity: maxQuantity ?? this.maxQuantity,
       category: category ?? this.category,
+      categoryId: categoryId ?? this.categoryId,
       brand: brand ?? this.brand,
       companyId: companyId ?? this.companyId,
       isActive: isActive ?? this.isActive,
