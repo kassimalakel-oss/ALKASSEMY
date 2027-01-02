@@ -112,7 +112,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               decoration: const InputDecoration(labelText: 'اسم المجموعة')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
-              value: parentId,
+              initialValue: parentId,
               decoration: const InputDecoration(labelText: 'المجموعة الرئيسية (اختياري)'),
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('مجموعة رئيسية')),
@@ -1084,7 +1084,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     SizedBox(
                       width: 220,
                       child: DropdownButtonFormField<String>(
-                        value: _selectedCategoryId,
+                        initialValue: _selectedCategoryId,
                         decoration: InputDecoration(
                           labelText: 'دليل الأصناف',
                           prefixIcon: const Icon(Icons.category),
