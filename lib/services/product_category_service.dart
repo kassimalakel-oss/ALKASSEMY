@@ -16,7 +16,7 @@ class ProductCategoryService {
   Future<Map<String, dynamic>> createCategory({
     required String companyId, required String name, String? parentId,
   }) async {
-    final normalized = name.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    final normalized = name.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (normalized.isEmpty) throw ArgumentError('اسم المجموعة مطلوب');
     final row = await _client.from('product_categories').insert({
       'company_id': companyId, 'parent_id': parentId, 'name': normalized,
