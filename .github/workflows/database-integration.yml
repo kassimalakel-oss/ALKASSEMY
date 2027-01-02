@@ -132,7 +132,8 @@ jobs:
           python3 scripts/database/compare_migration_ledger.py \
             /tmp/production-migration-ledger.tsv \
             --live-functions /tmp/production-functions.tsv \
-            --output /tmp/migration-ledger-audit.json
+            --output /tmp/migration-ledger-audit.json \
+            --diff-output /tmp/migration-ledger-differences.patch
           cat /tmp/migration-ledger-audit.json
 
       - name: Archive migration ledger audit report
@@ -140,7 +141,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: alqasemy-migration-ledger-audit-${{ github.sha }}
-          path: /tmp/migration-ledger-audit.json
+          path: |
+            /tmp/migration-ledger-audit.json
+            /tmp/migration-ledger-differences.patch
           if-no-files-found: warn
           retention-days: 30
 
