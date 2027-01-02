@@ -1104,7 +1104,7 @@ class ProductService {
         companyId: info['company_id']!,
         preferredWarehouseId: warehouseId,
         productWarehouseId: info['warehouse_id'],
-        branchId: branchId ?? info['branch_id'],
+        branchId: branchId,
       );
       if (wh == null) {
         if (kDebugMode) print('⚠️ updateProductQuantity: لا يوجد مخزن محدد');
@@ -1421,6 +1421,7 @@ class ProductService {
         companyId: info['company_id']!,
         preferredWarehouseId: warehouseId,
         productWarehouseId: info['warehouse_id'],
+        branchId: branchId,
       );
       if (wh == null) return false;
 
