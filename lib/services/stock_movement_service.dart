@@ -1001,7 +1001,7 @@ class StockMovementService {
     required String warehouseId,
     String? companyId,
   }) async {
-    final cacheId = '${productId}::${warehouseId}';
+    final cacheId = '$productId::$warehouseId';
     try {
       var query = _supabase
           .from('product_stock')
