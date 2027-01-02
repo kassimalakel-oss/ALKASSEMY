@@ -225,7 +225,7 @@ class _PeriodSelectionScreenState extends State<PeriodSelectionScreen> {
               Text('periods_tab'.tr()),
             if (_fiscalPeriods.isNotEmpty)
               DropdownButtonFormField<FiscalPeriodModel>(
-                value: _selectedFiscalPeriod,
+                initialValue: _selectedFiscalPeriod,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'filter_choose_period'.tr(),
