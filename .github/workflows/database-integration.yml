@@ -17,7 +17,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: database-integration-${{ github.ref }}
@@ -148,6 +149,73 @@ jobs:
             /tmp/recovered-historical-migrations/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Restore exact historical migration bodies from production ledger
+        if: github.event_name == 'push' && github.ref == 'refs/heads/windows-github-ui-redesign-2026-12-31'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path('/tmp/migration-ledger-audit.json').read_text())
+          recovered = report.get('recovered_historical_migrations', [])
+          unresolved = report.get('unresolved_body_differences', [])
+          known = report.get('known_incomplete_ledger_bodies', [])
+          if report.get('structural_status') != 'pass':
+              sys.exit('Refusing source recovery: migration inventory structure did not pass.')
+          if not recovered:
+              if unresolved:
+                  sys.exit(f'Refusing partial recovery: {len(unresolved)} unresolved bodies remain but no verified recovery set was exported.')
+              print(f'No historical source recovery needed; known incomplete ledger bodies: {len(known)}.')
+              sys.exit(0)
+          if len(recovered) != 27 or len(unresolved) != 27:
+              sys.exit(f'Refusing unexpected recovery set: recovered={len(recovered)}, unresolved={len(unresolved)}; expected 27.')
+          if len(known) != 1 or known[0].get('version') != '20261227133000' or known[0].get('ledger_bytes') != 69:
+              sys.exit('Refusing recovery: the documented 69-byte historical exception changed unexpectedly.')
+
+          expected_paths = []
+          for item in recovered:
+              name = item['file']
+              source = Path('/tmp/recovered-historical-migrations') / name
+              target = Path('supabase/migrations') / name
+              if not source.is_file() or not target.is_file():
+                  sys.exit(f'Refusing recovery: missing source or target for {name}.')
+              data = source.read_bytes()
+              if hashlib.sha256(data).hexdigest() != item['sha256']:
+                  sys.exit(f'Refusing recovery: SHA-256 mismatch for {name}.')
+              git_blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+              expected = next(x for x in unresolved if x['version'] == item['version'])
+              if git_blob != expected['ledger_git_blob_sha']:
+                  sys.exit(f'Refusing recovery: Git blob hash does not match the production ledger for {name}.')
+              shutil.copyfile(source, target)
+              expected_paths.append(str(target))
+
+          changed = subprocess.check_output(['git', 'diff', '--name-only'], text=True).splitlines()
+          if sorted(changed) != sorted(expected_paths):
+              sys.exit('Refusing commit: working-tree changes include paths outside the 27 verified historical migrations.')
+          subprocess.run(['git', 'diff', '--check'], check=True)
+          print(f'Validated {len(expected_paths)} exact historical migration bodies against production ledger blob hashes.')
+          PY
+          if [ -n "$(git status --porcelain -- supabase/migrations)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- supabase/migrations
+            git commit -m "Restore 27 historical migration bodies from production ledger"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            payload=$(printf '{"ref":"%s"}' "${GITHUB_REF_NAME}")
+            curl --fail --silent --show-error -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              -d "$payload" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/database-integration.yml/dispatches"
+          fi
 
       - name: Export schema only (no rows)
         env:
