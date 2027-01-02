@@ -578,7 +578,21 @@ class OfflineSyncService with WidgetsBindingObserver {
               operation.operationId,
               error: message,
             );
-            if (operation.operationType == 'product.update' ||
+            if (operation.operationType == 'product.create') {
+              try {
+                final product = operation.payload['product'];
+                final productId = product is Map
+                    ? product['id']?.toString() ?? ''
+                    : '';
+                await _markProductCreateConflict(
+                  operationId: operation.operationId,
+                  companyId: operation.companyId,
+                  productId: productId,
+                );
+              } catch (cacheError) {
+                debugPrint('Product create conflict marker failed: $cacheError');
+              }
+            } else if (operation.operationType == 'product.update' ||
                 operation.operationType == 'product.delete') {
               try {
                 await _refreshProductCacheAfterConflict(
@@ -646,6 +660,39 @@ class OfflineSyncService with WidgetsBindingObserver {
       fetchedAt: DateTime.now().toUtc(),
       serverVersion: payload['updated_at']?.toString() ?? record.serverVersion,
       isDeleted: record.isDeleted || payload['is_active'] == false,
+    ));
+  }
+
+  Future<void> _markProductCreateConflict({
+    required String operationId,
+    required String companyId,
+    required String productId,
+  }) async {
+    if (productId.isEmpty) return;
+    final cache = OfflineCacheRepository();
+    final record = await cache.getByEntityId(
+      companyId: companyId,
+      entityType: 'products',
+      entityId: productId,
+      includeDeleted: true,
+    );
+    if (record == null ||
+        record.payload['_offline_operation_id']?.toString() != operationId) {
+      return;
+    }
+    final payload = Map<String, dynamic>.from(record.payload)
+      ..remove('_offline_pending_sync')
+      ..remove('_offline_operation_id')
+      ..['_offline_sync_conflict'] = true;
+    await cache.put(OfflineCacheRecord(
+      companyId: record.companyId,
+      branchId: record.branchId,
+      entityType: 'products',
+      entityId: productId,
+      payload: payload,
+      fetchedAt: DateTime.now().toUtc(),
+      serverVersion: record.serverVersion,
+      isDeleted: false,
     ));
   }
 
