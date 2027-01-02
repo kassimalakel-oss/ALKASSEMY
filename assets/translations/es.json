@@ -5722,5 +5722,5 @@
   "product_sync_update_pending": "Cambios guardados localmente; se sincronizarán al recuperar la conexión.",
   "product_sync_delete_pending": "Producto ocultado localmente; la eliminación se sincronizará al recuperar la conexión.",
   "product_sync_deletes_pending": "Eliminaciones pendientes de sincronización",
-  "purchase_saved_pending_sync": "Factura de compra guardada localmente; se sincronizará automáticamente al recuperar la conexión."
+  "purchase_saved_pending_sync": "Factura de compra guardada localmente y a la espera de que se sincronicen los datos relacionados."
 }
